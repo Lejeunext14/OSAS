@@ -1,0 +1,20 @@
+# Dependency directories
+node_modules/
+.opencode/node_modules/
+
+# Swarm SQLite journals and temporary files
+.swarm/swarm.db-shm
+.swarm/swarm.db-wal
+
+# Open-mem SQLite journals and temporary files
+.open-mem/memory.db-shm
+.open-mem/memory.db-wal
+
+# TD SQLite journals and temporary files
+.todos/*.db-shm
+.todos/*.db-wal
+
+# OS / Editor specific files
+.DS_Store
+*.log
+*.tmp

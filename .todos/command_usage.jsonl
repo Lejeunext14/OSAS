@@ -1,0 +1,8 @@
+{"ts":"2026-05-23T14:34:11.017333067+08:00","cmd":"init","session":"ses_877148","ok":true,"dur_ms":13870}
+{"ts":"2026-05-23T14:34:30.66937168+08:00","cmd":"usage","flags":{"new-session":"true"},"session":"ses_09ad08","ok":true,"dur_ms":118}
+{"ts":"2026-05-23T14:34:34.336405604+08:00","cmd":"list","session":"ses_09ad08","ok":true,"dur_ms":4}
+{"ts":"2026-05-23T14:35:08.242859269+08:00","cmd":"","ok":true,"dur_ms":4}
+{"ts":"2026-05-23T14:35:11.239032777+08:00","cmd":"import","ok":true,"dur_ms":0}
+{"ts":"2026-05-23T14:35:38.800235227+08:00","cmd":"import","session":"ses_09ad08","ok":false,"dur_ms":10,"err":"failed to parse JSON: json: cannot unmarshal object into Go value of type []cmd.exportedItem"}
+{"ts":"2026-05-23T14:35:51.054218966+08:00","cmd":"add","ok":true,"dur_ms":5}
+{"ts":"2026-05-23T14:37:21.822457429+08:00","cmd":"status","session":"ses_09ad08","ok":true,"dur_ms":110}

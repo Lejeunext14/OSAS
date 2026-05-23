@@ -1,0 +1,34 @@
+{
+  "schema_version": "1.0.0",
+  "title": "OMSCSync Login Page",
+  "swarm": "default",
+  "current_phase": 1,
+  "phases": [
+    {
+      "id": 1,
+      "name": "Login Page Implementation",
+      "status": "in_progress",
+      "tasks": [
+        {
+          "id": "1.1",
+          "phase": 1,
+          "status": "in_progress",
+          "size": "small",
+          "description": "Create /home/moon/Documents/DevLogs/Projects/OMSCSync/index.html as the OMSCSync login page with account identifier and password fields, styled with deep royal blue and white theme including focus feedback, keyboard navigation, placeholder text, and hover/transition effects",
+          "depends": [],
+          "acceptance": "Login page renders at index.html with deep royal blue (#0A2351) + white scheme, account identifier input, password input, login button, centered layout, responsive, focus feedback, keyboard-accessible, placeholder text visible, smooth hover/transitions",
+          "files_touched": []
+        }
+      ]
+    }
+  ],
+  "migration_status": "native",
+  "specMtime": "2026-05-23T05:57:05.987Z",
+  "specHash": "c11b1278255d16a90c1685a3e8aa3efdb272c23445dbbd9e31de4d680811352c",
+  "execution_profile": {
+    "parallelization_enabled": true,
+    "max_concurrent_tasks": 3,
+    "council_parallel": false,
+    "locked": true
+  }
+}

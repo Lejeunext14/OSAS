@@ -1,0 +1,2 @@
+{"ts":"2026-05-23T06:06:14.410Z","sessionID":"ses_1ac8f6a74ffe05Fj4wVuxAw6xN","agent":"general","tool":"bash","command":"rg '#KY' /home/moon/Documents/DevLogs/Projects/OMSCSync/index.html | head -5"}
+{"ts":"2026-05-23T06:06:21.143Z","sessionID":"ses_1ac8f6a74ffe05Fj4wVuxAw6xN","agent":"general","tool":"bash","command":"rg -F '#KY' /home/moon/Documents/DevLogs/Projects/OMSCSync/index.html"}
