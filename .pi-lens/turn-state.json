@@ -1,0 +1,17 @@
+{
+  "files": {
+    "src/views/Login.tsx": {
+      "modifiedRanges": [
+        {
+          "start": 1,
+          "end": 226
+        }
+      ],
+      "importsChanged": true,
+      "lastEdit": "2026-05-23T13:57:31.225Z"
+    }
+  },
+  "turnCycles": 0,
+  "maxCycles": 3,
+  "lastUpdated": "2026-05-23T13:57:31.225Z"
+}
