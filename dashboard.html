@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>OMSC Sync — Next Gen</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: { extend: { colors: { primary: { "900": "#4169E1" } } } }
+        }
+    </script>
+    <style>body { background-color: #f9fafb; font-family: system-ui, sans-serif; }</style>
+</head>
+<body>
+    <div id="navbar-root"></div>
+    <div id="sidebar-root"></div>
+    
+    <main class="p-4 sm:ml-64 mt-20">
+        <div id="view-container" class="p-4 bg-white border border-gray-100 rounded-2xl shadow-sm min-h-[500px]">
+            <!-- Dynamic Content -->
+        </div>
+    </main>
+
+    <!-- Services -->
+    <script src="src/services/authService.js"></script>
+    
+    <!-- Components -->
+    <script src="src/components/Navbar.js"></script>
+    
+    <!-- Application Orchestrator -->
+    <script>
+        (function() {
+            document.addEventListener('DOMContentLoaded', () => {
+                const user = window.Core.Auth.getCurrentUser();
+                if (!user) { window.location.href = './index.html'; return; }
+
+                // Initialize UI
+                new window.UI.Navbar('navbar-root').render();
+                
+                const sidebar = new window.UI.Sidebar('sidebar-root');
+                const sidebarItems = {
+                    'Admin': [{ label: 'Dashboard', view: 'overview' }, { label: 'Students', view: 'students' }],
+                    'Student': [{ label: 'My Profile', view: 'profile' }, { label: 'Courses', view: 'courses' }]
+                };
+                sidebar.setState({ items: sidebarItems[user.role] });
+
+                // Simple Router
+                const container = document.getElementById('view-container');
+                window.addEventListener('hashchange', () => {
+                    const view = window.location.hash.replace('#', '');
+                    container.innerHTML = `<h2 class="text-2xl font-bold">View: ${view}</h2><p class="mt-4 text-gray-500">Logic for this component is loading...</p>`;
+                });
+            });
+        })();
+    </script>
+</body>
+</html>

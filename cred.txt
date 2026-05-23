@@ -1,0 +1,34 @@
+OMSC Sync — Mock Credentials Reference
+Occidental Mindoro State College
+
+==================================================
+ADMIN (Supervisory)
+==================================================
+Account ID: ADM555SUPV
+Password:   password789
+Role:       Admin
+Access:     Student & Organization Management
+            (System Core Restricted)
+
+==================================================
+STUDENT
+==================================================
+Account ID: ST903ABC123
+Password:   password123
+Role:       Student
+Access:     Standard Student Dashboard
+
+==================================================
+ORGANIZATION
+==================================================
+Account ID: ORG777SYNC
+Password:   password456
+Role:       Organization
+Access:     Organization Management Portal
+
+==================================================
+TESTING NOTES
+==================================================
+- Additional mock students and orgs are available in src/mockRegistry.js.
+- Credentials consist of alphanumeric Account Identifiers and text passwords.
+- Authentication is handled by src/authEngine.js.
