@@ -1,110 +1,183 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>OMSC Sync — Secure Login</title>
     <!-- Tailwind CSS & Flowbite CDN -->
     <script src="https://cdn.tailwindcss.com"></script>
-    <link href="https://cdnjs.cloudflare.com/ajax/libs/flowbite/2.3.0/flowbite.min.css" rel="stylesheet" />
+    <link
+      href="https://cdnjs.cloudflare.com/ajax/libs/flowbite/2.3.0/flowbite.min.css"
+      rel="stylesheet"
+    />
     <script>
-        tailwind.config = {
-            theme: {
-                extend: {
-                    colors: {
-                        primary: {
-                            "50": "#eff6ff",
-                            "100": "#dbeafe",
-                            "200": "#bfdbfe",
-                            "300": "#93c5fd",
-                            "400": "#60a5fa",
-                            "500": "#3b82f6",
-                            "600": "#2563eb",
-                            "700": "#1d4ed8",
-                            "800": "#1e40af",
-                            "900": "#4169E1", // Royal Blue
-                            "950": "#2b4bb1",
-                        }
-                    }
-                }
-            }
-        }
+      tailwind.config = {
+        theme: {
+          extend: {
+            colors: {
+              primary: {
+                50: "#eff6ff",
+                100: "#dbeafe",
+                200: "#bfdbfe",
+                300: "#93c5fd",
+                400: "#60a5fa",
+                500: "#3b82f6",
+                600: "#2563eb",
+                700: "#1d4ed8",
+                800: "#1e40af",
+                900: "#4169E1", // Royal Blue
+                950: "#2b4bb1",
+              },
+            },
+          },
+        },
+      };
     </script>
     <style>
-        body {
-            font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, 'Open Sans', 'Helvetica Neue', sans-serif;
-            background-color: #f9fafb;
-        }
+      body {
+        font-family:
+          "Inter",
+          system-ui,
+          -apple-system,
+          BlinkMacSystemFont,
+          "Segoe UI",
+          Roboto,
+          Oxygen,
+          Ubuntu,
+          Cantarell,
+          "Open Sans",
+          "Helvetica Neue",
+          sans-serif;
+        background-color: #f9fafb;
+      }
     </style>
-</head>
-<body class="bg-gray-50">
-    <section class="flex flex-col items-center justify-center px-6 py-8 mx-auto md:h-screen lg:py-0">
-        <a href="#" class="flex items-center mb-6 text-2xl font-bold text-primary-900 tracking-tight">
-            OMSC Sync    
-        </a>
-        <div class="w-full bg-white rounded-2xl shadow-xl md:mt-0 sm:max-w-md xl:p-0 border border-gray-100">
-            <div class="p-8 space-y-6 md:space-y-8 sm:p-10">
-                <div class="text-center">
-                    <h1 class="text-xl font-bold leading-tight tracking-tight text-gray-900 md:text-2xl">
-                        Sign in to your account
-                    </h1>
-                    <p class="text-sm font-light text-gray-500 mt-2">
-                        Occidental Mindoro State College Sync
-                    </p>
-                </div>
-                <form id="login-form" class="space-y-5 md:space-y-6" action="#">
-                    <div>
-                        <label for="account-id" class="block mb-2 text-sm font-semibold text-gray-900">Account Identifier</label>
-                        <input type="text" name="account-id" id="account-id" class="bg-gray-50 border border-gray-300 text-gray-900 sm:text-sm rounded-lg focus:ring-4 focus:ring-blue-100 focus:border-primary-900 block w-full p-3 transition-all duration-200" placeholder="e.g. ST123456" required="">
-                    </div>
-                    <div>
-                        <label for="password" class="block mb-2 text-sm font-semibold text-gray-900">Password</label>
-                        <input type="password" name="password" id="password" placeholder="••••••••" class="bg-gray-50 border border-gray-300 text-gray-900 sm:text-sm rounded-lg focus:ring-4 focus:ring-blue-100 focus:border-primary-900 block w-full p-3 transition-all duration-200" required="">
-                    </div>
-                    
-                    <div id="error-message" class="hidden p-4 mb-4 text-sm text-red-800 rounded-lg bg-red-50 border border-red-200" role="alert">
-                    </div>
-
-                    <div class="flex items-center justify-between">
-                        <div class="flex items-start">
-                            <div class="flex items-center h-5">
-                                <input id="remember" aria-describedby="remember" type="checkbox" class="w-4 h-4 border border-gray-300 rounded bg-gray-50 focus:ring-3 focus:ring-primary-300">
-                            </div>
-                            <div class="ml-3 text-sm">
-                                <label for="remember" class="text-gray-500">Remember me</label>
-                            </div>
-                        </div>
-                        <a href="#" class="text-sm font-medium text-primary-600 hover:underline">Forgot password?</a>
-                    </div>
-                    <button type="submit" class="w-full text-white bg-primary-900 hover:bg-primary-800 focus:ring-4 focus:outline-none focus:ring-primary-300 font-bold rounded-lg text-sm px-5 py-3.5 text-center transition-all duration-200 transform active:scale-[0.98]">
-                        Sign In
-                    </button>
-                    <p class="text-sm font-light text-gray-500 text-center">
-                        Don’t have an account yet? <a href="#" class="font-medium text-primary-600 hover:underline">Sign up</a>
-                    </p>
-                </form>
+  </head>
+  <body class="bg-gray-50">
+    <section
+      class="flex flex-col items-center justify-center px-6 py-8 mx-auto md:h-screen lg:py-0"
+    >
+      <a
+        href="#"
+        class="flex items-center mb-6 text-2xl font-bold text-primary-900 tracking-tight"
+      >
+        OMSC Sync
+      </a>
+      <div
+        class="w-full bg-white rounded-2xl shadow-xl md:mt-0 sm:max-w-md xl:p-0 border border-gray-100"
+      >
+        <div class="p-8 space-y-6 md:space-y-8 sm:p-10">
+          <div class="text-center">
+            <h1
+              class="text-xl font-bold leading-tight tracking-tight text-gray-900 md:text-2xl"
+            >
+              Sign in to your account
+            </h1>
+            <p class="text-sm font-light text-gray-500 mt-2">
+              Occidental Mindoro State College Sync
+            </p>
+          </div>
+          <form id="login-form" class="space-y-5 md:space-y-6" action="#">
+            <div>
+              <label
+                for="account-id"
+                class="block mb-2 text-sm font-semibold text-gray-900"
+                >Account Identifier</label
+              >
+              <input
+                type="text"
+                name="account-id"
+                id="account-id"
+                class="bg-gray-50 border border-gray-300 text-gray-900 sm:text-sm rounded-lg focus:ring-4 focus:ring-blue-100 focus:border-primary-900 block w-full p-3 transition-all duration-200"
+                placeholder="e.g. ST123456"
+                required=""
+              />
             </div>
+            <div>
+              <label
+                for="password"
+                class="block mb-2 text-sm font-semibold text-gray-900"
+                >Password</label
+              >
+              <input
+                type="password"
+                name="password"
+                id="password"
+                placeholder="••••••••"
+                class="bg-gray-50 border border-gray-300 text-gray-900 sm:text-sm rounded-lg focus:ring-4 focus:ring-blue-100 focus:border-primary-900 block w-full p-3 transition-all duration-200"
+                required=""
+              />
+            </div>
+
+            <div
+              id="error-message"
+              class="hidden p-4 mb-4 text-sm text-red-800 rounded-lg bg-red-50 border border-red-200"
+              role="alert"
+            ></div>
+
+            <div class="flex items-center justify-between">
+              <div class="flex items-start">
+                <div class="flex items-center h-5">
+                  <input
+                    id="remember"
+                    aria-describedby="remember"
+                    type="checkbox"
+                    class="w-4 h-4 border border-gray-300 rounded bg-gray-50 focus:ring-3 focus:ring-primary-300"
+                  />
+                </div>
+                <div class="ml-3 text-sm">
+                  <label for="remember" class="text-gray-500"
+                    >Remember me</label
+                  >
+                </div>
+              </div>
+              <a
+                href="#"
+                class="text-sm font-medium text-primary-600 hover:underline"
+                >Forgot password?</a
+              >
+            </div>
+            <button
+              type="submit"
+              class="w-full text-white bg-primary-900 hover:bg-primary-800 focus:ring-4 focus:outline-none focus:ring-primary-300 font-bold rounded-lg text-sm px-5 py-3.5 text-center transition-all duration-200 transform active:scale-[0.98]"
+            >
+              Sign In
+            </button>
+            <p class="text-sm font-light text-gray-500 text-center">
+              Don’t have an account yet?
+              <a href="#" class="font-medium text-primary-600 hover:underline"
+                >Sign up</a
+              >
+            </p>
+          </form>
         </div>
+      </div>
     </section>
 
-    <footer class="fixed bottom-0 w-full p-4 bg-white border-t border-gray-200 shadow md:flex md:items-center md:justify-between md:p-6">
-        <span class="text-sm text-gray-500 sm:text-center">© 2026 <a href="#" class="hover:underline">OMSC Sync™</a>. Occidental Mindoro State College.
-        </span>
-        <ul class="flex flex-wrap items-center mt-3 text-sm font-medium text-gray-500 sm:mt-0">
-            <li>
-                <a href="#" class="hover:underline me-4 md:me-6">Privacy Policy</a>
-            </li>
-            <li>
-                <a href="#" class="hover:underline me-4 md:me-6">Terms of Service</a>
-            </li>
-            <li>
-                <a href="#" class="hover:underline">Contact</a>
-            </li>
-        </ul>
+    <footer
+      class="fixed bottom-0 w-full p-4 bg-white border-t border-gray-200 shadow md:flex md:items-center md:justify-between md:p-6"
+    >
+      <span class="text-sm text-gray-500 sm:text-center"
+        >© 2026 <a href="#" class="hover:underline">OMSC Sync™</a>. Occidental
+        Mindoro State College.
+      </span>
+      <ul
+        class="flex flex-wrap items-center mt-3 text-sm font-medium text-gray-500 sm:mt-0"
+      >
+        <li>
+          <a href="#" class="hover:underline me-4 md:me-6">Privacy Policy</a>
+        </li>
+        <li>
+          <a href="#" class="hover:underline me-4 md:me-6">Terms of Service</a>
+        </li>
+        <li>
+          <a href="#" class="hover:underline">Contact</a>
+        </li>
+      </ul>
     </footer>
 
     <!-- Scripts -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/flowbite/2.3.0/flowbite.min.js"></script>
+    <script src="src/auth.js"></script>
     <script type="module" src="src/app.js"></script>
-</body>
+  </body>
 </html>
