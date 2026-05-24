@@ -42,31 +42,23 @@ useEffect(() => {
 if (!user) return null;
 
   return (
-    <div className="bg-gray-50 min-h-screen flex flex-col">
-
-
-      <button
-        type="button"
-        onClick={() => setMobileSidebarOpen(true)}
-        className="fixed top-4 left-4 z-50 p-2 rounded-lg bg-white border border-gray-200 shadow-sm text-gray-600 hover:text-gray-900 hover:bg-gray-100 sm:hidden"
-        aria-label="Open sidebar"
-      >
-        <Menu size={20} />
-      </button>
-
-      {mobileSidebarOpen && (
-        <div
-          className="fixed inset-0 z-30 bg-black/40 sm:hidden"
-          onClick={() => setMobileSidebarOpen(false)}
-        />
-      )}
-
+    <div className="bg-gray-50 min-h-screen flex flex-row overflow-hidden">
+      {/* Sidebar Container (Desktop slot) */}
       <div
-className={`fixed inset-y-0 left-0 z-40 w-64 bg-white border-r border-gray-200 transform transition-transform duration-300 ease-in-out sm:translate-x-0 sm:static sm:inset-auto sm:z-auto ${
+        className={`hidden sm:block flex-shrink-0 transition-all duration-300 ease-in-out border-r border-gray-200 bg-white ${
+          sidebarCollapsed ? "w-20" : "w-64"
+        }`}
+      >
+        <AppSidebar isCollapsed={sidebarCollapsed} setIsCollapsed={setSidebarCollapsed} />
+      </div>
+
+      {/* Mobile Sidebar (Fixed Overlay) */}
+      <div
+        className={`fixed inset-y-0 left-0 z-40 w-64 bg-white border-r border-gray-200 transform transition-transform duration-300 ease-in-out sm:hidden ${
           mobileSidebarOpen ? "translate-x-0" : "-translate-x-full"
         }`}
       >
-        <div className="flex items-center justify-between px-4 py-3 border-b border-gray-100 sm:hidden">
+        <div className="flex items-center justify-between px-4 py-3 border-b border-gray-100">
           <span className="text-sm font-semibold text-gray-700">Navigation</span>
           <button
             type="button"
@@ -77,55 +69,68 @@ className={`fixed inset-y-0 left-0 z-40 w-64 bg-white border-r border-gray-200 t
             <X size={18} />
           </button>
         </div>
-        <AppSidebar isCollapsed={sidebarCollapsed} setIsCollapsed={setSidebarCollapsed} />
+        <AppSidebar isCollapsed={false} setIsCollapsed={() => {}} />
       </div>
 
-      <main
-	className={`flex-1 p-4 transition-all duration-300 ${
-          sidebarCollapsed ? "sm:ml-20" : "sm:ml-64"
-        }`}
-      >
-        <div className="p-4 mt-4">
-          <div className="mb-6">
-            <h1 className="text-2xl font-bold text-gray-900">{pageTitle}</h1>
-            <p className="mt-1 text-sm text-gray-500">
-              Welcome back, <span className="font-semibold text-primary-900">{displayName}</span>
-            </p>
-          </div>
-          <Outlet />
-        </div>
-      </main>
+      {/* Main Content Area */}
+      <div className="flex-1 flex flex-col min-w-0 h-screen overflow-y-auto relative">
+        <button
+          type="button"
+          onClick={() => setMobileSidebarOpen(true)}
+          className="fixed top-4 left-4 z-50 p-2 rounded-lg bg-white border border-gray-200 shadow-sm text-gray-600 hover:text-gray-900 hover:bg-gray-100 sm:hidden"
+          aria-label="Open sidebar"
+        >
+          <Menu size={20} />
+        </button>
 
-      <footer
-        className={`mt-auto p-4 bg-white border-t border-gray-200 shadow md:flex md:items-center md:justify-between md:p-6 transition-all duration-300 ${
-          sidebarCollapsed ? "sm:ml-20" : "sm:ml-64"
-        }`}
-      >
-        <span className="text-sm text-gray-500 sm:text-center">
-          © 2026{" "}
-          <a href="#" className="hover:underline">
-            OMSC Sync™
-          </a>
-          . Occidental Mindoro State College.
-        </span>
-        <ul className="flex flex-wrap items-center mt-3 text-sm font-medium text-gray-500 sm:mt-0">
-          <li>
-            <a href="#" className="hover:underline me-4 md:me-6">
-              Privacy Policy
-            </a>
-          </li>
-          <li>
-            <a href="#" className="hover:underline me-4 md:me-6">
-              Terms of Service
-            </a>
-          </li>
-          <li>
-            <a href="#" className="hover:underline">
-              Contact
-            </a>
-          </li>
-        </ul>
-      </footer>
+        {mobileSidebarOpen && (
+          <div
+            className="fixed inset-0 z-30 bg-black/40 sm:hidden"
+            onClick={() => setMobileSidebarOpen(false)}
+          />
+        )}
+
+        <main className="flex-1 p-6 md:p-10 lg:p-16">
+          <div className="max-w-7xl mx-auto">
+            <div className="mb-12">
+              <h1 className="text-4xl font-extrabold text-gray-900 tracking-tight">{pageTitle}</h1>
+              <p className="mt-3 text-lg text-gray-500">
+                Welcome back, <span className="font-semibold text-primary-900">{displayName}</span>
+              </p>
+            </div>
+            <Outlet />
+          </div>
+        </main>
+
+        <footer className="p-6 md:p-10 bg-white border-t border-gray-200 shadow-sm mt-auto">
+          <div className="max-w-7xl mx-auto flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+            <span className="text-sm text-gray-500 text-center md:text-left">
+              © 2026{" "}
+              <a href="#" className="hover:underline font-medium text-primary-900">
+                OMSC Sync™
+              </a>
+              . Occidental Mindoro State College.
+            </span>
+            <ul className="flex flex-wrap items-center justify-center md:justify-end gap-4 text-sm font-medium text-gray-500">
+              <li>
+                <a href="#" className="hover:text-primary-900 transition-colors">
+                  Privacy Policy
+                </a>
+              </li>
+              <li>
+                <a href="#" className="hover:text-primary-900 transition-colors">
+                  Terms of Service
+                </a>
+              </li>
+              <li>
+                <a href="#" className="hover:text-primary-900 transition-colors">
+                  Contact
+                </a>
+              </li>
+            </ul>
+          </div>
+        </footer>
+      </div>
     </div>
   );
 };

@@ -37,80 +37,102 @@ const statusStyles: Record<string, string> = {
 
 const ClearanceMonitoring: React.FC = () => {
 	return (
-		<div className="space-y-6">
-			<div className="grid grid-cols-1 gap-4 md:grid-cols-3">
-				<Card>
+		<div className="space-y-12 animate-in fade-in slide-in-from-bottom-4 duration-500">
+			{/* Status Grid */}
+			<div className="grid grid-cols-1 gap-6 md:grid-cols-3">
+				<Card className="border-none shadow-sm group hover:shadow-md transition-all p-4">
 					<div className="flex items-center justify-between">
 						<div>
-							<p className="text-3xl font-bold text-green-600">946</p>
-							<p className="text-sm font-medium text-gray-500">Cleared Students</p>
+							<p className="text-[10px] font-black text-gray-400 uppercase tracking-widest mb-2">Total Cleared</p>
+							<p className="text-5xl font-black text-green-600 tracking-tighter">946</p>
 						</div>
-						<CheckCircle2 className="h-8 w-8 text-green-600 opacity-25" />
+						<div className="p-4 rounded-2xl bg-green-50 group-hover:scale-110 transition-transform">
+							<CheckCircle2 className="h-7 w-7 text-green-600" />
+						</div>
 					</div>
 				</Card>
-				<Card>
+				<Card className="border-none shadow-sm group hover:shadow-md transition-all p-4">
 					<div className="flex items-center justify-between">
 						<div>
-							<p className="text-3xl font-bold text-amber-600">18</p>
-							<p className="text-sm font-medium text-gray-500">Pending Clearance</p>
+							<p className="text-[10px] font-black text-gray-400 uppercase tracking-widest mb-2">In Pipeline</p>
+							<p className="text-5xl font-black text-amber-600 tracking-tighter">18</p>
 						</div>
-						<Clock3 className="h-8 w-8 text-amber-600 opacity-25" />
+						<div className="p-4 rounded-2xl bg-amber-50 group-hover:scale-110 transition-transform">
+							<Clock3 className="h-7 w-7 text-amber-600" />
+						</div>
 					</div>
 				</Card>
-				<Card>
+				<Card className="border-none shadow-sm group hover:shadow-md transition-all p-4">
 					<div className="flex items-center justify-between">
 						<div>
-							<p className="text-3xl font-bold text-red-600">3</p>
-							<p className="text-sm font-medium text-gray-500">Needs Attention</p>
+							<p className="text-[10px] font-black text-gray-400 uppercase tracking-widest mb-2">Urgent Attention</p>
+							<p className="text-5xl font-black text-red-600 tracking-tighter">3</p>
 						</div>
-						<AlertCircle className="h-8 w-8 text-red-600 opacity-25" />
+						<div className="p-4 rounded-2xl bg-red-50 group-hover:scale-110 transition-transform">
+							<AlertCircle className="h-7 w-7 text-red-600" />
+						</div>
 					</div>
 				</Card>
 			</div>
 
-			<Card>
-				<div className="mb-5 flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
+			{/* Main Content */}
+			<Card className="border-none shadow-sm overflow-hidden p-0">
+				<div className="border-b border-gray-50 px-10 py-8 flex flex-col sm:flex-row sm:items-center justify-between gap-6">
 					<div>
-						<h2 className="text-xl font-bold text-gray-900">Clearance Monitoring</h2>
-						<p className="text-sm text-gray-500">Track office clearance status across student records.</p>
+						<h2 className="text-2xl font-black text-gray-900 tracking-tight uppercase">Clearance Tracker</h2>
+						<p className="text-sm font-bold text-gray-400 uppercase tracking-widest mt-1">Real-time registrar check status</p>
 					</div>
 					<button
 						type="button"
-						className="inline-flex items-center justify-center gap-2 rounded-lg bg-primary-900 px-4 py-2 text-sm font-semibold text-white transition hover:bg-primary-800"
+						className="px-8 py-4 rounded-2xl bg-primary-900 text-[10px] font-black uppercase tracking-widest text-white hover:bg-black transition-colors shadow-lg shadow-primary-900/10 inline-flex items-center gap-3"
 					>
-						<ClipboardCheck className="h-4 w-4" />
-						Review Queue
+						<ClipboardCheck className="h-5 w-5" />
+						Process Queue
 					</button>
 				</div>
 
-				<div className="overflow-x-auto rounded-lg border border-gray-100">
-					<table className="min-w-full divide-y divide-gray-100 text-left text-sm">
-						<thead className="bg-gray-50 text-xs uppercase tracking-wide text-gray-500">
-							<tr>
-								<th className="px-6 py-3 font-semibold">Clearance ID</th>
-								<th className="px-6 py-3 font-semibold">Student</th>
-								<th className="px-6 py-3 font-semibold">Office</th>
-								<th className="px-6 py-3 font-semibold">Status</th>
-								<th className="px-6 py-3 font-semibold">Last Updated</th>
+				<div className="overflow-x-auto">
+					<table className="min-w-full divide-y divide-gray-50 text-left">
+						<thead>
+							<tr className="bg-gray-50/50">
+								<th className="px-10 py-6 text-[10px] font-black uppercase tracking-[0.2em] text-gray-400">Reference</th>
+								<th className="px-10 py-6 text-[10px] font-black uppercase tracking-[0.2em] text-gray-400">Resident</th>
+								<th className="px-10 py-6 text-[10px] font-black uppercase tracking-[0.2em] text-gray-400">Department</th>
+								<th className="px-10 py-6 text-[10px] font-black uppercase tracking-[0.2em] text-gray-400">Stage</th>
+								<th className="px-10 py-6 text-[10px] font-black uppercase tracking-[0.2em] text-gray-400">Timestamp</th>
 							</tr>
 						</thead>
-						<tbody className="divide-y divide-gray-100 bg-white">
+						<tbody className="divide-y divide-gray-50 bg-white">
 							{clearanceRecords.map((record) => (
-								<tr key={record.id} className="hover:bg-gray-50">
-									<td className="whitespace-nowrap px-6 py-4 font-mono text-gray-700">{record.id}</td>
-									<td className="whitespace-nowrap px-6 py-4">
-										<p className="font-medium text-gray-900">{record.student}</p>
-										<p className="text-xs text-gray-500">{record.accountId}</p>
+								<tr key={record.id} className="group hover:bg-primary-50/30 transition-colors">
+									<td className="whitespace-nowrap px-10 py-6">
+										<span className="text-xs font-bold text-gray-400 font-mono tracking-tighter">
+											#{record.id}
+										</span>
 									</td>
-									<td className="whitespace-nowrap px-6 py-4 text-gray-700">{record.office}</td>
-									<td className="whitespace-nowrap px-6 py-4">
+									<td className="whitespace-nowrap px-10 py-6">
+										<div>
+											<p className="text-base font-black text-gray-900 uppercase tracking-tight">
+												{record.student}
+											</p>
+											<p className="text-[10px] font-bold text-gray-400 uppercase tracking-widest mt-1">
+												{record.accountId}
+											</p>
+										</div>
+									</td>
+									<td className="whitespace-nowrap px-10 py-6 text-sm font-bold text-gray-700 tracking-tight uppercase">
+										{record.office}
+									</td>
+									<td className="whitespace-nowrap px-10 py-6">
 										<span
-											className={`inline-flex rounded-full px-2.5 py-1 text-xs font-semibold ring-1 ring-inset ${statusStyles[record.status]}`}
+											className={`inline-flex rounded-2xl px-4 py-1.5 text-[10px] font-black uppercase tracking-widest ring-1 ring-inset ${statusStyles[record.status]}`}
 										>
 											{record.status}
 										</span>
 									</td>
-									<td className="whitespace-nowrap px-6 py-4 text-gray-700">{record.updated}</td>
+									<td className="whitespace-nowrap px-10 py-6 text-xs font-bold text-gray-400 uppercase tracking-widest">
+										{record.updated}
+									</td>
 								</tr>
 							))}
 						</tbody>

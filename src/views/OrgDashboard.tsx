@@ -7,54 +7,112 @@ const OrgDashboard: React.FC = () => {
 	const { user } = useAuth();
 	const profile = user?.profile;
 
+	const stats = [
+		{ 
+			label: "Member Base", 
+			value: "128", 
+			icon: Users, 
+			color: "text-primary-900",
+			bg: "bg-primary-50",
+			trend: "+4 this week"
+		},
+		{ 
+			label: "Pending Review", 
+			value: "24", 
+			icon: Clock3, 
+			color: "text-amber-600",
+			bg: "bg-amber-50",
+			trend: "Requires attention"
+		},
+		{ 
+			label: "Institutional Files", 
+			value: "12", 
+			icon: FileText, 
+			color: "text-blue-600",
+			bg: "bg-blue-50",
+			trend: "SAS Synchronized"
+		},
+		{ 
+			label: "Compliance", 
+			value: "94%", 
+			icon: BadgeCheck, 
+			color: "text-green-600",
+			bg: "bg-green-50",
+			trend: "Target: 100%"
+		},
+	];
+
 	return (
-		<div className="space-y-6">
-			<div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-4">
-				<Card>
-					<p className="text-3xl font-bold text-primary-900">{profile?.orgName || "—"}</p>
-					<p className="text-sm font-medium text-gray-500">Organization</p>
-				</Card>
-				<Card>
-					<div className="flex items-center justify-between">
-						<div>
-							<p className="text-3xl font-bold text-primary-900">128</p>
-							<p className="text-sm font-medium text-gray-500">Students</p>
+		<div className="space-y-12 animate-in fade-in duration-500">
+			{/* Organization Header */}
+			<Card className="border-none shadow-sm overflow-hidden relative p-8">
+				<div className="absolute top-0 right-0 p-12 opacity-[0.03] pointer-events-none">
+					<BadgeCheck size={160} />
+				</div>
+				<div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-8">
+					<div className="flex items-center gap-8">
+						<div className="h-24 w-24 rounded-3xl bg-primary-900 flex items-center justify-center text-white text-3xl font-black shadow-xl shadow-primary-900/20">
+							{profile?.orgName?.[0] || "O"}
 						</div>
-						<Users className="h-8 w-8 text-primary-900 opacity-25" />
-					</div>
-				</Card>
-				<Card>
-					<div className="flex items-center justify-between">
-						<div>
-							<p className="text-3xl font-bold text-amber-600">24</p>
-							<p className="text-sm font-medium text-gray-500">Pending Requirements</p>
+						<div className="space-y-2">
+							<h2 className="text-3xl font-black text-gray-900 tracking-tight uppercase">
+								{profile?.orgName} Workspace
+							</h2>
+							<div className="flex flex-wrap gap-3">
+								<span className="px-3 py-1 rounded-xl bg-green-50 text-[10px] font-black uppercase tracking-widest text-green-700 border border-green-600/10 flex items-center gap-1.5">
+									<BadgeCheck size={12} />
+									Institutional Partner
+								</span>
+								<span className="px-3 py-1 rounded-xl bg-gray-50 text-[10px] font-black uppercase tracking-widest text-gray-500 border border-gray-100">
+									Q2 2026 Active
+								</span>
+							</div>
 						</div>
-						<Clock3 className="h-8 w-8 text-amber-600 opacity-25" />
 					</div>
-				</Card>
-				<Card>
-					<div className="flex items-center justify-between">
-						<div>
-							<p className="text-3xl font-bold text-green-600">12</p>
-							<p className="text-sm font-medium text-gray-500">Submitted Files</p>
+					<div className="flex gap-3">
+						<button className="px-6 py-3 rounded-2xl bg-primary-900 text-[10px] font-black uppercase tracking-widest text-white hover:bg-black transition-all shadow-lg shadow-primary-900/10">
+							Update Profile
+						</button>
+					</div>
+				</div>
+			</Card>
+
+			{/* Stats Grid */}
+			<div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
+				{stats.map((stat) => (
+					<Card key={stat.label} className="relative overflow-hidden border-none shadow-sm hover:shadow-md transition-all duration-300 group">
+						<div className={`absolute top-0 right-0 -mr-4 -mt-4 w-32 h-32 rounded-full ${stat.bg} opacity-50 group-hover:scale-110 transition-transform duration-500`} />
+						<div className="relative z-10 p-4">
+							<div className="flex items-center gap-4 mb-4">
+								<div className={`p-3 rounded-xl ${stat.bg}`}>
+									<stat.icon className={`h-6 w-6 ${stat.color}`} />
+								</div>
+								<p className="text-[10px] font-black text-gray-400 uppercase tracking-[0.2em] leading-none">
+									{stat.label}
+								</p>
+							</div>
+							<p className="text-4xl font-black text-gray-900 tracking-tight">{stat.value}</p>
+							<p className="mt-3 text-[10px] font-semibold text-gray-400 uppercase tracking-tighter">
+								{stat.trend}
+							</p>
 						</div>
-						<FileText className="h-8 w-8 text-green-600 opacity-25" />
-					</div>
-				</Card>
+					</Card>
+				))}
 			</div>
 
-			<Card>
-				<div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
-					<div>
-						<h2 className="text-xl font-bold text-gray-900">Organization Workspace</h2>
-						<p className="text-sm text-gray-500">
-							Monitor student compliance, upload organization files, and track SAS/Admin review.
+			{/* Operation Status */}
+			<Card className="border-none shadow-sm p-10 bg-gray-50/30">
+				<div className="flex flex-col md:flex-row md:items-center justify-between gap-8">
+					<div className="space-y-2">
+						<h3 className="text-xl font-black text-gray-900 uppercase tracking-tight">Compliance Engine</h3>
+						<p className="text-sm font-bold text-gray-400 uppercase tracking-widest leading-relaxed max-w-2xl">
+							The automated review system is currently processing student submissions. Manual overrides are disabled during peak synchronization.
 						</p>
 					</div>
-					<span className="inline-flex w-fit items-center gap-2 rounded-full bg-green-50 px-3 py-1 text-xs font-semibold text-green-700 ring-1 ring-green-600/20">
-						<BadgeCheck className="h-4 w-4" />
-						{profile?.status || "Active"}
-					</span>
+					<div className="flex items-center gap-4 bg-white p-6 rounded-3xl border border-gray-100 shadow-sm">
+						<div className="h-3 w-3 rounded-full bg-green-500 animate-pulse shadow-[0_0_12px_rgba(34,197,94,0.8)]" />
+						<span className="text-xs font-black text-gray-900 uppercase tracking-[0.2em]">System Optimal</span>
+					</div>
 				</div>
 			</Card>
 		</div>

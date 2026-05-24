@@ -11,38 +11,57 @@ const requirements = [
 
 const RequirementsChecklist: React.FC = () => {
 	return (
-		<Card>
-			<div className="mb-5 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-				<div className="flex items-center gap-3">
-					<ClipboardList className="h-6 w-6 text-primary-900" />
-					<div>
-						<h2 className="text-xl font-bold text-gray-900">Requirements Checklist</h2>
-						<p className="text-sm text-gray-500">Review required documents before clearance processing.</p>
+		<div className="space-y-12 animate-in fade-in slide-in-from-bottom-4 duration-500">
+			<Card className="border-none shadow-sm overflow-hidden relative p-8">
+				<div className="absolute top-0 right-0 p-12 opacity-[0.03] pointer-events-none">
+					<ClipboardList size={160} />
+				</div>
+
+				<div className="relative z-10 flex flex-col gap-8 sm:flex-row sm:items-center sm:justify-between">
+					<div className="flex items-center gap-6">
+						<div className="p-4 rounded-2xl bg-primary-900/5 text-primary-900">
+							<ClipboardList size={32} />
+						</div>
+						<div>
+							<h2 className="text-3xl font-black text-gray-900 tracking-tight uppercase">Requirements</h2>
+							<p className="text-sm font-bold text-gray-400 uppercase tracking-widest mt-1">Pre-clearance documentation checklist</p>
+						</div>
+					</div>
+					
+					<div className="relative group">
+						<div className="absolute -inset-0.5 bg-gradient-to-r from-primary-600 to-primary-900 rounded-2xl blur opacity-20 group-hover:opacity-40 transition duration-300"></div>
+						<button
+							type="button"
+							className="relative w-full sm:w-auto inline-flex items-center justify-center gap-3 rounded-2xl bg-primary-900 px-8 py-4 text-xs font-black uppercase tracking-widest text-white transition hover:bg-black"
+						>
+							<Upload className="h-5 w-5" />
+							Upload Document
+						</button>
 					</div>
 				</div>
-				<button
-					type="button"
-					className="inline-flex items-center justify-center gap-2 rounded-lg bg-primary-900 px-4 py-2 text-sm font-semibold text-white transition hover:bg-primary-800"
-				>
-					<Upload className="h-4 w-4" />
-					Upload File
-				</button>
-			</div>
 
-			<div className="space-y-3">
-				{requirements.map((item) => (
-					<div key={item.name} className="flex items-center justify-between rounded-lg border border-gray-100 p-4">
-						<div className="flex items-center gap-3">
-							<CheckCircle2 className="h-5 w-5 text-primary-900" />
-							<p className="font-medium text-gray-900">{item.name}</p>
+				<div className="mt-12 space-y-4 relative z-10">
+					{requirements.map((item) => (
+						<div 
+							key={item.name} 
+							className="flex flex-col sm:flex-row sm:items-center justify-between rounded-3xl border border-gray-50 bg-gray-50/30 p-6 hover:border-primary-100 hover:bg-white hover:shadow-sm transition-all duration-300 group"
+						>
+							<div className="flex items-center gap-6">
+								<div className="p-3 rounded-xl bg-white border border-gray-100 text-primary-900 group-hover:bg-primary-900 group-hover:text-white transition-colors duration-300 shadow-sm">
+									<CheckCircle2 className="h-5 w-5" />
+								</div>
+								<p className="text-lg font-black text-gray-900 uppercase tracking-tight">{item.name}</p>
+							</div>
+							<div className="mt-4 sm:mt-0">
+								<span className="inline-flex rounded-2xl bg-white px-6 py-2 text-[10px] font-black uppercase tracking-[0.2em] text-gray-500 border border-gray-100 group-hover:border-primary-100 transition-colors">
+									{item.status}
+								</span>
+							</div>
 						</div>
-						<span className="rounded-full bg-gray-50 px-3 py-1 text-xs font-semibold text-gray-700 ring-1 ring-gray-200">
-							{item.status}
-						</span>
-					</div>
-				))}
-			</div>
-		</Card>
+					))}
+				</div>
+			</Card>
+		</div>
 	);
 };
 

@@ -10,35 +10,62 @@ const submissions = [
 
 const UploadsSubmissions: React.FC = () => {
 	return (
-		<div className="space-y-6">
-			<Card>
-				<div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
-					<div className="flex items-center gap-3">
-						<Upload className="h-6 w-6 text-primary-900" />
-						<div>
-							<h2 className="text-xl font-bold text-gray-900">Uploads & Submissions</h2>
-							<p className="text-sm text-gray-500">Upload organization data and send it to Admin or SAS.</p>
+		<div className="space-y-12 animate-in fade-in slide-in-from-bottom-4 duration-500">
+			{/* Action Header */}
+			<Card className="border-none shadow-sm overflow-hidden relative p-8">
+				<div className="absolute top-0 right-0 p-12 opacity-[0.03] pointer-events-none">
+					<Upload size={160} />
+				</div>
+				
+				<div className="relative z-10 flex flex-col gap-8 lg:flex-row lg:items-end lg:justify-between">
+					<div className="space-y-2">
+						<h2 className="text-3xl font-black text-gray-900 tracking-tight uppercase">Data Pipeline</h2>
+						<p className="text-sm font-bold text-gray-400 uppercase tracking-widest">Submit organization records for institutional review</p>
+					</div>
+					
+					<div className="flex flex-col sm:flex-row gap-4">
+						<div className="relative group">
+							<div className="absolute -inset-0.5 bg-gradient-to-r from-primary-600 to-primary-900 rounded-2xl blur opacity-20 group-hover:opacity-40 transition duration-300"></div>
+							<button
+								type="button"
+								className="relative w-full sm:w-auto inline-flex items-center justify-center gap-3 rounded-2xl bg-primary-900 px-8 py-4 text-xs font-black uppercase tracking-widest text-white transition hover:bg-black"
+							>
+								<FileUp className="h-5 w-5" />
+								Initiate Upload
+							</button>
 						</div>
 					</div>
-					<button
-						type="button"
-						className="inline-flex items-center justify-center gap-2 rounded-lg bg-primary-900 px-4 py-2 text-sm font-semibold text-white transition hover:bg-primary-800"
-					>
-						<FileUp className="h-4 w-4" />
-						Upload Data
-					</button>
 				</div>
 			</Card>
 
-			<div className="grid grid-cols-1 gap-4 md:grid-cols-3">
+			{/* Submission Grid */}
+			<div className="grid grid-cols-1 gap-8 md:grid-cols-3">
 				{submissions.map((submission) => (
-					<Card key={submission.file}>
-						<Send className="mb-3 h-5 w-5 text-primary-900" />
-						<p className="font-semibold text-gray-900">{submission.file}</p>
-						<p className="text-sm text-gray-500">To: {submission.destination}</p>
-						<span className="mt-3 inline-flex rounded-full bg-gray-50 px-3 py-1 text-xs font-semibold text-gray-700 ring-1 ring-gray-200">
-							{submission.status}
-						</span>
+					<Card key={submission.file} className="border-none shadow-sm group hover:shadow-md transition-all p-8 flex flex-col">
+						<div className="flex items-center justify-between mb-8">
+							<div className="p-3 rounded-xl bg-gray-50 text-primary-900 group-hover:bg-primary-900 group-hover:text-white transition-all duration-300">
+								<Send size={20} />
+							</div>
+							<span className={`inline-flex rounded-xl px-4 py-1.5 text-[9px] font-black uppercase tracking-widest ring-1 ring-inset ${
+								submission.status === "Submitted" 
+									? "bg-green-50 text-green-700 ring-green-600/10" 
+									: submission.status === "Received"
+										? "bg-blue-50 text-blue-700 ring-blue-600/10"
+										: "bg-amber-50 text-amber-700 ring-amber-600/10"
+							}`}>
+								{submission.status}
+							</span>
+						</div>
+						<div className="flex-1">
+							<p className="text-lg font-black text-gray-900 uppercase tracking-tight leading-tight mb-2">{submission.file}</p>
+							<div className="flex items-center gap-2 text-gray-400">
+								<span className="text-[10px] font-bold uppercase tracking-widest">Routing To:</span>
+								<span className="text-[10px] font-black uppercase tracking-widest text-gray-600 bg-gray-50 px-2 py-0.5 rounded-lg border border-gray-100">{submission.destination}</span>
+							</div>
+						</div>
+						<button className="mt-8 w-full py-3 rounded-xl bg-gray-50 text-[10px] font-black uppercase tracking-widest text-gray-400 hover:text-primary-900 hover:bg-primary-50 transition-all border border-transparent hover:border-primary-100">
+							View Log
+						</button>
 					</Card>
 				))}
 			</div>

@@ -10,46 +10,104 @@ const students = [
 
 const Students: React.FC = () => {
 	return (
-		<div className="space-y-6">
-			<Card>
-				<div className="flex items-center gap-3">
-					<Users className="h-6 w-6 text-primary-900" />
-					<div>
-						<h2 className="text-xl font-bold text-gray-900">Students</h2>
-						<p className="text-sm text-gray-500">Manage students listed under your organization.</p>
+		<div className="space-y-12 animate-in fade-in slide-in-from-bottom-4 duration-500">
+			{/* Action Header */}
+			<Card className="border-none shadow-sm overflow-hidden relative p-8">
+				<div className="absolute top-0 right-0 p-12 opacity-[0.03] pointer-events-none">
+					<Users size={160} />
+				</div>
+				
+				<div className="relative z-10 flex flex-col gap-8 lg:flex-row lg:items-end lg:justify-between">
+					<div className="space-y-2">
+						<h2 className="text-3xl font-black text-gray-900 tracking-tight uppercase">Organization Members</h2>
+						<p className="text-sm font-bold text-gray-400 uppercase tracking-widest">Global list of associated student accounts</p>
+					</div>
+					
+					<div className="flex flex-col sm:flex-row gap-4">
+						<div className="relative group">
+							<div className="absolute -inset-0.5 bg-gradient-to-r from-primary-600 to-primary-900 rounded-2xl blur opacity-20 group-hover:opacity-40 transition duration-300"></div>
+							<button
+								type="button"
+								className="relative w-full sm:w-auto inline-flex items-center justify-center gap-3 rounded-2xl bg-primary-900 px-8 py-4 text-xs font-black uppercase tracking-widest text-white transition hover:bg-black"
+							>
+								<Users className="h-5 w-5" />
+								Add Member
+							</button>
+						</div>
+					</div>
+				</div>
+
+				<div className="mt-12 pt-12 border-t border-gray-100 flex flex-col gap-8 xl:flex-row xl:items-center xl:justify-between">
+					<div className="w-full xl:max-w-2xl">
+						<div className="relative">
+							<div className="absolute inset-y-0 left-0 pl-6 flex items-center pointer-events-none">
+								<Search className="h-5 w-5 text-gray-400" />
+							</div>
+							<input
+								type="text"
+								className="block w-full pl-14 pr-6 py-4 bg-gray-50 border-none rounded-2xl text-base font-medium text-gray-900 placeholder-gray-400 focus:ring-2 focus:ring-primary-900/10 transition-all"
+								placeholder="Search members by name or account ID..."
+							/>
+						</div>
+					</div>
+					
+					<div className="flex items-center gap-3 bg-gray-50 px-6 py-3 rounded-2xl border border-gray-100">
+						<div className="h-2 w-2 rounded-full bg-green-500 animate-pulse" />
+						<span className="text-[10px] font-black text-gray-900 uppercase tracking-[0.2em]">Real-time Sync Active</span>
 					</div>
 				</div>
 			</Card>
 
-			<div className="overflow-hidden rounded-lg border border-gray-100 bg-white shadow-sm">
-				<div className="flex flex-col gap-3 border-b border-gray-100 px-6 py-4 md:flex-row md:items-center md:justify-between">
-					<p className="font-semibold text-gray-900">Student Requirement Status</p>
-					<div className="flex items-center gap-2 rounded-lg border border-gray-200 px-3 py-2 text-sm text-gray-500">
-						<Search className="h-4 w-4" />
-						Search students
-					</div>
-				</div>
+			{/* Table Card */}
+			<Card className="border-none shadow-sm overflow-hidden p-0">
 				<div className="overflow-x-auto">
-					<table className="min-w-full divide-y divide-gray-100 text-left text-sm">
-						<thead className="bg-gray-50 text-xs uppercase tracking-wide text-gray-500">
-							<tr>
-								<th className="px-6 py-3 font-semibold">Student</th>
-								<th className="px-6 py-3 font-semibold">Account ID</th>
-								<th className="px-6 py-3 font-semibold">Requirement Status</th>
+					<table className="min-w-full divide-y divide-gray-50 text-left">
+						<thead>
+							<tr className="bg-gray-50/50">
+								<th className="px-10 py-6 text-[10px] font-black uppercase tracking-[0.2em] text-gray-400">Student Identity</th>
+								<th className="px-10 py-6 text-[10px] font-black uppercase tracking-[0.2em] text-gray-400">Account ID</th>
+								<th className="px-10 py-6 text-[10px] font-black uppercase tracking-[0.2em] text-gray-400">Compliance Stage</th>
+								<th className="px-10 py-6 text-[10px] font-black uppercase tracking-[0.2em] text-gray-400 text-right">Action</th>
 							</tr>
 						</thead>
-						<tbody className="divide-y divide-gray-100">
+						<tbody className="divide-y divide-gray-50 bg-white">
 							{students.map((student) => (
-								<tr key={student.accountId} className="hover:bg-gray-50">
-									<td className="whitespace-nowrap px-6 py-4 font-medium text-gray-900">{student.name}</td>
-									<td className="whitespace-nowrap px-6 py-4 font-mono text-gray-700">{student.accountId}</td>
-									<td className="whitespace-nowrap px-6 py-4 text-gray-700">{student.requirementStatus}</td>
+								<tr key={student.accountId} className="group hover:bg-primary-50/30 transition-colors">
+									<td className="whitespace-nowrap px-10 py-6">
+										<div className="flex items-center gap-6">
+											<div className="h-12 w-12 rounded-2xl bg-gray-100 flex items-center justify-center text-gray-500 font-black text-sm group-hover:bg-primary-900 group-hover:text-white transition-all duration-300 shadow-sm">
+												{student.name.split(' ').map(n => n[0]).join('')}
+											</div>
+											<p className="text-base font-black text-gray-900 uppercase tracking-tight">
+												{student.name}
+											</p>
+										</div>
+									</td>
+									<td className="whitespace-nowrap px-10 py-6">
+										<span className="inline-flex items-center px-3 py-1.5 rounded-xl bg-gray-50 text-[10px] font-bold text-gray-600 border border-gray-100 font-mono">
+											{student.accountId}
+										</span>
+									</td>
+									<td className="whitespace-nowrap px-10 py-6">
+										<span className={`inline-flex rounded-2xl px-4 py-1.5 text-[10px] font-black uppercase tracking-widest ring-1 ring-inset ${
+											student.requirementStatus === "Complete" 
+												? "bg-green-50 text-green-700 ring-green-600/10" 
+												: "bg-amber-50 text-amber-700 ring-amber-600/10"
+										}`}>
+											{student.requirementStatus}
+										</span>
+									</td>
+									<td className="whitespace-nowrap px-10 py-6 text-right">
+										<button className="px-5 py-2.5 rounded-2xl bg-white border border-gray-100 text-[10px] font-black uppercase tracking-widest text-gray-600 hover:border-primary-900 hover:text-primary-900 hover:shadow-sm transition-all">
+											Review Docs
+										</button>
+									</td>
 								</tr>
 							))}
 						</tbody>
 					</table>
 				</div>
-			</div>
+			</Card>
 		</div>
 	);
 };

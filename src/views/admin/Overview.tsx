@@ -4,9 +4,11 @@ import {
 	AlertTriangle,
 	Building2,
 	CheckCircle2,
+	ChevronRight,
 	ClipboardCheck,
 	Clock3,
 	FileText,
+	TrendingUp,
 	Users,
 } from "lucide-react";
 
@@ -30,67 +32,192 @@ const activity = [
 
 const AdminOverview: React.FC = () => {
 	const stats = [
-		{ title: "Total Students", value: "1,284", icon: Users, color: "text-primary-900" },
-		{ title: "Active Organizations", value: "42", icon: Building2, color: "text-primary-900" },
-		{ title: "Pending Clearances", value: "18", icon: ClipboardCheck, color: "text-amber-600" },
-		{ title: "Open Reports", value: "6", icon: FileText, color: "text-green-600" },
+		{ 
+			title: "Total Students", 
+			value: "1,284", 
+			icon: Users, 
+			color: "text-blue-600",
+			bg: "bg-blue-50",
+			trend: "+12% from last month"
+		},
+		{ 
+			title: "Active Organizations", 
+			value: "42", 
+			icon: Building2, 
+			color: "text-primary-900",
+			bg: "bg-primary-50",
+			trend: "2 pending approval"
+		},
+		{ 
+			title: "Pending Clearances", 
+			value: "18", 
+			icon: ClipboardCheck, 
+			color: "text-amber-600",
+			bg: "bg-amber-50",
+			trend: "High priority"
+		},
+		{ 
+			title: "Open Reports", 
+			value: "6", 
+			icon: FileText, 
+			color: "text-green-600",
+			bg: "bg-green-50",
+			trend: "All current"
+		},
 	];
 
 	return (
-		<div className="space-y-6">
-			<div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-4">
+		<div className="space-y-12 animate-in fade-in duration-500">
+			{/* Stats Grid */}
+			<div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
 				{stats.map((stat) => (
-					<Card key={stat.title} className="hover:shadow-md transition-shadow">
-						<div className="flex items-center justify-between gap-4">
-							<div>
-								<p className={`text-3xl font-bold ${stat.color}`}>{stat.value}</p>
-								<p className="text-sm font-medium text-gray-500">{stat.title}</p>
+					<Card key={stat.title} className="relative overflow-hidden border-none shadow-sm hover:shadow-md transition-all duration-300 group">
+						<div className={`absolute top-0 right-0 -mr-4 -mt-4 w-32 h-32 rounded-full ${stat.bg} opacity-50 group-hover:scale-110 transition-transform duration-500`} />
+						<div className="relative z-10 p-4">
+							<div className="flex items-center gap-4 mb-4">
+								<div className={`p-3 rounded-xl ${stat.bg}`}>
+									<stat.icon className={`h-6 w-6 ${stat.color}`} />
+								</div>
+								<p className="text-xs font-bold text-gray-400 uppercase tracking-widest leading-none">
+									{stat.title}
+								</p>
 							</div>
-							<stat.icon className={`h-8 w-8 ${stat.color} opacity-25`} />
+							<div className="flex items-baseline gap-2">
+								<p className="text-4xl font-black text-gray-900 tracking-tight">{stat.value}</p>
+							</div>
+							<p className="mt-3 text-[10px] font-semibold text-gray-400 uppercase tracking-tighter">
+								{stat.trend}
+							</p>
 						</div>
 					</Card>
 				))}
 			</div>
 
-			<div className="grid grid-cols-1 gap-6 xl:grid-cols-3">
-				<Card className="xl:col-span-2">
-					<div className="mb-5 flex items-center justify-between">
-						<div>
-							<h2 className="text-xl font-bold text-gray-900">Admin Operations</h2>
-							<p className="text-sm text-gray-500">Live summary of campus sync tasks</p>
+			<div className="grid grid-cols-1 gap-10 xl:grid-cols-3">
+				{/* Operations Card */}
+				<div className="xl:col-span-2 space-y-10">
+					<Card className="border-none shadow-sm overflow-hidden p-6">
+						<div className="flex flex-col sm:flex-row sm:items-center justify-between gap-6 mb-10">
+							<div>
+								<h2 className="text-2xl font-black text-gray-900 tracking-tight uppercase">Admin Operations</h2>
+								<p className="text-sm font-bold text-gray-400 uppercase tracking-widest mt-1.5">Live campus synchronization status</p>
+							</div>
+							<div className="flex items-center gap-2">
+								<div className="flex -space-x-2">
+									{[1, 2, 3].map((i) => (
+										<div key={i} className="w-10 h-10 rounded-full border-2 border-white bg-gray-200 flex items-center justify-center text-[10px] font-bold text-gray-500 shadow-sm">
+											{String.fromCharCode(64 + i)}
+										</div>
+									))}
+								</div>
+								<span className="text-[10px] font-black text-gray-400 uppercase tracking-widest ml-2">
+									+4 active
+								</span>
+							</div>
 						</div>
-						<span className="rounded-full bg-green-50 px-3 py-1 text-xs font-semibold text-green-700">
-							Operational
-						</span>
-					</div>
 
-					<div className="grid grid-cols-1 gap-4 md:grid-cols-3">
-						<div className="rounded-lg border border-gray-100 bg-gray-50 p-4">
-							<CheckCircle2 className="mb-3 h-6 w-6 text-green-600" />
-							<p className="text-2xl font-bold text-gray-900">91%</p>
-							<p className="text-sm text-gray-500">Clearance completion</p>
-						</div>
-						<div className="rounded-lg border border-gray-100 bg-gray-50 p-4">
-							<Clock3 className="mb-3 h-6 w-6 text-amber-600" />
-							<p className="text-2xl font-bold text-gray-900">2.4 hrs</p>
-							<p className="text-sm text-gray-500">Average review time</p>
-						</div>
-						<div className="rounded-lg border border-gray-100 bg-gray-50 p-4">
-							<AlertTriangle className="mb-3 h-6 w-6 text-red-600" />
-							<p className="text-2xl font-bold text-gray-900">3</p>
-							<p className="text-sm text-gray-500">Records needing attention</p>
-						</div>
-					</div>
-				</Card>
+						<div className="grid grid-cols-1 gap-8 sm:grid-cols-3">
+							<div className="p-8 rounded-2xl bg-gray-50/50 border border-gray-100 group hover:border-green-100 hover:bg-green-50/30 transition-all duration-300">
+								<div className="flex items-center justify-between mb-6">
+									<CheckCircle2 className="h-8 w-8 text-green-600" />
+									<span className="text-[10px] font-black text-green-600 uppercase tracking-widest bg-green-50 px-3 py-1 rounded-full">Good</span>
+								</div>
+								<p className="text-4xl font-black text-gray-900 tracking-tight">91%</p>
+								<p className="text-xs font-bold text-gray-400 uppercase tracking-widest mt-2">Clearance completion</p>
+								<div className="mt-6 h-2 w-full bg-gray-100 rounded-full overflow-hidden">
+									<div className="h-full bg-green-500 rounded-full" style={{ width: '91%' }} />
+								</div>
+							</div>
 
-				<Card>
-					<h2 className="mb-4 text-xl font-bold text-gray-900">Recent Activity</h2>
-					<div className="space-y-4">
-						{activity.map((item) => (
-							<div key={item.title} className="border-l-2 border-primary-200 pl-4">
-								<p className="font-semibold text-gray-900">{item.title}</p>
-								<p className="text-sm text-gray-500">{item.detail}</p>
-								<p className="mt-1 text-xs font-medium text-primary-900">{item.time}</p>
+							<div className="p-8 rounded-2xl bg-gray-50/50 border border-gray-100 group hover:border-amber-100 hover:bg-amber-50/30 transition-all duration-300">
+								<div className="flex items-center justify-between mb-6">
+									<Clock3 className="h-8 w-8 text-amber-600" />
+									<span className="text-[10px] font-black text-amber-600 uppercase tracking-widest bg-amber-50 px-3 py-1 rounded-full">Avg</span>
+								</div>
+								<p className="text-4xl font-black text-gray-900 tracking-tight">2.4h</p>
+								<p className="text-xs font-bold text-gray-400 uppercase tracking-widest mt-2">Review latency</p>
+								<div className="mt-6 flex gap-1.5">
+									{[1, 2, 3, 4, 5].map((i) => (
+										<div key={i} className={`h-2 flex-1 rounded-full ${i <= 3 ? 'bg-amber-400' : 'bg-gray-100'}`} />
+									))}
+								</div>
+							</div>
+
+							<div className="p-8 rounded-2xl bg-gray-50/50 border border-gray-100 group hover:border-red-100 hover:bg-red-50/30 transition-all duration-300">
+								<div className="flex items-center justify-between mb-6">
+									<AlertTriangle className="h-8 w-8 text-red-600" />
+									<span className="text-[10px] font-black text-red-600 uppercase tracking-widest bg-red-50 px-3 py-1 rounded-full">Alert</span>
+								</div>
+								<p className="text-4xl font-black text-gray-900 tracking-tight">3</p>
+								<p className="text-xs font-bold text-gray-400 uppercase tracking-widest mt-2">Stuck records</p>
+								<button className="mt-6 text-[10px] font-black text-red-600 uppercase tracking-widest hover:underline text-left">
+									View bottlenecks &rarr;
+								</button>
+							</div>
+						</div>
+					</Card>
+
+					{/* Quick Actions */}
+					<div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
+						<button className="flex items-center justify-between p-10 rounded-2xl bg-white border border-gray-100 shadow-sm hover:border-primary-200 hover:shadow-md transition-all duration-300 group text-left">
+							<div className="flex items-center gap-6">
+								<div className="p-5 rounded-2xl bg-primary-50 text-primary-900 group-hover:scale-110 transition-transform">
+									<Users size={32} />
+								</div>
+								<div>
+									<p className="text-lg font-black text-gray-900 uppercase tracking-tight">Enroll Student</p>
+									<p className="text-xs font-bold text-gray-400 uppercase tracking-widest mt-1">Manual entry wizard</p>
+								</div>
+							</div>
+							<div className="p-3 rounded-xl bg-gray-50 group-hover:bg-primary-900 group-hover:text-white transition-colors">
+								<ChevronRight size={20} />
+							</div>
+						</button>
+
+						<button className="flex items-center justify-between p-10 rounded-2xl bg-white border border-gray-100 shadow-sm hover:border-primary-200 hover:shadow-md transition-all duration-300 group text-left">
+							<div className="flex items-center gap-6">
+								<div className="p-5 rounded-2xl bg-green-50 text-green-600 group-hover:scale-110 transition-transform">
+									<TrendingUp size={32} />
+								</div>
+								<div>
+									<p className="text-lg font-black text-gray-900 uppercase tracking-tight">Export Audit</p>
+									<p className="text-xs font-bold text-gray-400 uppercase tracking-widest mt-1">Full system PDF/CSV</p>
+								</div>
+							</div>
+							<div className="p-3 rounded-xl bg-gray-50 group-hover:bg-green-600 group-hover:text-white transition-colors">
+								<ChevronRight size={20} />
+							</div>
+						</button>
+					</div>
+				</div>
+
+				{/* Activity Feed */}
+				<Card className="border-none shadow-sm p-8">
+					<div className="flex items-center justify-between mb-10">
+						<h2 className="text-2xl font-black text-gray-900 tracking-tight uppercase">Recent</h2>
+						<button className="text-xs font-black text-primary-900 uppercase tracking-widest hover:underline">
+							View all
+						</button>
+					</div>
+					<div className="space-y-10">
+						{activity.map((item, idx) => (
+							<div key={item.title} className="relative group">
+								{idx !== activity.length - 1 && (
+									<div className="absolute top-12 left-3 -ml-px h-full w-0.5 bg-gray-100 group-hover:bg-primary-100 transition-colors" />
+								)}
+								<div className="flex gap-8">
+									<div className="relative z-10 flex h-6 w-6 items-center justify-center rounded-full bg-primary-50 ring-[12px] ring-white group-hover:scale-110 transition-transform mt-1.5">
+										<div className="h-2 w-2 rounded-full bg-primary-900" />
+									</div>
+									<div className="flex-1">
+										<p className="text-sm font-black text-gray-900 uppercase tracking-tight">{item.title}</p>
+										<p className="text-sm text-gray-500 mt-2 leading-relaxed">{item.detail}</p>
+										<p className="mt-4 text-[10px] font-bold text-gray-400 uppercase tracking-widest flex items-center gap-2">
+											<Clock3 size={14} />
+											{item.time}
+										</p>
+									</div>
+								</div>
 							</div>
 						))}
 					</div>

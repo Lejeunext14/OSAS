@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from "react";
-import { Card, Checkbox, TextInput } from "flowbite-react";
-import { Edit, Filter, Search, UserPlus } from "lucide-react";
+import { Card } from "flowbite-react";
+import { Edit, Filter, Search, UserPlus, Users } from "lucide-react";
 import { USER_REGISTRY } from "../../services/mockRegistry";
 
 const statusClass: Record<string, string> = {
@@ -43,95 +43,150 @@ const StudentManagement: React.FC = () => {
 	};
 
 	return (
-		<div className="space-y-6">
-			<Card>
-				<div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
-					<div>
-						<h2 className="text-xl font-bold text-gray-900">Student Management</h2>
-						<p className="text-sm text-gray-500">Search and review student account records.</p>
-					</div>
-					<button
-						type="button"
-						className="inline-flex items-center justify-center gap-2 rounded-lg bg-primary-900 px-4 py-2 text-sm font-semibold text-white transition hover:bg-primary-800"
-					>
-						<UserPlus className="h-4 w-4" />
-						Add Student
-					</button>
+		<div className="space-y-12 animate-in fade-in slide-in-from-bottom-4 duration-500">
+			{/* Action Header */}
+			<Card className="border-none shadow-sm overflow-hidden relative p-6">
+				<div className="absolute top-0 right-0 p-12 opacity-[0.03] pointer-events-none">
+					<Users size={160} />
 				</div>
 
-				<div className="mt-5 flex flex-col gap-4 xl:flex-row xl:items-center xl:justify-between">
-					<div className="w-full xl:max-w-md">
-						<TextInput
-							icon={Search}
-							placeholder="Search name, Account ID, or GTID"
-							value={searchTerm}
-							onChange={(event) => setSearchTerm(event.target.value)}
-						/>
+				<div className="relative z-10 flex flex-col gap-8 lg:flex-row lg:items-end lg:justify-between">
+					<div className="space-y-2">
+						<h2 className="text-3xl font-black text-gray-900 tracking-tight uppercase">Student Records</h2>
+						<p className="text-sm font-bold text-gray-400 uppercase tracking-widest">Global database of campus inhabitants</p>
 					</div>
-					<div className="flex flex-wrap items-center gap-3 text-sm">
-						<div className="flex items-center gap-2 font-medium text-gray-600">
-							<Filter className="h-4 w-4" />
-							Status
+
+					<div className="flex flex-col sm:flex-row gap-4">
+						<div className="relative group">
+							<div className="absolute -inset-0.5 bg-gradient-to-r from-primary-600 to-primary-900 rounded-2xl blur opacity-20 group-hover:opacity-40 transition duration-300"></div>
+							<button
+								type="button"
+								className="relative w-full sm:w-auto inline-flex items-center justify-center gap-3 rounded-2xl bg-primary-900 px-8 py-4 text-xs font-black uppercase tracking-widest text-white transition hover:bg-black"
+							>
+								<UserPlus className="h-5 w-5" />
+								Add New Student
+							</button>
 						</div>
-						{["Active", "Suspended", "Pending"].map((status) => (
-							<label key={status} className="flex items-center gap-2 text-gray-700">
-								<Checkbox
-									checked={selectedStatuses.includes(status)}
-									onChange={() => toggleStatus(status)}
-								/>
-								{status}
-							</label>
-						))}
+					</div>
+				</div>
+
+				<div className="mt-12 pt-12 border-t border-gray-100 flex flex-col gap-8 xl:flex-row xl:justify-between">
+					{/* Left Side: Search Bar (This dictates the overall height via py-4) */}
+					<div className="w-full xl:max-w-2xl">
+						<div className="relative">
+							<div className="absolute inset-y-0 left-0 pl-6 flex items-center pointer-events-none">
+								<Search className="h-5 w-5 text-gray-400" />
+							</div>
+							<input
+								type="text"
+								className="block w-full pl-14 pr-6 py-4 bg-gray-50 border-none rounded-2xl text-base font-medium text-gray-900 placeholder-gray-400 focus:ring-2 focus:ring-primary-900/10 transition-all"
+								placeholder="Search by name, account ID, or GTID..."
+								value={searchTerm}
+								onChange={(event) => setSearchTerm(event.target.value)}
+							/>
+						</div>
+					</div>
+
+					{/* Right Side: Filters Group (Stretches to match the height of the search bar container) */}
+					<div className="flex flex-wrap items-stretch gap-6 xl:flex-nowrap">
+						{/* Label stays vertically centered within the stretched height */}
+						<div className="flex items-center gap-2 text-[10px] font-black text-gray-400 uppercase tracking-[0.2em] shrink-0">
+							<Filter className="h-4 w-4" />
+							Filter Status
+						</div>
+
+						{/* Buttons container stretching to full height */}
+						<div className="flex gap-3 items-stretch">
+							{["Active", "Suspended", "Pending"].map((status) => (
+								<button
+									key={status}
+									onClick={() => toggleStatus(status)}
+									className={`px-6 flex items-center rounded-2xl text-[10px] font-black uppercase tracking-widest transition-all duration-200 border ${selectedStatuses.includes(status)
+											? "bg-primary-900 text-white border-primary-900 shadow-lg shadow-primary-900/10"
+											: "bg-white text-gray-400 border-gray-100 hover:border-gray-200"
+										}`}
+								>
+									{status}
+								</button>
+							))}
+						</div>
 					</div>
 				</div>
 			</Card>
 
-			<div className="overflow-hidden rounded-lg border border-gray-100 bg-white shadow-sm">
+			{/* Table Card */}
+			<Card className="border-none shadow-sm overflow-hidden p-0">
 				<div className="overflow-x-auto">
-					<table className="min-w-full divide-y divide-gray-100 text-left text-sm">
-						<thead className="bg-gray-50 text-xs uppercase tracking-wide text-gray-500">
-							<tr>
-								<th className="px-6 py-3 font-semibold">Student Name</th>
-								<th className="px-6 py-3 font-semibold">Account ID</th>
-								<th className="px-6 py-3 font-semibold">GTID</th>
-								<th className="px-6 py-3 font-semibold">Status</th>
-								<th className="px-6 py-3 font-semibold">Action</th>
+					<table className="min-w-full divide-y divide-gray-50 text-left">
+						<thead>
+							<tr className="bg-gray-50/50">
+								<th className="px-10 py-6 text-[10px] font-black uppercase tracking-[0.2em] text-gray-400">Identity</th>
+								<th className="px-10 py-6 text-[10px] font-black uppercase tracking-[0.2em] text-gray-400">Account</th>
+								<th className="px-10 py-6 text-[10px] font-black uppercase tracking-[0.2em] text-gray-400">Institutional</th>
+								<th className="px-10 py-6 text-[10px] font-black uppercase tracking-[0.2em] text-gray-400">Status</th>
+								<th className="px-10 py-6 text-[10px] font-black uppercase tracking-[0.2em] text-gray-400 text-right">Action</th>
 							</tr>
 						</thead>
-						<tbody className="divide-y divide-gray-100 bg-white">
+						<tbody className="divide-y divide-gray-50 bg-white">
 							{students.map((student) => (
-								<tr key={student.id} className="hover:bg-gray-50">
-									<td className="whitespace-nowrap px-6 py-4 font-medium text-gray-900">
-										{student.profile.firstName} {student.profile.lastName}
+								<tr key={student.id} className="group hover:bg-primary-50/30 transition-colors">
+									<td className="whitespace-nowrap px-10 py-6">
+										<div className="flex items-center gap-6">
+											<div className="h-12 w-12 rounded-2xl bg-gray-100 flex items-center justify-center text-gray-500 font-black text-sm group-hover:bg-primary-900 group-hover:text-white transition-all duration-300 shadow-sm">
+												{student.profile.firstName?.[0]}{student.profile.lastName?.[0]}
+											</div>
+											<div>
+												<p className="text-base font-black text-gray-900 uppercase tracking-tight">
+													{student.profile.firstName} {student.profile.lastName}
+												</p>
+												<p className="text-[10px] font-bold text-gray-400 uppercase tracking-widest mt-1">Verified Student</p>
+											</div>
+										</div>
 									</td>
-									<td className="whitespace-nowrap px-6 py-4 font-mono text-gray-700">
-										{student.accountId}
+									<td className="whitespace-nowrap px-10 py-6">
+										<span className="inline-flex items-center px-3 py-1.5 rounded-xl bg-gray-50 text-[10px] font-bold text-gray-600 border border-gray-100">
+											{student.accountId}
+										</span>
 									</td>
-									<td className="whitespace-nowrap px-6 py-4 text-gray-700">{student.profile.GTID}</td>
-									<td className="whitespace-nowrap px-6 py-4">
+									<td className="whitespace-nowrap px-10 py-6 text-sm font-bold text-gray-700 tracking-tight">
+										{student.profile.GTID}
+									</td>
+									<td className="whitespace-nowrap px-10 py-6">
 										<span
-											className={`inline-flex rounded-full px-2.5 py-1 text-xs font-semibold ring-1 ring-inset ${
-												statusClass[student.profile.status || ""] || "bg-gray-50 text-gray-700 ring-gray-600/20"
-											}`}
+											className={`inline-flex rounded-2xl px-4 py-1.5 text-[10px] font-black uppercase tracking-widest ring-1 ring-inset ${statusClass[student.profile.status || ""] || "bg-gray-50 text-gray-700 ring-gray-600/20"
+												}`}
 										>
 											{student.profile.status}
 										</span>
 									</td>
-									<td className="whitespace-nowrap px-6 py-4">
+									<td className="whitespace-nowrap px-10 py-6 text-right">
 										<button
 											type="button"
-											className="inline-flex items-center gap-1 font-medium text-primary-700 hover:text-primary-900"
+											className="inline-flex items-center gap-2 px-5 py-2.5 rounded-2xl bg-white border border-gray-100 text-[10px] font-black uppercase tracking-widest text-gray-600 hover:border-primary-900 hover:text-primary-900 hover:shadow-sm transition-all"
 										>
 											<Edit className="h-4 w-4" />
-											Edit
+											Manage
 										</button>
 									</td>
 								</tr>
 							))}
+							{students.length === 0 && (
+								<tr>
+									<td colSpan={5} className="px-10 py-24 text-center">
+										<div className="flex flex-col items-center gap-4">
+											<div className="p-6 rounded-full bg-gray-50 text-gray-300">
+												<Search size={40} />
+											</div>
+											<p className="text-base font-black text-gray-900 uppercase tracking-tight">No students found</p>
+											<p className="text-sm font-bold text-gray-400 uppercase tracking-widest">Adjust your filters and try again</p>
+										</div>
+									</td>
+								</tr>
+							)}
 						</tbody>
 					</table>
 				</div>
-			</div>
+			</Card>
 		</div>
 	);
 };

@@ -7,75 +7,105 @@ const OrgManagement: React.FC = () => {
 	const orgs = USER_REGISTRY.filter((user) => user.role === "Organization");
 
 	return (
-		<div className="space-y-6">
-			<div className="grid grid-cols-1 gap-4 md:grid-cols-3">
-				<Card>
+		<div className="space-y-12 animate-in fade-in slide-in-from-bottom-4 duration-500">
+			{/* Stats Grid */}
+			<div className="grid grid-cols-1 gap-6 md:grid-cols-3">
+				<Card className="border-none shadow-sm group hover:shadow-md transition-all p-4">
 					<div className="flex items-center justify-between">
 						<div>
-							<p className="text-3xl font-bold text-primary-900">{orgs.length}</p>
-							<p className="text-sm font-medium text-gray-500">Registered Organizations</p>
+							<p className="text-[10px] font-black text-gray-400 uppercase tracking-widest mb-2">Total Registered</p>
+							<p className="text-5xl font-black text-primary-900 tracking-tighter">{orgs.length}</p>
 						</div>
-						<Building2 className="h-8 w-8 text-primary-900 opacity-25" />
+						<div className="p-4 rounded-2xl bg-primary-50 group-hover:scale-110 transition-transform">
+							<Building2 className="h-7 w-7 text-primary-900" />
+						</div>
 					</div>
 				</Card>
-				<Card>
+				<Card className="border-none shadow-sm group hover:shadow-md transition-all p-4">
 					<div className="flex items-center justify-between">
 						<div>
-							<p className="text-3xl font-bold text-green-600">38</p>
-							<p className="text-sm font-medium text-gray-500">Active Programs</p>
+							<p className="text-[10px] font-black text-gray-400 uppercase tracking-widest mb-2">Active Programs</p>
+							<p className="text-5xl font-black text-green-600 tracking-tighter">38</p>
 						</div>
-						<CalendarCheck className="h-8 w-8 text-green-600 opacity-25" />
+						<div className="p-4 rounded-2xl bg-green-50 group-hover:scale-110 transition-transform">
+							<CalendarCheck className="h-7 w-7 text-green-600" />
+						</div>
 					</div>
 				</Card>
-				<Card>
+				<Card className="border-none shadow-sm group hover:shadow-md transition-all p-4">
 					<div className="flex items-center justify-between">
 						<div>
-							<p className="text-3xl font-bold text-amber-600">7</p>
-							<p className="text-sm font-medium text-gray-500">Pending Reviews</p>
+							<p className="text-[10px] font-black text-gray-400 uppercase tracking-widest mb-2">Awaiting Review</p>
+							<p className="text-5xl font-black text-amber-600 tracking-tighter">7</p>
 						</div>
-						<Users className="h-8 w-8 text-amber-600 opacity-25" />
+						<div className="p-4 rounded-2xl bg-amber-50 group-hover:scale-110 transition-transform">
+							<Users className="h-7 w-7 text-amber-600" />
+						</div>
 					</div>
 				</Card>
 			</div>
 
-			<div className="overflow-hidden rounded-lg border border-gray-100 bg-white shadow-sm">
-				<div className="border-b border-gray-100 px-6 py-4">
-					<h2 className="text-xl font-bold text-gray-900">Organization Management</h2>
-					<p className="text-sm text-gray-500">Manage organization accounts, categories, and status.</p>
+			{/* Main Content */}
+			<Card className="border-none shadow-sm overflow-hidden p-0">
+				<div className="border-b border-gray-50 px-10 py-8 flex flex-col sm:flex-row sm:items-center justify-between gap-6">
+					<div>
+						<h2 className="text-2xl font-black text-gray-900 tracking-tight uppercase">Organization Directory</h2>
+						<p className="text-sm font-bold text-gray-400 uppercase tracking-widest mt-1">Verified campus student groups</p>
+					</div>
+					<div className="flex gap-3">
+						<button className="px-6 py-3 rounded-2xl bg-gray-50 text-[10px] font-black uppercase tracking-widest text-gray-600 hover:bg-gray-100 transition-colors">
+							Filter Type
+						</button>
+						<button className="px-6 py-3 rounded-2xl bg-primary-900 text-[10px] font-black uppercase tracking-widest text-white hover:bg-black transition-colors shadow-lg shadow-primary-900/10">
+							Add Group
+						</button>
+					</div>
 				</div>
+				
 				<div className="overflow-x-auto">
-					<table className="min-w-full divide-y divide-gray-100 text-left text-sm">
-						<thead className="bg-gray-50 text-xs uppercase tracking-wide text-gray-500">
-							<tr>
-								<th className="px-6 py-3 font-semibold">Organization Name</th>
-								<th className="px-6 py-3 font-semibold">Account ID</th>
-								<th className="px-6 py-3 font-semibold">Category</th>
-								<th className="px-6 py-3 font-semibold">Status</th>
-								<th className="px-6 py-3 font-semibold">Action</th>
+					<table className="min-w-full divide-y divide-gray-50 text-left">
+						<thead>
+							<tr className="bg-gray-50/50">
+								<th className="px-10 py-6 text-[10px] font-black uppercase tracking-[0.2em] text-gray-400">Entity</th>
+								<th className="px-10 py-6 text-[10px] font-black uppercase tracking-[0.2em] text-gray-400">Account</th>
+								<th className="px-10 py-6 text-[10px] font-black uppercase tracking-[0.2em] text-gray-400">Classification</th>
+								<th className="px-10 py-6 text-[10px] font-black uppercase tracking-[0.2em] text-gray-400">Current Status</th>
+								<th className="px-10 py-6 text-[10px] font-black uppercase tracking-[0.2em] text-gray-400 text-right">Action</th>
 							</tr>
 						</thead>
-						<tbody className="divide-y divide-gray-100 bg-white">
+						<tbody className="divide-y divide-gray-50 bg-white">
 							{orgs.map((org) => (
-								<tr key={org.id} className="hover:bg-gray-50">
-									<td className="whitespace-nowrap px-6 py-4 font-medium text-gray-900">
-										{org.profile.orgName}
+								<tr key={org.id} className="group hover:bg-primary-50/30 transition-colors">
+									<td className="whitespace-nowrap px-10 py-6">
+										<div className="flex items-center gap-6">
+											<div className="h-12 w-12 rounded-2xl bg-primary-900/5 flex items-center justify-center text-primary-900 font-black text-sm group-hover:bg-primary-900 group-hover:text-white transition-all duration-300 shadow-sm border border-primary-900/10">
+												{org.profile.orgName?.[0]}
+											</div>
+											<p className="text-base font-black text-gray-900 uppercase tracking-tight">
+												{org.profile.orgName}
+											</p>
+										</div>
 									</td>
-									<td className="whitespace-nowrap px-6 py-4 font-mono text-gray-700">
-										{org.accountId}
+									<td className="whitespace-nowrap px-10 py-6">
+										<span className="inline-flex items-center px-3 py-1.5 rounded-xl bg-gray-50 text-[10px] font-bold text-gray-600 border border-gray-100">
+											{org.accountId}
+										</span>
 									</td>
-									<td className="whitespace-nowrap px-6 py-4 text-gray-700">{org.profile.category}</td>
-									<td className="whitespace-nowrap px-6 py-4">
-										<span className="inline-flex rounded-full bg-green-50 px-2.5 py-1 text-xs font-semibold text-green-700 ring-1 ring-green-600/20 ring-inset">
+									<td className="whitespace-nowrap px-10 py-6 text-xs font-bold text-gray-700 tracking-tight uppercase">
+										{org.profile.category}
+									</td>
+									<td className="whitespace-nowrap px-10 py-6">
+										<span className="inline-flex rounded-2xl bg-green-50 px-4 py-1.5 text-[10px] font-black uppercase tracking-widest text-green-700 ring-1 ring-green-600/20 ring-inset">
 											{org.profile.status}
 										</span>
 									</td>
-									<td className="whitespace-nowrap px-6 py-4">
+									<td className="whitespace-nowrap px-10 py-6 text-right">
 										<button
 											type="button"
-											className="inline-flex items-center gap-1 font-medium text-primary-700 hover:text-primary-900"
+											className="inline-flex items-center gap-2 px-5 py-2.5 rounded-2xl bg-white border border-gray-100 text-[10px] font-black uppercase tracking-widest text-gray-600 hover:border-primary-900 hover:text-primary-900 hover:shadow-sm transition-all"
 										>
 											<Settings className="h-4 w-4" />
-											Manage
+											Configure
 										</button>
 									</td>
 								</tr>
@@ -83,7 +113,7 @@ const OrgManagement: React.FC = () => {
 						</tbody>
 					</table>
 				</div>
-			</div>
+			</Card>
 		</div>
 	);
 };

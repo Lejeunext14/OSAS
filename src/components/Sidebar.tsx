@@ -122,36 +122,45 @@ const AppSidebar: React.FC<AppSidebarProps> = ({ isCollapsed, setIsCollapsed }) 
 
 	return (
 		<aside
-			className={`fixed top-0 left-0 z-40 h-screen transition-all duration-300 ease-in-out border-r border-gray-200 bg-white flex flex-col ${
+			className={`fixed top-0 left-0 z-40 h-screen transition-all duration-300 ease-in-out border-r border-gray-200 bg-white flex flex-col shadow-sm ${
 				isCollapsed ? "w-20" : "w-64"
 			}`}
 		>
 			{/* Logo Section */}
 			<div
-				className={`border-b border-gray-100 flex-shrink-0 ${
-					isCollapsed ? "text-center" : "bg-gradient-to-b from-white to-gray-50"
+				className={`flex-shrink-0 transition-all duration-300 ${
+					isCollapsed ? "px-2 py-6" : "px-6 py-8"
 				}`}
 			>
 				<div
-					className={`flex flex-col items-center justify-center ${
-						isCollapsed ? "py-4" : "px-3 py-4 gap-2"
+					className={`flex items-center ${
+						isCollapsed ? "justify-center" : "gap-3"
 					}`}
 				>
-					<img
-						src="/logo.png"
-						alt="OMSC Sync"
-						className={`rounded-lg/ ${isCollapsed ? "h-10 w-10" : "h-32 w-32"}`}
-					/>
+					<div className="relative group">
+						<div className="absolute -inset-1 bg-gradient-to-r from-primary-600 to-primary-900 rounded-xl blur opacity-25 group-hover:opacity-50 transition duration-300"></div>
+						<img
+							src="/logo.png"
+							alt="OMSC Sync"
+							className={`relative rounded-xl bg-white shadow-sm transition-all duration-300 ${
+								isCollapsed ? "h-10 w-10 p-1" : "h-12 w-12 p-1.5"
+							}`}
+						/>
+					</div>
 					{!isCollapsed && (
-						<>
-							<span className="text-lg font-bold text-gray-800">OMSC Sync</span>
-							<span className="text-xs text-gray-500">OMSC Portal</span>
-						</>
+						<div className="flex flex-col">
+							<span className="text-xl font-black text-gray-900 tracking-tighter uppercase">
+								OMSC <span className="text-primary-900">Sync</span>
+							</span>
+							<span className="text-[10px] font-bold text-gray-400 uppercase tracking-widest leading-none">
+								Admin Portal
+							</span>
+						</div>
 					)}
 				</div>
 			</div>
 
-			<div className="flex-1 px-3 overflow-y-auto overflow-x-hidden">
+			<div className="flex-1 px-3 overflow-y-auto overflow-x-hidden space-y-6 pt-4">
 				<nav className="space-y-1">
 					{navItems.map((item) => {
 						const isPaymentsItem = item.to === "/student/my-payments";
@@ -171,26 +180,24 @@ const AppSidebar: React.FC<AppSidebarProps> = ({ isCollapsed, setIsCollapsed }) 
 										const itemActive = isActive || (isPaymentsItem && isPaymentsRoute);
 
 										return `
-											flex items-center relative rounded-lg transition-all duration-200 group
+											flex items-center relative rounded-xl transition-all duration-200 group mb-1
 										${
 											itemActive
-												? "border-l-4 border-primary-700 bg-primary-50 text-primary-700 font-medium"
-												: "text-gray-600 hover:bg-gray-50 hover:text-gray-900"
+												? "bg-primary-900 text-white shadow-lg shadow-primary-900/20 font-semibold"
+												: "text-gray-500 hover:bg-gray-50 hover:text-gray-900"
 										}
 										${item.isChild ? "py-2 pl-8 pr-3" : "px-3 py-3"}
 									`;
 									}}
 									>
 										<item.icon
-											className={`${item.isChild ? "h-4 w-4" : "h-6 w-6"} shrink-0 ${
+											className={`${item.isChild ? "h-4 w-4" : "h-5 w-5"} shrink-0 ${
 												isCollapsed ? "mx-auto" : "mr-3"
-											} transition-all duration-200 hover:scale-105`}
+											} transition-all duration-200 group-hover:scale-110`}
 										/>
 										{!isCollapsed && (
 											<span
-												className={`whitespace-nowrap overflow-hidden transition-opacity duration-200 ${
-													item.isChild ? "text-xs" : "text-sm"
-												}`}
+												className={`whitespace-nowrap overflow-hidden transition-opacity duration-200 text-sm`}
 											>
 												{item.label}
 											</span>
@@ -204,13 +211,13 @@ const AppSidebar: React.FC<AppSidebarProps> = ({ isCollapsed, setIsCollapsed }) 
 									)}
 									{/* Tooltip for collapsed state */}
 									{isCollapsed && (
-										<div className="absolute left-full ml-2 scale-0 group-hover:scale-100 transition-all duration-200 origin-left bg-gray-900 text-white text-xs rounded-md px-2 py-1 z-50 pointer-events-none whitespace-nowrap">
+										<div className="absolute left-full ml-4 scale-0 group-hover:scale-100 transition-all duration-200 origin-left bg-gray-900 text-white text-[10px] font-bold uppercase tracking-wider rounded-lg px-3 py-2 z-50 pointer-events-none whitespace-nowrap shadow-xl">
 											{item.label}
 										</div>
 									)}
 								</NavLink>
 							{isPaymentsItem && paymentsOpen && !isCollapsed && (
-								<div className="mt-1 space-y-1 border-l border-gray-100 pl-3">
+								<div className="mt-1 space-y-1 border-l-2 border-primary-100 ml-5 pl-3 mb-2">
 									{paymentSubItems.map((subItem) => (
 										<NavLink
 											key={subItem.to}
@@ -218,15 +225,15 @@ const AppSidebar: React.FC<AppSidebarProps> = ({ isCollapsed, setIsCollapsed }) 
 											end
 											aria-label={subItem.label}
 											className={({ isActive }) => `
-												flex items-center rounded-lg py-2 pl-5 pr-3 transition-colors
+												flex items-center rounded-lg py-2 pl-4 pr-3 transition-all duration-200
 												${
 													isActive
-														? "bg-primary-50 text-primary-700 font-medium"
-														: "text-gray-500 hover:bg-gray-50 hover:text-gray-900"
+														? "text-primary-900 font-bold bg-primary-50/50"
+														: "text-gray-400 hover:text-gray-700 hover:bg-gray-50"
 												}
 											`}
 										>
-											<subItem.icon className="mr-3 h-4 w-4 shrink-0" />
+											<subItem.icon className="mr-3 h-3.5 w-3.5 shrink-0" />
 											<span className="text-xs whitespace-nowrap">{subItem.label}</span>
 										</NavLink>
 									))}
@@ -239,23 +246,23 @@ const AppSidebar: React.FC<AppSidebarProps> = ({ isCollapsed, setIsCollapsed }) 
 			</div>
 
 			{/* User Section */}
-			<div className="border-t border-gray-100">
-				<div className="px-3 py-3">
-					<div className={`flex items-center ${isCollapsed ? "justify-center" : "gap-3"}`}>
-						<div className="h-8 w-8 rounded-full bg-primary-900 flex items-center justify-center text-white font-bold text-xs shrink-0">
+			<div className="p-4">
+				<div className={`rounded-2xl border border-gray-100 bg-gray-50/50 p-2 transition-all duration-300 ${isCollapsed ? "items-center" : ""}`}>
+					<div className={`flex items-center ${isCollapsed ? "justify-center" : "gap-3 px-2 py-1"}`}>
+						<div className="h-10 w-10 rounded-xl bg-primary-900 flex items-center justify-center text-white font-bold text-sm shrink-0 shadow-inner">
 							{getInitials(displayName)}
 						</div>
 						{!isCollapsed && (
 							<div className="flex-1 min-w-0">
-								<p className="text-sm font-semibold text-gray-900 truncate">{displayName}</p>
-								<p className="text-xs text-gray-500 truncate">{user.accountId}</p>
+								<p className="text-sm font-bold text-gray-900 truncate tracking-tight">{displayName}</p>
+								<p className="text-[10px] font-medium text-gray-400 truncate uppercase tracking-widest">{user.role}</p>
 							</div>
 						)}
 					</div>
 					{!isCollapsed && (
 						<button
 							onClick={logout}
-							className="mt-2 w-full flex items-center justify-center gap-2 px-3 py-2 text-sm text-red-600 hover:bg-red-50 rounded-lg transition-colors"
+							className="mt-3 w-full flex items-center justify-center gap-2 px-3 py-2.5 text-xs font-bold text-red-600 bg-white border border-red-100 hover:bg-red-50 hover:border-red-200 rounded-xl transition-all duration-200"
 						>
 							Sign Out
 						</button>
@@ -264,20 +271,22 @@ const AppSidebar: React.FC<AppSidebarProps> = ({ isCollapsed, setIsCollapsed }) 
 			</div>
 
 			{/* Collapse Button */}
-			<div className="border-t border-gray-100 p-3">
+			<div className="p-4 pt-0">
 				<button
 					type="button"
 					onClick={() => setIsCollapsed(!isCollapsed)}
-					className={`group flex h-10 items-center justify-center rounded-lg border border-gray-200 bg-white text-gray-500 shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:border-primary-200 hover:bg-primary-50 hover:text-primary-900 hover:shadow-md focus:outline-none focus:ring-2 focus:ring-primary-300 focus:ring-offset-2 ${
+					className={`group flex h-10 items-center justify-center rounded-xl border border-gray-100 bg-white text-gray-400 shadow-sm transition-all duration-200 hover:border-primary-200 hover:bg-primary-50 hover:text-primary-900 hover:shadow-md focus:outline-none focus:ring-2 focus:ring-primary-100 ${
 						isCollapsed ? "mx-auto w-10" : "w-full"
 					}`}
 					aria-label={isCollapsed ? "Expand sidebar" : "Collapse sidebar"}
-					title={isCollapsed ? "Expand Sidebar" : "Collapse Sidebar"}
 				>
 					{isCollapsed ? (
-						<ChevronRight className="h-5 w-5 transition-transform group-hover:translate-x-0.5" />
+						<ChevronRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
 					) : (
-						<ChevronLeft className="h-5 w-5 transition-transform group-hover:-translate-x-0.5" />
+						<div className="flex items-center gap-2">
+							<ChevronLeft className="h-4 w-4 transition-transform group-hover:-translate-x-0.5" />
+							<span className="text-[10px] font-black uppercase tracking-[0.2em]">Minimize</span>
+						</div>
 					)}
 				</button>
 			</div>

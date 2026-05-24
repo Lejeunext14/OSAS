@@ -1,6 +1,6 @@
 import React from "react";
 import { Card } from "flowbite-react";
-import { CheckCircle2, Clock3, ClipboardCheck } from "lucide-react";
+import { CheckCircle2, Clock3, ClipboardCheck, BadgeCheck } from "lucide-react";
 
 const offices = [
 	{ name: "Registrar", status: "Cleared", date: "May 20, 2026" },
@@ -11,47 +11,93 @@ const offices = [
 
 const Clearance: React.FC = () => {
 	return (
-		<div className="space-y-6">
-			<div className="grid grid-cols-1 gap-4 md:grid-cols-3">
-				<Card>
-					<p className="text-3xl font-bold text-primary-900">75%</p>
-					<p className="text-sm font-medium text-gray-500">Completion Progress</p>
+		<div className="space-y-12 animate-in fade-in slide-in-from-bottom-4 duration-500">
+			{/* Progress Grid */}
+			<div className="grid grid-cols-1 gap-6 md:grid-cols-3">
+				<Card className="border-none shadow-sm group hover:shadow-md transition-all p-4">
+					<div className="flex items-center justify-between">
+						<div>
+							<p className="text-[10px] font-black text-gray-400 uppercase tracking-widest mb-2">Overall Progress</p>
+							<p className="text-5xl font-black text-primary-900 tracking-tighter">75%</p>
+						</div>
+						<div className="p-4 rounded-2xl bg-primary-50 group-hover:scale-110 transition-transform">
+							<CheckCircle2 className="h-7 w-7 text-primary-900" />
+						</div>
+					</div>
 				</Card>
-				<Card>
-					<p className="text-3xl font-bold text-green-600">2</p>
-					<p className="text-sm font-medium text-gray-500">Cleared Offices</p>
+				<Card className="border-none shadow-sm group hover:shadow-md transition-all p-4">
+					<div className="flex items-center justify-between">
+						<div>
+							<p className="text-[10px] font-black text-gray-400 uppercase tracking-widest mb-2">Cleared Offices</p>
+							<p className="text-5xl font-black text-green-600 tracking-tighter">2</p>
+						</div>
+						<div className="p-4 rounded-2xl bg-green-50 group-hover:scale-110 transition-transform">
+							<BadgeCheck className="h-7 w-7 text-green-600" />
+						</div>
+					</div>
 				</Card>
-				<Card>
-					<p className="text-3xl font-bold text-amber-600">2</p>
-					<p className="text-sm font-medium text-gray-500">Pending Items</p>
+				<Card className="border-none shadow-sm group hover:shadow-md transition-all p-4">
+					<div className="flex items-center justify-between">
+						<div>
+							<p className="text-[10px] font-black text-gray-400 uppercase tracking-widest mb-2">Pending Items</p>
+							<p className="text-5xl font-black text-amber-600 tracking-tighter">2</p>
+						</div>
+						<div className="p-4 rounded-2xl bg-amber-50 group-hover:scale-110 transition-transform">
+							<Clock3 className="h-7 w-7 text-amber-600" />
+						</div>
+					</div>
 				</Card>
 			</div>
 
-			<Card>
-				<div className="mb-5 flex items-center gap-3">
-					<ClipboardCheck className="h-6 w-6 text-primary-900" />
-					<div>
-						<h2 className="text-xl font-bold text-gray-900">Clearance Status</h2>
-						<p className="text-sm text-gray-500">Track your clearance approval by office.</p>
+			{/* Main Content */}
+			<Card className="border-none shadow-sm overflow-hidden p-0">
+				<div className="border-b border-gray-50 px-10 py-8">
+					<div className="flex items-center gap-4">
+						<div className="p-3 rounded-2xl bg-primary-900/5 text-primary-900">
+							<ClipboardCheck size={24} />
+						</div>
+						<div>
+							<h2 className="text-2xl font-black text-gray-900 tracking-tight uppercase">Clearance Status</h2>
+							<p className="text-sm font-bold text-gray-400 uppercase tracking-widest mt-1">Multi-office approval pipeline</p>
+						</div>
 					</div>
 				</div>
-				<div className="space-y-3">
+
+				<div className="p-4 sm:p-10 space-y-4">
 					{offices.map((office) => (
-						<div key={office.name} className="flex items-center justify-between rounded-lg border border-gray-100 p-4">
-							<div className="flex items-center gap-3">
-								{office.status === "Cleared" ? (
-									<CheckCircle2 className="h-5 w-5 text-green-600" />
-								) : (
-									<Clock3 className="h-5 w-5 text-amber-600" />
-								)}
+						<div 
+							key={office.name} 
+							className="flex flex-col sm:flex-row sm:items-center justify-between rounded-3xl border border-gray-50 bg-white p-6 hover:border-primary-100 hover:shadow-sm transition-all duration-300 group"
+						>
+							<div className="flex items-center gap-6">
+								<div className={`p-4 rounded-2xl transition-all duration-300 ${
+									office.status === "Cleared" 
+										? "bg-green-50 text-green-600 group-hover:bg-green-600 group-hover:text-white" 
+										: "bg-gray-50 text-gray-400 group-hover:bg-amber-50 group-hover:text-amber-600"
+								}`}>
+									{office.status === "Cleared" ? (
+										<CheckCircle2 className="h-6 w-6" />
+									) : (
+										<Clock3 className="h-6 w-6" />
+									)}
+								</div>
 								<div>
-									<p className="font-semibold text-gray-900">{office.name}</p>
-									<p className="text-sm text-gray-500">{office.date}</p>
+									<p className="text-lg font-black text-gray-900 uppercase tracking-tight">{office.name}</p>
+									<p className="text-xs font-bold text-gray-400 uppercase tracking-widest mt-0.5">{office.date}</p>
 								</div>
 							</div>
-							<span className="rounded-full bg-gray-50 px-3 py-1 text-xs font-semibold text-gray-700 ring-1 ring-gray-200">
-								{office.status}
-							</span>
+							
+							<div className="mt-4 sm:mt-0">
+								<span className={`inline-flex rounded-2xl px-6 py-2 text-[10px] font-black uppercase tracking-[0.2em] ring-1 ring-inset ${
+									office.status === "Cleared"
+										? "bg-green-50 text-green-700 ring-green-600/10"
+										: office.status === "Pending"
+											? "bg-amber-50 text-amber-700 ring-amber-600/10"
+											: "bg-blue-50 text-blue-700 ring-blue-600/10"
+								}`}>
+									{office.status}
+								</span>
+							</div>
 						</div>
 					))}
 				</div>

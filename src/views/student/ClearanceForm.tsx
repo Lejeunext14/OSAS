@@ -4,26 +4,38 @@ import { Download, FileText } from "lucide-react";
 
 const ClearanceForm: React.FC = () => {
 	return (
-		<Card>
-			<div className="flex flex-col gap-5 md:flex-row md:items-center md:justify-between">
-				<div className="flex items-start gap-3">
-					<FileText className="mt-1 h-6 w-6 text-primary-900" />
-					<div>
-						<h2 className="text-xl font-bold text-gray-900">Clearance Form</h2>
-						<p className="mt-1 text-sm text-gray-500">
-							Download or review your clearance form before submitting it to required offices.
-						</p>
+		<div className="animate-in fade-in slide-in-from-bottom-4 duration-500">
+			<Card className="border-none shadow-sm overflow-hidden relative p-10">
+				<div className="absolute top-0 right-0 p-12 opacity-[0.03] pointer-events-none">
+					<FileText size={160} />
+				</div>
+
+				<div className="relative z-10 flex flex-col gap-8 md:flex-row md:items-center md:justify-between">
+					<div className="flex items-start gap-6">
+						<div className="p-4 rounded-2xl bg-primary-900/5 text-primary-900 mt-1">
+							<FileText size={32} />
+						</div>
+						<div>
+							<h2 className="text-3xl font-black text-gray-900 tracking-tight uppercase">Clearance Form</h2>
+							<p className="text-sm font-bold text-gray-400 uppercase tracking-widest mt-1 max-w-xl leading-relaxed">
+								Official institutional clearance document. Required for final submission and validation across all campus departments.
+							</p>
+						</div>
+					</div>
+					
+					<div className="relative group">
+						<div className="absolute -inset-0.5 bg-gradient-to-r from-primary-600 to-primary-900 rounded-2xl blur opacity-20 group-hover:opacity-40 transition duration-300"></div>
+						<button
+							type="button"
+							className="relative w-full md:w-auto inline-flex items-center justify-center gap-3 rounded-2xl bg-primary-900 px-10 py-5 text-xs font-black uppercase tracking-widest text-white transition hover:bg-black shadow-xl shadow-primary-900/20"
+						>
+							<Download className="h-5 w-5" />
+							Download Form
+						</button>
 					</div>
 				</div>
-				<button
-					type="button"
-					className="inline-flex items-center justify-center gap-2 rounded-lg bg-primary-900 px-4 py-2 text-sm font-semibold text-white transition hover:bg-primary-800"
-				>
-					<Download className="h-4 w-4" />
-					Download Form
-				</button>
-			</div>
-		</Card>
+			</Card>
+		</div>
 	);
 };
 
