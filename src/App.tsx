@@ -8,12 +8,21 @@ import Login from './views/Login';
 import AdminOverview from './views/admin/Overview';
 import StudentManagement from './views/admin/StudentManagement';
 import OrgManagement from './views/admin/OrgManagement';
-
-// Placeholders for other roles
-const StudentDashboard = () => <div className="p-8 text-2xl font-bold">Student Dashboard (Coming Soon)</div>;
-const OrgDashboard = () => <div className="p-8 text-2xl font-bold">Organization Dashboard (Coming Soon)</div>;
-const Profile = () => <div className="p-8 text-2xl font-bold">User Profile</div>;
-const Settings = () => <div className="p-8 text-2xl font-bold">Account Settings</div>;
+import ClearanceMonitoring from './views/admin/ClearanceMonitoring';
+import Report from './views/admin/Report';
+import StudentDashboard from './views/StudentDashboard';
+import StudentClearance from './views/student/Clearance';
+import RequirementsChecklist from './views/student/RequirementsChecklist';
+import MyPayments from './views/student/MyPayments';
+import ClearanceForm from './views/student/ClearanceForm';
+import MyClub from './views/student/MyClub';
+import OrgDashboard from './views/OrgDashboard';
+import OrgStudents from './views/org/Students';
+import OrgRequirements from './views/org/Requirements';
+import OrgUploadsSubmissions from './views/org/UploadsSubmissions';
+import OrgReports from './views/org/Reports';
+import Profile from './views/Profile';
+import Settings from './views/Settings';
 
 function App() {
   return (
@@ -31,16 +40,27 @@ function App() {
                 <Route path="/admin" element={<AdminOverview />} />
                 <Route path="/admin/students" element={<StudentManagement />} />
                 <Route path="/admin/organizations" element={<OrgManagement />} />
+                <Route path="/admin/clearance-monitoring" element={<ClearanceMonitoring />} />
+                <Route path="/admin/report" element={<Report />} />
               </Route>
 
               {/* Student Routes */}
               <Route element={<ProtectedRoute allowedRoles={['Student']} />}>
                 <Route path="/student" element={<StudentDashboard />} />
+                <Route path="/student/clearance" element={<StudentClearance />} />
+                <Route path="/student/requirements-checklist" element={<RequirementsChecklist />} />
+                <Route path="/student/my-payments" element={<MyPayments />} />
+                <Route path="/student/my-payments/clearance-form" element={<ClearanceForm />} />
+                <Route path="/student/my-payments/clubs/my-club" element={<MyClub />} />
               </Route>
 
               {/* Org Routes */}
               <Route element={<ProtectedRoute allowedRoles={['Organization']} />}>
                 <Route path="/org" element={<OrgDashboard />} />
+                <Route path="/org/students" element={<OrgStudents />} />
+                <Route path="/org/requirements" element={<OrgRequirements />} />
+                <Route path="/org/uploads-submissions" element={<OrgUploadsSubmissions />} />
+                <Route path="/org/reports" element={<OrgReports />} />
               </Route>
 
               {/* Common Protected Routes */}

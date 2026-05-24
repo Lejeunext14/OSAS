@@ -2,7 +2,7 @@ import React, { useState, useEffect } from "react";
 import { Outlet, useLocation } from "react-router-dom";
 import { Menu, X } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
-import AppNavbar from "../components/Navbar";
+
 import AppSidebar from "../components/Sidebar";
 
 const AuthLayout: React.FC = () => {
@@ -42,8 +42,8 @@ useEffect(() => {
 if (!user) return null;
 
   return (
-    <div className="bg-gray-50 min-h-screen">
-      <AppNavbar />
+    <div className="bg-gray-50 min-h-screen flex flex-col">
+
 
       <button
         type="button"
@@ -62,7 +62,7 @@ if (!user) return null;
       )}
 
       <div
-        className={`fixed inset-y-0 left-0 z-40 w-64 pt-20 bg-white border-r border-gray-200 transform transition-transform duration-300 ease-in-out sm:translate-x-0 sm:static sm:inset-auto sm:z-auto sm:pt-20 ${
+className={`fixed inset-y-0 left-0 z-40 w-64 bg-white border-r border-gray-200 transform transition-transform duration-300 ease-in-out sm:translate-x-0 sm:static sm:inset-auto sm:z-auto ${
           mobileSidebarOpen ? "translate-x-0" : "-translate-x-full"
         }`}
       >
@@ -81,7 +81,7 @@ if (!user) return null;
       </div>
 
       <main
-        className={`p-4 pt-20 transition-all duration-300 ${
+	className={`flex-1 p-4 transition-all duration-300 ${
           sidebarCollapsed ? "sm:ml-20" : "sm:ml-64"
         }`}
       >
@@ -97,8 +97,8 @@ if (!user) return null;
       </main>
 
       <footer
-        className={`p-4 bg-white border-t border-gray-200 shadow md:flex md:items-center md:justify-between md:p-6 transition-all duration-300 ${
-          sidebarCollapsed ? "sm:pl-20" : "sm:pl-72"
+        className={`mt-auto p-4 bg-white border-t border-gray-200 shadow md:flex md:items-center md:justify-between md:p-6 transition-all duration-300 ${
+          sidebarCollapsed ? "sm:ml-20" : "sm:ml-64"
         }`}
       >
         <span className="text-sm text-gray-500 sm:text-center">

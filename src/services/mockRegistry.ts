@@ -13,16 +13,60 @@ export const USER_REGISTRY: User[] = [
             status: "Active" 
         } 
     },
-    { 
-        id: "usr_org_002", 
-        accountId: "ORG777SYNC", 
-        password: "password456", 
-        role: "Organization", 
-        profile: { 
-            orgName: "OMSC Agora", 
-            category: "Academic", 
-            status: "Active" 
-        } 
+    {
+        id: "usr_org_ssg_001",
+        accountId: "ORG-SSG",
+        password: "ssg123",
+        role: "Organization",
+        profile: {
+            orgName: "SSG",
+            category: "Student Government",
+            status: "Active"
+        }
+    },
+    {
+        id: "usr_org_padc_002",
+        accountId: "ORG-PADC",
+        password: "padc123",
+        role: "Organization",
+        profile: {
+            orgName: "PADC",
+            category: "Student Organization",
+            status: "Active"
+        }
+    },
+    {
+        id: "usr_org_om_003",
+        accountId: "ORG-OM",
+        password: "om123",
+        role: "Organization",
+        profile: {
+            orgName: "OM",
+            category: "Student Organization",
+            status: "Active"
+        }
+    },
+    {
+        id: "usr_org_fm_004",
+        accountId: "ORG-FM",
+        password: "fm123",
+        role: "Organization",
+        profile: {
+            orgName: "FM",
+            category: "Student Organization",
+            status: "Active"
+        }
+    },
+    {
+        id: "usr_org_beed_005",
+        accountId: "ORG-BEED",
+        password: "beed123",
+        role: "Organization",
+        profile: {
+            orgName: "BEeD",
+            category: "Academic Program Organization",
+            status: "Active"
+        }
     },
     { 
         id: "usr_adm_003", 

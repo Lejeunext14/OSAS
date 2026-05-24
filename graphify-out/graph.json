@@ -1,0 +1,907 @@
+{
+  "directed": false,
+  "multigraph": false,
+  "graph": {},
+  "nodes": [
+    {
+      "label": "eslint.config.js",
+      "file_type": "code",
+      "source_file": "eslint.config.js",
+      "source_location": "L1",
+      "id": "eslint_config_js",
+      "community": 16,
+      "norm_label": "eslint.config.js"
+    },
+    {
+      "label": "vite.config.ts",
+      "file_type": "code",
+      "source_file": "vite.config.ts",
+      "source_location": "L1",
+      "id": "vite_config_ts",
+      "community": 17,
+      "norm_label": "vite.config.ts"
+    },
+    {
+      "label": "App.tsx",
+      "file_type": "code",
+      "source_file": "src/App.tsx",
+      "source_location": "L1",
+      "id": "src_app_tsx",
+      "community": 2,
+      "norm_label": "app.tsx"
+    },
+    {
+      "label": "App()",
+      "file_type": "code",
+      "source_file": "src/App.tsx",
+      "source_location": "L27",
+      "id": "src_app_app",
+      "community": 2,
+      "norm_label": "app()"
+    },
+    {
+      "label": "main.tsx",
+      "file_type": "code",
+      "source_file": "src/main.tsx",
+      "source_location": "L1",
+      "id": "src_main_tsx",
+      "community": 2,
+      "norm_label": "main.tsx"
+    },
+    {
+      "label": "mockRegistry.ts",
+      "file_type": "code",
+      "source_file": "src/services/mockRegistry.ts",
+      "source_location": "L1",
+      "id": "src_services_mockregistry_ts",
+      "community": 18,
+      "norm_label": "mockregistry.ts"
+    },
+    {
+      "label": "authService.ts",
+      "file_type": "code",
+      "source_file": "src/services/authService.ts",
+      "source_location": "L1",
+      "id": "src_services_authservice_ts",
+      "community": 1,
+      "norm_label": "authservice.ts"
+    },
+    {
+      "label": "AuthService",
+      "file_type": "code",
+      "source_file": "src/services/authService.ts",
+      "source_location": "L4",
+      "id": "services_authservice_authservice",
+      "community": 1,
+      "norm_label": "authservice"
+    },
+    {
+      "label": ".constructor()",
+      "file_type": "code",
+      "source_file": "src/services/authService.ts",
+      "source_location": "L8",
+      "id": "services_authservice_authservice_constructor",
+      "community": 1,
+      "norm_label": ".constructor()"
+    },
+    {
+      "label": ".getInstance()",
+      "file_type": "code",
+      "source_file": "src/services/authService.ts",
+      "source_location": "L10",
+      "id": "services_authservice_authservice_getinstance",
+      "community": 1,
+      "norm_label": ".getinstance()"
+    },
+    {
+      "label": ".login()",
+      "file_type": "code",
+      "source_file": "src/services/authService.ts",
+      "source_location": "L17",
+      "id": "services_authservice_authservice_login",
+      "community": 1,
+      "norm_label": ".login()"
+    },
+    {
+      "label": ".getCurrentUser()",
+      "file_type": "code",
+      "source_file": "src/services/authService.ts",
+      "source_location": "L27",
+      "id": "services_authservice_authservice_getcurrentuser",
+      "community": 1,
+      "norm_label": ".getcurrentuser()"
+    },
+    {
+      "label": ".logout()",
+      "file_type": "code",
+      "source_file": "src/services/authService.ts",
+      "source_location": "L55",
+      "id": "services_authservice_authservice_logout",
+      "community": 1,
+      "norm_label": ".logout()"
+    },
+    {
+      "label": "AuthContext.tsx",
+      "file_type": "code",
+      "source_file": "src/context/AuthContext.tsx",
+      "source_location": "L1",
+      "id": "src_context_authcontext_tsx",
+      "community": 0,
+      "norm_label": "authcontext.tsx"
+    },
+    {
+      "label": "useAuth()",
+      "file_type": "code",
+      "source_file": "src/context/AuthContext.tsx",
+      "source_location": "L45",
+      "id": "context_authcontext_useauth",
+      "community": 0,
+      "norm_label": "useauth()"
+    },
+    {
+      "label": "OrgDashboard.tsx",
+      "file_type": "code",
+      "source_file": "src/views/OrgDashboard.tsx",
+      "source_location": "L1",
+      "id": "src_views_orgdashboard_tsx",
+      "community": 0,
+      "norm_label": "orgdashboard.tsx"
+    },
+    {
+      "label": "OrgDashboard()",
+      "file_type": "code",
+      "source_file": "src/views/OrgDashboard.tsx",
+      "source_location": "L6",
+      "id": "views_orgdashboard_orgdashboard",
+      "community": 0,
+      "norm_label": "orgdashboard()"
+    },
+    {
+      "label": "Login.tsx",
+      "file_type": "code",
+      "source_file": "src/views/Login.tsx",
+      "source_location": "L1",
+      "id": "src_views_login_tsx",
+      "community": 1,
+      "norm_label": "login.tsx"
+    },
+    {
+      "label": "handleSubmit()",
+      "file_type": "code",
+      "source_file": "src/views/Login.tsx",
+      "source_location": "L26",
+      "id": "views_login_handlesubmit",
+      "community": 1,
+      "norm_label": "handlesubmit()"
+    },
+    {
+      "label": "StudentDashboard.tsx",
+      "file_type": "code",
+      "source_file": "src/views/StudentDashboard.tsx",
+      "source_location": "L1",
+      "id": "src_views_studentdashboard_tsx",
+      "community": 0,
+      "norm_label": "studentdashboard.tsx"
+    },
+    {
+      "label": "StudentDashboard()",
+      "file_type": "code",
+      "source_file": "src/views/StudentDashboard.tsx",
+      "source_location": "L6",
+      "id": "views_studentdashboard_studentdashboard",
+      "community": 0,
+      "norm_label": "studentdashboard()"
+    },
+    {
+      "label": "Settings.tsx",
+      "file_type": "code",
+      "source_file": "src/views/Settings.tsx",
+      "source_location": "L1",
+      "id": "src_views_settings_tsx",
+      "community": 3,
+      "norm_label": "settings.tsx"
+    },
+    {
+      "label": "Settings()",
+      "file_type": "code",
+      "source_file": "src/views/Settings.tsx",
+      "source_location": "L12",
+      "id": "views_settings_settings",
+      "community": 3,
+      "norm_label": "settings()"
+    },
+    {
+      "label": "Profile.tsx",
+      "file_type": "code",
+      "source_file": "src/views/Profile.tsx",
+      "source_location": "L1",
+      "id": "src_views_profile_tsx",
+      "community": 0,
+      "norm_label": "profile.tsx"
+    },
+    {
+      "label": "Profile()",
+      "file_type": "code",
+      "source_file": "src/views/Profile.tsx",
+      "source_location": "L6",
+      "id": "views_profile_profile",
+      "community": 0,
+      "norm_label": "profile()"
+    },
+    {
+      "label": "Overview.tsx",
+      "file_type": "code",
+      "source_file": "src/views/admin/Overview.tsx",
+      "source_location": "L1",
+      "id": "src_views_admin_overview_tsx",
+      "community": 19,
+      "norm_label": "overview.tsx"
+    },
+    {
+      "label": "Report.tsx",
+      "file_type": "code",
+      "source_file": "src/views/admin/Report.tsx",
+      "source_location": "L1",
+      "id": "src_views_admin_report_tsx",
+      "community": 20,
+      "norm_label": "report.tsx"
+    },
+    {
+      "label": "ClearanceMonitoring.tsx",
+      "file_type": "code",
+      "source_file": "src/views/admin/ClearanceMonitoring.tsx",
+      "source_location": "L1",
+      "id": "src_views_admin_clearancemonitoring_tsx",
+      "community": 4,
+      "norm_label": "clearancemonitoring.tsx"
+    },
+    {
+      "label": "ClearanceMonitoring()",
+      "file_type": "code",
+      "source_file": "src/views/admin/ClearanceMonitoring.tsx",
+      "source_location": "L38",
+      "id": "admin_clearancemonitoring_clearancemonitoring",
+      "community": 4,
+      "norm_label": "clearancemonitoring()"
+    },
+    {
+      "label": "StudentManagement.tsx",
+      "file_type": "code",
+      "source_file": "src/views/admin/StudentManagement.tsx",
+      "source_location": "L1",
+      "id": "src_views_admin_studentmanagement_tsx",
+      "community": 5,
+      "norm_label": "studentmanagement.tsx"
+    },
+    {
+      "label": "toggleStatus()",
+      "file_type": "code",
+      "source_file": "src/views/admin/StudentManagement.tsx",
+      "source_location": "L37",
+      "id": "admin_studentmanagement_togglestatus",
+      "community": 5,
+      "norm_label": "togglestatus()"
+    },
+    {
+      "label": "OrgManagement.tsx",
+      "file_type": "code",
+      "source_file": "src/views/admin/OrgManagement.tsx",
+      "source_location": "L1",
+      "id": "src_views_admin_orgmanagement_tsx",
+      "community": 21,
+      "norm_label": "orgmanagement.tsx"
+    },
+    {
+      "label": "Requirements.tsx",
+      "file_type": "code",
+      "source_file": "src/views/org/Requirements.tsx",
+      "source_location": "L1",
+      "id": "src_views_org_requirements_tsx",
+      "community": 6,
+      "norm_label": "requirements.tsx"
+    },
+    {
+      "label": "Requirements()",
+      "file_type": "code",
+      "source_file": "src/views/org/Requirements.tsx",
+      "source_location": "L12",
+      "id": "org_requirements_requirements",
+      "community": 6,
+      "norm_label": "requirements()"
+    },
+    {
+      "label": "UploadsSubmissions.tsx",
+      "file_type": "code",
+      "source_file": "src/views/org/UploadsSubmissions.tsx",
+      "source_location": "L1",
+      "id": "src_views_org_uploadssubmissions_tsx",
+      "community": 22,
+      "norm_label": "uploadssubmissions.tsx"
+    },
+    {
+      "label": "Students.tsx",
+      "file_type": "code",
+      "source_file": "src/views/org/Students.tsx",
+      "source_location": "L1",
+      "id": "src_views_org_students_tsx",
+      "community": 7,
+      "norm_label": "students.tsx"
+    },
+    {
+      "label": "Students()",
+      "file_type": "code",
+      "source_file": "src/views/org/Students.tsx",
+      "source_location": "L11",
+      "id": "org_students_students",
+      "community": 7,
+      "norm_label": "students()"
+    },
+    {
+      "label": "Reports.tsx",
+      "file_type": "code",
+      "source_file": "src/views/org/Reports.tsx",
+      "source_location": "L1",
+      "id": "src_views_org_reports_tsx",
+      "community": 8,
+      "norm_label": "reports.tsx"
+    },
+    {
+      "label": "Reports()",
+      "file_type": "code",
+      "source_file": "src/views/org/Reports.tsx",
+      "source_location": "L12",
+      "id": "org_reports_reports",
+      "community": 8,
+      "norm_label": "reports()"
+    },
+    {
+      "label": "RequirementsChecklist.tsx",
+      "file_type": "code",
+      "source_file": "src/views/student/RequirementsChecklist.tsx",
+      "source_location": "L1",
+      "id": "src_views_student_requirementschecklist_tsx",
+      "community": 9,
+      "norm_label": "requirementschecklist.tsx"
+    },
+    {
+      "label": "RequirementsChecklist()",
+      "file_type": "code",
+      "source_file": "src/views/student/RequirementsChecklist.tsx",
+      "source_location": "L12",
+      "id": "student_requirementschecklist_requirementschecklist",
+      "community": 9,
+      "norm_label": "requirementschecklist()"
+    },
+    {
+      "label": "ClearanceForm.tsx",
+      "file_type": "code",
+      "source_file": "src/views/student/ClearanceForm.tsx",
+      "source_location": "L1",
+      "id": "src_views_student_clearanceform_tsx",
+      "community": 10,
+      "norm_label": "clearanceform.tsx"
+    },
+    {
+      "label": "ClearanceForm()",
+      "file_type": "code",
+      "source_file": "src/views/student/ClearanceForm.tsx",
+      "source_location": "L5",
+      "id": "student_clearanceform_clearanceform",
+      "community": 10,
+      "norm_label": "clearanceform()"
+    },
+    {
+      "label": "Clearance.tsx",
+      "file_type": "code",
+      "source_file": "src/views/student/Clearance.tsx",
+      "source_location": "L1",
+      "id": "src_views_student_clearance_tsx",
+      "community": 11,
+      "norm_label": "clearance.tsx"
+    },
+    {
+      "label": "Clearance()",
+      "file_type": "code",
+      "source_file": "src/views/student/Clearance.tsx",
+      "source_location": "L12",
+      "id": "student_clearance_clearance",
+      "community": 11,
+      "norm_label": "clearance()"
+    },
+    {
+      "label": "MyClub.tsx",
+      "file_type": "code",
+      "source_file": "src/views/student/MyClub.tsx",
+      "source_location": "L1",
+      "id": "src_views_student_myclub_tsx",
+      "community": 12,
+      "norm_label": "myclub.tsx"
+    },
+    {
+      "label": "MyClub()",
+      "file_type": "code",
+      "source_file": "src/views/student/MyClub.tsx",
+      "source_location": "L5",
+      "id": "student_myclub_myclub",
+      "community": 12,
+      "norm_label": "myclub()"
+    },
+    {
+      "label": "MyPayments.tsx",
+      "file_type": "code",
+      "source_file": "src/views/student/MyPayments.tsx",
+      "source_location": "L1",
+      "id": "src_views_student_mypayments_tsx",
+      "community": 13,
+      "norm_label": "mypayments.tsx"
+    },
+    {
+      "label": "MyPayments()",
+      "file_type": "code",
+      "source_file": "src/views/student/MyPayments.tsx",
+      "source_location": "L11",
+      "id": "student_mypayments_mypayments",
+      "community": 13,
+      "norm_label": "mypayments()"
+    },
+    {
+      "label": "Sidebar.tsx",
+      "file_type": "code",
+      "source_file": "src/components/Sidebar.tsx",
+      "source_location": "L1",
+      "id": "src_components_sidebar_tsx",
+      "community": 14,
+      "norm_label": "sidebar.tsx"
+    },
+    {
+      "label": "getInitials()",
+      "file_type": "code",
+      "source_file": "src/components/Sidebar.tsx",
+      "source_location": "L52",
+      "id": "components_sidebar_getinitials",
+      "community": 14,
+      "norm_label": "getinitials()"
+    },
+    {
+      "label": "ProtectedRoute.tsx",
+      "file_type": "code",
+      "source_file": "src/components/ProtectedRoute.tsx",
+      "source_location": "L1",
+      "id": "src_components_protectedroute_tsx",
+      "community": 0,
+      "norm_label": "protectedroute.tsx"
+    },
+    {
+      "label": "ProtectedRoute()",
+      "file_type": "code",
+      "source_file": "src/components/ProtectedRoute.tsx",
+      "source_location": "L10",
+      "id": "components_protectedroute_protectedroute",
+      "community": 0,
+      "norm_label": "protectedroute()"
+    },
+    {
+      "label": "authlayout.tsx",
+      "file_type": "code",
+      "source_file": "src/layouts/authlayout.tsx",
+      "source_location": "L1",
+      "id": "src_layouts_authlayout_tsx",
+      "community": 23,
+      "norm_label": "authlayout.tsx"
+    },
+    {
+      "label": "[deprecated]DashboardLayout.tsx",
+      "file_type": "code",
+      "source_file": "src/layouts/[deprecated]DashboardLayout.tsx",
+      "source_location": "L1",
+      "id": "src_layouts_deprecated_dashboardlayout_tsx",
+      "community": 15,
+      "norm_label": "[deprecated]dashboardlayout.tsx"
+    },
+    {
+      "label": "DashboardLayout()",
+      "file_type": "code",
+      "source_file": "src/layouts/[deprecated]DashboardLayout.tsx",
+      "source_location": "L5",
+      "id": "layouts_deprecated_dashboardlayout_dashboardlayout",
+      "community": 15,
+      "norm_label": "dashboardlayout()"
+    },
+    {
+      "label": "auth.ts",
+      "file_type": "code",
+      "source_file": "src/types/auth.ts",
+      "source_location": "L1",
+      "id": "src_types_auth_ts",
+      "community": 24,
+      "norm_label": "auth.ts"
+    }
+  ],
+  "links": [
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "src/App.tsx",
+      "source_location": "L27",
+      "weight": 1.0,
+      "_src": "src_app_tsx",
+      "_tgt": "src_app_app",
+      "source": "src_app_tsx",
+      "target": "src_app_app",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "src/main.tsx",
+      "source_location": "L4",
+      "weight": 1.0,
+      "_src": "src_main_tsx",
+      "_tgt": "src_app_tsx",
+      "source": "src_app_tsx",
+      "target": "src_main_tsx",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "src/services/authService.ts",
+      "source_location": "L4",
+      "weight": 1.0,
+      "_src": "src_services_authservice_ts",
+      "_tgt": "services_authservice_authservice",
+      "source": "src_services_authservice_ts",
+      "target": "services_authservice_authservice",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "src/services/authService.ts",
+      "source_location": "L8",
+      "weight": 1.0,
+      "_src": "services_authservice_authservice",
+      "_tgt": "services_authservice_authservice_constructor",
+      "source": "services_authservice_authservice",
+      "target": "services_authservice_authservice_constructor",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "src/services/authService.ts",
+      "source_location": "L10",
+      "weight": 1.0,
+      "_src": "services_authservice_authservice",
+      "_tgt": "services_authservice_authservice_getinstance",
+      "source": "services_authservice_authservice",
+      "target": "services_authservice_authservice_getinstance",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "src/services/authService.ts",
+      "source_location": "L17",
+      "weight": 1.0,
+      "_src": "services_authservice_authservice",
+      "_tgt": "services_authservice_authservice_login",
+      "source": "services_authservice_authservice",
+      "target": "services_authservice_authservice_login",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "src/services/authService.ts",
+      "source_location": "L27",
+      "weight": 1.0,
+      "_src": "services_authservice_authservice",
+      "_tgt": "services_authservice_authservice_getcurrentuser",
+      "source": "services_authservice_authservice",
+      "target": "services_authservice_authservice_getcurrentuser",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "src/services/authService.ts",
+      "source_location": "L55",
+      "weight": 1.0,
+      "_src": "services_authservice_authservice",
+      "_tgt": "services_authservice_authservice_logout",
+      "source": "services_authservice_authservice",
+      "target": "services_authservice_authservice_logout",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "calls",
+      "confidence": "INFERRED",
+      "confidence_score": 0.8,
+      "source_file": "src/views/Login.tsx",
+      "source_location": "L34",
+      "weight": 1.0,
+      "_src": "services_authservice_authservice_login",
+      "_tgt": "views_login_handlesubmit",
+      "source": "services_authservice_authservice_login",
+      "target": "views_login_handlesubmit"
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "src/context/AuthContext.tsx",
+      "source_location": "L45",
+      "weight": 1.0,
+      "_src": "src_context_authcontext_tsx",
+      "_tgt": "context_authcontext_useauth",
+      "source": "src_context_authcontext_tsx",
+      "target": "context_authcontext_useauth",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "calls",
+      "confidence": "INFERRED",
+      "confidence_score": 0.8,
+      "source_file": "src/views/OrgDashboard.tsx",
+      "source_location": "L7",
+      "weight": 1.0,
+      "_src": "context_authcontext_useauth",
+      "_tgt": "views_orgdashboard_orgdashboard",
+      "source": "context_authcontext_useauth",
+      "target": "views_orgdashboard_orgdashboard"
+    },
+    {
+      "relation": "calls",
+      "confidence": "INFERRED",
+      "confidence_score": 0.8,
+      "source_file": "src/views/StudentDashboard.tsx",
+      "source_location": "L7",
+      "weight": 1.0,
+      "_src": "context_authcontext_useauth",
+      "_tgt": "views_studentdashboard_studentdashboard",
+      "source": "context_authcontext_useauth",
+      "target": "views_studentdashboard_studentdashboard"
+    },
+    {
+      "relation": "calls",
+      "confidence": "INFERRED",
+      "confidence_score": 0.8,
+      "source_file": "src/views/Profile.tsx",
+      "source_location": "L7",
+      "weight": 1.0,
+      "_src": "context_authcontext_useauth",
+      "_tgt": "views_profile_profile",
+      "source": "context_authcontext_useauth",
+      "target": "views_profile_profile"
+    },
+    {
+      "relation": "calls",
+      "confidence": "INFERRED",
+      "confidence_score": 0.8,
+      "source_file": "src/components/ProtectedRoute.tsx",
+      "source_location": "L11",
+      "weight": 1.0,
+      "_src": "context_authcontext_useauth",
+      "_tgt": "components_protectedroute_protectedroute",
+      "source": "context_authcontext_useauth",
+      "target": "components_protectedroute_protectedroute"
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "src/views/OrgDashboard.tsx",
+      "source_location": "L6",
+      "weight": 1.0,
+      "_src": "src_views_orgdashboard_tsx",
+      "_tgt": "views_orgdashboard_orgdashboard",
+      "source": "src_views_orgdashboard_tsx",
+      "target": "views_orgdashboard_orgdashboard",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "src/views/Login.tsx",
+      "source_location": "L26",
+      "weight": 1.0,
+      "_src": "src_views_login_tsx",
+      "_tgt": "views_login_handlesubmit",
+      "source": "src_views_login_tsx",
+      "target": "views_login_handlesubmit",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "src/views/StudentDashboard.tsx",
+      "source_location": "L6",
+      "weight": 1.0,
+      "_src": "src_views_studentdashboard_tsx",
+      "_tgt": "views_studentdashboard_studentdashboard",
+      "source": "src_views_studentdashboard_tsx",
+      "target": "views_studentdashboard_studentdashboard",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "src/views/Settings.tsx",
+      "source_location": "L12",
+      "weight": 1.0,
+      "_src": "src_views_settings_tsx",
+      "_tgt": "views_settings_settings",
+      "source": "src_views_settings_tsx",
+      "target": "views_settings_settings",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "src/views/Profile.tsx",
+      "source_location": "L6",
+      "weight": 1.0,
+      "_src": "src_views_profile_tsx",
+      "_tgt": "views_profile_profile",
+      "source": "src_views_profile_tsx",
+      "target": "views_profile_profile",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "src/views/admin/ClearanceMonitoring.tsx",
+      "source_location": "L38",
+      "weight": 1.0,
+      "_src": "src_views_admin_clearancemonitoring_tsx",
+      "_tgt": "admin_clearancemonitoring_clearancemonitoring",
+      "source": "src_views_admin_clearancemonitoring_tsx",
+      "target": "admin_clearancemonitoring_clearancemonitoring",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "src/views/admin/StudentManagement.tsx",
+      "source_location": "L37",
+      "weight": 1.0,
+      "_src": "src_views_admin_studentmanagement_tsx",
+      "_tgt": "admin_studentmanagement_togglestatus",
+      "source": "src_views_admin_studentmanagement_tsx",
+      "target": "admin_studentmanagement_togglestatus",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "src/views/org/Requirements.tsx",
+      "source_location": "L12",
+      "weight": 1.0,
+      "_src": "src_views_org_requirements_tsx",
+      "_tgt": "org_requirements_requirements",
+      "source": "src_views_org_requirements_tsx",
+      "target": "org_requirements_requirements",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "src/views/org/Students.tsx",
+      "source_location": "L11",
+      "weight": 1.0,
+      "_src": "src_views_org_students_tsx",
+      "_tgt": "org_students_students",
+      "source": "src_views_org_students_tsx",
+      "target": "org_students_students",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "src/views/org/Reports.tsx",
+      "source_location": "L12",
+      "weight": 1.0,
+      "_src": "src_views_org_reports_tsx",
+      "_tgt": "org_reports_reports",
+      "source": "src_views_org_reports_tsx",
+      "target": "org_reports_reports",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "src/views/student/RequirementsChecklist.tsx",
+      "source_location": "L12",
+      "weight": 1.0,
+      "_src": "src_views_student_requirementschecklist_tsx",
+      "_tgt": "student_requirementschecklist_requirementschecklist",
+      "source": "src_views_student_requirementschecklist_tsx",
+      "target": "student_requirementschecklist_requirementschecklist",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "src/views/student/ClearanceForm.tsx",
+      "source_location": "L5",
+      "weight": 1.0,
+      "_src": "src_views_student_clearanceform_tsx",
+      "_tgt": "student_clearanceform_clearanceform",
+      "source": "src_views_student_clearanceform_tsx",
+      "target": "student_clearanceform_clearanceform",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "src/views/student/Clearance.tsx",
+      "source_location": "L12",
+      "weight": 1.0,
+      "_src": "src_views_student_clearance_tsx",
+      "_tgt": "student_clearance_clearance",
+      "source": "src_views_student_clearance_tsx",
+      "target": "student_clearance_clearance",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "src/views/student/MyClub.tsx",
+      "source_location": "L5",
+      "weight": 1.0,
+      "_src": "src_views_student_myclub_tsx",
+      "_tgt": "student_myclub_myclub",
+      "source": "src_views_student_myclub_tsx",
+      "target": "student_myclub_myclub",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "src/views/student/MyPayments.tsx",
+      "source_location": "L11",
+      "weight": 1.0,
+      "_src": "src_views_student_mypayments_tsx",
+      "_tgt": "student_mypayments_mypayments",
+      "source": "src_views_student_mypayments_tsx",
+      "target": "student_mypayments_mypayments",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "src/components/Sidebar.tsx",
+      "source_location": "L52",
+      "weight": 1.0,
+      "_src": "src_components_sidebar_tsx",
+      "_tgt": "components_sidebar_getinitials",
+      "source": "src_components_sidebar_tsx",
+      "target": "components_sidebar_getinitials",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "src/components/ProtectedRoute.tsx",
+      "source_location": "L10",
+      "weight": 1.0,
+      "_src": "src_components_protectedroute_tsx",
+      "_tgt": "components_protectedroute_protectedroute",
+      "source": "src_components_protectedroute_tsx",
+      "target": "components_protectedroute_protectedroute",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "src/layouts/[deprecated]DashboardLayout.tsx",
+      "source_location": "L5",
+      "weight": 1.0,
+      "_src": "src_layouts_deprecated_dashboardlayout_tsx",
+      "_tgt": "layouts_deprecated_dashboardlayout_dashboardlayout",
+      "source": "src_layouts_deprecated_dashboardlayout_tsx",
+      "target": "layouts_deprecated_dashboardlayout_dashboardlayout",
+      "confidence_score": 1.0
+    }
+  ],
+  "hyperedges": []
+}
