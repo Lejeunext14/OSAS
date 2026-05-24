@@ -1,7 +1,7 @@
 import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
 import { AuthProvider } from './context/AuthContext';
 import ProtectedRoute from './components/ProtectedRoute';
-import DashboardLayout from './layouts/DashboardLayout';
+import AuthLayout from './layouts/authlayout';
 import Login from './views/Login';
 
 // Admin Views
@@ -24,7 +24,7 @@ function App() {
           
           {/* Protected Dashboard Routes */}
           <Route element={<ProtectedRoute />}>
-            <Route element={<DashboardLayout />}>
+            <Route element={<AuthLayout />}>
               
               {/* Admin Shared Routes */}
               <Route element={<ProtectedRoute allowedRoles={['Admin']} />}>
