@@ -7,80 +7,67 @@ const Profile: React.FC = () => {
   const { user } = useAuth();
   const profile = user?.profile;
 
+  const infoBlocks = [
+    { icon: IdCard, label: 'Account ID', value: user?.accountId, color: 'text-blue-600', bg: 'bg-blue-50' },
+    { icon: Shield, label: 'Role', value: user?.role, color: 'text-primary-900', bg: 'bg-primary-50' },
+    { icon: BadgeCheck, label: 'Status', value: profile?.status, color: 'text-green-600', bg: 'bg-green-50' },
+    { icon: Tags, label: 'Access Level', value: profile?.accessLevel, color: 'text-amber-600', bg: 'bg-amber-50' },
+  ];
+
+  const personalInfo = [
+    { icon: User, label: 'First Name', value: profile?.firstName },
+    { icon: User, label: 'Last Name', value: profile?.lastName },
+    { icon: Building, label: 'Department', value: profile?.department },
+    { icon: Mail, label: 'GTID', value: profile?.GTID },
+  ];
+
   return (
-    <div className="space-y-6">
-      <Card>
-        <h2 className="text-xl font-bold mb-4">Account Information</h2>
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <div className="flex items-center gap-3">
-            <User className="h-5 w-5 text-primary-900" />
-            <div>
-              <p className="text-xs text-gray-500">Account ID</p>
-              <p className="font-medium">{user?.accountId || '—'}</p>
+    <div className="space-y-12 animate-in fade-in slide-in-from-bottom-4 duration-500">
+      <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
+        {infoBlocks.map((block) => (
+          <Card key={block.label} className="border-none shadow-sm bg-white dark:bg-gray-900">
+            <div className="flex items-center gap-4">
+              <div className={`p-3 rounded-xl ${block.bg} dark:bg-primary-900/20`}>
+                <block.icon className={`h-6 w-6 ${block.color} dark:text-primary-400`} />
+              </div>
+              <div>
+                <p className="text-[10px] font-black text-gray-400 dark:text-gray-500 uppercase tracking-widest leading-none mb-1">
+                  {block.label}
+                </p>
+                <p className="text-lg font-black text-gray-900 dark:text-gray-100 tracking-tight uppercase">
+                  {block.value || '—'}
+                </p>
+              </div>
             </div>
-          </div>
-          <div className="flex items-center gap-3">
-            <Shield className="h-5 w-5 text-primary-900" />
-            <div>
-              <p className="text-xs text-gray-500">Role</p>
-              <p className="font-medium">{user?.role || '—'}</p>
+          </Card>
+        ))}
+      </div>
+
+      <Card className="border-none shadow-sm overflow-hidden p-0 bg-white dark:bg-gray-900">
+        <div className="border-b border-gray-50 dark:border-gray-800 px-10 py-8">
+          <div className="flex items-center gap-4">
+            <div className="p-3 rounded-2xl bg-primary-900/5 dark:bg-primary-900/20 text-primary-900 dark:text-primary-400">
+              <User size={24} />
             </div>
-          </div>
-          <div className="flex items-center gap-3">
-            <BadgeCheck className="h-5 w-5 text-green-600" />
             <div>
-              <p className="text-xs text-gray-500">Status</p>
-              <p className="font-medium">{profile?.status || '—'}</p>
-            </div>
-          </div>
-          <div className="flex items-center gap-3">
-            <IdCard className="h-5 w-5 text-primary-900" />
-            <div>
-              <p className="text-xs text-gray-500">Access Level</p>
-              <p className="font-medium">{profile?.accessLevel || '—'}</p>
+              <h2 className="text-2xl font-black text-gray-900 dark:text-gray-100 tracking-tight uppercase">Personal Information</h2>
+              <p className="text-sm font-bold text-gray-400 dark:text-gray-500 uppercase tracking-widest mt-1">Verified campus identity details</p>
             </div>
           </div>
         </div>
-      </Card>
 
-      <Card>
-        <h2 className="text-xl font-bold mb-4">Personal Information</h2>
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <div className="flex items-center gap-3">
-            <User className="h-5 w-5 text-primary-900" />
-            <div>
-              <p className="text-xs text-gray-500">First Name</p>
-              <p className="font-medium">{profile?.firstName || '—'}</p>
+        <div className="p-10 grid grid-cols-1 md:grid-cols-2 gap-8">
+          {personalInfo.map((info) => (
+            <div key={info.label} className="flex items-center gap-6 p-6 rounded-2xl bg-gray-50/50 dark:bg-gray-800/50 border border-gray-100 dark:border-gray-700">
+              <div className="p-4 rounded-xl bg-white dark:bg-gray-900 text-primary-900 dark:text-primary-400 shadow-sm">
+                <info.icon size={20} />
+              </div>
+              <div>
+                <p className="text-[10px] font-black text-gray-400 dark:text-gray-500 uppercase tracking-widest mb-1">{info.label}</p>
+                <p className="text-lg font-bold text-gray-900 dark:text-gray-100 tracking-tight uppercase">{info.value || '—'}</p>
+              </div>
             </div>
-          </div>
-          <div className="flex items-center gap-3">
-            <User className="h-5 w-5 text-primary-900" />
-            <div>
-              <p className="text-xs text-gray-500">Last Name</p>
-              <p className="font-medium">{profile?.lastName || '—'}</p>
-            </div>
-          </div>
-          <div className="flex items-center gap-3">
-            <Building className="h-5 w-5 text-primary-900" />
-            <div>
-              <p className="text-xs text-gray-500">Department</p>
-              <p className="font-medium">{profile?.department || '—'}</p>
-            </div>
-          </div>
-          <div className="flex items-center gap-3">
-            <Tags className="h-5 w-5 text-primary-900" />
-            <div>
-              <p className="text-xs text-gray-500">Category</p>
-              <p className="font-medium">{profile?.category || '—'}</p>
-            </div>
-          </div>
-          <div className="flex items-center gap-3">
-            <Mail className="h-5 w-5 text-primary-900" />
-            <div>
-              <p className="text-xs text-gray-500">GTID</p>
-              <p className="font-medium">{profile?.GTID || '—'}</p>
-            </div>
-          </div>
+          ))}
         </div>
       </Card>
     </div>

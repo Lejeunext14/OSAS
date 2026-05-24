@@ -45,15 +45,15 @@ const StudentManagement: React.FC = () => {
 	return (
 		<div className="space-y-12 animate-in fade-in slide-in-from-bottom-4 duration-500">
 			{/* Action Header */}
-			<Card className="border-none shadow-sm overflow-hidden relative p-6">
-				<div className="absolute top-0 right-0 p-12 opacity-[0.03] pointer-events-none">
+			<Card className="border-none shadow-sm overflow-hidden relative p-6 bg-white dark:bg-gray-900">
+				<div className="absolute top-0 right-0 p-12 opacity-[0.03] dark:opacity-[0.05] pointer-events-none text-gray-900 dark:text-white">
 					<Users size={160} />
 				</div>
 
 				<div className="relative z-10 flex flex-col gap-8 lg:flex-row lg:items-end lg:justify-between">
 					<div className="space-y-2">
-						<h2 className="text-3xl font-black text-gray-900 tracking-tight uppercase">Student Records</h2>
-						<p className="text-sm font-bold text-gray-400 uppercase tracking-widest">Global database of campus inhabitants</p>
+						<h2 className="text-3xl font-black text-gray-900 dark:text-gray-100 tracking-tight uppercase">Student Records</h2>
+						<p className="text-sm font-bold text-gray-400 dark:text-gray-500 uppercase tracking-widest">Global database of campus inhabitants</p>
 					</div>
 
 					<div className="flex flex-col sm:flex-row gap-4">
@@ -70,16 +70,16 @@ const StudentManagement: React.FC = () => {
 					</div>
 				</div>
 
-				<div className="mt-12 pt-12 border-t border-gray-100 flex flex-col gap-8 xl:flex-row xl:justify-between">
+				<div className="mt-12 pt-12 border-t border-gray-100 dark:border-gray-800 flex flex-col gap-8 xl:flex-row xl:justify-between">
 					{/* Left Side: Search Bar (This dictates the overall height via py-4) */}
 					<div className="w-full xl:max-w-2xl">
 						<div className="relative">
 							<div className="absolute inset-y-0 left-0 pl-6 flex items-center pointer-events-none">
-								<Search className="h-5 w-5 text-gray-400" />
+								<Search className="h-5 w-5 text-gray-400 dark:text-gray-500" />
 							</div>
 							<input
 								type="text"
-								className="block w-full pl-14 pr-6 py-4 bg-gray-50 border-none rounded-2xl text-base font-medium text-gray-900 placeholder-gray-400 focus:ring-2 focus:ring-primary-900/10 transition-all"
+								className="block w-full pl-14 pr-6 py-4 bg-gray-50 dark:bg-gray-800 border-none rounded-2xl text-base font-medium text-gray-900 dark:text-gray-100 placeholder-gray-400 dark:placeholder-gray-500 focus:ring-2 focus:ring-primary-900/10 dark:focus:ring-primary-400/10 transition-all"
 								placeholder="Search by name, account ID, or GTID..."
 								value={searchTerm}
 								onChange={(event) => setSearchTerm(event.target.value)}
@@ -90,7 +90,7 @@ const StudentManagement: React.FC = () => {
 					{/* Right Side: Filters Group (Stretches to match the height of the search bar container) */}
 					<div className="flex flex-wrap items-stretch gap-6 xl:flex-nowrap">
 						{/* Label stays vertically centered within the stretched height */}
-						<div className="flex items-center gap-2 text-[10px] font-black text-gray-400 uppercase tracking-[0.2em] shrink-0">
+						<div className="flex items-center gap-2 text-[10px] font-black text-gray-400 dark:text-gray-500 uppercase tracking-[0.2em] shrink-0">
 							<Filter className="h-4 w-4" />
 							Filter Status
 						</div>
@@ -102,8 +102,8 @@ const StudentManagement: React.FC = () => {
 									key={status}
 									onClick={() => toggleStatus(status)}
 									className={`px-6 flex items-center rounded-2xl text-[10px] font-black uppercase tracking-widest transition-all duration-200 border ${selectedStatuses.includes(status)
-											? "bg-primary-900 text-white border-primary-900 shadow-lg shadow-primary-900/10"
-											: "bg-white text-gray-400 border-gray-100 hover:border-gray-200"
+											? "bg-primary-900 dark:bg-primary-400 text-white dark:text-black border-primary-900 dark:border-primary-400 shadow-lg shadow-primary-900/10"
+											: "bg-white dark:bg-gray-800 text-gray-400 dark:text-gray-500 border-gray-100 dark:border-gray-700 hover:border-gray-200 dark:hover:border-gray-600"
 										}`}
 								>
 									{status}
@@ -115,45 +115,45 @@ const StudentManagement: React.FC = () => {
 			</Card>
 
 			{/* Table Card */}
-			<Card className="border-none shadow-sm overflow-hidden p-0">
+			<Card className="border-none shadow-sm overflow-hidden p-0 bg-white dark:bg-gray-900">
 				<div className="overflow-x-auto">
-					<table className="min-w-full divide-y divide-gray-50 text-left">
+					<table className="min-w-full divide-y divide-gray-50 dark:divide-gray-800 text-left">
 						<thead>
-							<tr className="bg-gray-50/50">
-								<th className="px-10 py-6 text-[10px] font-black uppercase tracking-[0.2em] text-gray-400">Identity</th>
-								<th className="px-10 py-6 text-[10px] font-black uppercase tracking-[0.2em] text-gray-400">Account</th>
-								<th className="px-10 py-6 text-[10px] font-black uppercase tracking-[0.2em] text-gray-400">Institutional</th>
-								<th className="px-10 py-6 text-[10px] font-black uppercase tracking-[0.2em] text-gray-400">Status</th>
-								<th className="px-10 py-6 text-[10px] font-black uppercase tracking-[0.2em] text-gray-400 text-right">Action</th>
+							<tr className="bg-gray-50/50 dark:bg-gray-800/50">
+								<th className="px-10 py-6 text-[10px] font-black uppercase tracking-[0.2em] text-gray-400 dark:text-gray-500">Identity</th>
+								<th className="px-10 py-6 text-[10px] font-black uppercase tracking-[0.2em] text-gray-400 dark:text-gray-500">Account</th>
+								<th className="px-10 py-6 text-[10px] font-black uppercase tracking-[0.2em] text-gray-400 dark:text-gray-500">Institutional</th>
+								<th className="px-10 py-6 text-[10px] font-black uppercase tracking-[0.2em] text-gray-400 dark:text-gray-500">Status</th>
+								<th className="px-10 py-6 text-[10px] font-black uppercase tracking-[0.2em] text-gray-400 dark:text-gray-500 text-right">Action</th>
 							</tr>
 						</thead>
-						<tbody className="divide-y divide-gray-50 bg-white">
+						<tbody className="divide-y divide-gray-50 dark:divide-gray-800 bg-white dark:bg-gray-900">
 							{students.map((student) => (
-								<tr key={student.id} className="group hover:bg-primary-50/30 transition-colors">
+								<tr key={student.id} className="group hover:bg-primary-50/30 dark:hover:bg-primary-900/5 transition-colors">
 									<td className="whitespace-nowrap px-10 py-6">
 										<div className="flex items-center gap-6">
-											<div className="h-12 w-12 rounded-2xl bg-gray-100 flex items-center justify-center text-gray-500 font-black text-sm group-hover:bg-primary-900 group-hover:text-white transition-all duration-300 shadow-sm">
+											<div className="h-12 w-12 rounded-2xl bg-gray-100 dark:bg-gray-800 flex items-center justify-center text-gray-500 dark:text-gray-400 font-black text-sm group-hover:bg-primary-900 dark:group-hover:bg-primary-400 group-hover:text-white dark:group-hover:text-black transition-all duration-300 shadow-sm">
 												{student.profile.firstName?.[0]}{student.profile.lastName?.[0]}
 											</div>
 											<div>
-												<p className="text-base font-black text-gray-900 uppercase tracking-tight">
+												<p className="text-base font-black text-gray-900 dark:text-gray-100 uppercase tracking-tight">
 													{student.profile.firstName} {student.profile.lastName}
 												</p>
-												<p className="text-[10px] font-bold text-gray-400 uppercase tracking-widest mt-1">Verified Student</p>
+												<p className="text-[10px] font-bold text-gray-400 dark:text-gray-500 uppercase tracking-widest mt-1">Verified Student</p>
 											</div>
 										</div>
 									</td>
 									<td className="whitespace-nowrap px-10 py-6">
-										<span className="inline-flex items-center px-3 py-1.5 rounded-xl bg-gray-50 text-[10px] font-bold text-gray-600 border border-gray-100">
+										<span className="inline-flex items-center px-3 py-1.5 rounded-xl bg-gray-50 dark:bg-gray-800 text-[10px] font-bold text-gray-600 dark:text-gray-400 border border-gray-100 dark:border-gray-700">
 											{student.accountId}
 										</span>
 									</td>
-									<td className="whitespace-nowrap px-10 py-6 text-sm font-bold text-gray-700 tracking-tight">
+									<td className="whitespace-nowrap px-10 py-6 text-sm font-bold text-gray-700 dark:text-gray-300 tracking-tight">
 										{student.profile.GTID}
 									</td>
 									<td className="whitespace-nowrap px-10 py-6">
 										<span
-											className={`inline-flex rounded-2xl px-4 py-1.5 text-[10px] font-black uppercase tracking-widest ring-1 ring-inset ${statusClass[student.profile.status || ""] || "bg-gray-50 text-gray-700 ring-gray-600/20"
+											className={`inline-flex rounded-2xl px-4 py-1.5 text-[10px] font-black uppercase tracking-widest ring-1 ring-inset ${statusClass[student.profile.status || ""] || "bg-gray-50 text-gray-700 dark:text-gray-300 ring-gray-600/20 dark:ring-gray-400/20"
 												}`}
 										>
 											{student.profile.status}
@@ -162,7 +162,7 @@ const StudentManagement: React.FC = () => {
 									<td className="whitespace-nowrap px-10 py-6 text-right">
 										<button
 											type="button"
-											className="inline-flex items-center gap-2 px-5 py-2.5 rounded-2xl bg-white border border-gray-100 text-[10px] font-black uppercase tracking-widest text-gray-600 hover:border-primary-900 hover:text-primary-900 hover:shadow-sm transition-all"
+											className="inline-flex items-center gap-2 px-5 py-2.5 rounded-2xl bg-white dark:bg-gray-800 border border-gray-100 dark:border-gray-700 text-[10px] font-black uppercase tracking-widest text-gray-600 dark:text-gray-400 hover:border-primary-900 dark:hover:border-primary-400 hover:text-primary-900 dark:hover:text-primary-400 hover:shadow-sm transition-all"
 										>
 											<Edit className="h-4 w-4" />
 											Manage
@@ -174,11 +174,11 @@ const StudentManagement: React.FC = () => {
 								<tr>
 									<td colSpan={5} className="px-10 py-24 text-center">
 										<div className="flex flex-col items-center gap-4">
-											<div className="p-6 rounded-full bg-gray-50 text-gray-300">
+											<div className="p-6 rounded-full bg-gray-50 dark:bg-gray-800 text-gray-300 dark:text-gray-600">
 												<Search size={40} />
 											</div>
-											<p className="text-base font-black text-gray-900 uppercase tracking-tight">No students found</p>
-											<p className="text-sm font-bold text-gray-400 uppercase tracking-widest">Adjust your filters and try again</p>
+											<p className="text-base font-black text-gray-900 dark:text-gray-100 uppercase tracking-tight">No students found</p>
+											<p className="text-sm font-bold text-gray-400 dark:text-gray-500 uppercase tracking-widest">Adjust your filters and try again</p>
 										</div>
 									</td>
 								</tr>

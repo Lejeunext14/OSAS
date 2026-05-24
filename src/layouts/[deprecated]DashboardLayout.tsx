@@ -1,6 +1,5 @@
 import React, { useState } from "react";
 import { Outlet } from "react-router-dom";
-import AppNavbar from "../components/Navbar";
 import AppSidebar from "../components/Sidebar";
 
 const DashboardLayout: React.FC = () => {
@@ -8,7 +7,6 @@ const DashboardLayout: React.FC = () => {
 
 	return (
 		<div className="bg-gray-50 min-h-screen">
-			<AppNavbar />
 			<AppSidebar isCollapsed={isCollapsed} setIsCollapsed={setIsCollapsed} />
 			<main
 				className={`p-4 pt-20 transition-all duration-300 ${isCollapsed ? "sm:ml-20" : "sm:ml-64"}`}
