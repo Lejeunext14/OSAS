@@ -1,6 +1,6 @@
 import React from "react";
 import { Card } from "flowbite-react";
-import { CheckCircle2, ClipboardList, Upload } from "lucide-react";
+import { CheckCircle2, ClipboardList } from "lucide-react";
 
 const requirements = [
 	{ name: "Student ID copy", status: "Submitted" },
@@ -27,23 +27,12 @@ const RequirementsChecklist: React.FC = () => {
 							<p className="text-sm font-bold text-gray-400 dark:text-gray-500 uppercase tracking-widest mt-1">Pre-clearance documentation checklist</p>
 						</div>
 					</div>
-					
-					<div className="relative group">
-						<div className="absolute -inset-0.5 bg-gradient-to-r from-primary-600 to-primary-900 rounded-2xl blur opacity-20 group-hover:opacity-40 transition duration-300"></div>
-						<button
-							type="button"
-							className="relative w-full sm:w-auto inline-flex items-center justify-center gap-3 rounded-2xl bg-primary-900 dark:bg-primary-800 px-8 py-4 text-xs font-black uppercase tracking-widest text-white transition hover:bg-black dark:hover:bg-primary-700"
-						>
-							<Upload className="h-5 w-5" />
-							Upload Document
-						</button>
-					</div>
 				</div>
 
 				<div className="mt-12 space-y-4 relative z-10">
 					{requirements.map((item) => (
-						<div 
-							key={item.name} 
+						<div
+							key={item.name}
 							className="flex flex-col sm:flex-row sm:items-center justify-between rounded-3xl border border-gray-50 dark:border-gray-800 bg-gray-50/30 dark:bg-gray-800/30 p-6 hover:border-primary-100 dark:hover:border-primary-800 hover:bg-white dark:hover:bg-gray-800 hover:shadow-sm transition-all duration-300 group"
 						>
 							<div className="flex items-center gap-6">

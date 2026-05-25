@@ -14,9 +14,6 @@ import Report from './views/admin/Report';
 import StudentDashboard from './views/StudentDashboard';
 import StudentClearance from './views/student/Clearance';
 import RequirementsChecklist from './views/student/RequirementsChecklist';
-import MyPayments from './views/student/MyPayments';
-import ClearanceForm from './views/student/ClearanceForm';
-import MyClub from './views/student/MyClub';
 import OrgDashboard from './views/OrgDashboard';
 import OrgStudents from './views/org/Students';
 import OrgRequirements from './views/org/Requirements';
@@ -51,9 +48,6 @@ function App() {
                 <Route path="/student" element={<StudentDashboard />} />
                 <Route path="/student/clearance" element={<StudentClearance />} />
                 <Route path="/student/requirements-checklist" element={<RequirementsChecklist />} />
-                <Route path="/student/my-payments" element={<MyPayments />} />
-                <Route path="/student/my-payments/clearance-form" element={<ClearanceForm />} />
-                <Route path="/student/my-payments/clubs/my-club" element={<MyClub />} />
               </Route>
 
               {/* Org Routes */}

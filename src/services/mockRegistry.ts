@@ -8,7 +8,7 @@ export const USER_REGISTRY: User[] = [
         role: "Student", 
         profile: { 
             firstName: "Alex", 
-            lastName: "Burdell", 
+            lastName: "Burdell",
             GTID: "903111222", 
             status: "Active" 
         } 

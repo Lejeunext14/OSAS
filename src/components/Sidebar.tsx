@@ -7,7 +7,6 @@ import {
 	ChevronDown,
 	ClipboardCheck,
 	ClipboardList,
-	CreditCard,
 	FileText,
 	Upload,
 	Settings,
@@ -91,12 +90,11 @@ const AppSidebar: React.FC<AppSidebarProps> = ({ isCollapsed, setIsCollapsed }) 
 						icon: ClipboardList,
 						label: "Requirements Checklist",
 					},
-					{ to: "/student/my-payments", icon: CreditCard, label: "My Payments" },
 				]
 			: []),
 		...(isOrg
 			? [
-					{ to: "/org", icon: LayoutDashboard, label: "Org Dashboard" },
+					{ to: "/org", icon: LayoutDashboard, label: "Organization Dashboard" },
 					{ to: "/org/students", icon: Users, label: "Students" },
 					{ to: "/org/requirements", icon: ClipboardList, label: "Requirements" },
 					{
@@ -111,21 +109,6 @@ const AppSidebar: React.FC<AppSidebarProps> = ({ isCollapsed, setIsCollapsed }) 
 		{ to: "/settings", icon: Settings, label: "Settings" },
 	];
 
-	const paymentSubItems: NavItem[] = [
-		{
-			to: "/student/my-payments/clearance-form",
-			icon: FileText,
-			label: "Clearance Form",
-			isChild: true,
-		},
-		{
-			to: "/student/my-payments/clubs/my-club",
-			icon: Users,
-			label: "Clubs / My Club",
-			isChild: true,
-		},
-	];
-
 	return (
 		<aside
 			className={`fixed top-0 left-0 z-40 h-screen transition-all duration-300 ease-in-out border-r border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-900 flex flex-col shadow-sm ${
@@ -134,7 +117,7 @@ const AppSidebar: React.FC<AppSidebarProps> = ({ isCollapsed, setIsCollapsed }) 
 		>
 			{/* Logo Section */}
 			<div
-				className={`flex-shrink-0 transition-all duration-300 ${
+				className={`shrink-0 transition-all duration-300 ${
 					isCollapsed ? "px-2 py-6" : "px-6 py-8"
 				}`}
 			>
@@ -144,7 +127,7 @@ const AppSidebar: React.FC<AppSidebarProps> = ({ isCollapsed, setIsCollapsed }) 
 					}`}
 				>
 					<div className="relative group">
-						<div className="absolute -inset-1 bg-gradient-to-r from-primary-600 to-primary-900 rounded-xl blur opacity-25 group-hover:opacity-50 transition duration-300"></div>
+						<div className="absolute -inset-1 bg-linear-to-r from-primary-600 to-primary-900 rounded-xl blur opacity-25 group-hover:opacity-50 transition duration-300"></div>
 						<img
 							src="/logo.png"
 							alt="OMSC Sync"
@@ -222,29 +205,6 @@ const AppSidebar: React.FC<AppSidebarProps> = ({ isCollapsed, setIsCollapsed }) 
 										</div>
 									)}
 								</NavLink>
-							{isPaymentsItem && paymentsOpen && !isCollapsed && (
-								<div className="mt-1 space-y-1 border-l-2 border-primary-100 dark:border-primary-900/30 ml-5 pl-3 mb-2">
-									{paymentSubItems.map((subItem) => (
-										<NavLink
-											key={subItem.to}
-											to={subItem.to}
-											end
-											aria-label={subItem.label}
-											className={({ isActive }) => `
-												flex items-center rounded-lg py-2 pl-4 pr-3 transition-all duration-200
-												${
-													isActive
-														? "text-primary-900 dark:text-primary-400 font-bold bg-primary-50/50 dark:bg-primary-900/10"
-														: "text-gray-400 dark:text-gray-500 hover:text-gray-700 dark:hover:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-800/50"
-												}
-											`}
-										>
-											<subItem.icon className="mr-3 h-3.5 w-3.5 shrink-0" />
-											<span className="text-xs whitespace-nowrap">{subItem.label}</span>
-										</NavLink>
-									))}
-									</div>
-								)}
 							</React.Fragment>
 						);
 					})}
