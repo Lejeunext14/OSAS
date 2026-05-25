@@ -1,0 +1,154 @@
+import React, { useState } from "react";
+import { Button, Label, TextInput, Select } from "flowbite-react";
+import { UserPlus } from "lucide-react";
+import CustomModal from "../shared/CustomModal";
+
+interface ManualEnrollmentWizardProps {
+	show: boolean;
+	onClose: () => void;
+	onComplete?: () => void;
+}
+
+const ManualEnrollmentWizard: React.FC<ManualEnrollmentWizardProps> = ({ show, onClose, onComplete }) => {
+	const [enrollStep, setEnrollStep] = useState(1);
+
+	const handleClose = () => {
+		setEnrollStep(1);
+		onClose();
+	};
+
+	const handleComplete = () => {
+		setEnrollStep(1);
+		if (onComplete) onComplete();
+	};
+
+	return (
+		<CustomModal
+			show={show}
+			onClose={handleClose}
+			title="Manual Enrollment"
+			subtitle={`Step ${enrollStep} of 2 • Registration Wizard`}
+			icon={UserPlus}
+		>
+			<div className="space-y-10">
+				{/* Progress Indicator */}
+				<div className="flex gap-2">
+					<div className={`h-1.5 flex-1 rounded-full transition-all duration-500 ${enrollStep >= 1 ? 'bg-primary-900' : 'bg-gray-100 dark:bg-gray-800'}`} />
+					<div className={`h-1.5 flex-1 rounded-full transition-all duration-500 ${enrollStep >= 2 ? 'bg-primary-900' : 'bg-gray-100 dark:bg-gray-800'}`} />
+				</div>
+
+				{enrollStep === 1 ? (
+					<div className="space-y-8 animate-in fade-in slide-in-from-right-4 duration-300">
+						<div className="grid grid-cols-2 gap-6 text-left">
+							<div className="space-y-3">
+								<Label htmlFor="firstName" className="text-[10px] font-black uppercase tracking-widest text-gray-400 dark:text-gray-500 ml-1">
+									First name
+								</Label>
+								<TextInput
+									id="firstName"
+									placeholder="e.g. John"
+									required
+									className="[&>div>input]:rounded-2xl [&>div>input]:border-gray-100 [&>div>input]:bg-gray-50/50 [&>div>input]:p-4 [&>div>input]:text-sm [&>div>input]:font-bold dark:[&>div>input]:bg-gray-800/50 dark:[&>div>input]:border-gray-700 dark:[&>div>input]:text-gray-100 dark:[&>div>input]:placeholder-gray-500"
+								/>
+							</div>
+							<div className="space-y-3">
+								<Label htmlFor="lastName" className="text-[10px] font-black uppercase tracking-widest text-gray-400 dark:text-gray-500 ml-1">
+									Last Name
+								</Label>
+								<TextInput
+									id="lastName"
+									placeholder="e.g. Doe"
+									required
+									className="[&>div>input]:rounded-2xl [&>div>input]:border-gray-100 [&>div>input]:bg-gray-50/50 [&>div>input]:p-4 [&>div>input]:text-sm [&>div>input]:font-bold dark:[&>div>input]:bg-gray-800/50 dark:[&>div>input]:border-gray-700 dark:[&>div>input]:text-gray-100 dark:[&>div>input]:placeholder-gray-500"
+								/>
+							</div>
+						</div>
+						<div className="space-y-3 text-left">
+							<Label htmlFor="studentId" className="text-[10px] font-black uppercase tracking-widest text-gray-400 dark:text-gray-500 ml-1">
+								Student ID / GTID
+							</Label>
+							<TextInput
+								id="studentId"
+								placeholder="903XXXXXX"
+								required
+								className="[&>div>input]:rounded-2xl [&>div>input]:border-gray-100 [&>div>input]:bg-gray-50/50 [&>div>input]:p-4 [&>div>input]:text-sm [&>div>input]:font-bold dark:[&>div>input]:bg-gray-800/50 dark:[&>div>input]:border-gray-700 dark:[&>div>input]:text-gray-100 dark:[&>div>input]:placeholder-gray-500 font-mono"
+							/>
+						</div>
+					</div>
+				) : (
+					<div className="space-y-8 animate-in fade-in slide-in-from-right-4 duration-300">
+						<div className="space-y-3 text-left">
+							<Label htmlFor="program" className="text-[10px] font-black uppercase tracking-widest text-gray-400 dark:text-gray-500 ml-1" >
+								Academic Program
+							</Label>
+							<Select
+								id="program"
+								required
+								className="[&>div>select]:rounded-2xl [&>div>select]:border-gray-100 [&>div>select]:bg-gray-50/50 [&>div>select]:p-4 [&>div>select]:text-sm [&>div>select]:font-bold dark:[&>div>select]:bg-gray-800/50 dark:[&>div>select]:border-gray-700 dark:[&>div>select]:text-gray-100"
+							>
+								<option className="dark:bg-gray-900">BSIT</option>
+								<option className="dark:bg-gray-900">BSBA-OM</option>
+								<option className="dark:bg-gray-900">BSBA-FM</option>
+								<option className="dark:bg-gray-900">BEeD</option>
+							</Select>
+						</div>
+						<div className="space-y-3 text-left">
+							<Label htmlFor="yearLevel" className="text-[10px] font-black uppercase tracking-widest text-gray-400 dark:text-gray-500 ml-1" >
+								Year Level
+							</Label>
+							<Select
+								id="yearLevel"
+								required
+								className="[&>div>select]:rounded-2xl [&>div>select]:border-gray-100 [&>div>select]:bg-gray-50/50 [&>div>select]:p-4 [&>div>select]:text-sm [&>div>select]:font-bold dark:[&>div>select]:bg-gray-800/50 dark:[&>div>select]:border-gray-700 dark:[&>div>select]:text-gray-100"
+							>
+								<option className="dark:bg-gray-900">1st Year</option>
+								<option className="dark:bg-gray-900">2nd Year</option>
+								<option className="dark:bg-gray-900">3rd Year</option>
+								<option className="dark:bg-gray-900">4th Year</option>
+							</Select>
+						</div>
+					</div>
+				)}
+
+				<div className="flex justify-between items-center pt-4">
+					{enrollStep > 1 ? (
+						<button
+							onClick={() => setEnrollStep(1)}
+							className="text-[10px] font-black uppercase tracking-widest text-gray-400 hover:text-gray-900 dark:hover:text-gray-100 transition-colors"
+						>
+							&larr; Back
+						</button>
+					) : (
+						<div />
+					)}
+					<div className="flex gap-4">
+						<Button
+							color="gray"
+							onClick={handleClose}
+							className="rounded-2xl border-none bg-gray-500 dark:bg-gray-800 uppercase text-[10px] font-black tracking-widest px-6"
+						>
+							Cancel
+						</Button>
+						{enrollStep === 1 ? (
+							<Button
+								className="bg-primary-900 hover:bg-black rounded-2xl uppercase text-[10px] font-black tracking-widest px-8 shadow-lg shadow-primary-900/20"
+								onClick={() => setEnrollStep(2)}
+							>
+								Next Step &rarr;
+							</Button>
+						) : (
+							<Button
+								className="bg-primary-900 hover:bg-black rounded-2xl uppercase text-[10px] font-black tracking-widest px-8 shadow-lg shadow-primary-900/20"
+								onClick={handleComplete}
+							>
+								Complete Enrollment
+							</Button>
+						)}
+					</div>
+				</div>
+			</div>
+		</CustomModal>
+	);
+};
+
+export default ManualEnrollmentWizard;

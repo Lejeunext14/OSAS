@@ -3,83 +3,8 @@
   "issues": [
     {
       "type": "file",
-      "name": "src/App.css",
-      "file": "src/App.css"
-    },
-    {
-      "type": "file",
-      "name": "vanilla-js/src/admin.js",
-      "file": "vanilla-js/src/admin.js"
-    },
-    {
-      "type": "file",
-      "name": "vanilla-js/src/app.js",
-      "file": "vanilla-js/src/app.js"
-    },
-    {
-      "type": "file",
-      "name": "vanilla-js/src/auth.js",
-      "file": "vanilla-js/src/auth.js"
-    },
-    {
-      "type": "file",
-      "name": "vanilla-js/src/organization.js",
-      "file": "vanilla-js/src/organization.js"
-    },
-    {
-      "type": "file",
-      "name": "vanilla-js/src/student.js",
-      "file": "vanilla-js/src/student.js"
-    },
-    {
-      "type": "file",
-      "name": ".pi/gsd/hooks/gsd-check-update.js",
-      "file": ".pi/gsd/hooks/gsd-check-update.js"
-    },
-    {
-      "type": "file",
-      "name": ".pi/gsd/hooks/gsd-context-monitor.js",
-      "file": ".pi/gsd/hooks/gsd-context-monitor.js"
-    },
-    {
-      "type": "file",
-      "name": ".pi/gsd/hooks/gsd-prompt-guard.js",
-      "file": ".pi/gsd/hooks/gsd-prompt-guard.js"
-    },
-    {
-      "type": "file",
-      "name": ".pi/gsd/hooks/gsd-statusline.js",
-      "file": ".pi/gsd/hooks/gsd-statusline.js"
-    },
-    {
-      "type": "file",
-      "name": ".pi/gsd/hooks/gsd-workflow-guard.js",
-      "file": ".pi/gsd/hooks/gsd-workflow-guard.js"
-    },
-    {
-      "type": "file",
-      "name": "vanilla-js/src/components/DataTable.js",
-      "file": "vanilla-js/src/components/DataTable.js"
-    },
-    {
-      "type": "file",
-      "name": "vanilla-js/src/components/Navbar.js",
-      "file": "vanilla-js/src/components/Navbar.js"
-    },
-    {
-      "type": "file",
-      "name": "vanilla-js/src/components/Sidebar.js",
-      "file": "vanilla-js/src/components/Sidebar.js"
-    },
-    {
-      "type": "file",
-      "name": "vanilla-js/src/layouts/DashboardLayout.js",
-      "file": "vanilla-js/src/layouts/DashboardLayout.js"
-    },
-    {
-      "type": "file",
-      "name": "vanilla-js/src/services/authService.js",
-      "file": "vanilla-js/src/services/authService.js"
+      "name": "src/layouts/[deprecated]DashboardLayout.tsx",
+      "file": "src/layouts/[deprecated]DashboardLayout.tsx"
     },
     {
       "type": "export",
@@ -99,86 +24,11 @@
   "unusedFiles": [
     {
       "type": "file",
-      "name": "src/App.css",
-      "file": "src/App.css"
-    },
-    {
-      "type": "file",
-      "name": "vanilla-js/src/admin.js",
-      "file": "vanilla-js/src/admin.js"
-    },
-    {
-      "type": "file",
-      "name": "vanilla-js/src/app.js",
-      "file": "vanilla-js/src/app.js"
-    },
-    {
-      "type": "file",
-      "name": "vanilla-js/src/auth.js",
-      "file": "vanilla-js/src/auth.js"
-    },
-    {
-      "type": "file",
-      "name": "vanilla-js/src/organization.js",
-      "file": "vanilla-js/src/organization.js"
-    },
-    {
-      "type": "file",
-      "name": "vanilla-js/src/student.js",
-      "file": "vanilla-js/src/student.js"
-    },
-    {
-      "type": "file",
-      "name": ".pi/gsd/hooks/gsd-check-update.js",
-      "file": ".pi/gsd/hooks/gsd-check-update.js"
-    },
-    {
-      "type": "file",
-      "name": ".pi/gsd/hooks/gsd-context-monitor.js",
-      "file": ".pi/gsd/hooks/gsd-context-monitor.js"
-    },
-    {
-      "type": "file",
-      "name": ".pi/gsd/hooks/gsd-prompt-guard.js",
-      "file": ".pi/gsd/hooks/gsd-prompt-guard.js"
-    },
-    {
-      "type": "file",
-      "name": ".pi/gsd/hooks/gsd-statusline.js",
-      "file": ".pi/gsd/hooks/gsd-statusline.js"
-    },
-    {
-      "type": "file",
-      "name": ".pi/gsd/hooks/gsd-workflow-guard.js",
-      "file": ".pi/gsd/hooks/gsd-workflow-guard.js"
-    },
-    {
-      "type": "file",
-      "name": "vanilla-js/src/components/DataTable.js",
-      "file": "vanilla-js/src/components/DataTable.js"
-    },
-    {
-      "type": "file",
-      "name": "vanilla-js/src/components/Navbar.js",
-      "file": "vanilla-js/src/components/Navbar.js"
-    },
-    {
-      "type": "file",
-      "name": "vanilla-js/src/components/Sidebar.js",
-      "file": "vanilla-js/src/components/Sidebar.js"
-    },
-    {
-      "type": "file",
-      "name": "vanilla-js/src/layouts/DashboardLayout.js",
-      "file": "vanilla-js/src/layouts/DashboardLayout.js"
-    },
-    {
-      "type": "file",
-      "name": "vanilla-js/src/services/authService.js",
-      "file": "vanilla-js/src/services/authService.js"
+      "name": "src/layouts/[deprecated]DashboardLayout.tsx",
+      "file": "src/layouts/[deprecated]DashboardLayout.tsx"
     }
   ],
   "unusedDeps": [],
   "unlistedDeps": [],
-  "summary": "Found 17 issues"
+  "summary": "Found 2 issues"
 }

@@ -1,7 +1,11 @@
 import React, { useMemo, useState } from "react";
-import { Card } from "flowbite-react";
-import { Edit, Filter, Search, UserPlus, Users } from "lucide-react";
+import { Search, Filter, UserPlus, Users } from "lucide-react";
 import { USER_REGISTRY } from "../../services/mockRegistry";
+import type { User } from "../../types/auth";
+import ManualEnrollmentWizard from "../../components/admin/ManualEnrollmentWizard";
+import StudentProfileEditor from "../../components/admin/StudentProfileEditor";
+import { Edit } from "lucide-react";
+import { Card } from 'flowbite-react';
 
 const statusClass: Record<string, string> = {
 	Active: "bg-green-50 text-green-700 ring-green-600/20",
@@ -16,6 +20,8 @@ const StudentManagement: React.FC = () => {
 		"Suspended",
 		"Pending",
 	]);
+	const [showAddModal, setShowAddModal] = useState(false);
+	const [selectedStudent, setSelectedStudent] = useState<User | null>(null);
 
 	const students = useMemo(() => {
 		const normalizedSearch = searchTerm.toLowerCase();
@@ -51,7 +57,7 @@ const StudentManagement: React.FC = () => {
 				</div>
 
 				<div className="relative z-10 flex flex-col gap-8 lg:flex-row lg:items-end lg:justify-between">
-					<div className="space-y-2">
+					<div className="space-y-2 text-left">
 						<h2 className="text-3xl font-black text-gray-900 dark:text-gray-100 tracking-tight uppercase">Student Records</h2>
 						<p className="text-sm font-bold text-gray-400 dark:text-gray-500 uppercase tracking-widest">Global database of campus inhabitants</p>
 					</div>
@@ -61,6 +67,7 @@ const StudentManagement: React.FC = () => {
 							<div className="absolute -inset-0.5 bg-linear-to-r from-primary-600 to-primary-900 rounded-2xl blur opacity-20 group-hover:opacity-40 transition duration-300"></div>
 							<button
 								type="button"
+								onClick={() => setShowAddModal(true)}
 								className="relative w-full sm:w-auto inline-flex items-center justify-center gap-3 rounded-2xl bg-primary-900 px-8 py-4 text-xs font-black uppercase tracking-widest text-white transition hover:bg-black"
 							>
 								<UserPlus className="h-5 w-5" />
@@ -71,8 +78,8 @@ const StudentManagement: React.FC = () => {
 				</div>
 
 				<div className="mt-12 pt-12 border-t border-gray-100 dark:border-gray-800 flex flex-col gap-8 xl:flex-row xl:justify-between">
-					{/* Left Side: Search Bar (This dictates the overall height via py-4) */}
-					<div className="w-full xl:max-w-2xl">
+					{/* Left Side: Search Bar */}
+					<div className="w-full xl:max-w-2xl text-left">
 						<div className="relative">
 							<div className="absolute inset-y-0 left-0 pl-6 flex items-center pointer-events-none">
 								<Search className="h-5 w-5 text-gray-400 dark:text-gray-500" />
@@ -87,15 +94,13 @@ const StudentManagement: React.FC = () => {
 						</div>
 					</div>
 
-					{/* Right Side: Filters Group (Stretches to match the height of the search bar container) */}
+					{/* Right Side: Filters Group */}
 					<div className="flex flex-wrap items-stretch gap-6 xl:flex-nowrap">
-						{/* Label stays vertically centered within the stretched height */}
 						<div className="flex items-center gap-2 text-[10px] font-black text-gray-400 dark:text-gray-500 uppercase tracking-[0.2em] shrink-0">
 							<Filter className="h-4 w-4" />
 							Filter Status
 						</div>
 
-						{/* Buttons container stretching to full height */}
 						<div className="flex gap-3 items-stretch">
 							{["Active", "Suspended", "Pending"].map((status) => (
 								<button
@@ -121,7 +126,7 @@ const StudentManagement: React.FC = () => {
 						<thead>
 							<tr className="bg-gray-50/50 dark:bg-gray-800/50">
 								<th className="px-10 py-6 text-[10px] font-black uppercase tracking-[0.2em] text-gray-400 dark:text-gray-500">Identity</th>
-								<th className="px-10 py-6 text-[10px] font-black uppercase tracking-[0.2em] text-gray-400 dark:text-gray-500">Department</th>
+								<th className="px-10 py-6 text-[10px] font-black uppercase tracking-[0.2em] text-gray-400 dark:text-gray-500">Course</th>
 								<th className="px-10 py-6 text-[10px] font-black uppercase tracking-[0.2em] text-gray-400 dark:text-gray-500">Account</th>
 								<th className="px-10 py-6 text-[10px] font-black uppercase tracking-[0.2em] text-gray-400 dark:text-gray-500">Institutional</th>
 								<th className="px-10 py-6 text-[10px] font-black uppercase tracking-[0.2em] text-gray-400 dark:text-gray-500">Status</th>
@@ -130,7 +135,11 @@ const StudentManagement: React.FC = () => {
 						</thead>
 						<tbody className="divide-y divide-gray-50 dark:divide-gray-800 bg-white dark:bg-gray-900">
 							{students.map((student) => (
-								<tr key={student.id} className="group hover:bg-primary-50/30 dark:hover:bg-primary-900/5 transition-colors">
+								<tr 
+									key={student.id} 
+									onClick={() => setSelectedStudent(student)}
+									className="group hover:bg-primary-50/30 dark:hover:bg-primary-900/5 transition-colors cursor-pointer"
+								>
 									<td className="whitespace-nowrap px-10 py-6">
 										<div className="flex items-center gap-6">
 											<div className="h-12 w-12 rounded-2xl bg-gray-100 dark:bg-gray-800 flex items-center justify-center text-gray-500 dark:text-gray-400 font-black text-sm group-hover:bg-primary-900 dark:group-hover:bg-primary-400 group-hover:text-white dark:group-hover:text-black transition-all duration-300 shadow-sm">
@@ -146,7 +155,7 @@ const StudentManagement: React.FC = () => {
 									</td>
 									<td className="whitespace-nowrap px-10 py-6">
 										<span className="inline-flex items-center px-3 py-1.5 rounded-xl bg-gray-50 dark:bg-gray-800 text-[10px] font-bold text-gray-600 dark:text-gray-400 border border-gray-100 dark:border-gray-700">
-											{student.accountId}
+											{student.profile.course || "N/A"}
 										</span>
 									</td>
 									<td className="whitespace-nowrap px-10 py-6">
@@ -166,19 +175,18 @@ const StudentManagement: React.FC = () => {
 										</span>
 									</td>
 									<td className="whitespace-nowrap px-10 py-6 text-right">
-										<button
-											type="button"
-											className="inline-flex items-center gap-2 px-5 py-2.5 rounded-2xl bg-white dark:bg-gray-800 border border-gray-100 dark:border-gray-700 text-[10px] font-black uppercase tracking-widest text-gray-600 dark:text-gray-400 hover:border-primary-900 dark:hover:border-primary-400 hover:text-primary-900 dark:hover:text-primary-400 hover:shadow-sm transition-all"
+										<div
+											className="inline-flex items-center gap-2 px-5 py-2.5 rounded-2xl bg-white dark:bg-gray-800 border border-gray-100 dark:border-gray-700 text-[10px] font-black uppercase tracking-widest text-gray-600 dark:text-gray-400 group-hover:border-primary-900 dark:group-hover:border-primary-400 group-hover:text-primary-900 dark:group-hover:text-primary-400 transition-all"
 										>
 											<Edit className="h-4 w-4" />
 											Manage
-										</button>
+										</div>
 									</td>
 								</tr>
 							))}
 							{students.length === 0 && (
 								<tr>
-									<td colSpan={5} className="px-10 py-24 text-center">
+									<td colSpan={6} className="px-10 py-24 text-center">
 										<div className="flex flex-col items-center gap-4">
 											<div className="p-6 rounded-full bg-gray-50 dark:bg-gray-800 text-gray-300 dark:text-gray-600">
 												<Search size={40} />
@@ -193,6 +201,18 @@ const StudentManagement: React.FC = () => {
 					</table>
 				</div>
 			</Card>
+
+			{/* Shared Enrollment Wizard */}
+			<ManualEnrollmentWizard 
+				show={showAddModal} 
+				onClose={() => setShowAddModal(false)} 
+			/>
+
+			{/* Shared Profile Editor */}
+			<StudentProfileEditor 
+				student={selectedStudent} 
+				onClose={() => setSelectedStudent(null)} 
+			/>
 		</div>
 	);
 };

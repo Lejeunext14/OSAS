@@ -16,6 +16,7 @@ import {
 	Sun,
 	Moon,
 	Monitor,
+	Database,
 } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
 import { useTheme, type Theme } from "../context/ThemeContext";
@@ -32,7 +33,10 @@ interface NavItem {
 	isChild?: boolean;
 }
 
-const AppSidebar: React.FC<AppSidebarProps> = ({ isCollapsed, setIsCollapsed }) => {
+const AppSidebar: React.FC<AppSidebarProps> = ({
+	isCollapsed,
+	setIsCollapsed,
+}) => {
 	const { user, logout } = useAuth();
 	const { theme, setTheme } = useTheme();
 	const location = useLocation();
@@ -52,7 +56,8 @@ const AppSidebar: React.FC<AppSidebarProps> = ({ isCollapsed, setIsCollapsed }) 
 	const isStudent = user.role === "Student";
 	const isOrg = user.role === "Organization";
 
-	const displayName = user.profile?.firstName || user.profile?.orgName || "User";
+	const displayName =
+		user.profile?.firstName || user.profile?.orgName || "User";
 
 	const getInitials = (name: string) => {
 		return name
@@ -79,12 +84,21 @@ const AppSidebar: React.FC<AppSidebarProps> = ({ isCollapsed, setIsCollapsed }) 
 						label: "Clearance Monitoring",
 					},
 					{ to: "/admin/report", icon: FileText, label: "Report" },
+					{
+						to: "/admin/database-backup",
+						icon: Database,
+						label: "Database Backup",
+					},
 				]
 			: []),
 		...(isStudent
 			? [
 					{ to: "/student", icon: LayoutDashboard, label: "My Dashboard" },
-					{ to: "/student/clearance", icon: ClipboardCheck, label: "Clearance" },
+					{
+						to: "/student/clearance",
+						icon: ClipboardCheck,
+						label: "Clearance",
+					},
 					{
 						to: "/student/requirements-checklist",
 						icon: ClipboardList,
@@ -94,21 +108,28 @@ const AppSidebar: React.FC<AppSidebarProps> = ({ isCollapsed, setIsCollapsed }) 
 			: []),
 		...(isOrg
 			? [
-					{ to: "/org", icon: LayoutDashboard, label: "Organization Dashboard" },
+					{
+						to: "/org",
+						icon: LayoutDashboard,
+						label: "Organization Dashboard",
+					},
 					{ to: "/org/students", icon: Users, label: "Students" },
-					{ to: "/org/requirements", icon: ClipboardList, label: "Requirements" },
+					{
+						to: "/org/requirements",
+						icon: ClipboardList,
+						label: "Requirements",
+					},
 					{
 						to: "/org/uploads-submissions",
 						icon: Upload,
 						label: "Uploads & Submissions",
 					},
 					{ to: "/org/reports", icon: FileText, label: "Reports" },
-				]
-			: []),
-		{ to: "/profile", icon: UserCircle, label: "Profile" },
-		{ to: "/settings", icon: Settings, label: "Settings" },
-	];
-
+					]
+					: []),
+					// { to: "/profile", icon: UserCircle, label: "Profile" },
+					{ to: "/settings", icon: Settings, label: "Settings" },
+					];
 	return (
 		<aside
 			className={`fixed top-0 left-0 z-40 h-screen transition-all duration-300 ease-in-out border-r border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-900 flex flex-col shadow-sm ${
@@ -139,7 +160,10 @@ const AppSidebar: React.FC<AppSidebarProps> = ({ isCollapsed, setIsCollapsed }) 
 					{!isCollapsed && (
 						<div className="flex flex-col">
 							<span className="text-xl font-black text-gray-900 dark:text-gray-100 tracking-tighter uppercase">
-								OMSC <span className="text-primary-900 dark:text-primary-400">Sync</span>
+								OMSC{" "}
+								<span className="text-primary-900 dark:text-primary-400">
+									Sync
+								</span>
 							</span>
 							<span className="text-[10px] font-bold text-gray-400 dark:text-gray-500 uppercase tracking-widest leading-none">
 								Admin Portal
@@ -166,7 +190,8 @@ const AppSidebar: React.FC<AppSidebarProps> = ({ isCollapsed, setIsCollapsed }) 
 										}
 									}}
 									className={({ isActive }) => {
-										const itemActive = isActive || (isPaymentsItem && isPaymentsRoute);
+										const itemActive =
+											isActive || (isPaymentsItem && isPaymentsRoute);
 
 										return `
 											flex items-center relative rounded-xl transition-all duration-200 group mb-1
@@ -178,18 +203,18 @@ const AppSidebar: React.FC<AppSidebarProps> = ({ isCollapsed, setIsCollapsed }) 
 										${item.isChild ? "py-2 pl-8 pr-3" : "px-3 py-3"}
 									`;
 									}}
-									>
-										<item.icon
-											className={`${item.isChild ? "h-4 w-4" : "h-5 w-5"} shrink-0 ${
-												isCollapsed ? "mx-auto" : "mr-3"
-											} transition-all duration-200 group-hover:scale-110`}
-										/>
-										{!isCollapsed && (
-											<span
-												className={`whitespace-nowrap overflow-hidden transition-opacity duration-200 text-sm`}
-											>
-												{item.label}
-											</span>
+								>
+									<item.icon
+										className={`${item.isChild ? "h-4 w-4" : "h-5 w-5"} shrink-0 ${
+											isCollapsed ? "mx-auto" : "mr-3"
+										} transition-all duration-200 group-hover:scale-110`}
+									/>
+									{!isCollapsed && (
+										<span
+											className={`whitespace-nowrap overflow-hidden transition-opacity duration-200 text-sm`}
+										>
+											{item.label}
+										</span>
 									)}
 									{isPaymentsItem && !isCollapsed && (
 										<ChevronDown
@@ -230,20 +255,31 @@ const AppSidebar: React.FC<AppSidebarProps> = ({ isCollapsed, setIsCollapsed }) 
 					</div>
 					{!isCollapsed && (
 						<span className="text-[10px] font-black uppercase tracking-[0.2em]">
-							Theme: <span className="text-gray-900 dark:text-gray-100 ml-1">{theme}</span>
+							Theme:{" "}
+							<span className="text-gray-900 dark:text-gray-100 ml-1">
+								{theme}
+							</span>
 						</span>
 					)}
 				</button>
 
-				<div className={`rounded-2xl border border-gray-100 dark:border-gray-800 bg-gray-50/50 dark:bg-gray-900/50 p-2 transition-all duration-300 ${isCollapsed ? "items-center" : ""}`}>
-					<div className={`flex items-center ${isCollapsed ? "justify-center" : "gap-3 px-2 py-1"}`}>
+				<div
+					className={`rounded-2xl border border-gray-100 dark:border-gray-800 bg-gray-50/50 dark:bg-gray-900/50 p-2 transition-all duration-300 ${isCollapsed ? "items-center" : ""}`}
+				>
+					<div
+						className={`flex items-center ${isCollapsed ? "justify-center" : "gap-3 px-2 py-1"}`}
+					>
 						<div className="h-10 w-10 rounded-xl bg-primary-900 flex items-center justify-center text-white font-bold text-sm shrink-0 shadow-inner">
 							{getInitials(displayName)}
 						</div>
 						{!isCollapsed && (
 							<div className="flex-1 min-w-0">
-								<p className="text-sm font-bold text-gray-900 dark:text-gray-100 truncate tracking-tight">{displayName}</p>
-								<p className="text-[10px] font-medium text-gray-400 truncate uppercase tracking-widest">{user.role}</p>
+								<p className="text-sm font-bold text-gray-900 dark:text-gray-100 truncate tracking-tight">
+									{displayName}
+								</p>
+								<p className="text-[10px] font-medium text-gray-400 truncate uppercase tracking-widest">
+									{user.role}
+								</p>
 							</div>
 						)}
 					</div>
@@ -273,7 +309,9 @@ const AppSidebar: React.FC<AppSidebarProps> = ({ isCollapsed, setIsCollapsed }) 
 					) : (
 						<div className="flex items-center gap-2">
 							<ChevronLeft className="h-4 w-4 transition-transform group-hover:-translate-x-0.5" />
-							<span className="text-[10px] font-black uppercase tracking-[0.2em]">Minimize</span>
+							<span className="text-[10px] font-black uppercase tracking-[0.2em]">
+								Minimize
+							</span>
 						</div>
 					)}
 				</button>

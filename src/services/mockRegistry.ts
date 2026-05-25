@@ -10,7 +10,8 @@ export const USER_REGISTRY: User[] = [
             firstName: "Alex", 
             lastName: "Burdell",
             GTID: "903111222", 
-            status: "Active" 
+            status: "Active",
+            course: "BSIT"
         } 
     },
     {
@@ -31,7 +32,7 @@ export const USER_REGISTRY: User[] = [
         role: "Organization",
         profile: {
             orgName: "PADC",
-            category: "Student Organization",
+            category: "BSIT",
             status: "Active"
         }
     },
@@ -42,7 +43,7 @@ export const USER_REGISTRY: User[] = [
         role: "Organization",
         profile: {
             orgName: "OM",
-            category: "Student Organization",
+            category: "BSBA-OM",
             status: "Active"
         }
     },
@@ -53,7 +54,7 @@ export const USER_REGISTRY: User[] = [
         role: "Organization",
         profile: {
             orgName: "FM",
-            category: "Student Organization",
+            category: "BSBA-FM",
             status: "Active"
         }
     },
@@ -64,7 +65,7 @@ export const USER_REGISTRY: User[] = [
         role: "Organization",
         profile: {
             orgName: "BEeD",
-            category: "Academic Program Organization",
+            category: "BEeD",
             status: "Active"
         }
     },

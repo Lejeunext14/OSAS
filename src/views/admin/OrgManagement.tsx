@@ -1,10 +1,15 @@
-import React from "react";
+import React, { useState } from "react";
 import { Card } from "flowbite-react";
-import { Building2, CalendarCheck, Settings, Users } from "lucide-react";
+import { Building2, CalendarCheck, Settings, Users, Filter } from "lucide-react";
 import { USER_REGISTRY } from "../../services/mockRegistry";
+import type { User } from "../../types/auth";
+import OrgProfileEditor from "../../components/admin/OrgProfileEditor";
+import AddOrganizationWizard from "../../components/admin/AddOrganizationWizard";
 
 const OrgManagement: React.FC = () => {
 	const orgs = USER_REGISTRY.filter((user) => user.role === "Organization");
+	const [selectedOrg, setSelectedOrg] = useState<User | null>(null);
+	const [showAddModal, setShowAddModal] = useState(false);
 
 	return (
 		<div className="space-y-12 animate-in fade-in slide-in-from-bottom-4 duration-500">
@@ -48,15 +53,19 @@ const OrgManagement: React.FC = () => {
 			{/* Main Content */}
 			<Card className="border-none shadow-sm overflow-hidden p-0 bg-white dark:bg-gray-900">
 				<div className="border-b border-gray-50 dark:border-gray-800 px-10 py-8 flex flex-col sm:flex-row sm:items-center justify-between gap-6">
-					<div>
+					<div className="text-left">
 						<h2 className="text-2xl font-black text-gray-900 dark:text-gray-100 tracking-tight uppercase">Organization Directory</h2>
 						<p className="text-sm font-bold text-gray-400 dark:text-gray-500 uppercase tracking-widest mt-1">Verified campus student groups</p>
 					</div>
 					<div className="flex gap-3">
-						<button className="px-6 py-3 rounded-2xl bg-gray-50 dark:bg-gray-800 text-[10px] font-black uppercase tracking-widest text-gray-600 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors">
+						<button className="flex items-center gap-2 px-6 py-3 rounded-2xl bg-gray-50 dark:bg-gray-800 text-[10px] font-black uppercase tracking-widest text-gray-600 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors">
+							<Filter size={14} />
 							Filter Type
 						</button>
-						<button className="px-6 py-3 rounded-2xl bg-primary-900 dark:bg-primary-800 text-[10px] font-black uppercase tracking-widest text-white hover:bg-black dark:hover:bg-primary-700 transition-colors shadow-lg shadow-primary-900/10 dark:shadow-primary-900/20">
+						<button 
+							onClick={() => setShowAddModal(true)}
+							className="px-6 py-3 rounded-2xl bg-primary-900 dark:bg-primary-800 text-[10px] font-black uppercase tracking-widest text-white hover:bg-black dark:hover:bg-primary-700 transition-colors shadow-lg shadow-primary-900/10 dark:shadow-primary-900/20"
+						>
 							Add Group
 						</button>
 					</div>
@@ -75,13 +84,17 @@ const OrgManagement: React.FC = () => {
 						</thead>
 						<tbody className="divide-y divide-gray-50 dark:divide-gray-800 bg-white dark:bg-gray-900">
 							{orgs.map((org) => (
-								<tr key={org.id} className="group hover:bg-primary-50/30 dark:hover:bg-primary-900/5 transition-colors">
+								<tr 
+									key={org.id} 
+									onClick={() => setSelectedOrg(org)}
+									className="group hover:bg-primary-50/30 dark:hover:bg-primary-900/5 transition-colors cursor-pointer"
+								>
 									<td className="whitespace-nowrap px-10 py-6">
 										<div className="flex items-center gap-6">
 											<div className="h-12 w-12 rounded-2xl bg-primary-900/5 dark:bg-primary-400/10 flex items-center justify-center text-primary-900 dark:text-primary-400 font-black text-sm group-hover:bg-primary-900 dark:group-hover:bg-primary-400 group-hover:text-white dark:group-hover:text-black transition-all duration-300 shadow-sm border border-primary-900/10 dark:border-primary-400/10">
 												{org.profile.orgName?.[0]}
 											</div>
-											<p className="text-base font-black text-gray-900 dark:text-gray-100 uppercase tracking-tight">
+											<p className="text-base font-black text-gray-900 dark:text-gray-100 uppercase tracking-tight group-hover:text-primary-900 dark:group-hover:text-primary-400 transition-colors">
 												{org.profile.orgName}
 											</p>
 										</div>
@@ -100,13 +113,12 @@ const OrgManagement: React.FC = () => {
 										</span>
 									</td>
 									<td className="whitespace-nowrap px-10 py-6 text-right">
-										<button
-											type="button"
-											className="inline-flex items-center gap-2 px-5 py-2.5 rounded-2xl bg-white dark:bg-gray-800 border border-gray-100 dark:border-gray-700 text-[10px] font-black uppercase tracking-widest text-gray-600 dark:text-gray-400 hover:border-primary-900 dark:hover:border-primary-400 hover:text-primary-900 dark:hover:text-primary-400 hover:shadow-sm transition-all"
+										<div
+											className="inline-flex items-center gap-2 px-5 py-2.5 rounded-2xl bg-white dark:bg-gray-800 border border-gray-100 dark:border-gray-700 text-[10px] font-black uppercase tracking-widest text-gray-600 dark:text-gray-400 group-hover:border-primary-900 dark:group-hover:border-primary-400 group-hover:text-primary-900 dark:hover:text-primary-400 transition-all"
 										>
 											<Settings className="h-4 w-4" />
 											Configure
-										</button>
+										</div>
 									</td>
 								</tr>
 							))}
@@ -114,6 +126,18 @@ const OrgManagement: React.FC = () => {
 					</table>
 				</div>
 			</Card>
+
+			{/* Shared Org Editor */}
+			<OrgProfileEditor 
+				org={selectedOrg} 
+				onClose={() => setSelectedOrg(null)} 
+			/>
+
+			{/* Shared Org Wizard */}
+			<AddOrganizationWizard 
+				show={showAddModal} 
+				onClose={() => setShowAddModal(false)} 
+			/>
 		</div>
 	);
 };
