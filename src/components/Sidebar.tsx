@@ -10,7 +10,6 @@ import {
 	FileText,
 	Upload,
 	Settings,
-	UserCircle,
 	ChevronLeft,
 	ChevronRight,
 	Sun,

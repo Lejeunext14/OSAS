@@ -3,8 +3,8 @@
   "issues": [
     {
       "type": "file",
-      "name": "src/layouts/[deprecated]DashboardLayout.tsx",
-      "file": "src/layouts/[deprecated]DashboardLayout.tsx"
+      "name": "src/views/Profile.tsx",
+      "file": "src/views/Profile.tsx"
     },
     {
       "type": "export",
@@ -24,8 +24,8 @@
   "unusedFiles": [
     {
       "type": "file",
-      "name": "src/layouts/[deprecated]DashboardLayout.tsx",
-      "file": "src/layouts/[deprecated]DashboardLayout.tsx"
+      "name": "src/views/Profile.tsx",
+      "file": "src/views/Profile.tsx"
     }
   ],
   "unusedDeps": [],
