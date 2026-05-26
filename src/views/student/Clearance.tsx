@@ -1,7 +1,7 @@
 import React from "react";
 import { useNavigate } from "react-router-dom";
 import { Card } from "flowbite-react";
-import { CheckCircle2, Clock3, ClipboardCheck, BadgeCheck, LayoutDashboard, ChevronRight } from "lucide-react";
+import { CheckCircle2, Clock3, ClipboardCheck, BadgeCheck, LayoutDashboard } from "lucide-react";
 
 const offices = [
 	{ name: "Registrar", status: "Cleared", date: "May 20, 2026", desc: "Official academic record verification" },

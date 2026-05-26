@@ -1,7 +1,7 @@
 import React from "react";
 import { useNavigate } from "react-router-dom";
 import { Card } from "flowbite-react";
-import { CheckCircle2, ClipboardList, LayoutDashboard, History, AlertCircle, FileCheck } from "lucide-react";
+import { ClipboardList, LayoutDashboard, History, AlertCircle, FileCheck } from "lucide-react";
 
 const requirements = [
 	{ name: "Student ID copy", status: "Submitted", date: "May 20, 2026", type: "Digital ID" },
