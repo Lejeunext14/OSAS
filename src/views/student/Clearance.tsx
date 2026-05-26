@@ -5,9 +5,9 @@ import { CheckCircle2, Clock3, ClipboardCheck, BadgeCheck, LayoutDashboard } fro
 
 const offices = [
 	{ name: "Registrar", status: "Cleared", date: "May 20, 2026", desc: "Academic record verification" },
-	{ name: "Library", status: "Not Cleared", date: "Awaiting review", desc: "Accountability and dues" },
-	{ name: "Accounting", status: "Cleared", date: "May 21, 2026", desc: "Payment audit" },
-	{ name: "Student Affairs", status: "Not Cleared", date: "Requirements incomplete", desc: "Compliance check" },
+	{ name: "Library Slip", status: "Not Cleared", date: "Awaiting review", desc: "Accountability and dues" },
+	{ name: "LSC", status: "Cleared", date: "May 21, 2026", desc: "Payment audit" },
+	{ name: "Clubs", status: "Not Cleared", date: "Requirements incomplete", desc: "Compliance check" },
 ];
 
 const Clearance: React.FC = () => {
