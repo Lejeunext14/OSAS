@@ -21,7 +21,7 @@ const AddRequirementModal: React.FC<AddRequirementModalProps> = ({ show, onClose
   const [formData, setFormData] = useState({
     name: "",
     type: "Document",
-    description: "Required for student compliance review"
+    description: "Required for student clearance check"
   });
 
   React.useEffect(() => {
@@ -36,7 +36,7 @@ const AddRequirementModal: React.FC<AddRequirementModalProps> = ({ show, onClose
       setFormData({
         name: "",
         type: "Document",
-        description: "Required for student compliance review"
+        description: "Required for student clearance check"
       });
     }
   }, [editRequirement, show]);
@@ -52,7 +52,7 @@ const AddRequirementModal: React.FC<AddRequirementModalProps> = ({ show, onClose
       show={show}
       onClose={onClose}
       title={editRequirement ? "Edit Requirement" : "New Requirement"}
-      subtitle={editRequirement ? "Update compliance parameter" : "Define mandatory student file"}
+      subtitle={editRequirement ? "Update clearance rule" : "Define mandatory document"}
       icon={ClipboardList}
     >
       <form onSubmit={handleSubmit} className="space-y-8">

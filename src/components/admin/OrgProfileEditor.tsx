@@ -50,8 +50,8 @@ const OrgProfileEditor: React.FC<OrgProfileEditorProps> = ({ org, onClose, onSav
 		<CustomModal 
 			show={!!org} 
 			onClose={onClose} 
-			title="Group Configuration"
-			subtitle={`Institutional ID: ${org.accountId}`}
+			title="Organization Settings"
+			subtitle={`Account ID: ${org.accountId}`}
 			icon={Settings}
 		>
 			<div className="space-y-10 text-left animate-in fade-in slide-in-from-bottom-4 duration-300">
@@ -139,7 +139,7 @@ const OrgProfileEditor: React.FC<OrgProfileEditorProps> = ({ org, onClose, onSav
 						onClick={handleSave}
 					>
 						<Save className="h-4 w-4 mr-2" />
-						Update Group
+						Update Info
 					</Button>
 				</div>
 			</div>

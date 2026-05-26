@@ -58,8 +58,8 @@ const StudentManagement: React.FC = () => {
 
 				<div className="relative z-10 flex flex-col gap-8 lg:flex-row lg:items-end lg:justify-between">
 					<div className="space-y-2 text-left">
-						<h2 className="text-3xl font-black text-gray-900 dark:text-gray-100 tracking-tight uppercase">Student Records</h2>
-						<p className="text-sm font-bold text-gray-400 dark:text-gray-500 uppercase tracking-widest">Global database of campus inhabitants</p>
+						<h2 className="text-3xl font-black text-gray-900 dark:text-gray-100 tracking-tight uppercase">Student Directory</h2>
+						<p className="text-sm font-bold text-gray-400 dark:text-gray-500 uppercase tracking-widest">Directory of all enrolled students</p>
 					</div>
 
 					<div className="flex flex-col sm:flex-row gap-4">
@@ -89,7 +89,7 @@ const StudentManagement: React.FC = () => {
 								className="block w-full pl-14 pr-6 py-4 bg-gray-50 dark:bg-gray-800 border-none rounded-2xl text-base font-medium text-gray-900 dark:text-gray-100 placeholder-gray-400 dark:placeholder-gray-500 focus:ring-2 focus:ring-primary-900/10 dark:focus:ring-primary-400/10 transition-all"
 								placeholder="Search by name, account ID, or GTID..."
 								value={searchTerm}
-								onChange={(event) => setSearchTerm(event.target.value)}
+								onChange={(e) => setSearchTerm(e.target.value)}
 							/>
 						</div>
 					</div>
@@ -128,7 +128,7 @@ const StudentManagement: React.FC = () => {
 								<th className="px-10 py-6 text-[10px] font-black uppercase tracking-[0.2em] text-gray-400 dark:text-gray-500">Identity</th>
 								<th className="px-10 py-6 text-[10px] font-black uppercase tracking-[0.2em] text-gray-400 dark:text-gray-500">Course</th>
 								<th className="px-10 py-6 text-[10px] font-black uppercase tracking-[0.2em] text-gray-400 dark:text-gray-500">Account</th>
-								<th className="px-10 py-6 text-[10px] font-black uppercase tracking-[0.2em] text-gray-400 dark:text-gray-500">Institutional</th>
+								<th className="px-10 py-6 text-[10px] font-black uppercase tracking-[0.2em] text-gray-400 dark:text-gray-500">School ID</th>
 								<th className="px-10 py-6 text-[10px] font-black uppercase tracking-[0.2em] text-gray-400 dark:text-gray-500">Status</th>
 								<th className="px-10 py-6 text-[10px] font-black uppercase tracking-[0.2em] text-gray-400 dark:text-gray-500 text-right">Action</th>
 							</tr>
@@ -149,7 +149,7 @@ const StudentManagement: React.FC = () => {
 												<p className="text-base font-black text-gray-900 dark:text-gray-100 uppercase tracking-tight">
 													{student.profile.firstName} {student.profile.lastName}
 												</p>
-												<p className="text-[10px] font-bold text-gray-400 dark:text-gray-500 uppercase tracking-widest mt-1">Verified Student</p>
+												<p className="text-[10px] font-bold text-gray-400 dark:text-gray-500 uppercase tracking-widest mt-1">Enrolled Student</p>
 											</div>
 										</div>
 									</td>
@@ -191,7 +191,7 @@ const StudentManagement: React.FC = () => {
 											<div className="p-6 rounded-full bg-gray-50 dark:bg-gray-800 text-gray-300 dark:text-gray-600">
 												<Search size={40} />
 											</div>
-											<p className="text-base font-black text-gray-900 dark:text-gray-100 uppercase tracking-tight">No students found</p>
+											<p className="text-base font-black text-gray-900 dark:text-gray-100 uppercase tracking-tight">No results found</p>
 											<p className="text-sm font-bold text-gray-400 dark:text-gray-500 uppercase tracking-widest">Adjust your filters and try again</p>
 										</div>
 									</td>

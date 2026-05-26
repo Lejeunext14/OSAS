@@ -109,7 +109,7 @@ if (!user) return null;
             <span className="text-sm text-gray-500 dark:text-gray-400 text-center md:text-left">
               © 2026{" "}
               <a href="#" className="hover:underline font-medium text-primary-900 dark:text-primary-400">
-                OMSC Sync™
+                OMSC Sync
               </a>
               . Occidental Mindoro State College.
             </span>

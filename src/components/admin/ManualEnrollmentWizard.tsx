@@ -26,8 +26,8 @@ const ManualEnrollmentWizard: React.FC<ManualEnrollmentWizardProps> = ({ show, o
 		<CustomModal
 			show={show}
 			onClose={handleClose}
-			title="Manual Enrollment"
-			subtitle={`Step ${enrollStep} of 2 • Registration Wizard`}
+			title="Add Student"
+			subtitle={`Step ${enrollStep} of 2 • Enrollment Process`}
 			icon={UserPlus}
 		>
 			<div className="space-y-10">
@@ -65,7 +65,7 @@ const ManualEnrollmentWizard: React.FC<ManualEnrollmentWizardProps> = ({ show, o
 						</div>
 						<div className="space-y-3 text-left">
 							<Label htmlFor="studentId" className="text-[10px] font-black uppercase tracking-widest text-gray-400 dark:text-gray-500 ml-1">
-								Student ID / GTID
+								Student ID Number
 							</Label>
 							<TextInput
 								id="studentId"

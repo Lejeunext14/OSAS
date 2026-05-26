@@ -29,7 +29,7 @@ const RequirementsChecklist: React.FC = () => {
 							</div>
 							<div>
 								<h2 className="text-3xl font-black text-gray-900 dark:text-gray-100 tracking-tight uppercase">Requirements</h2>
-								<p className="text-sm font-bold text-gray-400 dark:text-gray-500 uppercase tracking-widest mt-1">Institutional Compliance Checklist</p>
+								<p className="text-sm font-bold text-gray-400 dark:text-gray-500 uppercase tracking-widest mt-1">Clearance Requirements Checklist</p>
 							</div>
 						</div>
 					</div>
@@ -91,9 +91,9 @@ const RequirementsChecklist: React.FC = () => {
 					<History size={20} />
 				</div>
 				<div>
-					<p className="text-xs font-black text-gray-900 dark:text-gray-100 uppercase tracking-tight">Requirement Archival</p>
+					<p className="text-xs font-black text-gray-900 dark:text-gray-100 uppercase tracking-tight">File Storage Policy</p>
 					<p className="text-[10px] font-bold text-gray-400 dark:text-gray-500 uppercase tracking-widest mt-1 max-w-xl">
-						Documents are stored in the institutional record for 4 academic years. Contact your department registrar for physical file retrieval.
+						Documents are stored in the school record for 4 academic years. Contact your department registrar for physical file retrieval.
 					</p>
 				</div>
 			</div>

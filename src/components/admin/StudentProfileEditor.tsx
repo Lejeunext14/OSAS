@@ -50,8 +50,8 @@ const StudentProfileEditor: React.FC<StudentProfileEditorProps> = ({ student, on
 		<CustomModal 
 			show={!!student} 
 			onClose={onClose} 
-			title="Manage Profile"
-			subtitle={`System Record: ${student.accountId}`}
+			title="Student Profile"
+			subtitle={`Account ID: ${student.accountId}`}
 			icon={Edit}
 		>
 			<div className="space-y-10 text-left animate-in fade-in slide-in-from-bottom-4 duration-300">
@@ -59,7 +59,7 @@ const StudentProfileEditor: React.FC<StudentProfileEditorProps> = ({ student, on
 				<div className="space-y-6">
 					<div className="flex items-center gap-2 text-[10px] font-black text-gray-400 dark:text-gray-500 uppercase tracking-[0.2em]">
 						<ShieldCheck size={14} />
-						Identity Information
+						Personal Info
 					</div>
 					<div className="grid grid-cols-2 gap-6">
 						<div className="space-y-3">
@@ -87,7 +87,7 @@ const StudentProfileEditor: React.FC<StudentProfileEditorProps> = ({ student, on
 					</div>
 					<div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
 						<div className="space-y-3">
-							<Label className={labelClass} >GTID Number</Label>
+							<Label className={labelClass} >Student ID Number</Label>
 							<div className="relative">
 								<div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none z-10 text-gray-400">
 									<Hash size={14} />
@@ -117,7 +117,7 @@ const StudentProfileEditor: React.FC<StudentProfileEditorProps> = ({ student, on
 				<div className="space-y-6">
 					<div className="flex items-center gap-2 text-[10px] font-black text-gray-400 dark:text-gray-500 uppercase tracking-[0.2em]">
 						<Edit size={14} />
-						Access Control
+						Account Access
 					</div>
 					<div className="grid grid-cols-3 gap-3">
 						{statusOptions.map((opt) => (
@@ -144,7 +144,7 @@ const StudentProfileEditor: React.FC<StudentProfileEditorProps> = ({ student, on
 					<Button 
 						color="gray" 
 						onClick={onClose} 
-						className="flex-1 rounded-2xl border-none bg-gray-50 dark:bg-gray-800 uppercase text-[10px] font-black tracking-widest transition-all hover:bg-gray-100 dark:hover:bg-gray-700"
+						className="flex-1 rounded-2xl border-none bg-gray-500 dark:bg-gray-800 uppercase text-[10px] font-black tracking-widest transition-all hover:bg-gray-100 dark:hover:bg-gray-700"
 					>
 						Cancel
 					</Button>

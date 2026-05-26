@@ -8,7 +8,7 @@ import type { User } from "../../types/auth";
 const ClearanceMonitoring: React.FC = () => {
 	const [selectedStudent, setSelectedStudent] = useState<User | null>(null);
 	const [searchTerm, setSearchTerm] = useState("");
-	const [selectedStatuses, setSelectedStatuses] = useState<string[]>(["Cleared", "In Progress", "Critical"]);
+	const [selectedStatuses, setSelectedStatuses] = useState<string[]>(["Cleared", "In Progress", "Needs Attention"]);
 
 	// Enhanced record mapping with quantitative progress and standardized courses
 	const rawRecords = [
@@ -38,7 +38,7 @@ const ClearanceMonitoring: React.FC = () => {
 			accountId: "ST903GHI789",
 			course: "BEeD",
 			progress: 20,
-			status: "Critical",
+			status: "Needs Attention",
 			updated: "Today, 8:45 AM",
 			userId: "usr_st_003"
 		},
@@ -89,7 +89,7 @@ const ClearanceMonitoring: React.FC = () => {
 				{[
 					{ label: "Overall Progress", val: "92.4%", icon: CheckCircle2, color: "text-primary-900", bg: "bg-primary-50" },
 					{ label: "Fully Cleared", val: "1,142", icon: Users, color: "text-green-600", bg: "bg-green-50" },
-					{ label: "Critical Records", val: "14", icon: AlertCircle, color: "text-red-600", bg: "bg-red-50" },
+					{ label: "Attention Required", val: "14", icon: AlertCircle, color: "text-red-600", bg: "bg-red-50" },
 				].map((stat) => (
 					<Card key={stat.label} className="border-none shadow-sm group hover:shadow-md transition-all p-4 bg-white dark:bg-gray-900 cursor-pointer">
 						<div className="flex items-center justify-between">
@@ -132,10 +132,10 @@ const ClearanceMonitoring: React.FC = () => {
 						<div className="flex flex-col justify-end gap-3 text-left">
 							<div className="flex items-center gap-2 text-[10px] font-black text-gray-400 dark:text-gray-500 uppercase tracking-[0.2em] ml-1">
 								<Filter size={12} />
-								Priority Filter
+								Status Filter
 							</div>
 							<div className="flex gap-2">
-								{["Cleared", "In Progress", "Critical"].map(status => (
+								{["Cleared", "In Progress", "Needs Attention"].map(status => (
 									<button
 										key={status}
 										onClick={() => toggleStatus(status)}
@@ -158,10 +158,10 @@ const ClearanceMonitoring: React.FC = () => {
 						<thead>
 							<tr className="bg-gray-50/50 dark:bg-gray-800/50">
 								<th className="px-10 py-6 text-[10px] font-black uppercase tracking-[0.2em] text-gray-400 dark:text-gray-500">Reference</th>
-								<th className="px-10 py-6 text-[10px] font-black uppercase tracking-[0.2em] text-gray-400 dark:text-gray-500">Resident</th>
+								<th className="px-10 py-6 text-[10px] font-black uppercase tracking-[0.2em] text-gray-400 dark:text-gray-500">Student Name</th>
 								<th className="px-10 py-6 text-[10px] font-black uppercase tracking-[0.2em] text-gray-400 dark:text-gray-500">Course</th>
 								<th className="px-10 py-6 text-[10px] font-black uppercase tracking-[0.2em] text-gray-400 dark:text-gray-500">Completion</th>
-								<th className="px-10 py-6 text-[10px] font-black uppercase tracking-[0.2em] text-gray-400 dark:text-gray-500">Timestamp</th>
+								<th className="px-10 py-6 text-[10px] font-black uppercase tracking-[0.2em] text-gray-400 dark:text-gray-500">Last Update</th>
 							</tr>
 						</thead>
 						<tbody className="divide-y divide-gray-50 dark:divide-gray-800 bg-white dark:bg-gray-900">
@@ -220,7 +220,7 @@ const ClearanceMonitoring: React.FC = () => {
 											<div className="p-6 rounded-full bg-gray-50 dark:bg-gray-800 text-gray-300 dark:text-gray-600">
 												<Search size={40} />
 											</div>
-											<p className="text-base font-black text-gray-900 dark:text-gray-100 uppercase tracking-tight">No records found</p>
+											<p className="text-base font-black text-gray-900 dark:text-gray-100 uppercase tracking-tight">No results found</p>
 											<p className="text-sm font-bold text-gray-400 dark:text-gray-500 uppercase tracking-widest">Try adjusting your search or filters</p>
 										</div>
 									</td>

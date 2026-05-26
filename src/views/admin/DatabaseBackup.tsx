@@ -69,9 +69,9 @@ const DatabaseBackup: React.FC = () => {
             {/* Stats Overview */}
             <div className="grid grid-cols-1 gap-6 md:grid-cols-3">
                 {[
-                    { label: "System Health", val: "Optimal", icon: ShieldCheck, color: "text-green-600", bg: "bg-green-50" },
+                    { label: "System Status", val: "Online", icon: ShieldCheck, color: "text-green-600", bg: "bg-green-50" },
                     { label: "Storage Used", val: "1.4 GB", icon: HardDrive, color: "text-primary-900", bg: "bg-primary-50" },
-                    { label: "Last Snapshot", val: "4h ago", icon: Clock3, color: "text-amber-600", bg: "bg-amber-50" },
+                    { label: "Last Backup", val: "4h ago", icon: Clock3, color: "text-amber-600", bg: "bg-amber-50" },
                 ].map((stat) => (
                     <Card key={stat.label} className="border-none shadow-sm group hover:shadow-md transition-all p-4 bg-white dark:bg-gray-900 cursor-pointer">
                         <div className="flex items-center justify-between">
@@ -89,10 +89,10 @@ const DatabaseBackup: React.FC = () => {
 
             {/* Quick Actions Card */}
             <Card className="border-none shadow-sm overflow-hidden p-0 bg-white dark:bg-gray-900">
-                <div className="border-b border-gray-50 dark:border-gray-800 px-10 py-8 flex flex-col sm:flex-row sm:items-center justify-between gap-6">
+                <div className="border-b border-gray-50 dark:border-gray-800 px-10 py-8 flex flex-col sm:flex-row sm:items-center justify-between gap-6 text-left">
                     <div className="text-left">
-                        <h2 className="text-2xl font-black text-gray-900 dark:text-gray-100 tracking-tight uppercase leading-none text-left">Resilience Operations</h2>
-                        <p className="text-sm font-bold text-gray-400 dark:text-gray-500 uppercase tracking-widest mt-3">Redundancy & disaster recovery controls</p>
+                        <h2 className="text-2xl font-black text-gray-900 dark:text-gray-100 tracking-tight uppercase leading-none">Backup & Recovery</h2>
+                        <p className="text-sm font-bold text-gray-400 dark:text-gray-500 uppercase tracking-widest mt-3">Manage system data safety and restoration</p>
                     </div>
                 </div>
 
@@ -105,10 +105,10 @@ const DatabaseBackup: React.FC = () => {
                         <div className="p-4 rounded-2xl bg-primary-50 dark:bg-primary-900/20 text-primary-900 dark:text-primary-400 w-fit mb-6 group-hover:scale-110 transition-transform shadow-sm">
                             <Database size={24} />
                         </div>
-                        <h3 className="text-lg font-black text-gray-900 dark:text-gray-100 uppercase tracking-tight mb-2">Immediate Snapshot</h3>
-                        <p className="text-sm text-gray-500 dark:text-gray-400 leading-relaxed mb-6">Create an on-demand encrypted backup of the entire system state.</p>
+                        <h3 className="text-lg font-black text-gray-900 dark:text-gray-100 uppercase tracking-tight mb-2">Manual Backup</h3>
+                        <p className="text-sm text-gray-500 dark:text-gray-400 leading-relaxed mb-6">Create a safe copy of all system records right now.</p>
                         <div className="flex items-center gap-2 text-[10px] font-black text-primary-900 dark:text-primary-400 uppercase tracking-widest group-hover:gap-4 transition-all">
-                            Initialize <ArrowRight size={14} />
+                            Start Now <ArrowRight size={14} />
                         </div>
                     </button>
 
@@ -120,8 +120,8 @@ const DatabaseBackup: React.FC = () => {
                         <div className="p-4 rounded-2xl bg-blue-50 dark:bg-blue-900/20 text-blue-600 dark:text-blue-400 w-fit mb-6 group-hover:scale-110 transition-transform shadow-sm">
                             <Clock3 size={24} />
                         </div>
-                        <h3 className="text-lg font-black text-gray-900 dark:text-gray-100 uppercase tracking-tight mb-2">Automation Rules</h3>
-                        <p className="text-sm text-gray-500 dark:text-gray-400 leading-relaxed mb-6">Configure periodic backups to secure object storage buckets.</p>
+                        <h3 className="text-lg font-black text-gray-900 dark:text-gray-100 uppercase tracking-tight mb-2">Scheduled Backups</h3>
+                        <p className="text-sm text-gray-500 dark:text-gray-400 leading-relaxed mb-6">Set up automatic backups to keep data secure daily.</p>
                         <div className="flex items-center gap-2 text-[10px] font-black text-blue-600 dark:text-blue-400 uppercase tracking-widest group-hover:gap-4 transition-all">
                             Configure <ArrowRight size={14} />
                         </div>
@@ -135,8 +135,8 @@ const DatabaseBackup: React.FC = () => {
                         <div className="p-4 rounded-2xl bg-red-50 dark:bg-red-900/20 text-red-600 dark:text-red-400 w-fit mb-6 group-hover:scale-110 transition-transform shadow-sm">
                             <Upload size={24} />
                         </div>
-                        <h3 className="text-lg font-black text-gray-900 dark:text-gray-100 uppercase tracking-tight mb-2">System Restoration</h3>
-                        <p className="text-sm text-gray-500 dark:text-gray-400 leading-relaxed mb-6">Roll back system data to a verified historical recovery point.</p>
+                        <h3 className="text-lg font-black text-gray-900 dark:text-gray-100 uppercase tracking-tight mb-2">Restore Data</h3>
+                        <p className="text-sm text-gray-500 dark:text-gray-400 leading-relaxed mb-6">Restore system data from a previous backup if needed.</p>
                         <div className="flex items-center gap-2 text-[10px] font-black text-red-600 dark:text-red-400 uppercase tracking-widest group-hover:gap-4 transition-all">
                             Restore <ArrowRight size={14} />
                         </div>
@@ -149,9 +149,9 @@ const DatabaseBackup: React.FC = () => {
                 <div className="px-10 py-8 border-b border-gray-50 dark:border-gray-800 text-left">
                     <div className="flex items-center gap-3 mb-1">
                         <History size={18} className="text-primary-900 dark:text-primary-400" />
-                        <h2 className="text-xl font-black text-gray-900 dark:text-gray-100 uppercase tracking-tight">Backup Registry</h2>
+                        <h2 className="text-xl font-black text-gray-900 dark:text-gray-100 uppercase tracking-tight">Backup History</h2>
                     </div>
-                    <p className="text-xs font-bold text-gray-400 dark:text-gray-500 uppercase tracking-widest">Historical system snapshots and status logs</p>
+                    <p className="text-xs font-bold text-gray-400 dark:text-gray-500 uppercase tracking-widest">List of previous backups and their status</p>
                 </div>
 
                 <div className="overflow-x-auto">
@@ -160,7 +160,7 @@ const DatabaseBackup: React.FC = () => {
                             <tr className="bg-gray-50/50 dark:bg-gray-800/50">
                                 <th className="px-10 py-6 text-[10px] font-black uppercase tracking-[0.2em] text-gray-400 dark:text-gray-500">ID / Reference</th>
                                 <th className="px-10 py-6 text-[10px] font-black uppercase tracking-[0.2em] text-gray-400 dark:text-gray-500">Timestamp</th>
-                                <th className="px-10 py-6 text-[10px] font-black uppercase tracking-[0.2em] text-gray-400 dark:text-gray-500">Specifications</th>
+                                <th className="px-10 py-6 text-[10px] font-black uppercase tracking-[0.2em] text-gray-400 dark:text-gray-500">Details</th>
                                 <th className="px-10 py-6 text-[10px] font-black uppercase tracking-[0.2em] text-gray-400 dark:text-gray-500">Status</th>
                                 <th className="px-10 py-6 text-[10px] font-black uppercase tracking-[0.2em] text-gray-400 dark:text-gray-500 text-right">Action</th>
                             </tr>
@@ -212,13 +212,13 @@ const DatabaseBackup: React.FC = () => {
             <CustomModal
                 show={showBackupModal}
                 onClose={() => !isBackingUp && setShowBackupModal(false)}
-                title="Manual Snapshot"
-                subtitle="System Redundancy Protocol"
+                title="System Backup"
+                subtitle="Data Protection"
                 icon={Database}
             >
                 <div className="space-y-8 text-left">
                     <p className="text-sm text-gray-500 dark:text-gray-400 leading-relaxed">
-                        Initializing an immediate database snapshot will capture all student records, clearance states, and organization ledgers.
+                        Starting a backup will save all student info, clearance status, and organization files.
                     </p>
                     <div className="p-6 rounded-2xl bg-gray-50 dark:bg-gray-800 border border-gray-100 dark:border-gray-700">
                         <div className="flex items-center gap-4">
@@ -227,10 +227,10 @@ const DatabaseBackup: React.FC = () => {
                             </div>
                             <div>
                                 <p className="text-sm font-black text-gray-900 dark:text-gray-100 uppercase tracking-tight">
-                                    {isBackingUp ? "Processing Backup..." : "Ready to Synchronize"}
+                                    {isBackingUp ? "Saving Backup..." : "Ready to Backup"}
                                 </p>
                                 <p className="text-[10px] font-bold text-gray-400 dark:text-gray-500 uppercase tracking-widest mt-1">
-                                    Target: Cloud Object Storage (Region 1)
+                                    Target: Secure System Storage
                                 </p>
                             </div>
                         </div>
@@ -249,7 +249,7 @@ const DatabaseBackup: React.FC = () => {
                             className="flex-[2] bg-primary-900 hover:bg-black rounded-2xl uppercase text-[10px] font-black tracking-widest shadow-lg shadow-primary-900/20 h-14"
                             onClick={handleStartBackup}
                         >
-                            {isBackingUp ? "Please wait..." : "Initialize Backup"}
+                            {isBackingUp ? "Please wait..." : "Start Backup"}
                         </Button>
                     </div>
                 </div>
@@ -258,8 +258,8 @@ const DatabaseBackup: React.FC = () => {
             <CustomModal
                 show={showScheduleModal}
                 onClose={() => setShowScheduleModal(false)}
-                title="Backup Rules"
-                subtitle="Automated Retention Policy"
+                title="Automatic Backups"
+                subtitle="Scheduled Protection"
                 icon={Clock3}
             >
                 <div className="space-y-8 text-left">
@@ -272,18 +272,18 @@ const DatabaseBackup: React.FC = () => {
                         </Select>
                     </div>
                     <div className="space-y-4">
-                        <Label className="text-[10px] font-black uppercase tracking-[0.2em] text-gray-400 dark:text-gray-500 ml-1">Retention Policy</Label>
+                        <Label className="text-[10px] font-black uppercase tracking-[0.2em] text-gray-400 dark:text-gray-500 ml-1">Cleanup Rules</Label>
                         <Select className="[&>div>select]:rounded-2xl dark:[&>div>select]:bg-gray-800 dark:[&>div>select]:border-gray-700 [&>div>select]:font-bold [&>div>select]:p-4">
-                            <option>Keep last 30 snapshots</option>
-                            <option>Keep last 90 snapshots</option>
-                            <option>Permanent Archive</option>
+                            <option>Keep last 30 backups</option>
+                            <option>Keep last 90 backups</option>
+                            <option>Permanent Storage</option>
                         </Select>
                     </div>
                     <Button 
                         className="w-full bg-primary-900 hover:bg-black rounded-2xl uppercase text-[10px] font-black tracking-widest shadow-lg h-14"
                         onClick={() => setShowScheduleModal(false)}
                     >
-                        Save Configuration
+                        Save Settings
                     </Button>
                 </div>
             </CustomModal>
@@ -291,8 +291,8 @@ const DatabaseBackup: React.FC = () => {
             <CustomModal
                 show={showRestoreModal}
                 onClose={() => setShowRestoreModal(false)}
-                title="System Restore"
-                subtitle="DANGER ZONE • Critical Operation"
+                title="Restore Data"
+                subtitle="CAUTION • Permanent Change"
                 icon={Upload}
                 iconColor="text-red-600"
             >
@@ -303,11 +303,11 @@ const DatabaseBackup: React.FC = () => {
                             <h4 className="font-black uppercase tracking-tight">Warning: Data Overwrite</h4>
                         </div>
                         <p className="text-sm leading-relaxed">
-                            Restoring from a backup will overwrite all current system data. This action is irreversible once initialized.
+                            Restoring will replace all current data with the selected backup. This cannot be undone.
                         </p>
                     </div>
                     <div className="space-y-4">
-                        <Label className="text-[10px] font-black uppercase tracking-[0.2em] text-gray-400 dark:text-gray-500 ml-1">Select Recovery Point</Label>
+                        <Label className="text-[10px] font-black uppercase tracking-[0.2em] text-gray-400 dark:text-gray-500 ml-1">Select Backup</Label>
                         <Select className="[&>div>select]:rounded-2xl dark:[&>div>select]:bg-gray-800 dark:[&>div>select]:border-gray-700 [&>div>select]:font-bold [&>div>select]:p-4">
                             {backupHistory.map(bk => (
                                 <option key={bk.id}>{bk.id} ({bk.timestamp})</option>

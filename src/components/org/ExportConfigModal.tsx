@@ -45,7 +45,7 @@ const ExportConfigModal: React.FC<ExportConfigModalProps> = ({ show, onClose, re
 
 					{/* Date Range */}
 					<div className="space-y-3">
-						<Label className="text-[10px] font-black uppercase tracking-widest text-gray-400 dark:text-gray-500 ml-1">Temporal Scope</Label>
+						<Label className="text-[10px] font-black uppercase tracking-widest text-gray-400 dark:text-gray-500 ml-1">Date Range</Label>
 						<Select className="[&>div>select]:rounded-2xl [&>div>select]:border-none [&>div>select]:bg-gray-50 [&>div>select]:p-4 [&>div>select]:text-sm [&>div>select]:font-bold dark:[&>div>select]:bg-gray-800 dark:[&>div>select]:text-gray-100">
 							<option>Current Academic Quarter (Q2 2026)</option>
 							<option>Previous Quarter (Q1 2026)</option>
@@ -56,7 +56,7 @@ const ExportConfigModal: React.FC<ExportConfigModalProps> = ({ show, onClose, re
 
 					{/* Inclusion Logic */}
 					<div className="space-y-3">
-						<Label className="text-[10px] font-black uppercase tracking-widest text-gray-400 dark:text-gray-500 ml-1">Data Inclusion</Label>
+						<Label className="text-[10px] font-black uppercase tracking-widest text-gray-400 dark:text-gray-500 ml-1">Include Students</Label>
 						<Select className="[&>div>select]:rounded-2xl [&>div>select]:border-none [&>div>select]:bg-gray-50 [&>div>select]:p-4 [&>div>select]:text-sm [&>div>select]:font-bold dark:[&>div>select]:bg-gray-800 dark:[&>div>select]:text-gray-100">
 							<option>All Associated Members</option>
 							<option>Pending Clearance Only</option>

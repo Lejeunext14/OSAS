@@ -39,7 +39,7 @@ const UploadsSubmissions: React.FC = () => {
 				
 				<div className="relative z-10 flex flex-col gap-8 lg:flex-row lg:items-end lg:justify-between text-left">
 					<div className="space-y-2">
-						<h2 className="text-3xl font-black text-gray-900 dark:text-gray-100 tracking-tight uppercase">Data Pipeline</h2>
+						<h2 className="text-3xl font-black text-gray-900 dark:text-gray-100 tracking-tight uppercase">Submission History</h2>
 						<p className="text-sm font-bold text-gray-400 dark:text-gray-500 uppercase tracking-widest">Submit organization records for institutional review</p>
 					</div>
 					
@@ -52,7 +52,7 @@ const UploadsSubmissions: React.FC = () => {
 								className="relative w-full sm:w-auto inline-flex items-center justify-center gap-3 rounded-2xl bg-primary-900 dark:bg-primary-800 px-8 py-4 text-xs font-black uppercase tracking-widest text-white transition hover:bg-black dark:hover:bg-primary-700 shadow-xl shadow-primary-900/20"
 							>
 								<FileUp className="h-5 w-5" />
-								Initiate Upload
+								Upload Document
 							</button>
 						</div>
 					</div>

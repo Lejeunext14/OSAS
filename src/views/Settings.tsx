@@ -53,7 +53,7 @@ const Settings: React.FC = () => {
     { id: 'appearance', label: 'Appearance', icon: Sun, desc: 'Themes and visuals' },
     { id: 'security', label: 'Security', icon: Lock, desc: 'Password and 2FA' },
     { id: 'notifications', label: 'Notifications', icon: Bell, desc: 'Alerts and updates' },
-    { id: 'privacy', label: 'Privacy & Data', icon: ShieldCheck, desc: 'Logs and portability' },
+    { id: 'privacy', label: 'Privacy & Data', icon: ShieldCheck, desc: 'History and records' },
   ];
 
   const renderContent = () => {
@@ -197,7 +197,7 @@ const Settings: React.FC = () => {
           </div>
         );
 
-      case 'data':
+      case 'privacy':
         return (
           <div className="space-y-8 animate-in slide-in-from-right-4 duration-500">
             <div className="space-y-1">
@@ -209,7 +209,7 @@ const Settings: React.FC = () => {
               <div className="space-y-8">
                 <div className="p-6 rounded-[2rem] bg-primary-50 dark:bg-primary-900/10 border border-primary-100 dark:border-primary-900/20">
                   <p className="text-sm text-primary-900 dark:text-primary-400 leading-relaxed font-bold">
-                    Request a comprehensive archive of your institutional data, including clearance history and activity logs.
+                    Request a comprehensive archive of your student records, including clearance history and activity history.
                   </p>
                 </div>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -219,7 +219,7 @@ const Settings: React.FC = () => {
                     </div>
                     <div className="text-left">
                       <p className="text-xs font-black text-gray-900 dark:text-gray-100 uppercase tracking-tight">JSON Archive</p>
-                      <p className="text-[10px] font-bold text-gray-400 uppercase tracking-widest">Developer Format</p>
+                      <p className="text-[10px] font-bold text-gray-400 uppercase tracking-widest">Computer Format</p>
                     </div>
                   </button>
                   <button className="flex items-center gap-4 p-6 rounded-2xl bg-gray-50 dark:bg-gray-800 hover:bg-white dark:hover:bg-gray-700 border-2 border-transparent hover:border-primary-900/10 transition-all group">

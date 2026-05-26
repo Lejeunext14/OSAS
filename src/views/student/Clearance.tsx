@@ -4,10 +4,10 @@ import { Card } from "flowbite-react";
 import { CheckCircle2, Clock3, ClipboardCheck, BadgeCheck, LayoutDashboard } from "lucide-react";
 
 const offices = [
-	{ name: "Registrar", status: "Cleared", date: "May 20, 2026", desc: "Official academic record verification" },
-	{ name: "Library", status: "Not Cleared", date: "Awaiting review", desc: "Resource accountability and dues" },
-	{ name: "Accounting", status: "Cleared", date: "May 21, 2026", desc: "Financial statement and payment audit" },
-	{ name: "Student Affairs", status: "Not Cleared", date: "Requirements incomplete", desc: "Institutional compliance check" },
+	{ name: "Registrar", status: "Cleared", date: "May 20, 2026", desc: "Academic record verification" },
+	{ name: "Library", status: "Not Cleared", date: "Awaiting review", desc: "Accountability and dues" },
+	{ name: "Accounting", status: "Cleared", date: "May 21, 2026", desc: "Payment audit" },
+	{ name: "Student Affairs", status: "Not Cleared", date: "Requirements incomplete", desc: "Compliance check" },
 ];
 
 const Clearance: React.FC = () => {
@@ -29,7 +29,7 @@ const Clearance: React.FC = () => {
 							</div>
 							<div>
 								<h2 className="text-3xl font-black text-gray-900 dark:text-gray-100 tracking-tight uppercase">Clearance Status</h2>
-								<p className="text-sm font-bold text-gray-400 dark:text-gray-500 uppercase tracking-widest mt-1">Institutional Approval Pipeline</p>
+								<p className="text-sm font-bold text-gray-400 dark:text-gray-500 uppercase tracking-widest mt-1">Office Clearance Progress</p>
 							</div>
 						</div>
 					</div>
@@ -86,7 +86,7 @@ const Clearance: React.FC = () => {
 
 			{/* Main Content List */}
 			<div className="space-y-4">
-				<h3 className="text-[10px] font-black text-gray-400 dark:text-gray-500 uppercase tracking-[0.2em] ml-2 text-left">Departmental Breakdown</h3>
+				<h3 className="text-[10px] font-black text-gray-400 dark:text-gray-500 uppercase tracking-[0.2em] ml-2 text-left">Office Status</h3>
 				{offices.map((office) => (
 					<Card 
 						key={office.name} 
@@ -113,7 +113,7 @@ const Clearance: React.FC = () => {
 							
 							<div className="flex items-center gap-6">
 								<div className="text-right hidden sm:block">
-									<p className="text-[9px] font-black text-gray-400 dark:text-gray-500 uppercase tracking-widest mb-0.5">Status Info</p>
+									<p className="text-[9px] font-black text-gray-400 dark:text-gray-500 uppercase tracking-widest mb-0.5">Details</p>
 									<p className="text-xs font-bold text-gray-900 dark:text-gray-100 uppercase">{office.date}</p>
 								</div>
 								<span className={`inline-flex rounded-2xl px-6 py-2.5 text-[10px] font-black uppercase tracking-[0.2em] ring-1 ring-inset ${
@@ -132,7 +132,7 @@ const Clearance: React.FC = () => {
 			{/* Footnote */}
 			<div className="p-10 rounded-[3rem] bg-gray-50/50 dark:bg-gray-800/30 border border-gray-100 dark:border-gray-800 text-center">
 				<p className="text-sm font-bold text-gray-400 dark:text-gray-500 uppercase tracking-widest leading-relaxed max-w-2xl mx-auto">
-					All clearance data is synchronized from institutional servers. Updates may take up to 24 hours to reflect on your personal dashboard.
+					All clearance data is updated from school servers. Updates may take up to 24 hours to reflect on your dashboard.
 				</p>
 			</div>
 		</div>

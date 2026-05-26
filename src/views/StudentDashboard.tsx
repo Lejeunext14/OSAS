@@ -28,7 +28,7 @@ const StudentDashboard: React.FC = () => {
       bg: "bg-primary-50"
     },
     {
-      label: "Institutional ID",
+      label: "School ID",
       value: profile?.GTID || "—",
       icon: Fingerprint,
       color: "text-blue-600",
@@ -51,8 +51,8 @@ const StudentDashboard: React.FC = () => {
   ];
 
   const quickNav = [
-    { label: "My Clearance", icon: ClipboardCheck, desc: "Check institutional status", to: "/student/clearance" },
-    { label: "Requirements", icon: ClipboardList, desc: "Pending documentation", to: "/student/requirements-checklist" },
+    { label: "My Clearance", icon: ClipboardCheck, desc: "Check your current status", to: "/student/clearance" },
+    { label: "Requirements", icon: ClipboardList, desc: "Pending documents", to: "/student/requirements-checklist" },
   ];
 
   return (
@@ -74,7 +74,7 @@ const StudentDashboard: React.FC = () => {
               <div className="flex flex-wrap gap-3">
                 <span className="px-3 py-1 rounded-xl bg-primary-50 dark:bg-primary-900/20 text-[10px] font-black uppercase tracking-widest text-primary-900 dark:text-primary-400 border border-primary-900/10 flex items-center gap-1.5">
                   <ShieldCheck size={12} />
-                  Verified Student
+                  Enrolled Student
                 </span>
                 <span className="px-3 py-1 rounded-xl bg-gray-50 dark:bg-gray-800 text-[10px] font-black uppercase tracking-widest text-gray-500 dark:text-gray-400 border border-gray-100 dark:border-gray-700">
                   Class of 2026
@@ -85,7 +85,7 @@ const StudentDashboard: React.FC = () => {
           <div className="bg-gray-50 dark:bg-gray-800 px-6 py-4 rounded-2xl border border-gray-100 dark:border-gray-700">
              <div className="flex items-center gap-3">
                 <div className="h-2 w-2 rounded-full bg-green-500 animate-pulse" />
-                <span className="text-[10px] font-black text-gray-900 dark:text-gray-100 uppercase tracking-[0.2em]">Compliance In-Sync</span>
+                <span className="text-[10px] font-black text-gray-900 dark:text-gray-100 uppercase tracking-[0.2em]">Status Updated</span>
              </div>
           </div>
         </div>
@@ -139,9 +139,9 @@ const StudentDashboard: React.FC = () => {
               <History size={64} />
             </div>
             <div className="space-y-2">
-              <h3 className="text-xl font-black text-gray-900 dark:text-gray-100 uppercase tracking-tight">Academic Log</h3>
+              <h3 className="text-xl font-black text-gray-900 dark:text-gray-100 uppercase tracking-tight">Academic Records</h3>
               <p className="text-sm font-bold text-gray-400 dark:text-gray-500 uppercase tracking-widest max-w-sm mx-auto leading-relaxed">
-                Semester history and clearance archival data is currently being synchronized.
+                Semester history and clearance records are currently being updated.
               </p>
             </div>
             <span className="text-[9px] font-black text-gray-400 uppercase tracking-[0.2em] bg-gray-50 dark:bg-gray-800 px-4 py-2 rounded-full">
@@ -150,15 +150,15 @@ const StudentDashboard: React.FC = () => {
           </Card>
         </div>
 
-        {/* System Pulse (Align with Admin/Org) */}
+        {/* System Status (Align with Admin/Org) */}
         <div className="space-y-6 text-left">
-          <h3 className="text-[10px] font-black text-gray-400 dark:text-gray-500 uppercase tracking-[0.2em] ml-1">Real-time Pulse</h3>
+          <h3 className="text-[10px] font-black text-gray-400 dark:text-gray-500 uppercase tracking-[0.2em] ml-1">System Status</h3>
           <Card className="border-none shadow-sm p-8 bg-white dark:bg-gray-900 rounded-[2.5rem]">
             <div className="space-y-8">
               {[
                 { title: "Registrar Sync", status: "Active", time: "2m ago", icon: Activity },
-                { title: "Financial Portal", status: "Operational", time: "1h ago", icon: Activity },
-                { title: "Clearance Engine", status: "Active", time: "Just now", icon: Activity },
+                { title: "Financial Portal", status: "Ready", time: "1h ago", icon: Activity },
+                { title: "Clearance System", status: "Active", time: "Just now", icon: Activity },
               ].map((item) => (
                 <div key={item.title} className="flex items-center justify-between group">
                   <div className="flex items-center gap-4">
@@ -182,7 +182,7 @@ const StudentDashboard: React.FC = () => {
             
             <div className="mt-10 pt-8 border-t border-gray-100 dark:border-gray-800 text-center">
               <p className="text-[10px] font-bold text-gray-400 uppercase tracking-[0.2em] leading-relaxed">
-                Institutional Data Security <br/>Active & Monitored
+                System Data Security <br/>Active & Monitored
               </p>
             </div>
           </Card>

@@ -76,7 +76,7 @@ const StudentClearanceChecklist: React.FC<StudentClearanceChecklistProps> = ({ s
 		<CustomModal
 			show={!!student}
 			onClose={onClose}
-			title="Clearance Verification"
+			title="Verify Progress"
 			subtitle={`Reference: ${student.profile.GTID || student.accountId}`}
 			icon={ClipboardCheck}
 		>

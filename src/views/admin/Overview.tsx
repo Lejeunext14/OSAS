@@ -26,7 +26,7 @@ const activity = [
 	},
 	{
 		id: "act_002",
-		title: "Organization records updated",
+		title: "Organization files updated",
 		detail: "OMSC Agora submitted updated officer information.",
 		time: "Today, 8:45 AM",
 		target: "/admin/organizations"
@@ -124,7 +124,7 @@ const AdminOverview: React.FC = () => {
 							<div className="flex flex-col sm:flex-row sm:items-center justify-between gap-6 mb-10 text-left">
 								<div>
 									<h2 className="text-2xl font-black text-gray-900 dark:text-gray-100 tracking-tight uppercase">Admin Operations</h2>
-									<p className="text-sm font-bold text-gray-400 dark:text-gray-500 uppercase tracking-widest mt-1.5">Live campus synchronization status</p>
+									<p className="text-sm font-bold text-gray-400 dark:text-gray-500 uppercase tracking-widest mt-1.5">Real-time campus status</p>
 								</div>
 								<div className="flex items-center gap-2">
 									<div className="flex -space-x-2">
@@ -159,7 +159,7 @@ const AdminOverview: React.FC = () => {
 										<span className="text-[10px] font-black text-amber-600 dark:text-amber-500 uppercase tracking-widest bg-amber-50 dark:bg-amber-900/20 px-3 py-1 rounded-full">Avg</span>
 									</div>
 									<p className="text-4xl font-black text-gray-900 dark:text-gray-100 tracking-tight">2.4h</p>
-									<p className="text-xs font-bold text-gray-400 dark:text-gray-500 uppercase tracking-widest mt-2">Review latency</p>
+									<p className="text-xs font-bold text-gray-400 dark:text-gray-500 uppercase tracking-widest mt-2">Review speed</p>
 									<div className="mt-6 flex gap-1.5">
 										{[1, 2, 3, 4, 5].map((i) => (
 											<div key={i} className={`h-2 flex-1 rounded-full ${i <= 3 ? 'bg-amber-400' : 'bg-gray-100 dark:bg-gray-700'}`} />
@@ -173,12 +173,12 @@ const AdminOverview: React.FC = () => {
 										<span className="text-[10px] font-black text-red-600 dark:text-red-500 uppercase tracking-widest bg-red-50 dark:bg-red-900/20 px-3 py-1 rounded-full">Alert</span>
 									</div>
 									<p className="text-4xl font-black text-gray-900 dark:text-gray-100 tracking-tight">3</p>
-									<p className="text-xs font-bold text-gray-400 dark:text-gray-500 uppercase tracking-widest mt-2">Stuck records</p>
+									<p className="text-xs font-bold text-gray-400 dark:text-gray-500 uppercase tracking-widest mt-2">Pending items</p>
 									<button 
 										className="mt-6 text-[10px] font-black text-red-600 dark:text-red-400 uppercase tracking-widest hover:underline text-left"
 										onClick={() => navigate("/admin/clearance-monitoring")}
 									>
-										View bottlenecks &rarr;
+										View details &rarr;
 									</button>
 								</div>
 							</div>
@@ -195,8 +195,8 @@ const AdminOverview: React.FC = () => {
 										<Users size={32} />
 									</div>
 									<div>
-										<p className="text-lg font-black text-gray-900 dark:text-gray-100 uppercase tracking-tight">Enroll Student</p>
-										<p className="text-xs font-bold text-gray-400 dark:text-gray-500 uppercase tracking-widest mt-1">Manual entry wizard</p>
+										<p className="text-lg font-black text-gray-900 dark:text-gray-100 uppercase tracking-tight">Add Student</p>
+										<p className="text-xs font-bold text-gray-400 dark:text-gray-500 uppercase tracking-widest mt-1">Manual enrollment</p>
 									</div>
 								</div>
 								<div className="p-3 rounded-xl bg-gray-50 dark:bg-gray-800 group-hover:bg-primary-900 dark:group-hover:bg-primary-400 group-hover:text-white dark:group-hover:text-black transition-colors">
@@ -213,7 +213,7 @@ const AdminOverview: React.FC = () => {
 										<TrendingUp size={32} />
 									</div>
 									<div>
-										<p className="text-lg font-black text-gray-900 dark:text-gray-100 uppercase tracking-tight">Export Audit</p>
+										<p className="text-lg font-black text-gray-900 dark:text-gray-100 uppercase tracking-tight">Download History</p>
 										<p className="text-xs font-bold text-gray-400 dark:text-gray-500 uppercase tracking-widest mt-1">Full system PDF/CSV</p>
 									</div>
 								</div>
@@ -227,7 +227,7 @@ const AdminOverview: React.FC = () => {
 					{/* Activity Feed */}
 					<Card className="border-none shadow-sm p-8 bg-white dark:bg-gray-900">
 						<div className="flex items-center justify-between mb-10 text-left">
-							<h2 className="text-2xl font-black text-gray-900 dark:text-gray-100 tracking-tight uppercase">Recent</h2>
+							<h2 className="text-2xl font-black text-gray-900 dark:text-gray-100 uppercase tracking-tight uppercase">Recent</h2>
 							<button 
 								className="text-xs font-black text-primary-900 dark:text-primary-400 uppercase tracking-widest hover:underline"
 								onClick={() => navigate("/admin/report")}
@@ -279,14 +279,14 @@ const AdminOverview: React.FC = () => {
 			<CustomModal 
 				show={showExportModal} 
 				onClose={() => setShowExportModal(false)} 
-				title="System Audit Export"
-				subtitle="Operational Data Intelligence"
+				title="Export History"
+				subtitle="System Logs"
 				icon={Download}
 				iconColor="text-green-600"
 			>
 				<div className="text-center space-y-8">
 					<p className="text-sm text-gray-500 dark:text-gray-400">
-						Select the format for the system audit report encompassing all clearance states.
+						Select the format for the system report encompassing all clearance states.
 					</p>
 					<div className="grid grid-cols-2 gap-4">
 						<button 
@@ -313,7 +313,7 @@ const AdminOverview: React.FC = () => {
 					show={!!selectedActivity} 
 					onClose={() => setSelectedActivity(null)} 
 					title="Activity Log"
-					subtitle="System Audit Event"
+					subtitle="System Event"
 					icon={Clock3}
 				>
 					<div className="space-y-6 text-left">

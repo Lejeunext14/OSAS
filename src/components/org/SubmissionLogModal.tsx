@@ -26,8 +26,8 @@ const SubmissionLogModal: React.FC<SubmissionLogModalProps> = ({ show, onClose, 
 		<CustomModal
 			show={show}
 			onClose={onClose}
-			title="Submission Log"
-			subtitle="Audit trail and routing details"
+			title="History Log"
+			subtitle="Submission history and routing details"
 			icon={FileText}
 		>
 			<div className="space-y-10">
@@ -60,7 +60,7 @@ const SubmissionLogModal: React.FC<SubmissionLogModalProps> = ({ show, onClose, 
 					</div>
 				</div>
 
-				{/* Audit Timeline */}
+				{/* Activity Timeline */}
 				<div className="text-left px-2">
 					<h3 className="text-[10px] font-black text-gray-400 dark:text-gray-500 uppercase tracking-[0.2em] mb-6">Activity Timeline</h3>
 					<div className="space-y-8">
@@ -70,7 +70,7 @@ const SubmissionLogModal: React.FC<SubmissionLogModalProps> = ({ show, onClose, 
 								<Send size={14} />
 							</div>
 							<div className="pt-1">
-								<p className="text-xs font-black text-gray-900 dark:text-gray-100 uppercase tracking-tight">Record Initiated</p>
+								<p className="text-xs font-black text-gray-900 dark:text-gray-100 uppercase tracking-tight">File Submitted</p>
 								<p className="text-[10px] font-bold text-gray-400 uppercase tracking-widest mt-0.5">{submission.timestamp}</p>
 							</div>
 						</div>
@@ -81,7 +81,7 @@ const SubmissionLogModal: React.FC<SubmissionLogModalProps> = ({ show, onClose, 
 								<ShieldCheck size={14} />
 							</div>
 							<div className="pt-1">
-								<p className={`text-xs font-black uppercase tracking-tight ${submission.status !== "Draft" ? 'text-gray-900 dark:text-gray-100' : 'text-gray-400'}`}>Integrity Check</p>
+								<p className={`text-xs font-black uppercase tracking-tight ${submission.status !== "Draft" ? 'text-gray-900 dark:text-gray-100' : 'text-gray-400'}`}>File Verification</p>
 								<p className="text-[10px] font-bold text-gray-400 uppercase tracking-widest mt-0.5">System-level Validation</p>
 							</div>
 						</div>
@@ -92,7 +92,7 @@ const SubmissionLogModal: React.FC<SubmissionLogModalProps> = ({ show, onClose, 
 									<CheckCircle2 size={14} />
 								</div>
 								<div className="pt-1">
-									<p className="text-xs font-black text-gray-900 dark:text-gray-100 uppercase tracking-tight">Institutional Receipt</p>
+									<p className="text-xs font-black text-gray-900 dark:text-gray-100 uppercase tracking-tight">School Receipt</p>
 									<p className="text-[10px] font-bold text-gray-400 uppercase tracking-widest mt-0.5">Awaiting Review by {submission.destination}</p>
 								</div>
 							</div>
@@ -104,7 +104,7 @@ const SubmissionLogModal: React.FC<SubmissionLogModalProps> = ({ show, onClose, 
 					<Button
 						color="gray"
 						onClick={onClose}
-						className="w-full rounded-2xl border-none bg-gray-100 dark:bg-gray-800 uppercase text-[10px] font-black tracking-widest h-12"
+						className="w-full rounded-2xl border-none bg-gray-500 dark:bg-gray-800 uppercase text-[10px] font-black tracking-widest h-12"
 					>
 						Close Log
 					</Button>

@@ -40,7 +40,7 @@ const InitiateUploadModal: React.FC<InitiateUploadModalProps> = ({ show, onClose
     <CustomModal
       show={show}
       onClose={onClose}
-      title="Initiate Upload"
+      title="Upload Document"
       subtitle="Submit organization records for review"
       icon={Upload}
     >
@@ -104,6 +104,7 @@ const InitiateUploadModal: React.FC<InitiateUploadModalProps> = ({ show, onClose
               className="[&>div>select]:rounded-2xl [&>div>select]:border-none [&>div>select]:bg-gray-50 [&>div>select]:p-4 [&>div>select]:text-sm [&>div>select]:font-bold dark:[&>div>select]:bg-gray-800 dark:[&>div>select]:text-gray-100"
             >
               <option>SAS</option>
+              <option>Admin</option>
             </Select>
           </div>
         </div>
@@ -112,7 +113,7 @@ const InitiateUploadModal: React.FC<InitiateUploadModalProps> = ({ show, onClose
           <Button
             color="gray"
             onClick={onClose}
-            className="flex-1 rounded-2xl border-none bg-gray-500 dark:bg-gray-800 uppercase text-[10px] font-black tracking-widest h-12"
+            className="flex-1 rounded-2xl border-none bg-gray-100 dark:bg-gray-800 uppercase text-[10px] font-black tracking-widest h-12"
           >
             Cancel
           </Button>
@@ -120,7 +121,7 @@ const InitiateUploadModal: React.FC<InitiateUploadModalProps> = ({ show, onClose
             type="submit"
             className="flex-1 bg-primary-900 hover:bg-black rounded-2xl uppercase text-[10px] font-black tracking-widest h-12 shadow-lg shadow-primary-900/20 transition-all hover:scale-[1.02]"
           >
-            Initiate Upload
+            Upload Document
           </Button>
         </div>
       </form>
