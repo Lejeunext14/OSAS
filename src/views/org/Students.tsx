@@ -1,14 +1,65 @@
-import React from "react";
+import React, { useMemo, useState } from "react";
 import { Card } from "flowbite-react";
-import { Search, Users } from "lucide-react";
+import { Search, Users, UserPlus, Filter, Edit } from "lucide-react";
+import { USER_REGISTRY } from "../../services/mockRegistry";
+import type { User } from "../../types/auth";
+import StudentProfileEditor from "../../components/admin/StudentProfileEditor";
+import AddOrgMemberModal from "../../components/org/AddOrgMemberModal";
 
-const students = [
-	{ name: "Alex Burdell", accountId: "ST903ABC123", requirementStatus: "Complete" },
-	{ name: "Mika Santos", accountId: "ST903DEF456", requirementStatus: "Missing Requirements" },
-	{ name: "Noel Garcia", accountId: "ST903GHI789", requirementStatus: "For Review" },
-];
+const complianceClass: Record<string, string> = {
+	"Complete": "bg-green-50 text-green-700 ring-green-600/20 dark:bg-green-900/20 dark:text-green-400 dark:ring-green-500/20",
+	"Missing Requirements": "bg-red-50 text-red-700 ring-red-600/20 dark:bg-red-900/20 dark:text-red-400 dark:ring-red-500/20",
+	"For Review": "bg-amber-50 text-amber-700 ring-amber-600/20 dark:bg-amber-900/20 dark:text-amber-400 dark:ring-amber-500/20",
+};
 
 const Students: React.FC = () => {
+	const [searchTerm, setSearchTerm] = useState("");
+	const [selectedStages, setSelectedStages] = useState<string[]>([
+		"Complete",
+		"Missing Requirements",
+		"For Review",
+	]);
+	const [showAddModal, setShowAddModal] = useState(false);
+	const [selectedStudent, setSelectedStudent] = useState<User | null>(null);
+
+	// Mocking compliance stages for the registry students
+	const students = useMemo(() => {
+		const normalizedSearch = searchTerm.toLowerCase();
+
+		return USER_REGISTRY.filter((user) => {
+			if (user.role !== "Student") return false;
+
+			const fullName = `${user.profile.firstName ?? ""} ${user.profile.lastName ?? ""}`.toLowerCase();
+			const matchesSearch =
+				fullName.includes(normalizedSearch) ||
+				user.accountId.toLowerCase().includes(normalizedSearch) ||
+				(user.profile.GTID ?? "").toLowerCase().includes(normalizedSearch);
+			
+			// For mock purposes, assign a stage based on ID
+			const mockStage = user.id.endsWith("1") ? "Complete" : user.id.endsWith("2") ? "Missing Requirements" : "For Review";
+			const matchesStage = selectedStages.includes(mockStage);
+
+			return matchesSearch && matchesStage;
+		}).map(user => ({
+			...user,
+			mockStage: user.id.endsWith("1") ? "Complete" : user.id.endsWith("2") ? "Missing Requirements" : "For Review"
+		}));
+	}, [searchTerm, selectedStages]);
+
+	const toggleStage = (stage: string) => {
+		setSelectedStages((current) =>
+			current.includes(stage)
+				? current.filter((selected) => selected !== stage)
+				: [...current, stage],
+		);
+	};
+
+	const handleAddMember = (student: User) => {
+		console.log("Adding member:", student);
+		// In a real app, this would call an API
+		setShowAddModal(false);
+	};
+
 	return (
 		<div className="space-y-12 animate-in fade-in slide-in-from-bottom-4 duration-500">
 			{/* Action Header */}
@@ -18,7 +69,7 @@ const Students: React.FC = () => {
 				</div>
 				
 				<div className="relative z-10 flex flex-col gap-8 lg:flex-row lg:items-end lg:justify-between">
-					<div className="space-y-2">
+					<div className="space-y-2 text-left">
 						<h2 className="text-3xl font-black text-gray-900 dark:text-gray-100 tracking-tight uppercase">Organization Members</h2>
 						<p className="text-sm font-bold text-gray-400 dark:text-gray-500 uppercase tracking-widest">Global list of associated student accounts</p>
 					</div>
@@ -28,9 +79,10 @@ const Students: React.FC = () => {
 							<div className="absolute -inset-0.5 bg-gradient-to-r from-primary-600 to-primary-900 rounded-2xl blur opacity-20 group-hover:opacity-40 transition duration-300"></div>
 							<button
 								type="button"
-								className="relative w-full sm:w-auto inline-flex items-center justify-center gap-3 rounded-2xl bg-primary-900 dark:bg-primary-800 px-8 py-4 text-xs font-black uppercase tracking-widest text-white transition hover:bg-black dark:hover:bg-primary-700"
+								onClick={() => setShowAddModal(true)}
+								className="relative w-full sm:w-auto inline-flex items-center justify-center gap-3 rounded-2xl bg-primary-900 dark:bg-primary-800 px-8 py-4 text-xs font-black uppercase tracking-widest text-white transition hover:bg-black dark:hover:bg-primary-700 shadow-xl shadow-primary-900/20"
 							>
-								<Users className="h-5 w-5" />
+								<UserPlus className="h-5 w-5" />
 								Add Member
 							</button>
 						</div>
@@ -38,7 +90,7 @@ const Students: React.FC = () => {
 				</div>
 
 				<div className="mt-12 pt-12 border-t border-gray-100 dark:border-gray-800 flex flex-col gap-8 xl:flex-row xl:items-center xl:justify-between">
-					<div className="w-full xl:max-w-2xl">
+					<div className="w-full xl:max-w-2xl text-left">
 						<div className="relative">
 							<div className="absolute inset-y-0 left-0 pl-6 flex items-center pointer-events-none">
 								<Search className="h-5 w-5 text-gray-400 dark:text-gray-500" />
@@ -46,14 +98,34 @@ const Students: React.FC = () => {
 							<input
 								type="text"
 								className="block w-full pl-14 pr-6 py-4 bg-gray-50 dark:bg-gray-800 border-none rounded-2xl text-base font-medium text-gray-900 dark:text-gray-100 placeholder-gray-400 dark:placeholder-gray-500 focus:ring-2 focus:ring-primary-900/10 transition-all"
-								placeholder="Search members by name or account ID..."
+								placeholder="Search members by name, account ID, or GTID..."
+								value={searchTerm}
+								onChange={(e) => setSearchTerm(e.target.value)}
 							/>
 						</div>
 					</div>
 					
-					<div className="flex items-center gap-3 bg-gray-50 dark:bg-gray-800 px-6 py-3 rounded-2xl border border-gray-100 dark:border-gray-700">
-						<div className="h-2 w-2 rounded-full bg-green-500 animate-pulse" />
-						<span className="text-[10px] font-black text-gray-900 dark:text-gray-100 uppercase tracking-[0.2em]">Real-time Sync Active</span>
+					<div className="flex flex-wrap items-center gap-6">
+						<div className="flex items-center gap-2 text-[10px] font-black text-gray-400 dark:text-gray-500 uppercase tracking-[0.2em]">
+							<Filter className="h-4 w-4" />
+							Compliance Stage
+						</div>
+
+						<div className="flex gap-2">
+							{["Complete", "Missing Requirements", "For Review"].map((stage) => (
+								<button
+									key={stage}
+									onClick={() => toggleStage(stage)}
+									className={`px-4 py-2 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all duration-200 border ${
+										selectedStages.includes(stage)
+											? "bg-primary-900 dark:bg-primary-400 text-white dark:text-black border-primary-900 dark:border-primary-400 shadow-md shadow-primary-900/10"
+											: "bg-white dark:bg-gray-800 text-gray-400 dark:text-gray-500 border-gray-100 dark:border-gray-700 hover:border-gray-200 dark:hover:border-gray-600"
+									}`}
+								>
+									{stage}
+								</button>
+							))}
+						</div>
 					</div>
 				</div>
 			</Card>
@@ -65,6 +137,7 @@ const Students: React.FC = () => {
 						<thead>
 							<tr className="bg-gray-50/50 dark:bg-gray-800/50">
 								<th className="px-10 py-6 text-[10px] font-black uppercase tracking-[0.2em] text-gray-400 dark:text-gray-500">Student Identity</th>
+								<th className="px-10 py-6 text-[10px] font-black uppercase tracking-[0.2em] text-gray-400 dark:text-gray-500">Course</th>
 								<th className="px-10 py-6 text-[10px] font-black uppercase tracking-[0.2em] text-gray-400 dark:text-gray-500">Account ID</th>
 								<th className="px-10 py-6 text-[10px] font-black uppercase tracking-[0.2em] text-gray-400 dark:text-gray-500">Compliance Stage</th>
 								<th className="px-10 py-6 text-[10px] font-black uppercase tracking-[0.2em] text-gray-400 dark:text-gray-500 text-right">Action</th>
@@ -72,16 +145,28 @@ const Students: React.FC = () => {
 						</thead>
 						<tbody className="divide-y divide-gray-50 dark:divide-gray-800 bg-white dark:bg-gray-900">
 							{students.map((student) => (
-								<tr key={student.accountId} className="group hover:bg-primary-50/30 dark:hover:bg-primary-900/5 transition-colors">
+								<tr 
+									key={student.accountId} 
+									onClick={() => setSelectedStudent(student as User)}
+									className="group hover:bg-primary-50/30 dark:hover:bg-primary-900/5 transition-colors cursor-pointer"
+								>
 									<td className="whitespace-nowrap px-10 py-6">
 										<div className="flex items-center gap-6">
 											<div className="h-12 w-12 rounded-2xl bg-gray-100 dark:bg-gray-800 flex items-center justify-center text-gray-500 dark:text-gray-400 font-black text-sm group-hover:bg-primary-900 dark:group-hover:bg-primary-400 group-hover:text-white dark:group-hover:text-black transition-all duration-300 shadow-sm">
-												{student.name.split(' ').map(n => n[0]).join('')}
+												{student.profile.firstName?.[0]}{student.profile.lastName?.[0]}
 											</div>
-											<p className="text-base font-black text-gray-900 dark:text-gray-100 uppercase tracking-tight">
-												{student.name}
-											</p>
+											<div>
+												<p className="text-base font-black text-gray-900 dark:text-gray-100 uppercase tracking-tight">
+													{student.profile.firstName} {student.profile.lastName}
+												</p>
+												<p className="text-[10px] font-bold text-gray-400 dark:text-gray-500 uppercase tracking-widest mt-1">Institutional Member</p>
+											</div>
 										</div>
+									</td>
+									<td className="whitespace-nowrap px-10 py-6">
+										<span className="inline-flex items-center px-3 py-1.5 rounded-xl bg-gray-50 dark:bg-gray-800 text-[10px] font-bold text-gray-600 dark:text-gray-400 border border-gray-100 dark:border-gray-700">
+											{student.profile.course || "N/A"}
+										</span>
 									</td>
 									<td className="whitespace-nowrap px-10 py-6">
 										<span className="inline-flex items-center px-3 py-1.5 rounded-xl bg-gray-50 dark:bg-gray-800 text-[10px] font-bold text-gray-600 dark:text-gray-400 border border-gray-100 dark:border-gray-700 font-mono">
@@ -90,24 +175,49 @@ const Students: React.FC = () => {
 									</td>
 									<td className="whitespace-nowrap px-10 py-6">
 										<span className={`inline-flex rounded-2xl px-4 py-1.5 text-[10px] font-black uppercase tracking-widest ring-1 ring-inset ${
-											student.requirementStatus === "Complete" 
-												? "bg-green-50 dark:bg-green-900/20 text-green-700 dark:text-green-400 ring-green-600/10 dark:ring-green-500/20" 
-												: "bg-amber-50 dark:bg-amber-900/20 text-amber-700 dark:text-amber-400 ring-amber-600/10 dark:ring-amber-500/20"
+											complianceClass[student.mockStage] || "bg-gray-50 text-gray-700 dark:text-gray-300 ring-gray-600/20"
 										}`}>
-											{student.requirementStatus}
+											{student.mockStage}
 										</span>
 									</td>
 									<td className="whitespace-nowrap px-10 py-6 text-right">
-										<button className="px-5 py-2.5 rounded-2xl bg-white dark:bg-gray-900 border border-gray-100 dark:border-gray-800 text-[10px] font-black uppercase tracking-widest text-gray-600 dark:text-gray-400 hover:border-primary-900 dark:hover:border-primary-400 hover:text-primary-900 dark:hover:text-primary-400 hover:shadow-sm transition-all">
+										<div className="inline-flex items-center gap-2 px-5 py-2.5 rounded-2xl bg-white dark:bg-gray-900 border border-gray-100 dark:border-gray-800 text-[10px] font-black uppercase tracking-widest text-gray-600 dark:text-gray-400 hover:border-primary-900 dark:hover:border-primary-400 hover:text-primary-900 dark:hover:text-primary-400 transition-all">
+											<Edit className="h-4 w-4" />
 											Review Docs
-										</button>
+										</div>
 									</td>
 								</tr>
 							))}
+							{students.length === 0 && (
+								<tr>
+									<td colSpan={5} className="px-10 py-24 text-center">
+										<div className="flex flex-col items-center gap-4">
+											<div className="p-6 rounded-full bg-gray-50 dark:bg-gray-800 text-gray-300 dark:text-gray-600">
+												<Search size={40} />
+											</div>
+											<p className="text-base font-black text-gray-900 dark:text-gray-100 uppercase tracking-tight">No members found</p>
+											<p className="text-sm font-bold text-gray-400 dark:text-gray-500 uppercase tracking-widest">Adjust your filters and try again</p>
+										</div>
+									</td>
+								</tr>
+							)}
 						</tbody>
 					</table>
 				</div>
 			</Card>
+
+			{/* Specialized Add Member Modal for Orgs */}
+			<AddOrgMemberModal
+				show={showAddModal}
+				onClose={() => setShowAddModal(false)}
+				onAdd={handleAddMember}
+			/>
+
+			{/* Shared Profile Editor */}
+			<StudentProfileEditor 
+				student={selectedStudent} 
+				onClose={() => setSelectedStudent(null)} 
+			/>
 		</div>
 	);
 };
