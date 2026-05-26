@@ -7,15 +7,11 @@ import {
   Sun, 
   Moon, 
   Monitor, 
-  Check, 
   ShieldCheck, 
   Smartphone,
-  Mail,
-  ArrowRight,
   Eye,
   EyeOff,
   FileText,
-  User,
   ChevronRight
 } from 'lucide-react';
 import { useTheme, type Theme } from '../context/ThemeContext';
