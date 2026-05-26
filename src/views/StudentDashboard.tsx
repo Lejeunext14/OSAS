@@ -1,11 +1,23 @@
 import React from 'react';
+import { useNavigate } from 'react-router-dom';
 import { Card } from 'flowbite-react';
-import { User, Fingerprint, BadgeCheck, Building, CalendarDays } from 'lucide-react';
+import { 
+  User, 
+  Fingerprint, 
+  BadgeCheck, 
+  ClipboardCheck, 
+  ClipboardList, 
+  ShieldCheck,
+  GraduationCap,
+  History,
+  Activity
+} from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 
 const StudentDashboard: React.FC = () => {
   const { user } = useAuth();
   const profile = user?.profile;
+  const navigate = useNavigate();
 
   const stats = [
     {
@@ -30,43 +42,57 @@ const StudentDashboard: React.FC = () => {
       bg: "bg-green-50"
     },
     {
-      label: "Department",
-      value: profile?.department || "—",
-      icon: Building,
+      label: "Academic Program",
+      value: profile?.course || "—",
+      icon: GraduationCap,
       color: "text-amber-600",
       bg: "bg-amber-50"
     },
   ];
 
+  const quickNav = [
+    { label: "My Clearance", icon: ClipboardCheck, desc: "Check institutional status", to: "/student/clearance" },
+    { label: "Requirements", icon: ClipboardList, desc: "Pending documentation", to: "/student/requirements-checklist" },
+  ];
+
   return (
-    <div className="space-y-12 animate-in fade-in duration-500">
+    <div className="space-y-12 animate-in fade-in duration-500 max-w-7xl mx-auto pb-20">
       {/* Profile Header */}
       <Card className="border-none shadow-sm overflow-hidden relative p-8 bg-white dark:bg-gray-900">
         <div className="absolute top-0 right-0 p-12 opacity-[0.03] dark:opacity-[0.05] pointer-events-none text-gray-900 dark:text-white">
-          <User size={160} />
+          <GraduationCap size={160} />
         </div>
-        <div className="relative z-10 flex flex-col md:flex-row md:items-center gap-8">
-          <div className="h-24 w-24 rounded-3xl bg-primary-900 flex items-center justify-center text-white text-3xl font-black shadow-xl shadow-primary-900/20">
-            {user?.profile?.firstName?.[0]}{user?.profile?.lastName?.[0]}
-          </div>
-          <div className="space-y-2">
-            <h2 className="text-3xl font-black text-gray-900 dark:text-gray-100 tracking-tight uppercase">
-              {profile?.firstName} {profile?.lastName}
-            </h2>
-            <div className="flex flex-wrap gap-3">
-              <span className="px-3 py-1 rounded-xl bg-primary-50 dark:bg-primary-900/20 text-[10px] font-black uppercase tracking-widest text-primary-900 dark:text-primary-400 border border-primary-900/10">
-                Verified Student
-              </span>
-              <span className="px-3 py-1 rounded-xl bg-gray-50 dark:bg-gray-800 text-[10px] font-black uppercase tracking-widest text-gray-500 dark:text-gray-400 border border-gray-100 dark:border-gray-700">
-                Class of 2026
-              </span>
+        <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-8 text-left">
+          <div className="flex items-center gap-8">
+            <div className="h-24 w-24 rounded-3xl bg-primary-900 flex items-center justify-center text-white text-3xl font-black shadow-xl shadow-primary-900/20">
+              {user?.profile?.firstName?.[0]}{user?.profile?.lastName?.[0]}
             </div>
+            <div className="space-y-2">
+              <h2 className="text-3xl font-black text-gray-900 dark:text-gray-100 tracking-tight uppercase">
+                {profile?.firstName} {profile?.lastName}
+              </h2>
+              <div className="flex flex-wrap gap-3">
+                <span className="px-3 py-1 rounded-xl bg-primary-50 dark:bg-primary-900/20 text-[10px] font-black uppercase tracking-widest text-primary-900 dark:text-primary-400 border border-primary-900/10 flex items-center gap-1.5">
+                  <ShieldCheck size={12} />
+                  Verified Student
+                </span>
+                <span className="px-3 py-1 rounded-xl bg-gray-50 dark:bg-gray-800 text-[10px] font-black uppercase tracking-widest text-gray-500 dark:text-gray-400 border border-gray-100 dark:border-gray-700">
+                  Class of 2026
+                </span>
+              </div>
+            </div>
+          </div>
+          <div className="bg-gray-50 dark:bg-gray-800 px-6 py-4 rounded-2xl border border-gray-100 dark:border-gray-700">
+             <div className="flex items-center gap-3">
+                <div className="h-2 w-2 rounded-full bg-green-500 animate-pulse" />
+                <span className="text-[10px] font-black text-gray-900 dark:text-gray-100 uppercase tracking-[0.2em]">Compliance In-Sync</span>
+             </div>
           </div>
         </div>
       </Card>
 
       {/* Stats Grid */}
-      <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4 text-left">
         {stats.map((stat) => (
           <Card key={stat.label} className="relative overflow-hidden border-none shadow-sm hover:shadow-md transition-all duration-300 group bg-white dark:bg-gray-900">
             <div className={`absolute top-0 right-0 -mr-4 -mt-4 w-32 h-32 rounded-full ${stat.bg} dark:bg-primary-900/10 opacity-50 group-hover:scale-110 transition-transform duration-500`} />
@@ -85,46 +111,82 @@ const StudentDashboard: React.FC = () => {
         ))}
       </div>
 
-      {/* Announcements / Upcoming Section */}
-      <div className="grid grid-cols-1 xl:grid-cols-3 gap-12">
-        <Card className="xl:col-span-2 border-none shadow-sm p-10 flex flex-col items-center justify-center min-h-[300px] text-center space-y-6 bg-white dark:bg-gray-900">
-          <div className="p-6 rounded-full bg-gray-50 dark:bg-gray-800 text-gray-200 dark:text-gray-700">
-            <CalendarDays size={64} />
-          </div>
-          <div>
-            <h3 className="text-xl font-black text-gray-900 dark:text-gray-100 uppercase tracking-tight">Academic Timeline</h3>
-            <p className="text-sm font-bold text-gray-400 dark:text-gray-500 uppercase tracking-widest mt-2 max-w-sm mx-auto leading-relaxed">
-              Course schedules, grade reports, and enrollment milestones are currently being synchronized.
-            </p>
-          </div>
-          <button className="px-8 py-3 rounded-2xl bg-gray-50 dark:bg-gray-800 text-[10px] font-black uppercase tracking-[0.2em] text-gray-400 dark:text-gray-600 cursor-not-allowed">
-            System Synchronizing...
-          </button>
-        </Card>
-
-        <Card className="border-none shadow-sm p-8 bg-white dark:bg-gray-900">
-          <h3 className="text-lg font-black text-gray-900 dark:text-gray-100 uppercase tracking-tight mb-8">System Pulse</h3>
-          <div className="space-y-8">
-            {[
-              { title: "Registrar Sync", status: "Active", time: "2m ago" },
-              { title: "Financial Portal", status: "Operational", time: "1h ago" },
-              { title: "Clearance Engine", status: "Active", time: "Just now" },
-            ].map((item) => (
-              <div key={item.title} className="flex items-center justify-between group">
-                <div className="flex items-center gap-4">
-                  <div className="h-2 w-2 rounded-full bg-green-500 shadow-[0_0_8px_rgba(34,197,94,0.6)] dark:shadow-[0_0_12px_rgba(34,197,94,0.4)]" />
-                  <div>
-                    <p className="text-xs font-black text-gray-900 dark:text-gray-100 uppercase tracking-tight">{item.title}</p>
-                    <p className="text-[10px] font-bold text-gray-400 dark:text-gray-500 uppercase tracking-widest">{item.time}</p>
-                  </div>
+      {/* Main Grid: Navigation & System Status */}
+      <div className="grid grid-cols-1 xl:grid-cols-3 gap-10">
+        {/* Quick Access */}
+        <div className="xl:col-span-2 space-y-6 text-left">
+          <h3 className="text-[10px] font-black text-gray-400 dark:text-gray-500 uppercase tracking-[0.2em] ml-1">Direct Inquiries</h3>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            {quickNav.map((nav) => (
+              <button
+                key={nav.label}
+                onClick={() => navigate(nav.to)}
+                className="flex items-start gap-6 p-8 rounded-[2.5rem] bg-white dark:bg-gray-900 border border-transparent hover:border-primary-900/10 dark:hover:border-primary-400/10 shadow-sm hover:shadow-xl transition-all duration-500 group text-left"
+              >
+                <div className="p-4 rounded-2xl bg-gray-50 dark:bg-gray-800 text-primary-900 dark:text-primary-400 group-hover:bg-primary-900 dark:group-hover:bg-primary-400 group-hover:text-white dark:group-hover:text-black transition-all duration-300">
+                  <nav.icon size={28} />
                 </div>
-                <span className="text-[9px] font-black text-green-600 dark:text-green-500 uppercase tracking-[0.2em] bg-green-50 dark:bg-green-900/20 px-2 py-0.5 rounded-lg">
-                  {item.status}
-                </span>
-              </div>
+                <div className="flex-1 space-y-1">
+                  <h4 className="text-lg font-black text-gray-900 dark:text-gray-100 uppercase tracking-tight">{nav.label}</h4>
+                  <p className="text-sm text-gray-500 dark:text-gray-400 leading-relaxed">{nav.desc}</p>
+                </div>
+              </button>
             ))}
           </div>
-        </Card>
+
+          <Card className="border-none shadow-sm p-10 flex flex-col items-center justify-center min-h-[280px] text-center space-y-6 bg-white dark:bg-gray-900 rounded-[2.5rem]">
+            <div className="p-6 rounded-full bg-gray-50 dark:bg-gray-800 text-gray-200 dark:text-gray-700">
+              <History size={64} />
+            </div>
+            <div className="space-y-2">
+              <h3 className="text-xl font-black text-gray-900 dark:text-gray-100 uppercase tracking-tight">Academic Log</h3>
+              <p className="text-sm font-bold text-gray-400 dark:text-gray-500 uppercase tracking-widest max-w-sm mx-auto leading-relaxed">
+                Semester history and clearance archival data is currently being synchronized.
+              </p>
+            </div>
+            <span className="text-[9px] font-black text-gray-400 uppercase tracking-[0.2em] bg-gray-50 dark:bg-gray-800 px-4 py-2 rounded-full">
+              System Processing • Read Only
+            </span>
+          </Card>
+        </div>
+
+        {/* System Pulse (Align with Admin/Org) */}
+        <div className="space-y-6 text-left">
+          <h3 className="text-[10px] font-black text-gray-400 dark:text-gray-500 uppercase tracking-[0.2em] ml-1">Real-time Pulse</h3>
+          <Card className="border-none shadow-sm p-8 bg-white dark:bg-gray-900 rounded-[2.5rem]">
+            <div className="space-y-8">
+              {[
+                { title: "Registrar Sync", status: "Active", time: "2m ago", icon: Activity },
+                { title: "Financial Portal", status: "Operational", time: "1h ago", icon: Activity },
+                { title: "Clearance Engine", status: "Active", time: "Just now", icon: Activity },
+              ].map((item) => (
+                <div key={item.title} className="flex items-center justify-between group">
+                  <div className="flex items-center gap-4">
+                    <div className="h-10 w-10 rounded-xl bg-gray-50 dark:bg-gray-800 flex items-center justify-center text-green-500">
+                      <item.icon size={18} />
+                    </div>
+                    <div>
+                      <p className="text-xs font-black text-gray-900 dark:text-gray-100 uppercase tracking-tight">{item.title}</p>
+                      <p className="text-[10px] font-bold text-gray-400 dark:text-gray-500 uppercase tracking-widest">{item.time}</p>
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-1.5 bg-green-50 dark:bg-green-900/20 px-3 py-1 rounded-full">
+                    <div className="h-1 w-1 rounded-full bg-green-500 animate-pulse" />
+                    <span className="text-[9px] font-black text-green-600 dark:text-green-500 uppercase tracking-[0.2em]">
+                      {item.status}
+                    </span>
+                  </div>
+                </div>
+              ))}
+            </div>
+            
+            <div className="mt-10 pt-8 border-t border-gray-100 dark:border-gray-800 text-center">
+              <p className="text-[10px] font-bold text-gray-400 uppercase tracking-[0.2em] leading-relaxed">
+                Institutional Data Security <br/>Active & Monitored
+              </p>
+            </div>
+          </Card>
+        </div>
       </div>
     </div>
   );

@@ -14,10 +14,13 @@ const AuthLayout: React.FC = () => {
 
   const rawTitle = location.pathname.split("/").filter(Boolean).pop() || "Dashboard";
   const pageTitle = location.pathname === "/org" 
-    ? "Dashboard" 
+    ? "Dashboard, Org" 
+    : location.pathname === "/student"
+    ? "Dashboard, Student"
     : rawTitle
       .replace(/[-_]/g, " ")
       .replace(/\b\w/g, (c) => c.toUpperCase());
+
 
   const displayName = user?.profile.firstName || user?.profile.orgName || "User";
 
