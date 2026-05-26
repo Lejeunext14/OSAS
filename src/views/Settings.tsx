@@ -14,19 +14,17 @@ import {
   ArrowRight,
   Eye,
   EyeOff,
-  FileText
+  FileText,
+  User,
+  ChevronRight
 } from 'lucide-react';
 import { useTheme, type Theme } from '../context/ThemeContext';
-import CustomModal from '../components/shared/CustomModal';
 
 const Settings: React.FC = () => {
   const { theme, setTheme } = useTheme();
   
-  // Modal States
-  const [showPasswordModal, setShowPasswordModal] = useState(false);
-  const [showNotificationModal, setShowNotificationModal] = useState(false);
-  const [showSecurityModal, setShowSecurityModal] = useState(false);
-  const [showExportModal, setShowExportModal] = useState(false);
+  // Tab State
+  const [activeTab, setActiveTab] = useState('appearance');
 
   // Form States
   const [showPassword, setShowPassword] = useState(false);
@@ -55,269 +53,256 @@ const Settings: React.FC = () => {
   const labelClass = "text-[10px] font-black uppercase tracking-[0.2em] text-gray-400 dark:text-gray-500 ml-1";
   const inputClass = "[&>div>input]:rounded-2xl [&>div>input]:border-gray-100 [&>div>input]:bg-gray-50/50 [&>div>input]:p-4 [&>div>input]:text-sm [&>div>input]:font-bold dark:[&>div>input]:bg-gray-800/50 dark:[&>div>input]:border-gray-700 dark:[&>div>input]:text-gray-100 dark:[&>div>input]:placeholder-gray-500";
 
+  const menuItems = [
+    { id: 'appearance', label: 'Appearance', icon: Sun, desc: 'Themes and visuals' },
+    { id: 'security', label: 'Security', icon: Lock, desc: 'Password and 2FA' },
+    { id: 'notifications', label: 'Notifications', icon: Bell, desc: 'Alerts and updates' },
+    { id: 'privacy', label: 'Privacy & Data', icon: ShieldCheck, desc: 'Logs and portability' },
+  ];
+
+  const renderContent = () => {
+    switch (activeTab) {
+      case 'appearance':
+        return (
+          <div className="space-y-8 animate-in slide-in-from-right-4 duration-500">
+            <div className="space-y-1">
+              <h3 className="text-2xl font-black text-gray-900 dark:text-gray-100 uppercase tracking-tight">Appearance</h3>
+              <p className="text-sm font-bold text-gray-400 dark:text-gray-500 uppercase tracking-widest">Customize how the platform looks on your device</p>
+            </div>
+            
+            <Card className="border-none shadow-sm overflow-hidden p-8 bg-white dark:bg-gray-900">
+              <div className="flex items-center justify-between mb-8">
+                <div className="flex items-center gap-3">
+                  <Monitor className="h-5 w-5 text-primary-900 dark:text-primary-400" />
+                  <h2 className="text-lg font-black text-gray-900 dark:text-gray-100 tracking-tight uppercase">Interface Theme</h2>
+                </div>
+                <span className="text-[10px] font-black uppercase tracking-widest text-primary-900 dark:text-primary-400 bg-primary-50 dark:bg-primary-900/20 px-3 py-1 rounded-full">
+                  {theme}
+                </span>
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                {[
+                  { id: 'light', label: 'Light', icon: Sun },
+                  { id: 'dark', label: 'Dark', icon: Moon },
+                  { id: 'system', label: 'System', icon: Monitor },
+                ].map((item) => (
+                  <button
+                    key={item.id}
+                    onClick={() => setTheme(item.id as Theme)}
+                    className={`flex flex-col items-center gap-4 p-6 rounded-3xl border-2 transition-all duration-300 group ${
+                      theme === item.id 
+                        ? 'border-primary-900 dark:border-primary-400 bg-primary-50/50 dark:bg-primary-900/10' 
+                        : 'border-transparent bg-gray-50/50 dark:bg-gray-800/30 hover:border-gray-200 dark:hover:border-gray-700'
+                    }`}
+                  >
+                    <div className={`p-3 rounded-2xl transition-colors ${theme === item.id ? 'bg-white dark:bg-gray-800 shadow-sm' : 'bg-transparent'}`}>
+                      <item.icon className={`h-6 w-6 ${theme === item.id ? 'text-primary-900 dark:text-primary-400' : 'text-gray-400 group-hover:text-gray-600 dark:group-hover:text-gray-300'}`} />
+                    </div>
+                    <span className={`text-[10px] font-black uppercase tracking-widest transition-colors ${theme === item.id ? 'text-gray-900 dark:text-gray-100' : 'text-gray-400 dark:text-gray-500 group-hover:text-gray-600 dark:group-hover:text-gray-400'}`}>
+                      {item.label}
+                    </span>
+                  </button>
+                ))}
+              </div>
+            </Card>
+          </div>
+        );
+
+      case 'security':
+        return (
+          <div className="space-y-8 animate-in slide-in-from-right-4 duration-500">
+            <div className="space-y-1">
+              <h3 className="text-2xl font-black text-gray-900 dark:text-gray-100 uppercase tracking-tight">Security</h3>
+              <p className="text-sm font-bold text-gray-400 dark:text-gray-500 uppercase tracking-widest">Manage your password and account protection</p>
+            </div>
+
+            <div className="grid grid-cols-1 gap-6">
+              <Card className="border-none shadow-sm p-8 bg-white dark:bg-gray-900">
+                <div className="flex items-center gap-3 mb-8">
+                  <Lock className="h-5 w-5 text-primary-900 dark:text-primary-400" />
+                  <h2 className="text-lg font-black text-gray-900 dark:text-gray-100 tracking-tight uppercase">Update Password</h2>
+                </div>
+                <div className="space-y-6 max-w-md">
+                  <div className="space-y-3">
+                    <Label className={labelClass}>Current Password</Label>
+                    <TextInput type="password" placeholder="••••••••" className={inputClass} />
+                  </div>
+                  <div className="space-y-3">
+                    <Label className={labelClass}>New Password</Label>
+                    <div className="relative">
+                      <TextInput type={showPassword ? "text" : "password"} placeholder="Enter strong password" className={inputClass} />
+                      <button 
+                        onClick={() => setShowPassword(!showPassword)}
+                        className="absolute inset-y-0 right-0 pr-6 flex items-center text-gray-400 hover:text-gray-900 dark:hover:text-gray-100"
+                      >
+                        {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
+                      </button>
+                    </div>
+                  </div>
+                  <Button className="w-full bg-primary-900 hover:bg-black rounded-2xl uppercase text-[10px] font-black tracking-widest h-12">
+                    Save Changes
+                  </Button>
+                </div>
+              </Card>
+
+              <Card className="border-none shadow-sm p-8 bg-white dark:bg-gray-900">
+                <div className="flex items-center gap-3 mb-8">
+                  <ShieldCheck className="h-5 w-5 text-amber-600" />
+                  <h2 className="text-lg font-black text-gray-900 dark:text-gray-100 tracking-tight uppercase">Multi-Factor Auth</h2>
+                </div>
+                <div className="space-y-4">
+                  <button className="w-full flex items-center justify-between p-6 rounded-2xl bg-gray-50 dark:bg-gray-800 hover:bg-white dark:hover:bg-gray-700 border border-transparent hover:border-amber-600/30 transition-all group">
+                    <div className="flex items-center gap-4">
+                      <div className="p-3 rounded-xl bg-white dark:bg-gray-900 text-amber-600">
+                        <Smartphone size={20} />
+                      </div>
+                      <div className="text-left">
+                        <p className="text-xs font-black text-gray-900 dark:text-gray-100 uppercase tracking-tight">Authenticator App</p>
+                        <p className="text-[10px] font-bold text-gray-400 uppercase tracking-widest">Recommended</p>
+                      </div>
+                    </div>
+                    <ChevronRight size={16} className="text-gray-300 group-hover:text-amber-600 transition-colors" />
+                  </button>
+                </div>
+              </Card>
+            </div>
+          </div>
+        );
+
+      case 'notifications':
+        return (
+          <div className="space-y-8 animate-in slide-in-from-right-4 duration-500">
+            <div className="space-y-1">
+              <h3 className="text-2xl font-black text-gray-900 dark:text-gray-100 uppercase tracking-tight">Notifications</h3>
+              <p className="text-sm font-bold text-gray-400 dark:text-gray-500 uppercase tracking-widest">Control how you receive system alerts</p>
+            </div>
+
+            <Card className="border-none shadow-sm p-8 bg-white dark:bg-gray-900">
+              <div className="divide-y divide-gray-50 dark:divide-gray-800">
+                {[
+                  { id: 'email', label: 'Email Notifications', desc: 'Receive clearance updates via email' },
+                  { id: 'browser', label: 'Push Notifications', desc: 'Desktop alerts for urgent reviews' },
+                  { id: 'security', label: 'Security Alerts', desc: 'Alerts for logins from new devices' },
+                  { id: 'updates', label: 'System Updates', desc: 'News about OMSC Sync platform' },
+                ].map((item) => (
+                  <div key={item.id} className="py-6 flex items-center justify-between first:pt-0 last:pb-0">
+                    <div className="space-y-1">
+                      <p className="text-sm font-black text-gray-900 dark:text-gray-100 uppercase tracking-tight">{item.label}</p>
+                      <p className="text-xs text-gray-500 dark:text-gray-400">{item.desc}</p>
+                    </div>
+                    <CustomSwitch 
+                      checked={notifs[item.id as keyof typeof notifs]} 
+                      onChange={() => setNotifs({...notifs, [item.id]: !notifs[item.id as keyof typeof notifs]})} 
+                    />
+                  </div>
+                ))}
+              </div>
+            </Card>
+          </div>
+        );
+
+      case 'data':
+        return (
+          <div className="space-y-8 animate-in slide-in-from-right-4 duration-500">
+            <div className="space-y-1">
+              <h3 className="text-2xl font-black text-gray-900 dark:text-gray-100 uppercase tracking-tight">Privacy & Data</h3>
+              <p className="text-sm font-bold text-gray-400 dark:text-gray-500 uppercase tracking-widest">Manage your personal information and records</p>
+            </div>
+
+            <Card className="border-none shadow-sm p-8 bg-white dark:bg-gray-900">
+              <div className="space-y-8">
+                <div className="p-6 rounded-[2rem] bg-primary-50 dark:bg-primary-900/10 border border-primary-100 dark:border-primary-900/20">
+                  <p className="text-sm text-primary-900 dark:text-primary-400 leading-relaxed font-bold">
+                    Request a comprehensive archive of your institutional data, including clearance history and activity logs.
+                  </p>
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <button className="flex items-center gap-4 p-6 rounded-2xl bg-gray-50 dark:bg-gray-800 hover:bg-white dark:hover:bg-gray-700 border-2 border-transparent hover:border-primary-900/10 transition-all group">
+                    <div className="p-3 rounded-xl bg-white dark:bg-gray-900 text-gray-400 group-hover:text-primary-900 transition-colors">
+                      <FileText size={24} />
+                    </div>
+                    <div className="text-left">
+                      <p className="text-xs font-black text-gray-900 dark:text-gray-100 uppercase tracking-tight">JSON Archive</p>
+                      <p className="text-[10px] font-bold text-gray-400 uppercase tracking-widest">Developer Format</p>
+                    </div>
+                  </button>
+                  <button className="flex items-center gap-4 p-6 rounded-2xl bg-gray-50 dark:bg-gray-800 hover:bg-white dark:hover:bg-gray-700 border-2 border-transparent hover:border-primary-900/10 transition-all group">
+                    <div className="p-3 rounded-xl bg-white dark:bg-gray-900 text-gray-400 group-hover:text-primary-900 transition-colors">
+                      <Download size={24} />
+                    </div>
+                    <div className="text-left">
+                      <p className="text-xs font-black text-gray-900 dark:text-gray-100 uppercase tracking-tight">CSV Spreadsheet</p>
+                      <p className="text-[10px] font-bold text-gray-400 uppercase tracking-widest">Excel Compatible</p>
+                    </div>
+                  </button>
+                </div>
+              </div>
+            </Card>
+          </div>
+        );
+
+      default:
+        return null;
+    }
+  };
+
   return (
-    <div className="space-y-12 animate-in fade-in duration-500 max-w-6xl mx-auto">
+    <div className="space-y-10 animate-in fade-in duration-500 max-w-6xl mx-auto pb-20">
       {/* Header */}
       <div className="text-left space-y-2">
         <h1 className="text-4xl font-black text-gray-900 dark:text-gray-100 tracking-tighter uppercase">Settings</h1>
-        <p className="text-sm font-bold text-gray-400 dark:text-gray-500 uppercase tracking-widest">Personalize your system and security preferences</p>
+        <p className="text-sm font-bold text-gray-400 dark:text-gray-500 uppercase tracking-widest">System and Account Preferences</p>
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-10">
-        {/* Left Column: Appearance */}
-        <div className="lg:col-span-1 space-y-10">
-          <Card className="border-none shadow-sm overflow-hidden p-8 bg-white dark:bg-gray-900">
-            <div className="flex items-center gap-3 mb-8">
-              <Sun className="h-5 w-5 text-primary-900 dark:text-primary-400" />
-              <h2 className="text-xl font-black text-gray-900 dark:text-gray-100 tracking-tight uppercase">Interface</h2>
-            </div>
-            <div className="space-y-4">
-              {[
-                { id: 'light', label: 'Light Mode', icon: Sun },
-                { id: 'dark', label: 'Dark Mode', icon: Moon },
-                { id: 'system', label: 'System Pref', icon: Monitor },
-              ].map((item) => (
+      <div className="flex flex-col lg:flex-row gap-10">
+        {/* Sidebar Navigation */}
+        <aside className="w-full lg:w-80 shrink-0">
+          <Card className="border-none shadow-sm p-4 bg-white dark:bg-gray-900 sticky top-24">
+            <nav className="space-y-2">
+              {menuItems.map((item) => (
                 <button
                   key={item.id}
-                  onClick={() => setTheme(item.id as Theme)}
-                  className={`w-full flex items-center justify-between p-6 rounded-2xl border-2 transition-all duration-300 group ${
-                    theme === item.id 
-                      ? 'border-primary-900 dark:border-primary-400 bg-primary-50/50 dark:bg-primary-900/10' 
-                      : 'border-transparent bg-gray-50/50 dark:bg-gray-800/30 hover:border-gray-200 dark:hover:border-gray-700'
+                  onClick={() => setActiveTab(item.id)}
+                  className={`w-full flex items-center gap-4 p-4 rounded-2xl transition-all duration-300 group ${
+                    activeTab === item.id 
+                      ? 'bg-primary-900 text-white shadow-lg shadow-primary-900/20 scale-[1.02]' 
+                      : 'text-gray-500 dark:text-gray-400 hover:bg-gray-50 dark:hover:bg-gray-800'
                   }`}
                 >
-                  <div className="flex items-center gap-4">
-                    <div className={`p-2.5 rounded-xl ${theme === item.id ? 'bg-white dark:bg-gray-800 shadow-sm' : ''}`}>
-                      <item.icon className={`h-5 w-5 ${theme === item.id ? 'text-primary-900 dark:text-primary-400' : 'text-gray-400'}`} />
-                    </div>
-                    <span className={`text-xs font-black uppercase tracking-widest ${theme === item.id ? 'text-gray-900 dark:text-gray-100' : 'text-gray-400 dark:text-gray-500'}`}>
-                      {item.label}
-                    </span>
+                  <div className={`p-2 rounded-xl transition-colors ${activeTab === item.id ? 'bg-white/20' : 'bg-gray-100 dark:bg-gray-800 group-hover:bg-white dark:group-hover:bg-gray-700'}`}>
+                    <item.icon size={20} className={activeTab === item.id ? 'text-white' : 'text-gray-400'} />
                   </div>
-                  {theme === item.id && <Check size={16} className="text-primary-900 dark:text-primary-400" />}
+                  <div className="text-left">
+                    <p className={`text-xs font-black uppercase tracking-widest ${activeTab === item.id ? 'text-white' : 'text-gray-900 dark:text-gray-100'}`}>
+                      {item.label}
+                    </p>
+                    <p className={`text-[10px] font-bold uppercase tracking-tight ${activeTab === item.id ? 'text-white/60' : 'text-gray-400'}`}>
+                      {item.desc}
+                    </p>
+                  </div>
                 </button>
               ))}
+            </nav>
+
+            <div className="mt-8 pt-8 border-t border-gray-100 dark:border-gray-800">
+              <div className="flex items-center gap-4 px-4 py-2">
+                <div className="h-10 w-10 rounded-full bg-primary-900 flex items-center justify-center text-white font-black">
+                  JD
+                </div>
+                <div className="text-left">
+                  <p className="text-xs font-black text-gray-900 dark:text-gray-100 uppercase">John Doe</p>
+                  <p className="text-[10px] font-bold text-gray-400 uppercase">Student ID: 2024-0001</p>
+                </div>
+              </div>
             </div>
           </Card>
-        </div>
+        </aside>
 
-        {/* Right Column: Categories */}
-        <div className="lg:col-span-2 space-y-6">
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6 text-left">
-            {/* Password */}
-            <button 
-              onClick={() => setShowPasswordModal(true)}
-              className="flex flex-col p-8 rounded-[2rem] bg-white dark:bg-gray-900 border border-transparent hover:border-primary-900/10 dark:hover:border-primary-400/10 shadow-sm hover:shadow-xl transition-all duration-300 group"
-            >
-              <div className="p-4 rounded-2xl bg-primary-50 dark:bg-primary-900/20 text-primary-900 dark:text-primary-400 w-fit mb-6 group-hover:scale-110 transition-transform">
-                <Lock size={28} />
-              </div>
-              <h3 className="text-lg font-black text-gray-900 dark:text-gray-100 uppercase tracking-tight mb-2">Password</h3>
-              <p className="text-sm text-gray-500 dark:text-gray-400 leading-relaxed mb-6">Update your institutional account credentials.</p>
-              <div className="mt-auto flex items-center gap-2 text-[10px] font-black text-primary-900 dark:text-primary-400 uppercase tracking-[0.2em] group-hover:gap-4 transition-all">
-                Change Now <ArrowRight size={14} />
-              </div>
-            </button>
-
-            {/* Notifications */}
-            <button 
-              onClick={() => setShowNotificationModal(true)}
-              className="flex flex-col p-8 rounded-[2rem] bg-white dark:bg-gray-900 border border-transparent hover:border-green-600/10 dark:hover:border-green-400/10 shadow-sm hover:shadow-xl transition-all duration-300 group text-left"
-            >
-              <div className="p-4 rounded-2xl bg-green-50 dark:bg-green-900/20 text-green-600 dark:text-green-400 w-fit mb-6 group-hover:scale-110 transition-transform">
-                <Bell size={28} />
-              </div>
-              <h3 className="text-lg font-black text-gray-900 dark:text-gray-100 uppercase tracking-tight mb-2">Notifications</h3>
-              <p className="text-sm text-gray-500 dark:text-gray-400 leading-relaxed mb-6">Control how you receive system alerts and news.</p>
-              <div className="mt-auto flex items-center gap-2 text-[10px] font-black text-green-600 dark:text-green-400 uppercase tracking-[0.2em] group-hover:gap-4 transition-all">
-                Manage Alerts <ArrowRight size={14} />
-              </div>
-            </button>
-
-            {/* Security */}
-            <button 
-              onClick={() => setShowSecurityModal(true)}
-              className="flex flex-col p-8 rounded-[2rem] bg-white dark:bg-gray-900 border border-transparent hover:border-amber-600/10 dark:hover:border-amber-400/10 shadow-sm hover:shadow-xl transition-all duration-300 group text-left"
-            >
-              <div className="p-4 rounded-2xl bg-amber-50 dark:bg-amber-900/20 text-amber-600 dark:text-amber-500 w-fit mb-6 group-hover:scale-110 transition-transform">
-                <ShieldCheck size={28} />
-              </div>
-              <h3 className="text-lg font-black text-gray-900 dark:text-gray-100 uppercase tracking-tight mb-2">Two-Factor Auth</h3>
-              <p className="text-sm text-gray-500 dark:text-gray-400 leading-relaxed mb-6">Secure your access with biometric or SMS verification.</p>
-              <div className="mt-auto flex items-center gap-2 text-[10px] font-black text-amber-600 dark:text-amber-400 uppercase tracking-[0.2em] group-hover:gap-4 transition-all">
-                Setup Secure <ArrowRight size={14} />
-              </div>
-            </button>
-
-            {/* Data Export */}
-            <button 
-              onClick={() => setShowExportModal(true)}
-              className="flex flex-col p-8 rounded-[2rem] bg-white dark:bg-gray-900 border border-transparent hover:border-gray-900/10 dark:hover:border-gray-400/10 shadow-sm hover:shadow-xl transition-all duration-300 group text-left"
-            >
-              <div className="p-4 rounded-2xl bg-gray-50 dark:bg-gray-800 text-gray-600 dark:text-gray-400 w-fit mb-6 group-hover:scale-110 transition-transform">
-                <Download size={28} />
-              </div>
-              <h3 className="text-lg font-black text-gray-900 dark:text-gray-100 uppercase tracking-tight mb-2">Personal Data</h3>
-              <p className="text-sm text-gray-500 dark:text-gray-400 leading-relaxed mb-6">Export your full activity log and institutional record.</p>
-              <div className="mt-auto flex items-center gap-2 text-[10px] font-black text-gray-600 dark:text-gray-400 uppercase tracking-[0.2em] group-hover:gap-4 transition-all">
-                Export Data <ArrowRight size={14} />
-              </div>
-            </button>
-          </div>
-        </div>
+        {/* Main Content Area */}
+        <main className="flex-1 min-w-0">
+          {renderContent()}
+        </main>
       </div>
-
-      {/* Modals */}
-      
-      {/* Password Modal */}
-      <CustomModal
-        show={showPasswordModal}
-        onClose={() => setShowPasswordModal(false)}
-        title="Security Access"
-        subtitle="Credentials Management"
-        icon={Lock}
-      >
-        <div className="space-y-8">
-          <div className="space-y-6">
-            <div className="space-y-3">
-              <Label className={labelClass}>Current Password</Label>
-              <TextInput type="password" placeholder="••••••••" className={inputClass} />
-            </div>
-            <div className="space-y-3">
-              <Label className={labelClass}>New Password</Label>
-              <div className="relative">
-                <TextInput type={showPassword ? "text" : "password"} placeholder="Enter strong password" className={inputClass} />
-                <button 
-                  onClick={() => setShowPassword(!showPassword)}
-                  className="absolute inset-y-0 right-0 pr-6 flex items-center text-gray-400 hover:text-gray-900 dark:hover:text-gray-100"
-                >
-                  {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
-                </button>
-              </div>
-            </div>
-            <div className="space-y-3">
-              <Label className={labelClass}>Confirm New Password</Label>
-              <TextInput type="password" placeholder="Confirm strong password" className={inputClass} />
-            </div>
-          </div>
-          <Button className="w-full bg-primary-900 hover:bg-black rounded-2xl uppercase text-[10px] font-black tracking-widest h-14" onClick={() => setShowPasswordModal(false)}>
-            Update Credentials
-          </Button>
-        </div>
-      </CustomModal>
-
-      {/* Notification Modal */}
-      <CustomModal
-        show={showNotificationModal}
-        onClose={() => setShowNotificationModal(false)}
-        title="Preferences"
-        subtitle="Communication Channels"
-        icon={Bell}
-        iconColor="text-green-600"
-      >
-        <div className="space-y-8">
-          <div className="divide-y divide-gray-50 dark:divide-gray-800">
-            {[
-              { id: 'email', label: 'Email Notifications', desc: 'Receive clearance updates via email' },
-              { id: 'browser', label: 'Push Notifications', desc: 'Desktop alerts for urgent reviews' },
-              { id: 'security', label: 'Security Alerts', desc: 'Alerts for logins from new devices' },
-              { id: 'updates', label: 'System Updates', desc: 'News about OMSC Sync platform' },
-            ].map((item) => (
-              <div key={item.id} className="py-6 flex items-center justify-between first:pt-0 last:pb-0">
-                <div className="space-y-1">
-                  <p className="text-sm font-black text-gray-900 dark:text-gray-100 uppercase tracking-tight">{item.label}</p>
-                  <p className="text-xs text-gray-500 dark:text-gray-400">{item.desc}</p>
-                </div>
-                <CustomSwitch 
-                  checked={notifs[item.id as keyof typeof notifs]} 
-                  onChange={() => setNotifs({...notifs, [item.id]: !notifs[item.id as keyof typeof notifs]})} 
-                />
-              </div>
-            ))}
-          </div>
-          <Button className="w-full bg-green-600 hover:bg-green-700 rounded-2xl uppercase text-[10px] font-black tracking-widest h-14" onClick={() => setShowNotificationModal(false)}>
-            Save Preferences
-          </Button>
-        </div>
-      </CustomModal>
-
-      {/* 2FA Modal */}
-      <CustomModal
-        show={showSecurityModal}
-        onClose={() => setShowSecurityModal(false)}
-        title="Multi-Factor Auth"
-        subtitle="Enhanced Access Protection"
-        icon={ShieldCheck}
-        iconColor="text-amber-600"
-      >
-        <div className="space-y-10">
-          <div className="p-6 rounded-3xl bg-amber-50 dark:bg-amber-900/10 border border-amber-100 dark:border-amber-900/20">
-            <p className="text-sm text-amber-700 dark:text-amber-500 leading-relaxed font-bold">
-              Adding a second layer of security ensures that only you can access your institutional account.
-            </p>
-          </div>
-          <div className="space-y-4">
-            <button className="w-full flex items-center justify-between p-6 rounded-2xl bg-gray-50 dark:bg-gray-800 hover:bg-white dark:hover:bg-gray-700 border border-transparent hover:border-amber-600/30 transition-all group shadow-sm">
-              <div className="flex items-center gap-4">
-                <div className="p-3 rounded-xl bg-white dark:bg-gray-900 text-amber-600">
-                  <Smartphone size={20} />
-                </div>
-                <div className="text-left">
-                  <p className="text-xs font-black text-gray-900 dark:text-gray-100 uppercase tracking-tight">Authenticator App</p>
-                  <p className="text-[10px] font-bold text-gray-400 uppercase tracking-widest">Recommended</p>
-                </div>
-              </div>
-              <ArrowRight size={16} className="text-gray-300 group-hover:text-amber-600 transition-colors" />
-            </button>
-            <button className="w-full flex items-center justify-between p-6 rounded-2xl bg-gray-50 dark:bg-gray-800 hover:bg-white dark:hover:bg-gray-700 border border-transparent hover:border-amber-600/30 transition-all group shadow-sm">
-              <div className="flex items-center gap-4">
-                <div className="p-3 rounded-xl bg-white dark:bg-gray-900 text-amber-600">
-                  <Mail size={20} />
-                </div>
-                <div className="text-left">
-                  <p className="text-xs font-black text-gray-900 dark:text-gray-100 uppercase tracking-tight">Email Verification</p>
-                  <p className="text-[10px] font-bold text-gray-400 uppercase tracking-widest">Standard</p>
-                </div>
-              </div>
-              <ArrowRight size={16} className="text-gray-300 group-hover:text-amber-600 transition-colors" />
-            </button>
-          </div>
-        </div>
-      </CustomModal>
-
-      {/* Export Modal */}
-      <CustomModal
-        show={showExportModal}
-        onClose={() => setShowExportModal(false)}
-        title="Privacy & Data"
-        subtitle="Information Portability"
-        icon={Download}
-      >
-        <div className="space-y-8 text-center">
-          <p className="text-sm text-gray-500 dark:text-gray-400 leading-relaxed px-4">
-            Request a comprehensive archive of your institutional data, including clearance history, profile metadata, and activity logs.
-          </p>
-          <div className="grid grid-cols-2 gap-4">
-            <button 
-              className="p-8 rounded-[2rem] border-2 border-gray-100 dark:border-gray-800 hover:border-primary-900 transition-all group bg-white dark:bg-gray-900"
-              onClick={() => setShowExportModal(false)}
-            >
-              <FileText className="h-10 w-10 mx-auto mb-4 text-gray-400 group-hover:text-primary-900 dark:group-hover:text-primary-400 transition-colors" />
-              <p className="text-[10px] font-black uppercase tracking-widest text-gray-600 dark:text-gray-300">JSON Archive</p>
-            </button>
-            <button 
-              className="p-8 rounded-[2rem] border-2 border-gray-100 dark:border-gray-800 hover:border-primary-900 transition-all group bg-white dark:bg-gray-900"
-              onClick={() => setShowExportModal(false)}
-            >
-              <Download className="h-10 w-10 mx-auto mb-4 text-gray-400 group-hover:text-primary-900 dark:group-hover:text-primary-400 transition-colors" />
-              <p className="text-[10px] font-black uppercase tracking-widest text-gray-600 dark:text-gray-300">CSV Spreadsheet</p>
-            </button>
-          </div>
-          <p className="text-[10px] font-bold text-gray-400 uppercase tracking-[0.2em] pt-4">
-            Processing may take up to 24 hours
-          </p>
-        </div>
-      </CustomModal>
     </div>
   );
 };

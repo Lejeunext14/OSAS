@@ -12,13 +12,12 @@ const AuthLayout: React.FC = () => {
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
 
-  const pageTitle =
-    location.pathname
-      .split("/")
-      .filter(Boolean)
-      .pop()
-      ?.replace(/[-_]/g, " ")
-      .replace(/\b\w/g, (c) => c.toUpperCase()) || "Dashboard";
+  const rawTitle = location.pathname.split("/").filter(Boolean).pop() || "Dashboard";
+  const pageTitle = location.pathname === "/org" 
+    ? "Dashboard" 
+    : rawTitle
+      .replace(/[-_]/g, " ")
+      .replace(/\b\w/g, (c) => c.toUpperCase());
 
   const displayName = user?.profile.firstName || user?.profile.orgName || "User";
 
