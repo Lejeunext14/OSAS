@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from "react";
 import { Outlet, useLocation, useNavigate } from "react-router-dom";
-import { Menu, X, Bell, Search as SearchIcon } from "lucide-react";
+import { Menu, X, Bell, Search as SearchIcon, CalendarDays, CheckCircle2, Settings, Activity } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
 
 import AppSidebar from "../components/Sidebar";
@@ -16,22 +16,34 @@ const AuthLayout: React.FC = () => {
   const [showLegalModal, setShowLegalModal] = useState(false);
   const [legalTab, setLegalTab] = useState<"privacy" | "tos">("privacy");
 
+  const [showNotifications, setShowNotifications] = useState(false);
+  const [showUserMenu, setShowUserMenu] = useState(false);
+  const [showSearch, setShowSearch] = useState(false);
+
+  const { logout } = useAuth();
+
+  const notifications = [
+    { id: 1, title: "Requirement Approved", time: "5m ago", desc: "Your SSG signature has been verified.", icon: CheckCircle2, color: "text-green-500" },
+    { id: 2, title: "New Calendar Event", time: "1h ago", desc: "Science Club added 'Chemistry Workshop'.", icon: CalendarDays, color: "text-blue-500" },
+    { id: 3, title: "System Update", time: "2h ago", desc: "Campus-wide sync completed successfully.", icon: Activity, color: "text-primary-900" },
+  ];
+
   const rawTitle = location.pathname.split("/").filter(Boolean).pop() || "Dashboard";
-  const pageTitle = location.pathname === "/org" 
-    ? "Dashboard, Org" 
+  const pageTitle = location.pathname === "/org"
+    ? "Dashboard, Org"
     : location.pathname === "/student"
-    ? "Dashboard, Student"
-    : rawTitle
-      .replace(/[-_]/g, " ")
-      .replace(/\b\w/g, (c) => c.toUpperCase());
+      ? "Dashboard, Student"
+      : rawTitle
+        .replace(/[-_]/g, " ")
+        .replace(/\b\w/g, (c) => c.toUpperCase());
 
 
   const displayName = user?.profile.firstName || user?.profile.orgName || "User";
 
-useEffect(() => {
+  useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setMobileSidebarOpen(false);
-}, [location.pathname]);
+  }, [location.pathname]);
 
   if (isLoading) {
     return (
@@ -44,25 +56,23 @@ useEffect(() => {
     );
   }
 
-// Guard: ProtectedRoute handles redirect if not authenticated
-if (!user) return null;
+  // Guard: ProtectedRoute handles redirect if not authenticated
+  if (!user) return null;
 
   return (
     <div className="bg-gray-50 dark:bg-gray-950 min-h-screen flex flex-row overflow-hidden transition-colors duration-300">
       {/* Sidebar Container (Desktop slot) */}
       <div
-        className={`hidden sm:block flex-shrink-0 transition-all duration-300 ease-in-out border-r border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-900 ${
-          sidebarCollapsed ? "w-20" : "w-64"
-        }`}
+        className={`hidden sm:block shrink-0 transition-all duration-300 ease-in-out border-r border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-900 ${sidebarCollapsed ? "w-20" : "w-64"
+          }`}
       >
         <AppSidebar isCollapsed={sidebarCollapsed} setIsCollapsed={setSidebarCollapsed} />
       </div>
 
       {/* Mobile Sidebar (Fixed Overlay) */}
       <div
-        className={`fixed inset-y-0 left-0 z-40 w-64 bg-white dark:bg-gray-900 border-r border-gray-200 dark:border-gray-800 transform transition-transform duration-300 ease-in-out sm:hidden ${
-          mobileSidebarOpen ? "translate-x-0" : "-translate-x-full"
-        }`}
+        className={`fixed inset-y-0 left-0 z-40 w-64 bg-white dark:bg-gray-900 border-r border-gray-200 dark:border-gray-800 transform transition-transform duration-300 ease-in-out sm:hidden ${mobileSidebarOpen ? "translate-x-0" : "-translate-x-full"
+          }`}
       >
         <div className="flex items-center justify-between px-4 py-3 border-b border-gray-100 dark:border-gray-800">
           <span className="text-sm font-semibold text-gray-700 dark:text-gray-300">Navigation</span>
@@ -75,7 +85,7 @@ if (!user) return null;
             <X size={18} />
           </button>
         </div>
-        <AppSidebar isCollapsed={false} setIsCollapsed={() => {}} />
+        <AppSidebar isCollapsed={false} setIsCollapsed={() => { }} />
       </div>
 
       {/* Main Content Area */}
@@ -88,43 +98,135 @@ if (!user) return null;
         >
           <Menu size={20} />
         </button>
-{mobileSidebarOpen && (
-  <div
-    className="fixed inset-0 z-30 bg-black/40 sm:hidden"
-    onClick={() => setMobileSidebarOpen(false)}
-  />
-)}
-        ...
-                <main className="flex-1 p-6 md:p-10 lg:p-16">
-                  <div className="max-w-7xl mx-auto">
-                    <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 mb-12">
-                      <div className="text-left">
-                        <h1 className="text-4xl font-extrabold text-gray-900 dark:text-gray-100 tracking-tight">{pageTitle}</h1>
-                        <p className="mt-3 text-lg text-gray-500 dark:text-gray-400">
-                          Welcome back, <span className="font-semibold text-primary-900 dark:text-primary-400">{displayName}</span>
-                        </p>
-                      </div>
+        {mobileSidebarOpen && (
+          <div
+            className="fixed inset-0 z-30 bg-black/40 sm:hidden"
+            onClick={() => setMobileSidebarOpen(false)}
+          />
+        )}
+        <main className="flex-1 p-6 md:p-10 lg:p-16">
+          <div className="max-w-7xl mx-auto">
+            <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 mb-12">
+              <div className="text-left">
+                <h1 className="text-4xl font-extrabold text-gray-900 dark:text-gray-100 tracking-tight">{pageTitle}</h1>
+                <p className="mt-3 text-lg text-gray-500 dark:text-gray-400">
+                  Welcome back, <span className="font-semibold text-primary-900 dark:text-primary-400">{displayName}</span>
+                </p>
+              </div>
 
-                      {/* Header Actions: Search & Notifications */}
-                      <div className="flex items-center gap-4 self-end md:self-auto">
-                        <button className="p-3 rounded-2xl bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 text-gray-400 hover:text-primary-900 transition-all shadow-sm group">
-                          <SearchIcon size={20} className="group-hover:scale-110 transition-transform" />
-                        </button>
-                        <button className="p-3 rounded-2xl bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 text-gray-400 hover:text-primary-900 transition-all shadow-sm group relative">
-                          <Bell size={20} className="group-hover:scale-110 transition-transform" />
-                          <span className="absolute top-2 right-2 h-2.5 w-2.5 bg-red-500 border-2 border-white dark:border-gray-900 rounded-full animate-pulse" />
-                        </button>
-                        <div className="h-10 w-px bg-gray-200 dark:bg-gray-800 mx-2 hidden md:block" />
-                        <button className="hidden md:flex items-center gap-3 pl-2 group">
-                          <div className="h-10 w-10 rounded-xl bg-primary-900 flex items-center justify-center text-white font-black text-xs group-hover:scale-105 transition-transform">
-                            {displayName[0]}
+              {/* Header Actions: Search & Notifications */}
+              <div className="flex items-center gap-4 self-end md:self-auto relative">
+                {/* Search Action */}
+                <div className="relative">
+                  <button 
+                    onClick={() => { setShowSearch(!showSearch); setShowNotifications(false); setShowUserMenu(false); }}
+                    className={`p-3 rounded-2xl border transition-all shadow-sm group ${
+                      showSearch 
+                      ? "bg-primary-900 text-white border-primary-900" 
+                      : "bg-white dark:bg-gray-900 border-gray-200 dark:border-gray-800 text-gray-400 hover:text-primary-900"
+                    }`}
+                  >
+                    <SearchIcon size={20} className="group-hover:scale-110 transition-transform" />
+                  </button>
+                  
+                  {showSearch && (
+                    <div className="absolute right-0 mt-4 w-[320px] md:w-[480px] bg-white dark:bg-gray-900 rounded-4xl shadow-2xl border border-gray-100 dark:border-gray-800 p-4 z-50 animate-in fade-in zoom-in-95 duration-200">
+                      <div className="relative">
+                        <SearchIcon className="absolute left-5 top-1/2 -translate-y-1/2 text-gray-400" size={18} />
+                        <input 
+                          autoFocus
+                          placeholder="Search for requirements, events, or files..."
+                          className="w-full pl-14 pr-6 py-4 bg-gray-50 dark:bg-gray-800 border-none rounded-2xl text-sm font-bold text-gray-900 dark:text-gray-100 placeholder-gray-400 focus:ring-2 focus:ring-primary-900/10"
+                        />
+                      </div>
+                    </div>
+                  )}
+                </div>
+
+                {/* Notifications Action */}
+                <div className="relative">
+                  <button 
+                    onClick={() => { setShowNotifications(!showNotifications); setShowUserMenu(false); setShowSearch(false); }}
+                    className={`p-3 rounded-2xl border transition-all shadow-sm group relative ${
+                      showNotifications 
+                      ? "bg-primary-900 text-white border-primary-900" 
+                      : "bg-white dark:bg-gray-900 border-gray-200 dark:border-gray-800 text-gray-400 hover:text-primary-900"
+                    }`}
+                  >
+                    <Bell size={20} className="group-hover:scale-110 transition-transform" />
+                    <span className="absolute top-2 right-2 h-2.5 w-2.5 bg-red-500 border-2 border-white dark:border-gray-900 rounded-full animate-pulse" />
+                  </button>
+
+                  {showNotifications && (
+                    <div className="absolute right-0 mt-4 w-80 bg-white dark:bg-gray-900 rounded-[2.5rem] shadow-2xl border border-gray-100 dark:border-gray-800 overflow-hidden z-50 animate-in fade-in slide-in-from-top-4 duration-200">
+                      <div className="p-6 border-b border-gray-50 dark:border-gray-800 flex items-center justify-between text-left">
+                        <h3 className="text-sm font-black text-gray-900 dark:text-gray-100 uppercase tracking-tight">Notifications</h3>
+                        <button className="text-[10px] font-black text-primary-900 dark:text-primary-400 uppercase tracking-widest hover:underline">Mark all read</button>
+                      </div>
+                      <div className="max-h-96 overflow-y-auto">
+                        {notifications.map((n) => (
+                          <div key={n.id} className="p-6 hover:bg-gray-50 dark:hover:bg-gray-800 transition-colors cursor-pointer border-b border-gray-50 dark:border-gray-800 last:border-0 text-left">
+                            <div className="flex gap-4">
+                              <div className={`mt-1 p-2 rounded-lg bg-gray-50 dark:bg-gray-900 ${n.color}`}>
+                                <n.icon size={16} />
+                              </div>
+                              <div className="space-y-1">
+                                <p className="text-xs font-black text-gray-900 dark:text-gray-100 uppercase tracking-tight">{n.title}</p>
+                                <p className="text-xs text-gray-500 dark:text-gray-400 leading-relaxed">{n.desc}</p>
+                                <p className="text-[9px] font-bold text-gray-400 uppercase tracking-widest pt-1">{n.time}</p>
+                              </div>
+                            </div>
                           </div>
+                        ))}
+                      </div>
+                      <button className="w-full p-4 bg-gray-50 dark:bg-gray-800/50 text-[10px] font-black text-gray-400 uppercase tracking-widest hover:text-primary-900 transition-colors">
+                        View All Activity
+                      </button>
+                    </div>
+                  )}
+                </div>
+
+                <div className="h-10 w-px bg-gray-200 dark:bg-gray-800 mx-2 hidden md:block" />
+                
+                {/* User Menu Action */}
+                <div className="relative">
+                  <button 
+                    onClick={() => { setShowUserMenu(!showUserMenu); setShowNotifications(false); setShowSearch(false); }}
+                    className="hidden md:flex items-center gap-3 pl-2 group"
+                  >
+                    <div className="h-10 w-10 rounded-xl bg-primary-900 flex items-center justify-center text-white font-black text-xs group-hover:scale-105 transition-transform shadow-lg shadow-primary-900/20">
+                      {displayName[0]}
+                    </div>
+                  </button>
+
+                  {showUserMenu && (
+                    <div className="absolute right-0 mt-4 w-64 bg-white dark:bg-gray-900 rounded-[2.5rem] shadow-2xl border border-gray-100 dark:border-gray-800 p-4 z-50 animate-in fade-in slide-in-from-top-4 duration-200 text-left">
+                      <div className="p-4 mb-2">
+                        <p className="text-sm font-black text-gray-900 dark:text-gray-100 uppercase tracking-tight">{displayName}</p>
+                        <p className="text-[10px] font-bold text-gray-400 uppercase tracking-widest mt-1">{user.role}</p>
+                      </div>
+                      <div className="space-y-1">
+                        <button 
+                          onClick={() => { navigate('/settings'); setShowUserMenu(false); }}
+                          className="w-full flex items-center gap-3 px-4 py-3 rounded-2xl text-[10px] font-black uppercase tracking-widest text-gray-500 hover:text-primary-900 hover:bg-primary-50 dark:hover:bg-primary-900/10 transition-all"
+                        >
+                          <Settings size={14} /> Settings
+                        </button>
+                        <button 
+                          onClick={() => { logout(); navigate('/login'); }}
+                          className="w-full flex items-center gap-3 px-4 py-3 rounded-2xl text-[10px] font-black uppercase tracking-widest text-red-500 hover:bg-red-50 dark:hover:bg-red-900/10 transition-all"
+                        >
+                          <X size={14} /> Sign Out
                         </button>
                       </div>
                     </div>
-                    <Outlet />
-                  </div>
-                </main>
+                  )}
+                </div>
+              </div>
+            </div>
+            <Outlet />
+          </div>
+        </main>
 
         <footer className="p-6 md:p-10 bg-white dark:bg-gray-900 border-t border-gray-200 dark:border-gray-800 shadow-sm mt-auto">
           <div className="max-w-7xl mx-auto flex flex-col md:flex-row md:items-center md:justify-between gap-4">
@@ -137,7 +239,7 @@ if (!user) return null;
             </span>
             <ul className="flex flex-wrap items-center justify-center md:justify-end gap-4 text-sm font-medium text-gray-500 dark:text-gray-400">
               <li>
-                <button 
+                <button
                   onClick={() => { setLegalTab("privacy"); setShowLegalModal(true); }}
                   className="hover:text-primary-900 dark:hover:text-primary-400 transition-colors"
                 >
@@ -145,7 +247,7 @@ if (!user) return null;
                 </button>
               </li>
               <li>
-                <button 
+                <button
                   onClick={() => { setLegalTab("tos"); setShowLegalModal(true); }}
                   className="hover:text-primary-900 dark:hover:text-primary-400 transition-colors"
                 >
@@ -153,7 +255,7 @@ if (!user) return null;
                 </button>
               </li>
               <li>
-                <button 
+                <button
                   onClick={() => navigate('/contact')}
                   className="hover:text-primary-900 dark:hover:text-primary-400 transition-colors"
                 >
@@ -165,9 +267,9 @@ if (!user) return null;
         </footer>
       </div>
 
-      <LegalModal 
-        show={showLegalModal} 
-        onClose={() => setShowLegalModal(false)} 
+      <LegalModal
+        show={showLegalModal}
+        onClose={() => setShowLegalModal(false)}
         initialTab={legalTab}
       />
     </div>
