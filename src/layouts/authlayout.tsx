@@ -32,7 +32,6 @@ const AuthLayout: React.FC = () => {
         .replace(/[-_]/g, " ")
         .replace(/\b\w/g, (c) => c.toUpperCase());
 
-
   const displayName = user?.profile.firstName || user?.profile.orgName || "User";
 
   useEffect(() => {
@@ -101,10 +100,10 @@ const AuthLayout: React.FC = () => {
         )}
         <main className="flex-1 p-6 md:p-10 lg:p-16">
           <div className="max-w-7xl mx-auto">
-            <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 mb-12">
+            <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 md:gap-6 mb-8 lg:mb-12">
               <div className="text-left">
-                <h1 className="text-4xl font-extrabold text-gray-900 dark:text-gray-100 tracking-tight">{pageTitle}</h1>
-                <p className="mt-3 text-lg text-gray-500 dark:text-gray-400">
+                <h1 className="text-2xl md:text-3xl lg:text-4xl font-extrabold text-gray-900 dark:text-gray-100 tracking-tight">{pageTitle}</h1>
+                <p className="mt-3 text-base md:text-lg text-gray-500 dark:text-gray-400">
                   Welcome back, <span className="font-semibold text-primary-900 dark:text-primary-400">{displayName}</span>
                 </p>
               </div>

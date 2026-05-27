@@ -11,7 +11,7 @@ interface ThemeContextType {
 const ThemeContext = createContext<ThemeContextType | undefined>(undefined);
 
 export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-	const [theme, setTheme] = useState<Theme>(() => {
+	const [theme, _setTheme] = useState<Theme>(() => {
 		return (localStorage.getItem("omsc-theme") as Theme) || "system";
 	});
 
@@ -25,7 +25,7 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
 
 		const updateTheme = () => {
 			const isDark = theme === "dark" || (theme === "system" && mediaQuery.matches);
-			
+
 			if (isDark) {
 				root.classList.add("dark");
 				setResolvedTheme("dark");
@@ -42,6 +42,16 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
 			return () => mediaQuery.removeEventListener("change", updateTheme);
 		}
 	}, [theme]);
+
+	const setTheme = (newTheme: Theme) => {
+		if (newTheme === theme) return;
+		const root = window.document.documentElement;
+		root.classList.add("theme-transitioning");
+		_setTheme(newTheme);
+		setTimeout(() => {
+			root.classList.remove("theme-transitioning");
+		}, 350);
+	};
 
 	return (
 		<ThemeContext.Provider value={{ theme, setTheme, resolvedTheme }}>

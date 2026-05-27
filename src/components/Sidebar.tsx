@@ -17,6 +17,7 @@ import {
 	Monitor,
 	Database,
 	CalendarDays,
+	LogOut,
 } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
 import { useTheme, type Theme } from "../context/ThemeContext";
@@ -39,6 +40,7 @@ const AppSidebar: React.FC<AppSidebarProps> = ({
 }) => {
 	const { user, logout } = useAuth();
 	const { theme, setTheme } = useTheme();
+	const [themeSpinning, setThemeSpinning] = React.useState(false);
 	const location = useLocation();
 	const isPaymentsRoute = location.pathname.startsWith("/student/my-payments");
 	const [paymentsOpen, setPaymentsOpen] = React.useState(isPaymentsRoute);
@@ -242,85 +244,103 @@ const AppSidebar: React.FC<AppSidebarProps> = ({
 				</nav>
 			</div>
 
-			{/* User Section */}
-			<div className="p-4 space-y-4">
-				{/* Theme Switcher */}
-				<button
-					onClick={() => {
-						const modes: Theme[] = ["light", "dark", "system"];
-						const nextMode = modes[(modes.indexOf(theme) + 1) % modes.length];
-						setTheme(nextMode);
-					}}
-					className={`w-full flex items-center gap-3 p-3 rounded-xl bg-gray-100 dark:bg-gray-800 text-gray-500 dark:text-gray-400 hover:text-primary-900 dark:hover:text-primary-400 transition-all duration-200 ${isCollapsed ? "justify-center" : ""}`}
-					title={`Switch Theme (Current: ${theme.charAt(0).toUpperCase() + theme.slice(1)})`}
-				>
-					<div className="shrink-0">
-						{theme === "light" && <Sun size={18} />}
-						{theme === "dark" && <Moon size={18} />}
-						{theme === "system" && <Monitor size={18} />}
-					</div>
-					{!isCollapsed && (
-						<span className="text-[10px] font-black uppercase tracking-[0.2em]">
-							Theme:{" "}
-							<span className="text-gray-900 dark:text-gray-100 ml-1">
-								{theme}
-							</span>
-						</span>
-					)}
-				</button>
-
+			{/* Bottom Controls */}
+			<div className="shrink-0 border-t border-gray-100 dark:border-gray-800 p-3 space-y-2">
+				{/* Profile Section */}
 				<div
-					className={`rounded-2xl border border-gray-100 dark:border-gray-800 bg-gray-50/50 dark:bg-gray-900/50 p-2 transition-all duration-300 ${isCollapsed ? "items-center" : ""}`}
+					className={`flex items-center ${isCollapsed ? "justify-center" : "gap-3 px-1 py-1"}`}
 				>
-					<div
-						className={`flex items-center ${isCollapsed ? "justify-center" : "gap-3 px-2 py-1"}`}
-					>
-						<div className="h-10 w-10 rounded-xl bg-primary-900 flex items-center justify-center text-white font-bold text-sm shrink-0 shadow-inner">
+					<div className="relative shrink-0">
+						<div className="h-9 w-9 rounded-xl bg-gradient-to-br from-primary-700 to-primary-900 flex items-center justify-center text-white font-bold text-xs shadow-sm transition-transform duration-200 hover:scale-105">
 							{getInitials(displayName)}
 						</div>
-						{!isCollapsed && (
-							<div className="flex-1 min-w-0">
-								<p className="text-sm font-bold text-gray-900 dark:text-gray-100 truncate tracking-tight">
-									{displayName}
-								</p>
-								<p className="text-[10px] font-medium text-gray-400 truncate uppercase tracking-widest">
-									{user.role}
-								</p>
-							</div>
-						)}
+						<span className="absolute -bottom-0.5 -right-0.5 h-2.5 w-2.5 rounded-full border-2 border-white dark:border-gray-900 bg-green-500" />
 					</div>
 					{!isCollapsed && (
-						<button
-							onClick={logout}
-							className="mt-3 w-full flex items-center justify-center gap-2 px-3 py-2.5 text-xs font-bold text-red-600 bg-white dark:bg-gray-800 border border-red-100 dark:border-red-900/30 hover:bg-red-50 dark:hover:bg-red-900/10 hover:border-red-200 rounded-xl transition-all duration-200"
-						>
-							Sign Out
-						</button>
-					)}
-				</div>
-			</div>
-
-			{/* Collapse Button */}
-			<div className="p-4 pt-0">
-				<button
-					type="button"
-					onClick={() => setIsCollapsed(!isCollapsed)}
-					className={`group flex h-10 items-center justify-center rounded-xl border border-gray-100 bg-white text-gray-400 shadow-sm transition-all duration-200 hover:border-primary-200 hover:bg-primary-50 hover:text-primary-900 hover:shadow-md focus:outline-none focus:ring-2 focus:ring-primary-100 ${
-						isCollapsed ? "mx-auto w-10" : "w-full"
-					}`}
-					aria-label={isCollapsed ? "Expand sidebar" : "Collapse sidebar"}
-				>
-					{isCollapsed ? (
-						<ChevronRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
-					) : (
-						<div className="flex items-center gap-2">
-							<ChevronLeft className="h-4 w-4 transition-transform group-hover:-translate-x-0.5" />
-							<span className="text-[10px] font-black uppercase tracking-[0.2em]">
-								Minimize
-							</span>
+						<div className="flex-1 min-w-0">
+							<p className="text-xs font-bold text-gray-900 dark:text-gray-100 truncate tracking-tight">
+								{displayName}
+							</p>
+							<p className="text-[9px] font-semibold text-gray-400 truncate uppercase tracking-widest">
+								{user.role}
+							</p>
 						</div>
 					)}
-				</button>
+				</div>
+
+				{/* Action Buttons Row */}
+				<div
+					className={`flex ${isCollapsed ? "flex-col items-center gap-1" : "gap-1"}`}
+				>
+					{/* Theme Toggle */}
+					<button
+						onClick={() => {
+							setThemeSpinning(true);
+							const modes: Theme[] = ["light", "dark", "system"];
+							const nextMode =
+								modes[(modes.indexOf(theme) + 1) % modes.length];
+							setTheme(nextMode);
+						}}
+						className={`flex items-center justify-center rounded-lg transition-all duration-200 hover:bg-gray-100 dark:hover:bg-gray-800 text-gray-400 hover:text-primary-900 dark:hover:text-primary-400 ${
+							isCollapsed
+								? "h-9 w-9"
+								: "h-9 flex-1 gap-1.5"
+						}`}
+						title={`Theme: ${theme.charAt(0).toUpperCase() + theme.slice(1)}`}
+					>
+						<span
+							className={`block ${themeSpinning ? "theme-spin" : ""}`}
+							onAnimationEnd={() => setThemeSpinning(false)}
+						>
+							{theme === "light" && <Sun size={15} />}
+							{theme === "dark" && <Moon size={15} />}
+							{theme === "system" && <Monitor size={15} />}
+						</span>
+						{!isCollapsed && (
+							<span className="text-[9px] font-bold uppercase tracking-wider">
+								{theme}
+							</span>
+						)}
+					</button>
+
+					{/* Logout Button */}
+					<button
+						onClick={logout}
+						className={`flex items-center justify-center rounded-lg transition-all duration-200 hover:bg-red-50 dark:hover:bg-red-900/10 text-gray-400 hover:text-red-600 ${
+							isCollapsed ? "h-9 w-9" : "h-9 flex-1 gap-1.5"
+						}`}
+						title="Sign Out"
+					>
+						<LogOut size={15} />
+						{!isCollapsed && (
+							<span className="text-[9px] font-bold uppercase tracking-wider">
+								Sign Out
+							</span>
+						)}
+					</button>
+
+					{/* Collapse Button */}
+					<button
+						onClick={() => setIsCollapsed(!isCollapsed)}
+						className={`flex items-center justify-center rounded-lg transition-all duration-200 hover:bg-gray-100 dark:hover:bg-gray-800 text-gray-400 hover:text-gray-900 dark:hover:text-gray-100 ${
+							isCollapsed ? "h-9 w-9" : "h-9 flex-1 gap-1.5"
+						}`}
+						title={
+							isCollapsed ? "Expand sidebar" : "Collapse sidebar"
+						}
+					>
+						{isCollapsed ? (
+							<ChevronRight size={15} />
+						) : (
+							<>
+								<ChevronLeft size={15} />
+								<span className="text-[9px] font-bold uppercase tracking-wider">
+									Collapse
+								</span>
+							</>
+						)}
+					</button>
+				</div>
 			</div>
 		</aside>
 	);

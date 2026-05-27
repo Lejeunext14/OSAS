@@ -16,9 +16,32 @@
   --color-primary-950: #2b4bb1;
 }
 
+/* Smooth global theme transitions */
+html.theme-transitioning,
+html.theme-transitioning *,
+html.theme-transitioning *::before,
+html.theme-transitioning *::after {
+  transition: background-color 0.3s ease,
+              border-color 0.3s ease,
+              color 0.3s ease,
+              box-shadow 0.3s ease !important;
+  transition-delay: 0s !important;
+  transition-duration: 300ms !important;
+}
+
+@keyframes theme-spin {
+  0% { transform: rotate(0deg) scale(1); }
+  50% { transform: rotate(180deg) scale(1.15); }
+  100% { transform: rotate(360deg) scale(1); }
+}
+
+.theme-spin {
+  animation: theme-spin 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
 @layer base {
   body {
-    @apply bg-gray-50 text-gray-900 antialiased transition-colors duration-300;
+    @apply bg-gray-50 text-gray-900 antialiased;
     @apply dark:bg-gray-950 dark:text-gray-100;
     font-family: 'Inter', system-ui, sans-serif;
   }
