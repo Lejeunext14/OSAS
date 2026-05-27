@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from "react";
 import { Label, TextInput, Button, Select } from "flowbite-react";
-import { Edit, Save, ShieldCheck, GraduationCap, Hash, FileText, BadgeCheck, Mail, MapPin, Briefcase, ExternalLink, Building2 } from "lucide-react";
+import { Edit, Save, ShieldCheck, GraduationCap, Hash, BadgeCheck, Mail, MapPin, Briefcase, Building2 } from "lucide-react";
 import type { User } from "../../types/auth";
 import CustomModal from "../shared/CustomModal";
 
@@ -198,30 +198,6 @@ const StudentProfileEditor: React.FC<StudentProfileEditorProps> = ({ student, on
 							<div className="h-8 w-8 rounded-lg bg-amber-600 flex items-center justify-center text-white text-[10px] font-black">SC</div>
 							<span className="text-[10px] font-black uppercase tracking-widest text-gray-600 dark:text-gray-300">Science Club</span>
 						</div>
-					</div>
-				</div>
-
-				{/* Professional Assets Section */}
-				<div className="space-y-6">
-					<div className="flex items-center gap-2 text-[10px] font-black text-gray-400 dark:text-gray-500 uppercase tracking-[0.2em]">
-						<Briefcase size={14} />
-						Professional Portfolio
-					</div>
-					<div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-						<button className="p-4 rounded-2xl bg-gray-50 dark:bg-gray-800/50 border border-gray-100 dark:border-gray-800 text-left hover:border-primary-900 transition-all group">
-							<div className="flex items-center justify-between">
-								<p className="text-[10px] font-black uppercase tracking-widest text-gray-400 group-hover:text-primary-900">Student Infograph</p>
-								<ExternalLink size={12} className="text-gray-400 group-hover:text-primary-900" />
-							</div>
-							<p className="text-xs font-bold text-gray-600 dark:text-gray-300 mt-1">View visual profile</p>
-						</button>
-						<button className="p-4 rounded-2xl bg-gray-50 dark:bg-gray-800/50 border border-gray-100 dark:border-gray-800 text-left hover:border-primary-900 transition-all group">
-							<div className="flex items-center justify-between">
-								<p className="text-[10px] font-black uppercase tracking-widest text-gray-400 group-hover:text-primary-900">Student Resume</p>
-								<FileText size={12} className="text-gray-400 group-hover:text-primary-900" />
-							</div>
-							<p className="text-xs font-bold text-gray-600 dark:text-gray-300 mt-1">Download CV/Resume</p>
-						</button>
 					</div>
 				</div>
 				
