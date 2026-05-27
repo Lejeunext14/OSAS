@@ -29,7 +29,7 @@ dist-ssr
 
 
 .nogic
-.omg
+.omg/
 .open-mem
 .opencode
 .opencode-autopilot
