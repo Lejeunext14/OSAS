@@ -18,11 +18,13 @@ import {
   Building2
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
+import StudentProfileEditor from '../components/admin/StudentProfileEditor';
 
 const StudentDashboard: React.FC = () => {
   const { user } = useAuth();
   const profile = user?.profile;
   const navigate = useNavigate();
+  const [showEditModal, setShowEditModal] = React.useState(false);
 
   const stats = [
     {
@@ -94,12 +96,16 @@ const StudentDashboard: React.FC = () => {
                 </div>
                 <div className="flex items-center gap-3 text-xs font-bold text-gray-500 dark:text-gray-400 uppercase tracking-widest bg-white dark:bg-gray-800 p-3 rounded-2xl shadow-sm border border-gray-100 dark:border-gray-700">
                   <MapPin size={14} className="text-primary-900 dark:text-primary-400" />
-                  Main Campus, San Jose
+                  {profile?.campus || "San Jose"} Campus
                 </div>
               </div>
 
-              <Button color="dark" className="mt-8 w-full rounded-2xl bg-primary-900 hover:bg-black font-black uppercase text-[10px] tracking-widest h-12 shadow-lg shadow-primary-900/20">
-                Edit Digital Portfolio
+              <Button 
+                color="dark" 
+                className="mt-8 w-full rounded-2xl bg-primary-900 hover:bg-black font-black uppercase text-[10px] tracking-widest h-12 shadow-lg shadow-primary-900/20"
+                onClick={() => setShowEditModal(true)}
+              >
+                Edit Profile
               </Button>
             </div>
 
@@ -113,7 +119,7 @@ const StudentDashboard: React.FC = () => {
                   </div>
                   <div className="p-6 rounded-3xl bg-primary-50/50 dark:bg-primary-900/10 border border-primary-100 dark:border-primary-900/20">
                     <p className="text-sm font-bold text-gray-700 dark:text-gray-300 leading-relaxed italic">
-                      "Dedicated {profile?.course} student focused on leveraging technical skills to contribute to the campus community."
+                      "{profile?.bio || `Dedicated ${profile?.course} student focused on technical community contribution.`}"
                     </p>
                   </div>
                 </div>
@@ -138,26 +144,21 @@ const StudentDashboard: React.FC = () => {
                   Campus Organizations
                 </div>
                 <div className="flex flex-wrap gap-4">
-                  <button className="flex items-center gap-3 px-6 py-4 rounded-2xl bg-white dark:bg-gray-800 border border-gray-100 dark:border-gray-700 shadow-sm hover:border-primary-900 transition-all group">
-                    <div className="h-8 w-8 rounded-lg bg-primary-900 flex items-center justify-center text-white text-[10px] font-black">SSG</div>
-                    <span className="text-[10px] font-black uppercase tracking-widest text-gray-600 dark:text-gray-300">Student Government</span>
-                  </button>
-                  {profile?.course === 'BSIT' && (
-                    <button className="flex items-center gap-3 px-6 py-4 rounded-2xl bg-white dark:bg-gray-800 border border-gray-100 dark:border-gray-700 shadow-sm hover:border-primary-900 transition-all group">
-                      <div className="h-8 w-8 rounded-lg bg-blue-600 flex items-center justify-center text-white text-[10px] font-black">PADC</div>
-                      <span className="text-[10px] font-black uppercase tracking-widest text-gray-600 dark:text-gray-300">Programmers Association</span>
-                    </button>
-                  )}
-                  {profile?.course === 'BSBA-OM' && (
-                    <button className="flex items-center gap-3 px-6 py-4 rounded-2xl bg-white dark:bg-gray-800 border border-gray-100 dark:border-gray-700 shadow-sm hover:border-primary-900 transition-all group">
-                      <div className="h-8 w-8 rounded-lg bg-green-600 flex items-center justify-center text-white text-[10px] font-black">OM</div>
-                      <span className="text-[10px] font-black uppercase tracking-widest text-gray-600 dark:text-gray-300">Operations Mgmt.</span>
-                    </button>
-                  )}
-                  <button className="flex items-center gap-3 px-6 py-4 rounded-2xl bg-white dark:bg-gray-800 border border-gray-100 dark:border-gray-700 shadow-sm hover:border-primary-900 transition-all group">
-                    <div className="h-8 w-8 rounded-lg bg-amber-600 flex items-center justify-center text-white text-[10px] font-black">SC</div>
-                    <span className="text-[10px] font-black uppercase tracking-widest text-gray-600 dark:text-gray-300">Science Club</span>
-                  </button>
+                  {(profile?.organizations || ["SSG", "SC"]).map(orgId => {
+                    const orgInfo = [
+                      { id: "SSG", name: "Student Government", color: "bg-primary-900" },
+                      { id: "PADC", name: "Programmers Association", color: "bg-blue-600" },
+                      { id: "OM", name: "Operations Mgmt.", color: "bg-green-600" },
+                      { id: "SC", name: "Science Club", color: "bg-amber-600" }
+                    ].find(o => o.id === orgId) || { id: orgId, name: orgId, color: "bg-gray-400" };
+
+                    return (
+                      <button key={orgId} className="flex items-center gap-3 px-6 py-4 rounded-2xl bg-white dark:bg-gray-800 border border-gray-100 dark:border-gray-700 shadow-sm hover:border-primary-900 transition-all group">
+                        <div className={`h-8 w-8 rounded-lg flex items-center justify-center text-white text-[10px] font-black ${orgInfo.color}`}>{orgId}</div>
+                        <span className="text-[10px] font-black uppercase tracking-widest text-gray-600 dark:text-gray-300">{orgInfo.name}</span>
+                      </button>
+                    );
+                  })}
                 </div>
               </div>
             </div>
@@ -262,6 +263,13 @@ const StudentDashboard: React.FC = () => {
           </Card>
         </div>
       </div>
+
+      {/* Profile Edit Modal */}
+      <StudentProfileEditor 
+        student={user}
+        show={showEditModal}
+        onClose={() => setShowEditModal(false)}
+      />
     </div>
   );
 };

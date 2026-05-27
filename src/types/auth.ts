@@ -10,6 +10,9 @@ export interface UserProfile {
 	department?: string;
 	accessLevel?: string;
 	course?: string;
+	bio?: string;
+	organizations?: string[];
+	campus?: string;
 }
 
 export interface User {

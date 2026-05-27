@@ -1,23 +1,28 @@
 import React, { useState, useEffect } from "react";
 import { Label, TextInput, Button, Select } from "flowbite-react";
-import { Edit, Save, ShieldCheck, GraduationCap, Hash, BadgeCheck, Mail, MapPin, Briefcase, Building2 } from "lucide-react";
+import { Edit, Save, ShieldCheck, GraduationCap, Hash, BadgeCheck, Mail, MapPin, Building2 } from "lucide-react";
 import type { User } from "../../types/auth";
 import CustomModal from "../shared/CustomModal";
 
 interface StudentProfileEditorProps {
 	student: User | null;
+	show?: boolean;
 	onClose: () => void;
 	onSave?: (updatedStudent: User) => void;
 }
 
-const StudentProfileEditor: React.FC<StudentProfileEditorProps> = ({ student, onClose, onSave }) => {
+const StudentProfileEditor: React.FC<StudentProfileEditorProps> = ({ student, show, onClose, onSave }) => {
 	const [status, setStatus] = useState<string>("Active");
+	const [bio, setBio] = useState<string>("");
+	const [selectedOrgs, setSelectedOrgs] = useState<string[]>([]);
 
-	// Sync internal status when student prop changes
+	// Sync internal state when student prop changes
 	useEffect(() => {
-		if (student?.profile.status) {
+		if (student) {
 			// eslint-disable-next-line react-hooks/set-state-in-effect
-			setStatus(student.profile.status);
+			setStatus(student.profile.status || "Active");
+			setBio(student.profile.bio || `Dedicated ${student.profile.course} student focused on technical community contribution.`);
+			setSelectedOrgs(student.profile.organizations || ["SSG"]);
 		}
 	}, [student]);
 
@@ -29,12 +34,27 @@ const StudentProfileEditor: React.FC<StudentProfileEditorProps> = ({ student, on
 				...student,
 				profile: {
 					...student.profile,
-					status
+					status,
+					bio,
+					organizations: selectedOrgs
 				}
 			});
 		}
 		onClose();
 	};
+
+	const toggleOrg = (org: string) => {
+		setSelectedOrgs(prev => 
+			prev.includes(org) ? prev.filter(o => o !== org) : [...prev, org]
+		);
+	};
+
+	const allOrgs = [
+		{ id: "SSG", name: "Student Government", color: "bg-primary-900" },
+		{ id: "PADC", name: "Programmers Association", color: "bg-blue-600" },
+		{ id: "OM", name: "Operations Mgmt.", color: "bg-green-600" },
+		{ id: "SC", name: "Science Club", color: "bg-amber-600" }
+	];
 
 	const statusOptions = [
 		{ label: "Active", color: "bg-green-500" },
@@ -49,7 +69,7 @@ const StudentProfileEditor: React.FC<StudentProfileEditorProps> = ({ student, on
 
 	return (
 		<CustomModal 
-			show={!!student} 
+			show={show ?? !!student} 
 			onClose={onClose} 
 			title="Student Digital Identity"
 			subtitle={`Reference ID: ${student.studentId}`}
@@ -140,33 +160,36 @@ const StudentProfileEditor: React.FC<StudentProfileEditorProps> = ({ student, on
 								<option className="dark:bg-gray-900">BEeD</option>
 							</Select>
 						</div>
+						<div className="space-y-3">
+							<Label className={labelClass} >Campus</Label>
+							<Select 
+								defaultValue={student.profile.campus || "San Jose"}
+								className={selectClass}
+							>
+								<option className="dark:bg-gray-900">San Jose</option>
+								<option className="dark:bg-gray-900">Sablayan</option>
+								<option className="dark:bg-gray-900">Mamburao</option>
+								<option className="dark:bg-gray-900">Lubang</option>
+								<option className="dark:bg-gray-900">Murtha</option>
+							</Select>
+						</div>
 					</div>
 				</div>
 
 				{/* Portfolio Highlights Section (Matching Student Dashboard) */}
-				<div className="grid grid-cols-1 sm:grid-cols-2 gap-8">
+				<div className="grid grid-cols-1 gap-8">
 					<div className="space-y-4">
 						<div className="flex items-center gap-2 text-[10px] font-black text-gray-400 dark:text-gray-500 uppercase tracking-[0.2em]">
 							<ShieldCheck size={14} />
 							Digital Bio
 						</div>
-						<div className="p-6 rounded-3xl bg-primary-50/50 dark:bg-primary-900/10 border border-primary-100 dark:border-primary-900/20">
-							<p className="text-sm font-bold text-gray-700 dark:text-gray-300 leading-relaxed italic">
-								"Dedicated {student.profile.course} student focused on technical community contribution."
-							</p>
-						</div>
-					</div>
-					<div className="space-y-4">
-						<div className="flex items-center gap-2 text-[10px] font-black text-gray-400 dark:text-gray-500 uppercase tracking-[0.2em]">
-							<Briefcase size={14} />
-							Campus Engagement
-						</div>
-						<div className="p-6 rounded-3xl bg-green-50/50 dark:bg-green-900/10 border border-green-100 dark:border-green-900/20">
-							<div className="flex flex-wrap gap-2">
-								<span className="px-3 py-1 rounded-lg bg-white dark:bg-gray-800 text-[10px] font-black uppercase tracking-widest text-green-700 dark:text-green-400 border border-green-100 dark:border-green-900/30">Active</span>
-								<span className="px-3 py-1 rounded-lg bg-white dark:bg-gray-800 text-[10px] font-black uppercase tracking-widest text-primary-900 dark:text-primary-400 border border-primary-100 dark:border-primary-900/30">Registered</span>
-							</div>
-							<p className="text-xs font-bold text-gray-400 uppercase tracking-widest mt-4 leading-none">2 Active Memberships</p>
+						<div className="p-1 rounded-3xl bg-gray-50 dark:bg-gray-800 border border-gray-100 dark:border-gray-700">
+							<textarea 
+								className="w-full bg-transparent border-none focus:ring-0 text-sm font-bold text-gray-700 dark:text-gray-300 leading-relaxed italic p-5 min-h-[100px] resize-none"
+								value={bio}
+								onChange={(e) => setBio(e.target.value)}
+								placeholder="Enter student bio..."
+							/>
 						</div>
 					</div>
 				</div>
@@ -178,26 +201,24 @@ const StudentProfileEditor: React.FC<StudentProfileEditorProps> = ({ student, on
 						Campus Organizations
 					</div>
 					<div className="flex flex-wrap gap-4">
-						<div className="flex items-center gap-3 px-6 py-4 rounded-2xl bg-white dark:bg-gray-800 border border-gray-100 dark:border-gray-700 shadow-sm transition-all group">
-							<div className="h-8 w-8 rounded-lg bg-primary-900 flex items-center justify-center text-white text-[10px] font-black">SSG</div>
-							<span className="text-[10px] font-black uppercase tracking-widest text-gray-600 dark:text-gray-300">Student Government</span>
-						</div>
-						{student.profile.course === 'BSIT' && (
-							<div className="flex items-center gap-3 px-6 py-4 rounded-2xl bg-white dark:bg-gray-800 border border-gray-100 dark:border-gray-700 shadow-sm transition-all group">
-								<div className="h-8 w-8 rounded-lg bg-blue-600 flex items-center justify-center text-white text-[10px] font-black">PADC</div>
-								<span className="text-[10px] font-black uppercase tracking-widest text-gray-600 dark:text-gray-300">Programmers Association</span>
-							</div>
-						)}
-						{student.profile.course === 'BSBA-OM' && (
-							<div className="flex items-center gap-3 px-6 py-4 rounded-2xl bg-white dark:bg-gray-800 border border-gray-100 dark:border-gray-700 shadow-sm transition-all group">
-								<div className="h-8 w-8 rounded-lg bg-green-600 flex items-center justify-center text-white text-[10px] font-black">OM</div>
-								<span className="text-[10px] font-black uppercase tracking-widest text-gray-600 dark:text-gray-300">Operations Mgmt.</span>
-							</div>
-						)}
-						<div className="flex items-center gap-3 px-6 py-4 rounded-2xl bg-white dark:bg-gray-800 border border-gray-100 dark:border-gray-700 shadow-sm transition-all group">
-							<div className="h-8 w-8 rounded-lg bg-amber-600 flex items-center justify-center text-white text-[10px] font-black">SC</div>
-							<span className="text-[10px] font-black uppercase tracking-widest text-gray-600 dark:text-gray-300">Science Club</span>
-						</div>
+						{allOrgs.map(org => (
+							<button 
+								key={org.id}
+								onClick={() => toggleOrg(org.id)}
+								className={`flex items-center gap-3 px-6 py-4 rounded-2xl border transition-all group ${
+									selectedOrgs.includes(org.id)
+									? "bg-white dark:bg-gray-800 border-primary-900 shadow-md"
+									: "bg-gray-50 dark:bg-gray-800/30 border-transparent text-gray-400 opacity-60"
+								}`}
+							>
+								<div className={`h-8 w-8 rounded-lg flex items-center justify-center text-white text-[10px] font-black ${selectedOrgs.includes(org.id) ? org.color : 'bg-gray-400'}`}>
+									{org.id}
+								</div>
+								<span className={`text-[10px] font-black uppercase tracking-widest ${selectedOrgs.includes(org.id) ? 'text-gray-900 dark:text-gray-100' : ''}`}>
+									{org.name}
+								</span>
+							</button>
+						))}
 					</div>
 				</div>
 				

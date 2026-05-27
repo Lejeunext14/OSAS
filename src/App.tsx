@@ -27,6 +27,7 @@ import OrgUploadsSubmissions from "./views/org/UploadsSubmissions";
 import OrgReports from "./views/org/Reports";
 // import Profile from "./views/Profile";
 import Settings from "./views/Settings";
+import Contact from "./views/Contact";
 
 function App() {
 	return (
@@ -69,6 +70,7 @@ function App() {
 										path="/student/requirements"
 										element={<StudentRequirements />}
 									/>
+									<Route path="/student/calendar" element={<Calendar />} />
 								</Route>
 
 								{/* Org Routes */}
@@ -85,12 +87,14 @@ function App() {
 										path="/org/uploads-submissions"
 										element={<OrgUploadsSubmissions />}
 									/>
-									<Route path="/org/reports" element={<OrgReports />} />
+									<Route path="/org/report" element={<OrgReports />} />
+									<Route path="/org/calendar" element={<Calendar />} />
 								</Route>
 
 								{/* Common Protected Routes */}
 								{/* <Route path="/profile" element={<Profile />} /> */}
 								<Route path="/settings" element={<Settings />} />
+								<Route path="/contact" element={<Contact />} />
 							</Route>
 						</Route>
 

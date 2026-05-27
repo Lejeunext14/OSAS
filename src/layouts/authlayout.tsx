@@ -1,16 +1,20 @@
 import React, { useState, useEffect } from "react";
-import { Outlet, useLocation } from "react-router-dom";
-import { Menu, X } from "lucide-react";
+import { Outlet, useLocation, useNavigate } from "react-router-dom";
+import { Menu, X, Bell, Search as SearchIcon } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
 
 import AppSidebar from "../components/Sidebar";
+import LegalModal from "../components/shared/LegalModal";
 
 const AuthLayout: React.FC = () => {
   const { user, isLoading } = useAuth();
+  const navigate = useNavigate();
   const location = useLocation();
 
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
+  const [showLegalModal, setShowLegalModal] = useState(false);
+  const [legalTab, setLegalTab] = useState<"privacy" | "tos">("privacy");
 
   const rawTitle = location.pathname.split("/").filter(Boolean).pop() || "Dashboard";
   const pageTitle = location.pathname === "/org" 
@@ -84,25 +88,43 @@ if (!user) return null;
         >
           <Menu size={20} />
         </button>
+{mobileSidebarOpen && (
+  <div
+    className="fixed inset-0 z-30 bg-black/40 sm:hidden"
+    onClick={() => setMobileSidebarOpen(false)}
+  />
+)}
+        ...
+                <main className="flex-1 p-6 md:p-10 lg:p-16">
+                  <div className="max-w-7xl mx-auto">
+                    <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 mb-12">
+                      <div className="text-left">
+                        <h1 className="text-4xl font-extrabold text-gray-900 dark:text-gray-100 tracking-tight">{pageTitle}</h1>
+                        <p className="mt-3 text-lg text-gray-500 dark:text-gray-400">
+                          Welcome back, <span className="font-semibold text-primary-900 dark:text-primary-400">{displayName}</span>
+                        </p>
+                      </div>
 
-        {mobileSidebarOpen && (
-          <div
-            className="fixed inset-0 z-30 bg-black/40 sm:hidden"
-            onClick={() => setMobileSidebarOpen(false)}
-          />
-        )}
-
-        <main className="flex-1 p-6 md:p-10 lg:p-16">
-          <div className="max-w-7xl mx-auto">
-            <div className="mb-12">
-              <h1 className="text-4xl font-extrabold text-gray-900 dark:text-gray-100 tracking-tight">{pageTitle}</h1>
-              <p className="mt-3 text-lg text-gray-500 dark:text-gray-400">
-                Welcome back, <span className="font-semibold text-primary-900 dark:text-primary-400">{displayName}</span>
-              </p>
-            </div>
-            <Outlet />
-          </div>
-        </main>
+                      {/* Header Actions: Search & Notifications */}
+                      <div className="flex items-center gap-4 self-end md:self-auto">
+                        <button className="p-3 rounded-2xl bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 text-gray-400 hover:text-primary-900 transition-all shadow-sm group">
+                          <SearchIcon size={20} className="group-hover:scale-110 transition-transform" />
+                        </button>
+                        <button className="p-3 rounded-2xl bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 text-gray-400 hover:text-primary-900 transition-all shadow-sm group relative">
+                          <Bell size={20} className="group-hover:scale-110 transition-transform" />
+                          <span className="absolute top-2 right-2 h-2.5 w-2.5 bg-red-500 border-2 border-white dark:border-gray-900 rounded-full animate-pulse" />
+                        </button>
+                        <div className="h-10 w-px bg-gray-200 dark:bg-gray-800 mx-2 hidden md:block" />
+                        <button className="hidden md:flex items-center gap-3 pl-2 group">
+                          <div className="h-10 w-10 rounded-xl bg-primary-900 flex items-center justify-center text-white font-black text-xs group-hover:scale-105 transition-transform">
+                            {displayName[0]}
+                          </div>
+                        </button>
+                      </div>
+                    </div>
+                    <Outlet />
+                  </div>
+                </main>
 
         <footer className="p-6 md:p-10 bg-white dark:bg-gray-900 border-t border-gray-200 dark:border-gray-800 shadow-sm mt-auto">
           <div className="max-w-7xl mx-auto flex flex-col md:flex-row md:items-center md:justify-between gap-4">
@@ -115,24 +137,39 @@ if (!user) return null;
             </span>
             <ul className="flex flex-wrap items-center justify-center md:justify-end gap-4 text-sm font-medium text-gray-500 dark:text-gray-400">
               <li>
-                <a href="#" className="hover:text-primary-900 dark:hover:text-primary-400 transition-colors">
+                <button 
+                  onClick={() => { setLegalTab("privacy"); setShowLegalModal(true); }}
+                  className="hover:text-primary-900 dark:hover:text-primary-400 transition-colors"
+                >
                   Privacy Policy
-                </a>
+                </button>
               </li>
               <li>
-                <a href="#" className="hover:text-primary-900 dark:hover:text-primary-400 transition-colors">
+                <button 
+                  onClick={() => { setLegalTab("tos"); setShowLegalModal(true); }}
+                  className="hover:text-primary-900 dark:hover:text-primary-400 transition-colors"
+                >
                   Terms of Service
-                </a>
+                </button>
               </li>
               <li>
-                <a href="#" className="hover:text-primary-900 dark:hover:text-primary-400 transition-colors">
+                <button 
+                  onClick={() => navigate('/contact')}
+                  className="hover:text-primary-900 dark:hover:text-primary-400 transition-colors"
+                >
                   Contact
-                </a>
+                </button>
               </li>
             </ul>
           </div>
         </footer>
       </div>
+
+      <LegalModal 
+        show={showLegalModal} 
+        onClose={() => setShowLegalModal(false)} 
+        initialTab={legalTab}
+      />
     </div>
   );
 };

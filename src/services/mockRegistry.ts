@@ -11,7 +11,10 @@ export const USER_REGISTRY: User[] = [
             lastName: "Burdell",
             GTID: "903111222", 
             status: "Active",
-            course: "BSIT"
+            course: "BSIT",
+            bio: "Dedicated BSIT student focused on technical community contribution.",
+            organizations: ["SSG", "PADC", "SC"],
+            campus: "San Jose"
         } 
     },
     {

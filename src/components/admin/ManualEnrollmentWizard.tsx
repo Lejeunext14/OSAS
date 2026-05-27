@@ -107,6 +107,22 @@ const ManualEnrollmentWizard: React.FC<ManualEnrollmentWizardProps> = ({ show, o
 								<option className="dark:bg-gray-900">4th Year</option>
 							</Select>
 						</div>
+						<div className="space-y-3 text-left">
+							<Label htmlFor="campus" className="text-[10px] font-black uppercase tracking-widest text-gray-400 dark:text-gray-500 ml-1" >
+								Campus
+							</Label>
+							<Select
+								id="campus"
+								required
+								className="[&>div>select]:rounded-2xl [&>div>select]:border-gray-100 [&>div>select]:bg-gray-50/50 [&>div>select]:p-4 [&>div>select]:text-sm [&>div>select]:font-bold dark:[&>div>select]:bg-gray-800/50 dark:[&>div>select]:border-gray-700 dark:[&>div>select]:text-gray-100"
+							>
+								<option className="dark:bg-gray-900">San Jose</option>
+								<option className="dark:bg-gray-900">Sablayan</option>
+								<option className="dark:bg-gray-900">Mamburao</option>
+								<option className="dark:bg-gray-900">Lubang</option>
+								<option className="dark:bg-gray-900">Murtha</option>
+							</Select>
+						</div>
 					</div>
 				)}
 

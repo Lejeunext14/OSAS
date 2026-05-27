@@ -104,6 +104,11 @@ const AppSidebar: React.FC<AppSidebarProps> = ({
 						icon: ClipboardList,
 						label: "Requirements",
 					},
+					{
+						to: "/student/calendar",
+						icon: CalendarDays,
+						label: "Calendar",
+					},
 				]
 			: []),
 		...(isOrg
@@ -124,7 +129,8 @@ const AppSidebar: React.FC<AppSidebarProps> = ({
 						icon: Upload,
 						label: "Uploads & Submissions",
 					},
-					{ to: "/org/reports", icon: FileText, label: "Reports" },
+					{ to: "/org/report", icon: FileText, label: "Reports" },
+					{ to: "/org/calendar", icon: CalendarDays, label: "Calendar" },
 					]
 					: []),
 					// { to: "/profile", icon: UserCircle, label: "Profile" },

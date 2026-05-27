@@ -34,7 +34,14 @@
 * [x] Add "Dropped" status for students
 * [x] Add placeholders for Student Infograph / Resume
 * [x] Add "Validation" and "Rulebook" quick actions for Admin (SAS)
+* [x] Make Campus Organization and Digital Bio editable in Admin's Student Profile Editor
+* [x] Add Calendar pages to Organization and Student UI
+* [x] Add notification system to all pages
+* [x] Student UI: Rename "Edit Digital Portfolio" to "Edit Profile" and add functional edit modal
+* [x] Create tabbed modal for Terms of Service and Privacy Policy
+* [x] Create dedicated Contact page
+* [x] Integrate footer links with legal modal and contact page
 
 ---
 
-**Last Updated:** *[May 27, 2026:10:00AM]*
+**Last Updated:** *[May 27, 2026:12:15PM]*
