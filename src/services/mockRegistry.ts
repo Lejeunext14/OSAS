@@ -17,6 +17,54 @@ export const USER_REGISTRY: User[] = [
             campus: "San Jose"
         } 
     },
+    { 
+        id: "usr_st_002", 
+        studentId: "ST903DEF456", 
+        password: "password123", 
+        role: "Student", 
+        profile: { 
+            firstName: "Mika", 
+            lastName: "Santos",
+            GTID: "903111333", 
+            status: "Active",
+            course: "BSBA-OM",
+            bio: "Business administration major with interest in operations and logistics.",
+            organizations: ["SSG", "OM", "SC"],
+            campus: "San Jose"
+        } 
+    },
+    { 
+        id: "usr_st_003", 
+        studentId: "ST903GHI789", 
+        password: "password123", 
+        role: "Student", 
+        profile: { 
+            firstName: "Noel", 
+            lastName: "Garcia",
+            GTID: "903111444", 
+            status: "Active",
+            course: "BEeD",
+            bio: "Aspiring educator dedicated to primary school excellence.",
+            organizations: ["SSG", "SC"],
+            campus: "Sablayan"
+        } 
+    },
+    { 
+        id: "usr_st_004", 
+        studentId: "ST903JKL012", 
+        password: "password123", 
+        role: "Student", 
+        profile: { 
+            firstName: "Sarah", 
+            lastName: "Connor",
+            GTID: "903111555", 
+            status: "Dropped",
+            course: "BSIT",
+            bio: "Protecting the future of OMSC.",
+            organizations: ["SSG"],
+            campus: "Mamburao"
+        } 
+    },
     {
         id: "usr_org_ssg_001",
         orgId: "ORG-SSG",

@@ -8,38 +8,13 @@ import {
     MapPin, 
     Calendar as CalendarIcon
 } from "lucide-react";
-import CustomModal from '../../components/shared/CustomModal';
+import CustomModal from "../../components/shared/CustomModal";
+import { CALENDAR_EVENTS } from "../../services/dataMocks";
 
 const Calendar: React.FC = () => {
     const [currentDate, setCurrentDate] = useState(new Date(2026, 4, 27)); // May 2026
     const [showAddModal, setShowAddModal] = useState(false);
-    const [events, setEvents] = useState([
-        { 
-            id: 1, 
-            title: "General Assembly", 
-            time: "09:00 AM", 
-            location: "Main Auditorium", 
-            type: "Mandatory",
-            color: "blue" 
-        },
-        { 
-            id: 2, 
-            title: "PADC Workshop", 
-            time: "01:30 PM", 
-            location: "Lab 302", 
-            type: "Organization",
-            color: "purple" 
-        },
-        { 
-            id: 3, 
-            title: "Requirements Deadline", 
-            time: "05:00 PM", 
-            location: "Registrar Office", 
-            type: "Administrative",
-            color: "red" 
-        }
-    ]);
-
+    const [events, setEvents] = useState(CALENDAR_EVENTS);
     const daysInMonth = (year: number, month: number) => new Date(year, month + 1, 0).getDate();
     const firstDayOfMonth = (year: number, month: number) => new Date(year, month, 1).getDay();
 

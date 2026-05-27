@@ -3,6 +3,7 @@ import { Card } from "flowbite-react";
 import { AlertCircle, CheckCircle2, Search, Filter, Users } from "lucide-react";
 import { USER_REGISTRY } from "../../services/mockRegistry";
 import StudentRequirementsChecklist from "../../components/admin/StudentRequirementsChecklist";
+import { REQUIREMENTS_RECORDS } from "../../services/dataMocks";
 import type { User } from "../../types/auth";
 
 const RequirementsMonitoring: React.FC = () => {
@@ -10,39 +11,8 @@ const RequirementsMonitoring: React.FC = () => {
 	const [searchTerm, setSearchTerm] = useState("");
 	const [selectedStatuses, setSelectedStatuses] = useState<string[]>(["Completed", "In Progress", "Needs Attention"]);
 	
-	// Use local state for records to allow live updates
-	const [records, setRecords] = useState([
-		{
-			id: "REQ-2026-001",
-			student: "Alex Burdell",
-			studentId: "ST903ABC123",
-			course: "BSIT",
-			progress: 100,
-			status: "Completed",
-			updated: "Today, 9:30 AM",
-			userId: "usr_st_001"
-		},
-		{
-			id: "REQ-2026-002",
-			student: "Mika Santos",
-			studentId: "ST903DEF456",
-			course: "BSBA-OM",
-			progress: 65,
-			status: "In Progress",
-			updated: "Yesterday, 4:10 PM",
-			userId: "usr_st_002"
-		},
-		{
-			id: "REQ-2026-003",
-			student: "Noel Garcia",
-			studentId: "ST903GHI789",
-			course: "BEeD",
-			progress: 20,
-			status: "Needs Attention",
-			updated: "Today, 8:45 AM",
-			userId: "usr_st_003"
-		},
-	]);
+	// Use local state for records initialized from centralized mock
+	const [records, setRecords] = useState(REQUIREMENTS_RECORDS);
 
 	const filteredRecords = useMemo(() => {
 		return records.filter(record => {

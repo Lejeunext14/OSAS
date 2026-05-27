@@ -16,30 +16,7 @@ import {
 import CustomModal from "../../components/shared/CustomModal";
 import ManualEnrollmentWizard from "../../components/admin/ManualEnrollmentWizard";
 import PieChart from "../../components/shared/PieChart";
-
-const activity = [
-	{
-		id: "act_001",
-		title: "Requirements queue reviewed",
-		detail: "24 student requirements were checked by registrar staff.",
-		time: "Today, 9:30 AM",
-		target: "/admin/requirements-monitoring"
-	},
-	{
-		id: "act_002",
-		title: "Organization files updated",
-		detail: "OMSC Agora submitted updated officer information.",
-		time: "Today, 8:45 AM",
-		target: "/admin/organizations"
-	},
-	{
-		id: "act_003",
-		title: "Monthly report prepared",
-		detail: "Student activity and requirements status report is ready.",
-		time: "Yesterday, 4:10 PM",
-		target: "/admin/report"
-	},
-];
+import { DASHBOARD_ACTIVITY } from "../../services/dataMocks";
 
 const AdminOverview: React.FC = () => {
 	const navigate = useNavigate();
@@ -47,7 +24,7 @@ const AdminOverview: React.FC = () => {
 	const [showExportModal, setShowExportModal] = useState(false);
 	const [showValidationModal, setShowValidationModal] = useState(false);
 	const [showRulebookModal, setShowRulebookModal] = useState(false);
-	const [selectedActivity, setSelectedActivity] = useState<typeof activity[0] | null>(null);
+	const [selectedActivity, setSelectedActivity] = useState<typeof DASHBOARD_ACTIVITY[0] | null>(null);
 
 	const studentDistribution = [
 		{ label: "BSIT", value: 578, color: "#1e3a8a" }, // primary-900
@@ -297,13 +274,13 @@ const AdminOverview: React.FC = () => {
 							</button>
 						</div>
 						<div className="space-y-10 text-left">
-							{activity.map((item, idx) => (
+							{DASHBOARD_ACTIVITY.map((item, idx) => (
 								<div 
 									key={item.id} 
 									className="relative group cursor-pointer"
 									onClick={() => setSelectedActivity(item)}
 								>
-									{idx !== activity.length - 1 && (
+									{idx !== DASHBOARD_ACTIVITY.length - 1 && (
 										<div className="absolute top-12 left-3 -ml-px h-full w-0.5 bg-gray-100 dark:bg-gray-800 group-hover:bg-primary-100 dark:group-hover:bg-primary-900/30 transition-colors" />
 									)}
 									<div className="flex gap-8">

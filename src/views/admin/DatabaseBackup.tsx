@@ -13,6 +13,7 @@ import {
     Download
 } from "lucide-react";
 import CustomModal from "../../components/shared/CustomModal";
+import { BACKUP_HISTORY } from "../../services/dataMocks";
 
 interface BackupRecord {
     id: string;
@@ -28,32 +29,7 @@ const DatabaseBackup: React.FC = () => {
     const [showScheduleModal, setShowScheduleModal] = useState(false);
     const [showRestoreModal, setShowRestoreModal] = useState(false);
     const [isBackingUp, setIsBackingUp] = useState(false);
-    const [history, setHistory] = useState<BackupRecord[]>([
-        {
-            id: "BK-20260525-001",
-            timestamp: "Today, 4:00 AM",
-            size: "124.5 MB",
-            type: "Auto",
-            status: "Success",
-            checksum: "sha256:7f9a...3e1"
-        },
-        {
-            id: "BK-20260524-001",
-            timestamp: "Yesterday, 4:00 AM",
-            size: "122.8 MB",
-            type: "Auto",
-            status: "Success",
-            checksum: "sha256:4b2c...9d8"
-        },
-        {
-            id: "BK-20260523-M01",
-            timestamp: "May 23, 2:15 PM",
-            size: "120.1 MB",
-            type: "Manual",
-            status: "Success",
-            checksum: "sha256:a1b2...c3d"
-        },
-    ]);
+    const [history, setHistory] = useState<BackupRecord[]>([...BACKUP_HISTORY]);
 
     const handleStartBackup = () => {
         setIsBackingUp(true);
@@ -273,7 +249,7 @@ const DatabaseBackup: React.FC = () => {
                 <div className="space-y-8 text-left">
                     <div className="space-y-4">
                         <Label className="text-[10px] font-black uppercase tracking-[0.2em] text-gray-400 dark:text-gray-500 ml-1">Frequency</Label>
-                        <Select className="[&>div>select]:rounded-2xl dark:[&>div>select]:bg-gray-800 dark:[&>div>select]:border-gray-700 [&>div>select]:font-bold [&>div>select]:p-4">
+                        <Select className="[&>div>select]:rounded-2xl dark:[&>div>select]:bg-gray-800 dark:[&>div>select]:border-gray-700 [&>div>select]:font-bold [&>div>select]:p-4" defaultValue="Daily at 4:00 AM">
                             <option>Daily at 4:00 AM</option>
                             <option>Weekly on Sundays</option>
                             <option>Monthly (1st Day)</option>
@@ -281,7 +257,7 @@ const DatabaseBackup: React.FC = () => {
                     </div>
                     <div className="space-y-4">
                         <Label className="text-[10px] font-black uppercase tracking-[0.2em] text-gray-400 dark:text-gray-500 ml-1">Cleanup Rules</Label>
-                        <Select className="[&>div>select]:rounded-2xl dark:[&>div>select]:bg-gray-800 dark:[&>div>select]:border-gray-700 [&>div>select]:font-bold [&>div>select]:p-4">
+                        <Select className="[&>div>select]:rounded-2xl dark:[&>div>select]:bg-gray-800 dark:[&>div>select]:border-gray-700 [&>div>select]:font-bold [&>div>select]:p-4" defaultValue="Keep last 30 backups">
                             <option>Keep last 30 backups</option>
                             <option>Keep last 90 backups</option>
                             <option>Permanent Storage</option>

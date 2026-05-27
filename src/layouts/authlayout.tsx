@@ -1,10 +1,11 @@
 import React, { useState, useEffect } from "react";
 import { Outlet, useLocation, useNavigate } from "react-router-dom";
-import { Menu, X, Bell, Search as SearchIcon, CalendarDays, CheckCircle2, Settings, Activity } from "lucide-react";
+import { Menu, X, Bell, Search as SearchIcon, Settings } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
 
 import AppSidebar from "../components/Sidebar";
 import LegalModal from "../components/shared/LegalModal";
+import { MOCK_NOTIFICATIONS } from "../services/dataMocks";
 
 const AuthLayout: React.FC = () => {
   const { user, isLoading } = useAuth();
@@ -21,12 +22,6 @@ const AuthLayout: React.FC = () => {
   const [showSearch, setShowSearch] = useState(false);
 
   const { logout } = useAuth();
-
-  const notifications = [
-    { id: 1, title: "Requirement Approved", time: "5m ago", desc: "Your SSG signature has been verified.", icon: CheckCircle2, color: "text-green-500" },
-    { id: 2, title: "New Calendar Event", time: "1h ago", desc: "Science Club added 'Chemistry Workshop'.", icon: CalendarDays, color: "text-blue-500" },
-    { id: 3, title: "System Update", time: "2h ago", desc: "Campus-wide sync completed successfully.", icon: Activity, color: "text-primary-900" },
-  ];
 
   const rawTitle = location.pathname.split("/").filter(Boolean).pop() || "Dashboard";
   const pageTitle = location.pathname === "/org"
@@ -164,7 +159,7 @@ const AuthLayout: React.FC = () => {
                         <button className="text-[10px] font-black text-primary-900 dark:text-primary-400 uppercase tracking-widest hover:underline">Mark all read</button>
                       </div>
                       <div className="max-h-96 overflow-y-auto">
-                        {notifications.map((n) => (
+                        {MOCK_NOTIFICATIONS.map((n) => (
                           <div key={n.id} className="p-6 hover:bg-gray-50 dark:hover:bg-gray-800 transition-colors cursor-pointer border-b border-gray-50 dark:border-gray-800 last:border-0 text-left">
                             <div className="flex gap-4">
                               <div className={`mt-1 p-2 rounded-lg bg-gray-50 dark:bg-gray-900 ${n.color}`}>
