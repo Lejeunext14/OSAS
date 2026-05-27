@@ -57,14 +57,13 @@ const AddOrganizationWizard: React.FC<AddOrganizationWizardProps> = ({ show, onC
 							</div>
 						</div>
 						<div className="space-y-3">
-							<Label className={labelClass} >Account identifier</Label>
-							<TextInput 
-								placeholder="e.g. ORG-2026-AGORA" 
-								required 
-								className={inputClass} 
+							<Label className={labelClass} >Organization Identifier</Label>
+							<TextInput
+								placeholder="e.g. ORG-2026-AGORA"
+								required
+								className={inputClass}
 							/>
-						</div>
-					</div>
+						</div>					</div>
 				) : (
 					<div className="space-y-8 animate-in fade-in slide-in-from-right-4 duration-300 text-left">
 						<div className="space-y-3">

@@ -5,7 +5,7 @@ import ExportConfigModal from "../../components/org/ExportConfigModal";
 
 const reports = [
 	{ id: "missing", label: "Missing requirements report", desc: "List students with incomplete documentation", icon: Activity },
-	{ id: "compliance", label: "Student clearance report", desc: "Overall organization clearance analytics", icon: PieChart },
+	{ id: "compliance", label: "Student requirements report", desc: "Overall organization requirements analytics", icon: PieChart },
 	{ id: "history", label: "Submission history", desc: "Full history log of data uploads", icon: FileBarChart },
 	{ id: "members", label: "Organization member list", desc: "Detailed register of all associated students", icon: Users2 },
 ];
@@ -26,7 +26,7 @@ const Reports: React.FC = () => {
 					</div>
 					<div>
 						<h2 className="text-3xl font-black text-gray-900 dark:text-gray-100 tracking-tight uppercase">Reports Center</h2>
-						<p className="text-sm font-bold text-gray-400 dark:text-gray-500 uppercase tracking-widest mt-1">Generate analytics and clearance exports</p>
+						<p className="text-sm font-bold text-gray-400 dark:text-gray-500 uppercase tracking-widest mt-1">Generate analytics and requirements exports</p>
 					</div>
 				</div>
 			</Card>

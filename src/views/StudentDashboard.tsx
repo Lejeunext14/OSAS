@@ -6,11 +6,12 @@ import {
   Fingerprint, 
   BadgeCheck, 
   ClipboardCheck, 
-  ClipboardList, 
   ShieldCheck,
   GraduationCap,
   History,
-  Activity
+  Activity,
+  FileText,
+  AlertTriangle
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 
@@ -21,14 +22,14 @@ const StudentDashboard: React.FC = () => {
 
   const stats = [
     {
-      label: "Account ID",
-      value: user?.accountId || "—",
+      label: "Student ID",
+      value: user?.studentId || "—",
       icon: User,
       color: "text-primary-900",
       bg: "bg-primary-50"
     },
     {
-      label: "School ID",
+      label: "Reference ID",
       value: profile?.GTID || "—",
       icon: Fingerprint,
       color: "text-blue-600",
@@ -51,8 +52,9 @@ const StudentDashboard: React.FC = () => {
   ];
 
   const quickNav = [
-    { label: "My Clearance", icon: ClipboardCheck, desc: "Check your current status", to: "/student/clearance" },
-    { label: "Requirements", icon: ClipboardList, desc: "Pending documents", to: "/student/requirements-checklist" },
+    { label: "My Requirements", icon: ClipboardCheck, desc: "Office & document checklist", to: "/student/requirements" },
+    { label: "Permit Slips", icon: FileText, desc: "Request campus slips", to: "#" },
+    { label: "Violation Records", icon: AlertTriangle, desc: "Conduct and incidents", to: "#" },
   ];
 
   return (
@@ -116,12 +118,12 @@ const StudentDashboard: React.FC = () => {
         {/* Quick Access */}
         <div className="xl:col-span-2 space-y-6 text-left">
           <h3 className="text-[10px] font-black text-gray-400 dark:text-gray-500 uppercase tracking-[0.2em] ml-1">Direct Inquiries</h3>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
             {quickNav.map((nav) => (
               <button
                 key={nav.label}
                 onClick={() => navigate(nav.to)}
-                className="flex items-start gap-6 p-8 rounded-[2.5rem] bg-white dark:bg-gray-900 border border-transparent hover:border-primary-900/10 dark:hover:border-primary-400/10 shadow-sm hover:shadow-xl transition-all duration-500 group text-left"
+                className="flex flex-col items-start gap-6 p-8 rounded-[2.5rem] bg-white dark:bg-gray-900 border border-transparent hover:border-primary-900/10 dark:hover:border-primary-400/10 shadow-sm hover:shadow-xl transition-all duration-500 group text-left"
               >
                 <div className="p-4 rounded-2xl bg-gray-50 dark:bg-gray-800 text-primary-900 dark:text-primary-400 group-hover:bg-primary-900 dark:group-hover:bg-primary-400 group-hover:text-white dark:group-hover:text-black transition-all duration-300">
                   <nav.icon size={28} />
@@ -141,7 +143,7 @@ const StudentDashboard: React.FC = () => {
             <div className="space-y-2">
               <h3 className="text-xl font-black text-gray-900 dark:text-gray-100 uppercase tracking-tight">Academic Records</h3>
               <p className="text-sm font-bold text-gray-400 dark:text-gray-500 uppercase tracking-widest max-w-sm mx-auto leading-relaxed">
-                Semester history and clearance records are currently being updated.
+                Semester history and requirements records are currently being updated.
               </p>
             </div>
             <span className="text-[9px] font-black text-gray-400 uppercase tracking-[0.2em] bg-gray-50 dark:bg-gray-800 px-4 py-2 rounded-full">
@@ -158,7 +160,7 @@ const StudentDashboard: React.FC = () => {
               {[
                 { title: "Registrar Sync", status: "Active", time: "2m ago", icon: Activity },
                 { title: "Financial Portal", status: "Ready", time: "1h ago", icon: Activity },
-                { title: "Clearance System", status: "Active", time: "Just now", icon: Activity },
+                { title: "Requirements System", status: "Active", time: "Just now", icon: Activity },
               ].map((item) => (
                 <div key={item.title} className="flex items-center justify-between group">
                   <div className="flex items-center gap-4">

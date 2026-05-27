@@ -5,7 +5,7 @@ import { authService } from '../services/authService';
 
 interface AuthContextType {
     user: User | null;
-    login: (accountId: string, password: string) => User | null;
+    login: (studentId: string, password: string) => User | null;
     logout: () => void;
     isLoading: boolean;
 }
@@ -23,8 +23,8 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
         setIsLoading(false);
     }, []);
 
-    const login = (accountId: string, password: string) => {
-        const loggedInUser = authService.login(accountId, password);
+    const login = (studentId: string, password: string) => {
+        const loggedInUser = authService.login(studentId, password);
         if (loggedInUser) {
             setUser(loggedInUser);
         }

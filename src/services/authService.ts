@@ -14,8 +14,11 @@ class AuthService {
         return AuthService.instance;
     }
 
-    public login(accountId: string, password: string): User | null {
-        const user = USER_REGISTRY.find(u => u.accountId === accountId && u.password === password);
+    public login(identifier: string, password: string): User | null {
+        const user = USER_REGISTRY.find(u => 
+            (u.studentId === identifier || u.orgId === identifier || u.adminId === identifier) && 
+            u.password === password
+        );
         if (user) {
             const session: Session = { user };
             localStorage.setItem(this.SESSION_KEY, JSON.stringify(session));

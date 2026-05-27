@@ -2,75 +2,75 @@ import React, { useMemo, useState } from "react";
 import { Card } from "flowbite-react";
 import { AlertCircle, CheckCircle2, Search, Filter, Users } from "lucide-react";
 import { USER_REGISTRY } from "../../services/mockRegistry";
-import StudentClearanceChecklist from "../../components/admin/StudentClearanceChecklist";
+import StudentRequirementsChecklist from "../../components/admin/StudentRequirementsChecklist";
 import type { User } from "../../types/auth";
 
-const ClearanceMonitoring: React.FC = () => {
+// Enhanced record mapping with quantitative progress and standardized courses
+const rawRecords = [
+	{
+		id: "REQ-2026-001",
+		student: "Alex Burdell",
+		studentId: "ST903ABC123",
+		course: "BSIT",
+		progress: 100,
+		status: "Completed",
+		updated: "Today, 9:30 AM",
+		userId: "usr_st_001"
+	},
+	{
+		id: "REQ-2026-002",
+		student: "Mika Santos",
+		studentId: "ST903DEF456",
+		course: "BSBA-OM",
+		progress: 65,
+		status: "In Progress",
+		updated: "Yesterday, 4:10 PM",
+		userId: "usr_st_002"
+	},
+	{
+		id: "REQ-2026-003",
+		student: "Noel Garcia",
+		studentId: "ST903GHI789",
+		course: "BEeD",
+		progress: 20,
+		status: "Needs Attention",
+		updated: "Today, 8:45 AM",
+		userId: "usr_st_003"
+	},
+];
+
+const RequirementsMonitoring: React.FC = () => {
 	const [selectedStudent, setSelectedStudent] = useState<User | null>(null);
 	const [searchTerm, setSearchTerm] = useState("");
-	const [selectedStatuses, setSelectedStatuses] = useState<string[]>(["Cleared", "In Progress", "Needs Attention"]);
-
-	// Enhanced record mapping with quantitative progress and standardized courses
-	const rawRecords = [
-		{
-			id: "CLR-2026-001",
-			student: "Alex Burdell",
-			accountId: "ST903ABC123",
-			course: "BSIT",
-			progress: 100,
-			status: "Cleared",
-			updated: "Today, 9:30 AM",
-			userId: "usr_st_001"
-		},
-		{
-			id: "CLR-2026-002",
-			student: "Mika Santos",
-			accountId: "ST903DEF456",
-			course: "BSBA-OM",
-			progress: 65,
-			status: "In Progress",
-			updated: "Yesterday, 4:10 PM",
-			userId: "usr_st_002"
-		},
-		{
-			id: "CLR-2026-003",
-			student: "Noel Garcia",
-			accountId: "ST903GHI789",
-			course: "BEeD",
-			progress: 20,
-			status: "Needs Attention",
-			updated: "Today, 8:45 AM",
-			userId: "usr_st_003"
-		},
-	];
+	const [selectedStatuses, setSelectedStatuses] = useState<string[]>(["Completed", "In Progress", "Needs Attention"]);
 
 	const filteredRecords = useMemo(() => {
 		return rawRecords.filter(record => {
-			const matchesSearch = record.student.toLowerCase().includes(searchTerm.toLowerCase()) || 
-								 record.accountId.toLowerCase().includes(searchTerm.toLowerCase()) ||
-								 record.id.toLowerCase().includes(searchTerm.toLowerCase()) ||
-								 record.course.toLowerCase().includes(searchTerm.toLowerCase());
+			const matchesSearch = record.student.toLowerCase().includes(searchTerm.toLowerCase()) ||
+				record.studentId.toLowerCase().includes(searchTerm.toLowerCase()) ||
+				record.id.toLowerCase().includes(searchTerm.toLowerCase()) ||
+				record.course.toLowerCase().includes(searchTerm.toLowerCase());
 			const matchesStatus = selectedStatuses.includes(record.status);
 			return matchesSearch && matchesStatus;
 		});
 	}, [searchTerm, selectedStatuses]);
 
 	const toggleStatus = (status: string) => {
-		setSelectedStatuses(prev => 
+		setSelectedStatuses(prev =>
 			prev.includes(status) ? prev.filter(s => s !== status) : [...prev, status]
 		);
 	};
 
 	// eslint-disable-next-line @typescript-eslint/no-explicit-any
 	const handleStudentClick = (record: any) => {
-		const user = USER_REGISTRY.find(u => u.accountId === record.accountId);
+		const user = USER_REGISTRY.find(u => u.studentId === record.studentId);
 		if (user) {
 			setSelectedStudent(user);
 		} else {
 			// Fallback mock if not in registry
 			setSelectedStudent({
 				id: record.userId,
-				accountId: record.accountId,
+				studentId: record.studentId,
 				role: "Student",
 				profile: {
 					firstName: record.student.split(' ')[0],
@@ -88,7 +88,7 @@ const ClearanceMonitoring: React.FC = () => {
 			<div className="grid grid-cols-1 gap-6 md:grid-cols-3">
 				{[
 					{ label: "Overall Progress", val: "92.4%", icon: CheckCircle2, color: "text-primary-900", bg: "bg-primary-50" },
-					{ label: "Fully Cleared", val: "1,142", icon: Users, color: "text-green-600", bg: "bg-green-50" },
+					{ label: "Fully Completed", val: "1,142", icon: Users, color: "text-green-600", bg: "bg-green-50" },
 					{ label: "Attention Required", val: "14", icon: AlertCircle, color: "text-red-600", bg: "bg-red-50" },
 				].map((stat) => (
 					<Card key={stat.label} className="border-none shadow-sm group hover:shadow-md transition-all p-4 bg-white dark:bg-gray-900 cursor-pointer">
@@ -110,7 +110,7 @@ const ClearanceMonitoring: React.FC = () => {
 				<div className="border-b border-gray-50 dark:border-gray-800 px-10 py-8 flex flex-col xl:flex-row xl:items-end justify-between gap-10">
 					<div className="space-y-8 flex-1">
 						<div className="text-left">
-							<h2 className="text-2xl font-black text-gray-900 dark:text-gray-100 tracking-tight uppercase leading-none">Clearance Tracker</h2>
+							<h2 className="text-2xl font-black text-gray-900 dark:text-gray-100 tracking-tight uppercase leading-none">Requirements Tracker</h2>
 							<p className="text-sm font-bold text-gray-400 dark:text-gray-500 uppercase tracking-widest mt-3">Real-time registrar check status</p>
 						</div>
 
@@ -135,15 +135,14 @@ const ClearanceMonitoring: React.FC = () => {
 								Status Filter
 							</div>
 							<div className="flex gap-2">
-								{["Cleared", "In Progress", "Needs Attention"].map(status => (
+								{["Completed", "In Progress", "Needs Attention"].map(status => (
 									<button
 										key={status}
 										onClick={() => toggleStatus(status)}
-										className={`px-5 py-2.5 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all border ${
-											selectedStatuses.includes(status)
-											? "bg-primary-900 text-white border-primary-900 shadow-lg shadow-primary-900/10"
-											: "bg-gray-50 dark:bg-gray-800 text-gray-400 dark:text-gray-500 border-transparent hover:border-gray-200 dark:hover:border-gray-600"
-										}`}
+										className={`px-5 py-2.5 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all border ${selectedStatuses.includes(status)
+												? "bg-primary-900 text-white border-primary-900 shadow-lg shadow-primary-900/10"
+												: "bg-gray-50 dark:bg-gray-800 text-gray-400 dark:text-gray-500 border-transparent hover:border-gray-200 dark:hover:border-gray-600"
+											}`}
 									>
 										{status}
 									</button>
@@ -166,8 +165,8 @@ const ClearanceMonitoring: React.FC = () => {
 						</thead>
 						<tbody className="divide-y divide-gray-50 dark:divide-gray-800 bg-white dark:bg-gray-900">
 							{filteredRecords.map((record) => (
-								<tr 
-									key={record.id} 
+								<tr
+									key={record.id}
 									onClick={() => handleStudentClick(record)}
 									className="group hover:bg-primary-50/30 dark:hover:bg-primary-900/5 transition-colors cursor-pointer"
 								>
@@ -182,7 +181,7 @@ const ClearanceMonitoring: React.FC = () => {
 												{record.student}
 											</p>
 											<p className="text-[10px] font-bold text-gray-400 dark:text-gray-500 uppercase tracking-widest mt-1 font-mono">
-												{record.accountId}
+												{record.studentId}
 											</p>
 										</div>
 									</td>
@@ -192,18 +191,16 @@ const ClearanceMonitoring: React.FC = () => {
 									<td className="whitespace-nowrap px-10 py-6">
 										<div className="flex items-center gap-4 min-w-[140px]">
 											<div className="flex-1 h-1.5 bg-gray-100 dark:bg-gray-800 rounded-full overflow-hidden">
-												<div 
-													className={`h-full rounded-full transition-all duration-1000 ${
-														record.progress === 100 ? 'bg-green-500' : 
-														record.progress > 50 ? 'bg-amber-500' : 'bg-red-500'
-													}`}
+												<div
+													className={`h-full rounded-full transition-all duration-1000 ${record.progress === 100 ? 'bg-green-500' :
+															record.progress > 50 ? 'bg-amber-500' : 'bg-red-500'
+														}`}
 													style={{ width: `${record.progress}%` }}
 												/>
 											</div>
-											<span className={`text-[10px] font-black uppercase tracking-widest ${
-												record.progress === 100 ? 'text-green-600' : 
-												record.progress > 50 ? 'text-amber-600' : 'text-red-600'
-											}`}>
+											<span className={`text-[10px] font-black uppercase tracking-widest ${record.progress === 100 ? 'text-green-600' :
+													record.progress > 50 ? 'text-amber-600' : 'text-red-600'
+												}`}>
 												{record.progress}%
 											</span>
 										</div>
@@ -232,12 +229,12 @@ const ClearanceMonitoring: React.FC = () => {
 			</Card>
 
 			{/* Shared Checklist Modal */}
-			<StudentClearanceChecklist 
-				student={selectedStudent} 
-				onClose={() => setSelectedStudent(null)} 
+			<StudentRequirementsChecklist
+				student={selectedStudent}
+				onClose={() => setSelectedStudent(null)}
 			/>
 		</div>
 	);
 };
 
-export default ClearanceMonitoring;
+export default RequirementsMonitoring;

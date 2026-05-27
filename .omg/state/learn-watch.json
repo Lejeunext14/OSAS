@@ -1,6 +1,6 @@
 {
-  "last_session_id": "d6b6d6a1-a617-4e7f-9856-bd6056ed687b",
-  "last_event_key": "d6b6d6a1-a617-4e7f-9856-bd6056ed687b:transcript:6c2b3979a34247af1ac8bb3c4cea27b73062e02a9af0143ad76ba1c7ceeff6e1",
+  "last_session_id": "52d2bee3-459f-4aed-8a4e-af2a29c3717f",
+  "last_event_key": "52d2bee3-459f-4aed-8a4e-af2a29c3717f:transcript:2a0e58aeb84aa8ea54122cb241e500bc210424f5faf9e9503c8edb1a5dc06245",
   "last_prompted_session_id": "",
   "last_reason": "short-session",
   "last_prompted_at": "",
@@ -8,5 +8,5 @@
   "last_actionable_message_count": 0,
   "deep_interview_lock_active": false,
   "deep_interview_lock_source": "/home/moon/Documents/DevLogs/Projects/OMSCSync/.omg/state/deep-interview.json",
-  "updated_at": "2026-05-26T03:03:45.063Z"
+  "updated_at": "2026-05-27T02:16:28.311Z"
 }

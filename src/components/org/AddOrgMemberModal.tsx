@@ -23,7 +23,7 @@ const AddOrgMemberModal: React.FC<AddOrgMemberModalProps> = ({ show, onClose, on
 			const fullName = `${user.profile.firstName ?? ""} ${user.profile.lastName ?? ""}`.toLowerCase();
 			const matchesSearch =
 				fullName.includes(normalizedSearch) ||
-				user.accountId.toLowerCase().includes(normalizedSearch) ||
+				(user.studentId?.toLowerCase().includes(normalizedSearch) ?? false) ||
 				(user.profile.GTID ?? "").toLowerCase().includes(normalizedSearch);
 			
 			const matchesCourse = selectedCourse === "All Courses" || user.profile.course === selectedCourse;
@@ -86,7 +86,7 @@ const AddOrgMemberModal: React.FC<AddOrgMemberModalProps> = ({ show, onClose, on
 										{student.profile.firstName} {student.profile.lastName}
 									</p>
 									<p className="text-[10px] font-bold text-gray-400 uppercase tracking-widest">
-										{student.profile.course} • {student.accountId}
+										{student.profile.course} • {student.studentId}
 									</p>
 								</div>
 							</div>

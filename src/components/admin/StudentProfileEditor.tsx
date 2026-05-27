@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from "react";
 import { Label, TextInput, Button, Select } from "flowbite-react";
-import { Edit, Save, ShieldCheck, GraduationCap, Hash } from "lucide-react";
+import { Edit, Save, ShieldCheck, GraduationCap, Hash, FileText } from "lucide-react";
 import type { User } from "../../types/auth";
 import CustomModal from "../shared/CustomModal";
 
@@ -39,6 +39,7 @@ const StudentProfileEditor: React.FC<StudentProfileEditorProps> = ({ student, on
 	const statusOptions = [
 		{ label: "Active", color: "bg-green-500" },
 		{ label: "Suspended", color: "bg-red-500" },
+		{ label: "Dropped", color: "bg-gray-400" },
 		{ label: "Pending", color: "bg-amber-500" }
 	];
 
@@ -51,7 +52,7 @@ const StudentProfileEditor: React.FC<StudentProfileEditorProps> = ({ student, on
 			show={!!student} 
 			onClose={onClose} 
 			title="Student Profile"
-			subtitle={`Account ID: ${student.accountId}`}
+			subtitle={`Reference ID: ${student.studentId}`}
 			icon={Edit}
 		>
 			<div className="space-y-10 text-left animate-in fade-in slide-in-from-bottom-4 duration-300">
@@ -87,7 +88,7 @@ const StudentProfileEditor: React.FC<StudentProfileEditorProps> = ({ student, on
 					</div>
 					<div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
 						<div className="space-y-3">
-							<Label className={labelClass} >Student ID Number</Label>
+							<Label className={labelClass} >School ID Number</Label>
 							<div className="relative">
 								<div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none z-10 text-gray-400">
 									<Hash size={14} />
@@ -112,14 +113,32 @@ const StudentProfileEditor: React.FC<StudentProfileEditorProps> = ({ student, on
 						</div>
 					</div>
 				</div>
+
+				{/* Professional Section */}
+				<div className="space-y-6">
+					<div className="flex items-center gap-2 text-[10px] font-black text-gray-400 dark:text-gray-500 uppercase tracking-[0.2em]">
+						<FileText size={14} />
+						Documents & Portfolio
+					</div>
+					<div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+						<button className="p-4 rounded-2xl bg-gray-50 dark:bg-gray-800/50 border border-gray-100 dark:border-gray-800 text-left hover:border-primary-900 transition-all group">
+							<p className="text-[10px] font-black uppercase tracking-widest text-gray-400 group-hover:text-primary-900">Student Infograph</p>
+							<p className="text-xs font-bold text-gray-600 dark:text-gray-300 mt-1">View visual profile</p>
+						</button>
+						<button className="p-4 rounded-2xl bg-gray-50 dark:bg-gray-800/50 border border-gray-100 dark:border-gray-800 text-left hover:border-primary-900 transition-all group">
+							<p className="text-[10px] font-black uppercase tracking-widest text-gray-400 group-hover:text-primary-900">Student Resume</p>
+							<p className="text-xs font-bold text-gray-600 dark:text-gray-300 mt-1">Download CV/Resume</p>
+						</button>
+					</div>
+				</div>
 				
 				{/* Account Status Section */}
 				<div className="space-y-6">
 					<div className="flex items-center gap-2 text-[10px] font-black text-gray-400 dark:text-gray-500 uppercase tracking-[0.2em]">
 						<Edit size={14} />
-						Account Access
+						Account Status
 					</div>
-					<div className="grid grid-cols-3 gap-3">
+					<div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
 						{statusOptions.map((opt) => (
 							<button
 								key={opt.label}

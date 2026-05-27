@@ -14,7 +14,9 @@ export interface UserProfile {
 
 export interface User {
 	id: string;
-	accountId: string;
+	studentId?: string;
+	orgId?: string;
+	adminId?: string;
 	password?: string;
 	role: UserRole;
 	profile: UserProfile;

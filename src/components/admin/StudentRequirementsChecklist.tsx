@@ -10,12 +10,12 @@ interface Requirement {
 	cleared: boolean;
 }
 
-interface StudentClearanceChecklistProps {
+interface StudentRequirementsChecklistProps {
 	student: UserType | null;
 	onClose: () => void;
 }
 
-const StudentClearanceChecklist: React.FC<StudentClearanceChecklistProps> = ({ student, onClose }) => {
+const StudentRequirementsChecklist: React.FC<StudentRequirementsChecklistProps> = ({ student, onClose }) => {
 	const [requirements, setRequirements] = useState<Requirement[]>([]);
 
 	// Generate requirements based on program
@@ -41,7 +41,7 @@ const StudentClearanceChecklist: React.FC<StudentClearanceChecklistProps> = ({ s
 			reqs.push({ id: "violation", name: "Student Violation Records", cleared: true });
 			reqs.push({ id: "lsc", name: "LSC (Library Student Council)", cleared: false });
 			reqs.push({ id: "library", name: "Library Slip", cleared: false });
-			reqs.push({ id: "clearance", name: "Student Clearance", cleared: false });
+			reqs.push({ id: "requirements", name: "Student Requirements", cleared: false });
 
 			// eslint-disable-next-line react-hooks/set-state-in-effect
 			setRequirements(reqs);
@@ -76,8 +76,8 @@ const StudentClearanceChecklist: React.FC<StudentClearanceChecklistProps> = ({ s
 		<CustomModal
 			show={!!student}
 			onClose={onClose}
-			title="Verify Progress"
-			subtitle={`Reference: ${student.profile.GTID || student.accountId}`}
+			title="Verify Requirements"
+			subtitle={`Reference: ${student.profile.GTID || student.studentId}`}
 			icon={ClipboardCheck}
 		>
 			<div className="space-y-10 text-left animate-in fade-in slide-in-from-bottom-4 duration-300">
@@ -97,7 +97,7 @@ const StudentClearanceChecklist: React.FC<StudentClearanceChecklistProps> = ({ s
 							</span>
 							<span className="h-1 w-1 rounded-full bg-gray-300 dark:bg-gray-600" />
 							<span className="text-[10px] font-bold text-gray-400 dark:text-gray-500 uppercase tracking-widest">
-								{student.accountId}
+								{student.studentId}
 							</span>
 						</div>
 					</div>
@@ -164,4 +164,4 @@ const StudentClearanceChecklist: React.FC<StudentClearanceChecklistProps> = ({ s
 	);
 };
 
-export default StudentClearanceChecklist;
+export default StudentRequirementsChecklist;

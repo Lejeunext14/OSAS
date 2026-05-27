@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from "react";
 import { Label, TextInput, Button, Select } from "flowbite-react";
-import { Settings, Save, ShieldCheck, Building2, Globe } from "lucide-react";
+import { Save, ShieldCheck, Building2, Globe } from "lucide-react";
 import type { User } from "../../types/auth";
 import CustomModal from "../shared/CustomModal";
 
@@ -50,9 +50,9 @@ const OrgProfileEditor: React.FC<OrgProfileEditorProps> = ({ org, onClose, onSav
 		<CustomModal 
 			show={!!org} 
 			onClose={onClose} 
-			title="Organization Settings"
-			subtitle={`Account ID: ${org.accountId}`}
-			icon={Settings}
+			title="Organization Profile"
+			subtitle={`Organization ID: ${org.orgId}`}
+			icon={Building2}
 		>
 			<div className="space-y-10 text-left animate-in fade-in slide-in-from-bottom-4 duration-300">
 				{/* Identity Section */}

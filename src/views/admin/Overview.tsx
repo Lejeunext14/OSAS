@@ -6,12 +6,12 @@ import {
 	Building2,
 	CheckCircle2,
 	ChevronRight,
-	ClipboardCheck,
 	Clock3,
 	FileText,
 	TrendingUp,
 	Users,
 	Download,
+	CalendarDays,
 } from "lucide-react";
 import CustomModal from "../../components/shared/CustomModal";
 import ManualEnrollmentWizard from "../../components/admin/ManualEnrollmentWizard";
@@ -19,10 +19,10 @@ import ManualEnrollmentWizard from "../../components/admin/ManualEnrollmentWizar
 const activity = [
 	{
 		id: "act_001",
-		title: "Clearance queue reviewed",
-		detail: "24 student clearances were checked by registrar staff.",
+		title: "Requirements queue reviewed",
+		detail: "24 student requirements were checked by registrar staff.",
 		time: "Today, 9:30 AM",
-		target: "/admin/clearance-monitoring"
+		target: "/admin/requirements-monitoring"
 	},
 	{
 		id: "act_002",
@@ -34,7 +34,7 @@ const activity = [
 	{
 		id: "act_003",
 		title: "Monthly report prepared",
-		detail: "Student activity and clearance status report is ready.",
+		detail: "Student activity and requirements status report is ready.",
 		time: "Yesterday, 4:10 PM",
 		target: "/admin/report"
 	},
@@ -66,15 +66,6 @@ const AdminOverview: React.FC = () => {
 			target: "/admin/organizations"
 		},
 		{ 
-			title: "Pending Clearances", 
-			value: "18", 
-			icon: ClipboardCheck, 
-			color: "text-amber-600",
-			bg: "bg-amber-50",
-			trend: "High priority",
-			target: "/admin/clearance-monitoring"
-		},
-		{ 
 			title: "Open Reports", 
 			value: "6", 
 			icon: FileText, 
@@ -89,7 +80,7 @@ const AdminOverview: React.FC = () => {
 		<div className="relative">
 			<div className="space-y-12 animate-in fade-in duration-500">
 				{/* Stats Grid */}
-				<div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
+				<div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
 					{stats.map((stat) => (
 						<Card 
 							key={stat.title} 
@@ -141,19 +132,19 @@ const AdminOverview: React.FC = () => {
 							</div>
 
 							<div className="grid grid-cols-1 gap-8 sm:grid-cols-3 text-left">
-								<div className="p-8 rounded-2xl bg-gray-50/50 dark:bg-gray-800/50 border border-gray-100 dark:border-gray-700 group hover:border-green-100 dark:hover:border-green-900/30 hover:bg-green-50/30 dark:hover:bg-green-900/10 transition-all duration-300 cursor-pointer" onClick={() => navigate("/admin/clearance-monitoring")}>
+								<div className="p-8 rounded-2xl bg-gray-50/50 dark:bg-gray-800/50 border border-gray-100 dark:border-gray-700 group hover:border-green-100 dark:hover:border-green-900/30 hover:bg-green-50/30 dark:hover:bg-green-900/10 transition-all duration-300 cursor-pointer" onClick={() => navigate("/admin/requirements-monitoring")}>
 									<div className="flex items-center justify-between mb-6">
 										<CheckCircle2 className="h-8 w-8 text-green-600 dark:text-green-500" />
 										<span className="text-[10px] font-black text-green-600 dark:text-green-500 uppercase tracking-widest bg-green-50 dark:bg-green-900/20 px-3 py-1 rounded-full">Good</span>
 									</div>
 									<p className="text-4xl font-black text-gray-900 dark:text-gray-100 tracking-tight">91%</p>
-									<p className="text-xs font-bold text-gray-400 dark:text-gray-500 uppercase tracking-widest mt-2">Clearance completion</p>
+									<p className="text-xs font-bold text-gray-400 dark:text-gray-500 uppercase tracking-widest mt-2">Requirements completion</p>
 									<div className="mt-6 h-2 w-full bg-gray-100 dark:bg-gray-700 rounded-full overflow-hidden">
 										<div className="h-full bg-green-500 rounded-full" style={{ width: '91%' }} />
 									</div>
 								</div>
 
-								<div className="p-8 rounded-2xl bg-gray-50/50 dark:bg-gray-800/50 border border-gray-100 dark:border-gray-700 group hover:border-amber-100 dark:hover:border-amber-900/30 hover:bg-amber-50/30 dark:hover:bg-amber-900/10 transition-all duration-300 cursor-pointer" onClick={() => navigate("/admin/clearance-monitoring")}>
+								<div className="p-8 rounded-2xl bg-gray-50/50 dark:bg-gray-800/50 border border-gray-100 dark:border-gray-700 group hover:border-amber-100 dark:hover:border-amber-900/30 hover:bg-amber-50/30 dark:hover:bg-amber-900/10 transition-all duration-300 cursor-pointer" onClick={() => navigate("/admin/requirements-monitoring")}>
 									<div className="flex items-center justify-between mb-6">
 										<Clock3 className="h-8 w-8 text-amber-600 dark:text-amber-500" />
 										<span className="text-[10px] font-black text-amber-600 dark:text-amber-500 uppercase tracking-widest bg-amber-50 dark:bg-amber-900/20 px-3 py-1 rounded-full">Avg</span>
@@ -176,7 +167,7 @@ const AdminOverview: React.FC = () => {
 									<p className="text-xs font-bold text-gray-400 dark:text-gray-500 uppercase tracking-widest mt-2">Pending items</p>
 									<button 
 										className="mt-6 text-[10px] font-black text-red-600 dark:text-red-400 uppercase tracking-widest hover:underline text-left"
-										onClick={() => navigate("/admin/clearance-monitoring")}
+										onClick={() => navigate("/admin/requirements-monitoring")}
 									>
 										View details &rarr;
 									</button>
@@ -205,19 +196,53 @@ const AdminOverview: React.FC = () => {
 							</button>
 
 							<button 
-								className="flex items-center justify-between p-10 rounded-2xl bg-white dark:bg-gray-900 border border-gray-100 dark:border-gray-800 shadow-sm hover:border-primary-200 dark:hover:border-primary-800 hover:shadow-md transition-all duration-300 group text-left w-full"
-								onClick={() => setShowExportModal(true)}
+								className="flex items-center justify-between p-10 rounded-2xl bg-white dark:bg-gray-900 border border-gray-100 dark:border-gray-800 shadow-sm hover:border-blue-200 dark:hover:border-blue-800 hover:shadow-md transition-all duration-300 group text-left w-full"
+								onClick={() => navigate("/admin/calendar")}
+							>
+								<div className="flex items-center gap-6">
+									<div className="p-5 rounded-2xl bg-blue-50 dark:bg-blue-900/20 text-blue-600 dark:text-blue-400 group-hover:scale-110 transition-transform">
+										<CalendarDays size={32} />
+									</div>
+									<div>
+										<p className="text-lg font-black text-gray-900 dark:text-gray-100 uppercase tracking-tight">Campus Calendar</p>
+										<p className="text-xs font-bold text-gray-400 dark:text-gray-500 uppercase tracking-widest mt-1">Event schedules</p>
+									</div>
+								</div>
+								<div className="p-3 rounded-xl bg-gray-50 dark:bg-gray-800 group-hover:bg-blue-600 dark:group-hover:bg-blue-400 group-hover:text-white dark:group-hover:text-black transition-colors">
+									<ChevronRight size={20} />
+								</div>
+							</button>
+
+							<button 
+								className="flex items-center justify-between p-10 rounded-2xl bg-white dark:bg-gray-900 border border-gray-100 dark:border-gray-800 shadow-sm hover:border-green-200 dark:hover:border-green-800 hover:shadow-md transition-all duration-300 group text-left w-full"
 							>
 								<div className="flex items-center gap-6">
 									<div className="p-5 rounded-2xl bg-green-50 dark:bg-green-900/20 text-green-600 dark:text-green-400 group-hover:scale-110 transition-transform">
-										<TrendingUp size={32} />
+										<CheckCircle2 size={32} />
 									</div>
 									<div>
-										<p className="text-lg font-black text-gray-900 dark:text-gray-100 uppercase tracking-tight">Download History</p>
-										<p className="text-xs font-bold text-gray-400 dark:text-gray-500 uppercase tracking-widest mt-1">Full system PDF/CSV</p>
+										<p className="text-lg font-black text-gray-900 dark:text-gray-100 uppercase tracking-tight">Validation</p>
+										<p className="text-xs font-bold text-gray-400 dark:text-gray-500 uppercase tracking-widest mt-1">SAS verification</p>
 									</div>
 								</div>
 								<div className="p-3 rounded-xl bg-gray-50 dark:bg-gray-800 group-hover:bg-green-600 dark:group-hover:bg-green-400 group-hover:text-white dark:group-hover:text-black transition-colors">
+									<ChevronRight size={20} />
+								</div>
+							</button>
+
+							<button 
+								className="flex items-center justify-between p-10 rounded-2xl bg-white dark:bg-gray-900 border border-gray-100 dark:border-gray-800 shadow-sm hover:border-amber-200 dark:hover:border-amber-800 hover:shadow-md transition-all duration-300 group text-left w-full"
+							>
+								<div className="flex items-center gap-6">
+									<div className="p-5 rounded-2xl bg-amber-50 dark:bg-amber-900/20 text-amber-600 dark:text-amber-400 group-hover:scale-110 transition-transform">
+										<FileText size={32} />
+									</div>
+									<div>
+										<p className="text-lg font-black text-gray-900 dark:text-gray-100 uppercase tracking-tight">Rulebook</p>
+										<p className="text-xs font-bold text-gray-400 dark:text-gray-500 uppercase tracking-widest mt-1">Student guidelines</p>
+									</div>
+								</div>
+								<div className="p-3 rounded-xl bg-gray-50 dark:bg-gray-800 group-hover:bg-amber-600 dark:group-hover:bg-amber-400 group-hover:text-white dark:group-hover:text-black transition-colors">
 									<ChevronRight size={20} />
 								</div>
 							</button>
@@ -286,7 +311,7 @@ const AdminOverview: React.FC = () => {
 			>
 				<div className="text-center space-y-8">
 					<p className="text-sm text-gray-500 dark:text-gray-400">
-						Select the format for the system report encompassing all clearance states.
+						Select the format for the system report encompassing all requirements states.
 					</p>
 					<div className="grid grid-cols-2 gap-4">
 						<button 

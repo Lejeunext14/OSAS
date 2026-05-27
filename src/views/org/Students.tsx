@@ -32,7 +32,7 @@ const Students: React.FC = () => {
 			const fullName = `${user.profile.firstName ?? ""} ${user.profile.lastName ?? ""}`.toLowerCase();
 			const matchesSearch =
 				fullName.includes(normalizedSearch) ||
-				user.accountId.toLowerCase().includes(normalizedSearch) ||
+				(user.studentId?.toLowerCase().includes(normalizedSearch) ?? false) ||
 				(user.profile.GTID ?? "").toLowerCase().includes(normalizedSearch);
 			
 			// For mock purposes, assign a stage based on ID
@@ -98,7 +98,7 @@ const Students: React.FC = () => {
 							<input
 								type="text"
 								className="block w-full pl-14 pr-6 py-4 bg-gray-50 dark:bg-gray-800 border-none rounded-2xl text-base font-medium text-gray-900 dark:text-gray-100 placeholder-gray-400 dark:placeholder-gray-500 focus:ring-2 focus:ring-primary-900/10 transition-all"
-								placeholder="Search members by name, account ID, or Student ID..."
+								placeholder="Search members by name or student ID..."
 								value={searchTerm}
 								onChange={(e) => setSearchTerm(e.target.value)}
 							/>
@@ -108,7 +108,7 @@ const Students: React.FC = () => {
 					<div className="flex flex-wrap items-center gap-6">
 						<div className="flex items-center gap-2 text-[10px] font-black text-gray-400 dark:text-gray-500 uppercase tracking-[0.2em]">
 							<Filter className="h-4 w-4" />
-							Clearance Status
+							Requirements Status
 						</div>
 
 						<div className="flex gap-2">
@@ -138,15 +138,15 @@ const Students: React.FC = () => {
 							<tr className="bg-gray-50/50 dark:bg-gray-800/50">
 								<th className="px-10 py-6 text-[10px] font-black uppercase tracking-[0.2em] text-gray-400 dark:text-gray-500">Student Identity</th>
 								<th className="px-10 py-6 text-[10px] font-black uppercase tracking-[0.2em] text-gray-400 dark:text-gray-500">Course</th>
-								<th className="px-10 py-6 text-[10px] font-black uppercase tracking-[0.2em] text-gray-400 dark:text-gray-500">Account ID</th>
-								<th className="px-10 py-6 text-[10px] font-black uppercase tracking-[0.2em] text-gray-400 dark:text-gray-500">Clearance Status</th>
+								<th className="px-10 py-6 text-[10px] font-black uppercase tracking-[0.2em] text-gray-400 dark:text-gray-500">Student ID</th>
+								<th className="px-10 py-6 text-[10px] font-black uppercase tracking-[0.2em] text-gray-400 dark:text-gray-500">Requirements Status</th>
 								<th className="px-10 py-6 text-[10px] font-black uppercase tracking-[0.2em] text-gray-400 dark:text-gray-500 text-right">Action</th>
 							</tr>
 						</thead>
 						<tbody className="divide-y divide-gray-50 dark:divide-gray-800 bg-white dark:bg-gray-900">
 							{students.map((student) => (
 								<tr 
-									key={student.accountId} 
+									key={student.studentId} 
 									onClick={() => setSelectedStudent(student as User)}
 									className="group hover:bg-primary-50/30 dark:hover:bg-primary-900/5 transition-colors cursor-pointer"
 								>
@@ -170,7 +170,7 @@ const Students: React.FC = () => {
 									</td>
 									<td className="whitespace-nowrap px-10 py-6">
 										<span className="inline-flex items-center px-3 py-1.5 rounded-xl bg-gray-50 dark:bg-gray-800 text-[10px] font-bold text-gray-600 dark:text-gray-400 border border-gray-100 dark:border-gray-700 font-mono">
-											{student.accountId}
+											{student.studentId}
 										</span>
 									</td>
 									<td className="whitespace-nowrap px-10 py-6">

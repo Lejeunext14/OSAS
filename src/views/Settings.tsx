@@ -15,9 +15,11 @@ import {
   ChevronRight
 } from 'lucide-react';
 import { useTheme, type Theme } from '../context/ThemeContext';
+import { useAuth } from '../context/AuthContext';
 
 const Settings: React.FC = () => {
   const { theme, setTheme } = useTheme();
+  const { user } = useAuth();
   
   // Tab State
   const [activeTab, setActiveTab] = useState('appearance');
@@ -176,7 +178,7 @@ const Settings: React.FC = () => {
             <Card className="border-none shadow-sm p-8 bg-white dark:bg-gray-900">
               <div className="divide-y divide-gray-50 dark:divide-gray-800">
                 {[
-                  { id: 'email', label: 'Email Notifications', desc: 'Receive clearance updates via email' },
+                  { id: 'email', label: 'Email Notifications', desc: 'Receive requirements updates via email' },
                   { id: 'browser', label: 'Push Notifications', desc: 'Desktop alerts for urgent reviews' },
                   { id: 'security', label: 'Security Alerts', desc: 'Alerts for logins from new devices' },
                   { id: 'updates', label: 'System Updates', desc: 'News about OMSC Sync platform' },
@@ -209,7 +211,7 @@ const Settings: React.FC = () => {
               <div className="space-y-8">
                 <div className="p-6 rounded-[2rem] bg-primary-50 dark:bg-primary-900/10 border border-primary-100 dark:border-primary-900/20">
                   <p className="text-sm text-primary-900 dark:text-primary-400 leading-relaxed font-bold">
-                    Request a comprehensive archive of your student records, including clearance history and activity history.
+                    Request a comprehensive archive of your student records, including requirements history and activity history.
                   </p>
                 </div>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -283,11 +285,19 @@ const Settings: React.FC = () => {
             <div className="mt-8 pt-8 border-t border-gray-100 dark:border-gray-800">
               <div className="flex items-center gap-4 px-4 py-2">
                 <div className="h-10 w-10 rounded-full bg-primary-900 flex items-center justify-center text-white font-black">
-                  JD
+                  {(user?.profile.firstName?.[0] || '') + (user?.profile.lastName?.[0] || user?.profile.orgName?.[0] || 'U')}
                 </div>
                 <div className="text-left">
-                  <p className="text-xs font-black text-gray-900 dark:text-gray-100 uppercase">John Doe</p>
-                  <p className="text-[10px] font-bold text-gray-400 uppercase">Student ID: 2024-0001</p>
+                  <p className="text-xs font-black text-gray-900 dark:text-gray-100 uppercase">
+                    {user?.profile.firstName ? `${user.profile.firstName} ${user.profile.lastName}` : user?.profile.orgName || 'User'}
+                  </p>
+                  <p className="text-[10px] font-bold text-gray-400 uppercase">
+                    {user?.role === 'Student' ? 'Student ID' : 
+                     user?.role === 'Organization' ? 'Organization ID' : 'Admin ID'}: {
+                       user?.role === 'Student' ? user?.studentId :
+                       user?.role === 'Organization' ? user?.orgId : user?.adminId
+                     }
+                  </p>
                 </div>
               </div>
             </div>

@@ -59,7 +59,7 @@ const ExportConfigModal: React.FC<ExportConfigModalProps> = ({ show, onClose, re
 						<Label className="text-[10px] font-black uppercase tracking-widest text-gray-400 dark:text-gray-500 ml-1">Include Students</Label>
 						<Select className="[&>div>select]:rounded-2xl [&>div>select]:border-none [&>div>select]:bg-gray-50 [&>div>select]:p-4 [&>div>select]:text-sm [&>div>select]:font-bold dark:[&>div>select]:bg-gray-800 dark:[&>div>select]:text-gray-100">
 							<option>All Associated Members</option>
-							<option>Pending Clearance Only</option>
+							<option>Pending Requirements Only</option>
 							<option>Fully Compliant Only</option>
 						</Select>
 					</div>

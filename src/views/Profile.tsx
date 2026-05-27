@@ -7,8 +7,14 @@ const Profile: React.FC = () => {
   const { user } = useAuth();
   const profile = user?.profile;
 
+  const idLabel = user?.role === 'Student' ? 'Student ID' : 
+                  user?.role === 'Organization' ? 'Organization ID' : 'Admin ID';
+  
+  const displayId = user?.role === 'Student' ? user?.studentId :
+                    user?.role === 'Organization' ? user?.orgId : user?.adminId;
+
   const infoBlocks = [
-    { icon: IdCard, label: 'Account ID', value: user?.accountId, color: 'text-blue-600', bg: 'bg-blue-50' },
+    { icon: IdCard, label: idLabel, value: displayId, color: 'text-blue-600', bg: 'bg-blue-50' },
     { icon: Shield, label: 'Role', value: user?.role, color: 'text-primary-900', bg: 'bg-primary-50' },
     { icon: BadgeCheck, label: 'Status', value: profile?.status, color: 'text-green-600', bg: 'bg-green-50' },
     { icon: Tags, label: 'Access Level', value: profile?.accessLevel, color: 'text-amber-600', bg: 'bg-amber-50' },

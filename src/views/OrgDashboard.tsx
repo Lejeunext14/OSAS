@@ -33,7 +33,7 @@ const OrgDashboard: React.FC = () => {
 			trend: "Updated from SAS"
 		},
 		{
-			label: "Clearance Rate",
+			label: "Requirements Rate",
 			value: "94%",
 			icon: BadgeCheck,
 			color: "text-green-600",
@@ -99,7 +99,7 @@ const OrgDashboard: React.FC = () => {
 			<Card className="border-none shadow-sm p-10 bg-gray-50/30 dark:bg-gray-800/30 text-left">
 				<div className="flex flex-col md:flex-row md:items-center justify-between gap-8">
 					<div className="space-y-2">
-						<h3 className="text-xl font-black text-gray-900 dark:text-gray-100 uppercase tracking-tight">Clearance System</h3>
+						<h3 className="text-xl font-black text-gray-900 dark:text-gray-100 uppercase tracking-tight">Requirements System</h3>
 						<p className="text-sm font-bold text-gray-400 dark:text-gray-500 uppercase tracking-widest leading-relaxed max-w-2xl">
 							The automated review system is currently processing student submissions. Manual overrides are disabled during peak synchronization.
 						</p>

@@ -8,7 +8,7 @@ const UploadsSubmissions: React.FC = () => {
 	const [submissions, setSubmissions] = useState<Submission[]>([
 		{ id: "1", file: "Member list - May 2026.csv", destination: "SAS", status: "Submitted", timestamp: "2026-05-24 10:30 AM" },
 		{ id: "2", file: "Officer roster.pdf", destination: "SAS", status: "Received", timestamp: "2026-05-22 02:15 PM" },
-		{ id: "3", file: "Clearance endorsement.xlsx", destination: "SAS", status: "Draft", timestamp: "2026-05-26 09:00 AM" },
+		{ id: "3", file: "Requirements endorsement.xlsx", destination: "SAS", status: "Draft", timestamp: "2026-05-26 09:00 AM" },
 	]);
 
 	const [showUploadModal, setShowAddModal] = useState(false);

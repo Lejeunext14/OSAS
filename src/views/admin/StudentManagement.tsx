@@ -32,7 +32,7 @@ const StudentManagement: React.FC = () => {
 			const fullName = `${user.profile.firstName ?? ""} ${user.profile.lastName ?? ""}`.toLowerCase();
 			const matchesSearch =
 				fullName.includes(normalizedSearch) ||
-				user.accountId.toLowerCase().includes(normalizedSearch) ||
+				(user.studentId?.toLowerCase().includes(normalizedSearch) ?? false) ||
 				(user.profile.GTID ?? "").toLowerCase().includes(normalizedSearch);
 			const matchesStatus = selectedStatuses.includes(user.profile.status || "");
 
@@ -87,7 +87,7 @@ const StudentManagement: React.FC = () => {
 							<input
 								type="text"
 								className="block w-full pl-14 pr-6 py-4 bg-gray-50 dark:bg-gray-800 border-none rounded-2xl text-base font-medium text-gray-900 dark:text-gray-100 placeholder-gray-400 dark:placeholder-gray-500 focus:ring-2 focus:ring-primary-900/10 dark:focus:ring-primary-400/10 transition-all"
-								placeholder="Search by name, account ID, or GTID..."
+								placeholder="Search by name, student ID, or school ID..."
 								value={searchTerm}
 								onChange={(e) => setSearchTerm(e.target.value)}
 							/>
@@ -127,7 +127,7 @@ const StudentManagement: React.FC = () => {
 							<tr className="bg-gray-50/50 dark:bg-gray-800/50">
 								<th className="px-10 py-6 text-[10px] font-black uppercase tracking-[0.2em] text-gray-400 dark:text-gray-500">Identity</th>
 								<th className="px-10 py-6 text-[10px] font-black uppercase tracking-[0.2em] text-gray-400 dark:text-gray-500">Course</th>
-								<th className="px-10 py-6 text-[10px] font-black uppercase tracking-[0.2em] text-gray-400 dark:text-gray-500">Account</th>
+								<th className="px-10 py-6 text-[10px] font-black uppercase tracking-[0.2em] text-gray-400 dark:text-gray-500">Student ID</th>
 								<th className="px-10 py-6 text-[10px] font-black uppercase tracking-[0.2em] text-gray-400 dark:text-gray-500">School ID</th>
 								<th className="px-10 py-6 text-[10px] font-black uppercase tracking-[0.2em] text-gray-400 dark:text-gray-500">Status</th>
 								<th className="px-10 py-6 text-[10px] font-black uppercase tracking-[0.2em] text-gray-400 dark:text-gray-500 text-right">Action</th>
@@ -160,7 +160,7 @@ const StudentManagement: React.FC = () => {
 									</td>
 									<td className="whitespace-nowrap px-10 py-6">
 										<span className="inline-flex items-center px-3 py-1.5 rounded-xl bg-gray-50 dark:bg-gray-800 text-[10px] font-bold text-gray-600 dark:text-gray-400 border border-gray-100 dark:border-gray-700">
-											{student.accountId}
+											{student.studentId}
 										</span>
 									</td>
 									<td className="whitespace-nowrap px-10 py-6 text-sm font-bold text-gray-700 dark:text-gray-300 tracking-tight">

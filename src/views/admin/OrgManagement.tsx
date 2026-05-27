@@ -101,7 +101,7 @@ const OrgManagement: React.FC = () => {
 									</td>
 									<td className="whitespace-nowrap px-10 py-6">
 										<span className="inline-flex items-center px-3 py-1.5 rounded-xl bg-gray-50 dark:bg-gray-800 text-[10px] font-bold text-gray-600 dark:text-gray-400 border border-gray-100 dark:border-gray-700">
-											{org.accountId}
+											{org.orgId}
 										</span>
 									</td>
 									<td className="whitespace-nowrap px-10 py-6 text-xs font-bold text-gray-700 dark:text-gray-300 tracking-tight uppercase">

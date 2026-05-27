@@ -218,7 +218,7 @@ const DatabaseBackup: React.FC = () => {
             >
                 <div className="space-y-8 text-left">
                     <p className="text-sm text-gray-500 dark:text-gray-400 leading-relaxed">
-                        Starting a backup will save all student info, clearance status, and organization files.
+                        Starting a backup will save all student info, requirements status, and organization files.
                     </p>
                     <div className="p-6 rounded-2xl bg-gray-50 dark:bg-gray-800 border border-gray-100 dark:border-gray-700">
                         <div className="flex items-center gap-4">

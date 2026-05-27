@@ -16,6 +16,7 @@ import {
 	Moon,
 	Monitor,
 	Database,
+	CalendarDays,
 } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
 import { useTheme, type Theme } from "../context/ThemeContext";
@@ -78,9 +79,9 @@ const AppSidebar: React.FC<AppSidebarProps> = ({
 						label: "Organizations",
 					},
 					{
-						to: "/admin/clearance-monitoring",
+						to: "/admin/requirements-monitoring",
 						icon: ClipboardCheck,
-						label: "Clearance Monitoring",
+						label: "Requirements Monitoring",
 					},
 					{ to: "/admin/report", icon: FileText, label: "Report" },
 					{
@@ -88,20 +89,20 @@ const AppSidebar: React.FC<AppSidebarProps> = ({
 						icon: Database,
 						label: "Database Backup",
 					},
+					{
+						to: "/admin/calendar",
+						icon: CalendarDays,
+						label: "Calendar",
+					},
 				]
 			: []),
 		...(isStudent
 			? [
 					{ to: "/student", icon: LayoutDashboard, label: "My Dashboard" },
 					{
-						to: "/student/clearance",
-						icon: ClipboardCheck,
-						label: "Clearance",
-					},
-					{
-						to: "/student/requirements-checklist",
+						to: "/student/requirements",
 						icon: ClipboardList,
-						label: "Requirements Checklist",
+						label: "Requirements",
 					},
 				]
 			: []),

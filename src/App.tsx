@@ -14,12 +14,12 @@ import Login from "./views/Login";
 import AdminOverview from "./views/admin/Overview";
 import StudentManagement from "./views/admin/StudentManagement";
 import OrgManagement from "./views/admin/OrgManagement";
-import ClearanceMonitoring from "./views/admin/ClearanceMonitoring";
+import RequirementsMonitoring from "./views/admin/RequirementsMonitoring";
 import Report from "./views/admin/Report";
 import DatabaseBackup from "./views/admin/DatabaseBackup";
+import Calendar from "./views/admin/Calendar";
 import StudentDashboard from "./views/StudentDashboard";
-import StudentClearance from "./views/student/Clearance";
-import RequirementsChecklist from "./views/student/RequirementsChecklist";
+import StudentRequirements from "./views/student/Requirements";
 import OrgDashboard from "./views/OrgDashboard";
 import OrgStudents from "./views/org/Students";
 import OrgRequirements from "./views/org/Requirements";
@@ -51,26 +51,23 @@ function App() {
 										element={<OrgManagement />}
 									/>
 									<Route
-										path="/admin/clearance-monitoring"
-										element={<ClearanceMonitoring />}
+										path="/admin/requirements-monitoring"
+										element={<RequirementsMonitoring />}
 									/>
 									<Route path="/admin/report" element={<Report />} />
 									<Route
 										path="/admin/database-backup"
 										element={<DatabaseBackup />}
 									/>
+									<Route path="/admin/calendar" element={<Calendar />} />
 								</Route>
 
 								{/* Student Routes */}
 								<Route element={<ProtectedRoute allowedRoles={["Student"]} />}>
 									<Route path="/student" element={<StudentDashboard />} />
 									<Route
-										path="/student/clearance"
-										element={<StudentClearance />}
-									/>
-									<Route
-										path="/student/requirements-checklist"
-										element={<RequirementsChecklist />}
+										path="/student/requirements"
+										element={<StudentRequirements />}
 									/>
 								</Route>
 

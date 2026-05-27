@@ -5,7 +5,7 @@ import { useAuth } from "../context/AuthContext";
 import { useTheme, type Theme } from "../context/ThemeContext";
 
 const Login: React.FC = () => {
-	const [accountId, setAccountId] = useState("");
+	const [studentId, setStudentId] = useState("");
 	const [password, setPassword] = useState("");
 	const [error, setError] = useState("");
 	const [isLoading, setIsLoading] = useState(false);
@@ -34,9 +34,9 @@ const Login: React.FC = () => {
 		// Simulate network delay
 		await new Promise((resolve) => setTimeout(resolve, 800));
 
-		const loggedInUser = login(accountId, password);
+		const loggedInUser = login(studentId, password);
 		if (!loggedInUser) {
-			setError("Invalid account identifier or password.");
+			setError("Invalid identifier or password.");
 			setIsLoading(false);
 		}
 	};
@@ -122,16 +122,16 @@ const Login: React.FC = () => {
 							{/* Account Identifier */}
 							<div>
 								<label
-									htmlFor="account-id"
+									htmlFor="student-id"
 									className="block text-sm font-semibold text-gray-900 dark:text-gray-200 mb-3"
 								>
-									Account Identifier
+									Student ID / Identifier
 								</label>
 								<input
 									type="text"
-									id="account-id"
-									value={accountId}
-									onChange={(e) => setAccountId(e.target.value)}
+									id="student-id"
+									value={studentId}
+									onChange={(e) => setStudentId(e.target.value)}
 									placeholder="e.g. ST903ABC123"
 									className="w-full px-5 py-3 rounded-xl border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800 text-base text-gray-900 dark:text-gray-100 placeholder-gray-500 dark:placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-primary-500 dark:focus:ring-primary-900/50 focus:border-transparent transition"
 									required

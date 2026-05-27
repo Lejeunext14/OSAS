@@ -3,7 +3,7 @@ import type { User } from '../types/auth';
 export const USER_REGISTRY: User[] = [
     { 
         id: "usr_st_001", 
-        accountId: "ST903ABC123", 
+        studentId: "ST903ABC123", 
         password: "password123", 
         role: "Student", 
         profile: { 
@@ -16,7 +16,7 @@ export const USER_REGISTRY: User[] = [
     },
     {
         id: "usr_org_ssg_001",
-        accountId: "ORG-SSG",
+        orgId: "ORG-SSG",
         password: "ssg123",
         role: "Organization",
         profile: {
@@ -27,7 +27,7 @@ export const USER_REGISTRY: User[] = [
     },
     {
         id: "usr_org_padc_002",
-        accountId: "ORG-PADC",
+        orgId: "ORG-PADC",
         password: "padc123",
         role: "Organization",
         profile: {
@@ -38,7 +38,7 @@ export const USER_REGISTRY: User[] = [
     },
     {
         id: "usr_org_om_003",
-        accountId: "ORG-OM",
+        orgId: "ORG-OM",
         password: "om123",
         role: "Organization",
         profile: {
@@ -49,7 +49,7 @@ export const USER_REGISTRY: User[] = [
     },
     {
         id: "usr_org_fm_004",
-        accountId: "ORG-FM",
+        orgId: "ORG-FM",
         password: "fm123",
         role: "Organization",
         profile: {
@@ -60,7 +60,7 @@ export const USER_REGISTRY: User[] = [
     },
     {
         id: "usr_org_beed_005",
-        accountId: "ORG-BEED",
+        orgId: "ORG-BEED",
         password: "beed123",
         role: "Organization",
         profile: {
@@ -71,7 +71,7 @@ export const USER_REGISTRY: User[] = [
     },
     { 
         id: "usr_adm_003", 
-        accountId: "ADM555SUPV", 
+        adminId: "ADM555SUPV", 
         password: "password789", 
         role: "Admin", 
         profile: { 
