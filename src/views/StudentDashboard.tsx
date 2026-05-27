@@ -1,6 +1,6 @@
 import React from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Card } from 'flowbite-react';
+import { Card, Button } from 'flowbite-react';
 import { 
   User, 
   Fingerprint, 
@@ -11,7 +11,11 @@ import {
   History,
   Activity,
   FileText,
-  AlertTriangle
+  AlertTriangle,
+  Mail,
+  MapPin,
+  Users,
+  Building2
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 
@@ -59,39 +63,107 @@ const StudentDashboard: React.FC = () => {
 
   return (
     <div className="space-y-12 animate-in fade-in duration-500 max-w-7xl mx-auto pb-20">
-      {/* Profile Header */}
-      <Card className="border-none shadow-sm overflow-hidden relative p-8 bg-white dark:bg-gray-900">
-        <div className="absolute top-0 right-0 p-12 opacity-[0.03] dark:opacity-[0.05] pointer-events-none text-gray-900 dark:text-white">
-          <GraduationCap size={160} />
-        </div>
-        <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-8 text-left">
-          <div className="flex items-center gap-8">
-            <div className="h-24 w-24 rounded-3xl bg-primary-900 flex items-center justify-center text-white text-3xl font-black shadow-xl shadow-primary-900/20">
-              {user?.profile?.firstName?.[0]}{user?.profile?.lastName?.[0]}
-            </div>
-            <div className="space-y-2">
-              <h2 className="text-3xl font-black text-gray-900 dark:text-gray-100 tracking-tight uppercase">
+      {/* Portfolio Header Section */}
+      <div className="relative group">
+        <div className="absolute -inset-1 bg-linear-to-r from-primary-600 to-primary-900 rounded-[2.5rem] blur opacity-10 group-hover:opacity-20 transition duration-500" />
+        <Card className="border-none shadow-xl overflow-hidden relative bg-white dark:bg-gray-900 rounded-[2.5rem] p-0">
+          <div className="absolute top-0 right-0 w-1/3 h-full bg-linear-to-l from-primary-50/50 dark:from-primary-900/10 to-transparent pointer-events-none" />
+          
+          <div className="relative z-10 grid grid-cols-1 lg:grid-cols-12 text-left">
+            {/* Left: Visual Profile */}
+            <div className="lg:col-span-4 bg-gray-50/50 dark:bg-gray-800/30 p-10 flex flex-col items-center text-center border-r border-gray-100 dark:border-gray-800">
+              <div className="relative mb-6">
+                <div className="absolute -inset-2 bg-linear-to-tr from-primary-500 to-primary-900 rounded-full blur-sm opacity-20" />
+                <div className="relative h-40 w-40 rounded-full bg-primary-900 flex items-center justify-center text-white text-5xl font-black shadow-2xl border-4 border-white dark:border-gray-800">
+                  {profile?.firstName?.[0]}{profile?.lastName?.[0]}
+                </div>
+                <div className="absolute bottom-1 right-1 h-10 w-10 bg-green-500 border-4 border-white dark:border-gray-900 rounded-full flex items-center justify-center text-white shadow-lg">
+                  <BadgeCheck size={20} />
+                </div>
+              </div>
+              
+              <h1 className="text-3xl font-black text-gray-900 dark:text-gray-100 tracking-tight uppercase">
                 {profile?.firstName} {profile?.lastName}
-              </h2>
-              <div className="flex flex-wrap gap-3">
-                <span className="px-3 py-1 rounded-xl bg-primary-50 dark:bg-primary-900/20 text-[10px] font-black uppercase tracking-widest text-primary-900 dark:text-primary-400 border border-primary-900/10 flex items-center gap-1.5">
-                  <ShieldCheck size={12} />
-                  Enrolled Student
-                </span>
-                <span className="px-3 py-1 rounded-xl bg-gray-50 dark:bg-gray-800 text-[10px] font-black uppercase tracking-widest text-gray-500 dark:text-gray-400 border border-gray-100 dark:border-gray-700">
-                  Class of 2026
-                </span>
+              </h1>
+              <p className="text-sm font-bold text-primary-900 dark:text-primary-400 uppercase tracking-widest mt-2">{profile?.course} Candidate</p>
+              
+              <div className="mt-8 space-y-4 w-full">
+                <div className="flex items-center gap-3 text-xs font-bold text-gray-500 dark:text-gray-400 uppercase tracking-widest bg-white dark:bg-gray-800 p-3 rounded-2xl shadow-sm border border-gray-100 dark:border-gray-700">
+                  <Mail size={14} className="text-primary-900 dark:text-primary-400" />
+                  {profile?.firstName?.toLowerCase()}.{profile?.lastName?.toLowerCase()}@omsc.edu.ph
+                </div>
+                <div className="flex items-center gap-3 text-xs font-bold text-gray-500 dark:text-gray-400 uppercase tracking-widest bg-white dark:bg-gray-800 p-3 rounded-2xl shadow-sm border border-gray-100 dark:border-gray-700">
+                  <MapPin size={14} className="text-primary-900 dark:text-primary-400" />
+                  Main Campus, San Jose
+                </div>
+              </div>
+
+              <Button color="dark" className="mt-8 w-full rounded-2xl bg-primary-900 hover:bg-black font-black uppercase text-[10px] tracking-widest h-12 shadow-lg shadow-primary-900/20">
+                Edit Digital Portfolio
+              </Button>
+            </div>
+
+            {/* Right: Portfolio Highlights */}
+            <div className="lg:col-span-8 p-10 flex flex-col justify-center space-y-10">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+                <div className="space-y-4">
+                  <div className="flex items-center gap-2 text-[10px] font-black text-gray-400 dark:text-gray-500 uppercase tracking-[0.2em]">
+                    <ShieldCheck size={14} />
+                    Professional Bio
+                  </div>
+                  <div className="p-6 rounded-3xl bg-primary-50/50 dark:bg-primary-900/10 border border-primary-100 dark:border-primary-900/20">
+                    <p className="text-sm font-bold text-gray-700 dark:text-gray-300 leading-relaxed italic">
+                      "Dedicated {profile?.course} student focused on leveraging technical skills to contribute to the campus community."
+                    </p>
+                  </div>
+                </div>
+                <div className="space-y-4">
+                  <div className="flex items-center gap-2 text-[10px] font-black text-gray-400 dark:text-gray-500 uppercase tracking-[0.2em]">
+                    <Users size={14} />
+                    Campus Engagement
+                  </div>
+                  <div className="p-6 rounded-3xl bg-green-50/50 dark:bg-green-900/10 border border-green-100 dark:border-green-900/20">
+                    <div className="flex flex-wrap gap-2">
+                      <span className="px-3 py-1 rounded-lg bg-white dark:bg-gray-800 text-[10px] font-black uppercase tracking-widest text-green-700 dark:text-green-400 border border-green-100 dark:border-green-900/30">Active Member</span>
+                      <span className="px-3 py-1 rounded-lg bg-white dark:bg-gray-800 text-[10px] font-black uppercase tracking-widest text-primary-900 dark:text-primary-400 border border-primary-100 dark:border-primary-900/30">Volunteer</span>
+                    </div>
+                    <p className="text-xs font-bold text-gray-400 uppercase tracking-widest mt-4 leading-none">Registered in 2 Groups</p>
+                  </div>
+                </div>
+              </div>
+
+              <div className="space-y-6">
+                <div className="flex items-center gap-2 text-[10px] font-black text-gray-400 dark:text-gray-500 uppercase tracking-[0.2em]">
+                  <Building2 size={14} />
+                  Campus Organizations
+                </div>
+                <div className="flex flex-wrap gap-4">
+                  <button className="flex items-center gap-3 px-6 py-4 rounded-2xl bg-white dark:bg-gray-800 border border-gray-100 dark:border-gray-700 shadow-sm hover:border-primary-900 transition-all group">
+                    <div className="h-8 w-8 rounded-lg bg-primary-900 flex items-center justify-center text-white text-[10px] font-black">SSG</div>
+                    <span className="text-[10px] font-black uppercase tracking-widest text-gray-600 dark:text-gray-300">Student Government</span>
+                  </button>
+                  {profile?.course === 'BSIT' && (
+                    <button className="flex items-center gap-3 px-6 py-4 rounded-2xl bg-white dark:bg-gray-800 border border-gray-100 dark:border-gray-700 shadow-sm hover:border-primary-900 transition-all group">
+                      <div className="h-8 w-8 rounded-lg bg-blue-600 flex items-center justify-center text-white text-[10px] font-black">PADC</div>
+                      <span className="text-[10px] font-black uppercase tracking-widest text-gray-600 dark:text-gray-300">Programmers Association</span>
+                    </button>
+                  )}
+                  {profile?.course === 'BSBA-OM' && (
+                    <button className="flex items-center gap-3 px-6 py-4 rounded-2xl bg-white dark:bg-gray-800 border border-gray-100 dark:border-gray-700 shadow-sm hover:border-primary-900 transition-all group">
+                      <div className="h-8 w-8 rounded-lg bg-green-600 flex items-center justify-center text-white text-[10px] font-black">OM</div>
+                      <span className="text-[10px] font-black uppercase tracking-widest text-gray-600 dark:text-gray-300">Operations Mgmt.</span>
+                    </button>
+                  )}
+                  <button className="flex items-center gap-3 px-6 py-4 rounded-2xl bg-white dark:bg-gray-800 border border-gray-100 dark:border-gray-700 shadow-sm hover:border-primary-900 transition-all group">
+                    <div className="h-8 w-8 rounded-lg bg-amber-600 flex items-center justify-center text-white text-[10px] font-black">SC</div>
+                    <span className="text-[10px] font-black uppercase tracking-widest text-gray-600 dark:text-gray-300">Science Club</span>
+                  </button>
+                </div>
               </div>
             </div>
           </div>
-          <div className="bg-gray-50 dark:bg-gray-800 px-6 py-4 rounded-2xl border border-gray-100 dark:border-gray-700">
-             <div className="flex items-center gap-3">
-                <div className="h-2 w-2 rounded-full bg-green-500 animate-pulse" />
-                <span className="text-[10px] font-black text-gray-900 dark:text-gray-100 uppercase tracking-[0.2em]">Status Updated</span>
-             </div>
-          </div>
-        </div>
-      </Card>
+        </Card>
+      </div>
 
       {/* Stats Grid */}
       <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4 text-left">
@@ -195,3 +267,4 @@ const StudentDashboard: React.FC = () => {
 };
 
 export default StudentDashboard;
+

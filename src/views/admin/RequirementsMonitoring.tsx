@@ -5,47 +5,47 @@ import { USER_REGISTRY } from "../../services/mockRegistry";
 import StudentRequirementsChecklist from "../../components/admin/StudentRequirementsChecklist";
 import type { User } from "../../types/auth";
 
-// Enhanced record mapping with quantitative progress and standardized courses
-const rawRecords = [
-	{
-		id: "REQ-2026-001",
-		student: "Alex Burdell",
-		studentId: "ST903ABC123",
-		course: "BSIT",
-		progress: 100,
-		status: "Completed",
-		updated: "Today, 9:30 AM",
-		userId: "usr_st_001"
-	},
-	{
-		id: "REQ-2026-002",
-		student: "Mika Santos",
-		studentId: "ST903DEF456",
-		course: "BSBA-OM",
-		progress: 65,
-		status: "In Progress",
-		updated: "Yesterday, 4:10 PM",
-		userId: "usr_st_002"
-	},
-	{
-		id: "REQ-2026-003",
-		student: "Noel Garcia",
-		studentId: "ST903GHI789",
-		course: "BEeD",
-		progress: 20,
-		status: "Needs Attention",
-		updated: "Today, 8:45 AM",
-		userId: "usr_st_003"
-	},
-];
-
 const RequirementsMonitoring: React.FC = () => {
 	const [selectedStudent, setSelectedStudent] = useState<User | null>(null);
 	const [searchTerm, setSearchTerm] = useState("");
 	const [selectedStatuses, setSelectedStatuses] = useState<string[]>(["Completed", "In Progress", "Needs Attention"]);
+	
+	// Use local state for records to allow live updates
+	const [records, setRecords] = useState([
+		{
+			id: "REQ-2026-001",
+			student: "Alex Burdell",
+			studentId: "ST903ABC123",
+			course: "BSIT",
+			progress: 100,
+			status: "Completed",
+			updated: "Today, 9:30 AM",
+			userId: "usr_st_001"
+		},
+		{
+			id: "REQ-2026-002",
+			student: "Mika Santos",
+			studentId: "ST903DEF456",
+			course: "BSBA-OM",
+			progress: 65,
+			status: "In Progress",
+			updated: "Yesterday, 4:10 PM",
+			userId: "usr_st_002"
+		},
+		{
+			id: "REQ-2026-003",
+			student: "Noel Garcia",
+			studentId: "ST903GHI789",
+			course: "BEeD",
+			progress: 20,
+			status: "Needs Attention",
+			updated: "Today, 8:45 AM",
+			userId: "usr_st_003"
+		},
+	]);
 
 	const filteredRecords = useMemo(() => {
-		return rawRecords.filter(record => {
+		return records.filter(record => {
 			const matchesSearch = record.student.toLowerCase().includes(searchTerm.toLowerCase()) ||
 				record.studentId.toLowerCase().includes(searchTerm.toLowerCase()) ||
 				record.id.toLowerCase().includes(searchTerm.toLowerCase()) ||
@@ -53,12 +53,22 @@ const RequirementsMonitoring: React.FC = () => {
 			const matchesStatus = selectedStatuses.includes(record.status);
 			return matchesSearch && matchesStatus;
 		});
-	}, [searchTerm, selectedStatuses]);
+	}, [searchTerm, selectedStatuses, records]);
 
 	const toggleStatus = (status: string) => {
 		setSelectedStatuses(prev =>
 			prev.includes(status) ? prev.filter(s => s !== status) : [...prev, status]
 		);
+	};
+
+	const handleUpdateProgress = (studentId: string, progress: number) => {
+		setRecords(prev => prev.map(rec => {
+			if (rec.studentId === studentId) {
+				const status = progress === 100 ? "Completed" : progress > 30 ? "In Progress" : "Needs Attention";
+				return { ...rec, progress, status, updated: "Just now" };
+			}
+			return rec;
+		}));
 	};
 
 	// eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -232,6 +242,7 @@ const RequirementsMonitoring: React.FC = () => {
 			<StudentRequirementsChecklist
 				student={selectedStudent}
 				onClose={() => setSelectedStudent(null)}
+				onUpdate={handleUpdateProgress}
 			/>
 		</div>
 	);

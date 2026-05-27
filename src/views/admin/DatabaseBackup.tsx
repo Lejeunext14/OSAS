@@ -23,42 +23,50 @@ interface BackupRecord {
     checksum: string;
 }
 
-const backupHistory: BackupRecord[] = [
-    {
-        id: "BK-20260525-001",
-        timestamp: "Today, 4:00 AM",
-        size: "124.5 MB",
-        type: "Auto",
-        status: "Success",
-        checksum: "sha256:7f9a...3e1"
-    },
-    {
-        id: "BK-20260524-001",
-        timestamp: "Yesterday, 4:00 AM",
-        size: "122.8 MB",
-        type: "Auto",
-        status: "Success",
-        checksum: "sha256:4b2c...9d8"
-    },
-    {
-        id: "BK-20260523-M01",
-        timestamp: "May 23, 2:15 PM",
-        size: "120.1 MB",
-        type: "Manual",
-        status: "Success",
-        checksum: "sha256:a1b2...c3d"
-    },
-];
-
 const DatabaseBackup: React.FC = () => {
     const [showBackupModal, setShowBackupModal] = useState(false);
     const [showScheduleModal, setShowScheduleModal] = useState(false);
     const [showRestoreModal, setShowRestoreModal] = useState(false);
     const [isBackingUp, setIsBackingUp] = useState(false);
+    const [history, setHistory] = useState<BackupRecord[]>([
+        {
+            id: "BK-20260525-001",
+            timestamp: "Today, 4:00 AM",
+            size: "124.5 MB",
+            type: "Auto",
+            status: "Success",
+            checksum: "sha256:7f9a...3e1"
+        },
+        {
+            id: "BK-20260524-001",
+            timestamp: "Yesterday, 4:00 AM",
+            size: "122.8 MB",
+            type: "Auto",
+            status: "Success",
+            checksum: "sha256:4b2c...9d8"
+        },
+        {
+            id: "BK-20260523-M01",
+            timestamp: "May 23, 2:15 PM",
+            size: "120.1 MB",
+            type: "Manual",
+            status: "Success",
+            checksum: "sha256:a1b2...c3d"
+        },
+    ]);
 
     const handleStartBackup = () => {
         setIsBackingUp(true);
         setTimeout(() => {
+            const newBackup: BackupRecord = {
+                id: `BK-20260527-M${history.length + 1}`,
+                timestamp: "Just now",
+                size: "126.2 MB",
+                type: "Manual",
+                status: "Success",
+                checksum: "sha256:e3b0...c4f"
+            };
+            setHistory([newBackup, ...history]);
             setIsBackingUp(false);
             setShowBackupModal(false);
         }, 2000);
@@ -166,7 +174,7 @@ const DatabaseBackup: React.FC = () => {
                             </tr>
                         </thead>
                         <tbody className="divide-y divide-gray-50 dark:divide-gray-800 bg-white dark:bg-gray-900 text-left">
-                            {backupHistory.map((bk) => (
+                            {history.map((bk) => (
                                 <tr key={bk.id} className="group hover:bg-primary-50/30 dark:hover:bg-primary-900/5 transition-colors">
                                     <td className="whitespace-nowrap px-10 py-6">
                                         <div className="flex items-center gap-4">
@@ -191,7 +199,7 @@ const DatabaseBackup: React.FC = () => {
                                     <td className="whitespace-nowrap px-10 py-6">
                                         <div className="flex items-center gap-2">
                                             <div className={`h-1.5 w-1.5 rounded-full ${bk.status === "Success" ? 'bg-green-500' : 'bg-red-500'}`} />
-                                            <span className={`text-[10px] font-black uppercase tracking-[0.1em] ${bk.status === "Success" ? 'text-green-600' : 'text-red-600'}`}>
+                                            <span className={`text-[10px] font-black uppercase tracking-widest ${bk.status === "Success" ? 'text-green-600' : 'text-red-600'}`}>
                                                 {bk.status}
                                             </span>
                                         </div>
@@ -246,7 +254,7 @@ const DatabaseBackup: React.FC = () => {
                         </Button>
                         <Button 
                             disabled={isBackingUp}
-                            className="flex-[2] bg-primary-900 hover:bg-black rounded-2xl uppercase text-[10px] font-black tracking-widest shadow-lg shadow-primary-900/20 h-14"
+                            className="flex-2 bg-primary-900 hover:bg-black rounded-2xl uppercase text-[10px] font-black tracking-widest shadow-lg shadow-primary-900/20 h-14"
                             onClick={handleStartBackup}
                         >
                             {isBackingUp ? "Please wait..." : "Start Backup"}
@@ -309,7 +317,7 @@ const DatabaseBackup: React.FC = () => {
                     <div className="space-y-4">
                         <Label className="text-[10px] font-black uppercase tracking-[0.2em] text-gray-400 dark:text-gray-500 ml-1">Select Backup</Label>
                         <Select className="[&>div>select]:rounded-2xl dark:[&>div>select]:bg-gray-800 dark:[&>div>select]:border-gray-700 [&>div>select]:font-bold [&>div>select]:p-4">
-                            {backupHistory.map(bk => (
+                            {history.map(bk => (
                                 <option key={bk.id}>{bk.id} ({bk.timestamp})</option>
                             ))}
                         </Select>
@@ -323,7 +331,7 @@ const DatabaseBackup: React.FC = () => {
                             Abort
                         </Button>
                         <Button 
-                            className="flex-[2] bg-red-600 hover:bg-red-700 rounded-2xl uppercase text-[10px] font-black tracking-widest shadow-lg shadow-red-900/20 h-14"
+                            className="flex-2 bg-red-600 hover:bg-red-700 rounded-2xl uppercase text-[10px] font-black tracking-widest shadow-lg shadow-red-900/20 h-14"
                             onClick={() => setShowRestoreModal(false)}
                         >
                             Verify & Restore

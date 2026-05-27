@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from "react";
 import { Label, TextInput, Button, Select } from "flowbite-react";
-import { Edit, Save, ShieldCheck, GraduationCap, Hash, FileText } from "lucide-react";
+import { Edit, Save, ShieldCheck, GraduationCap, Hash, FileText, BadgeCheck, Mail, MapPin, Briefcase, ExternalLink, Building2 } from "lucide-react";
 import type { User } from "../../types/auth";
 import CustomModal from "../shared/CustomModal";
 
@@ -51,11 +51,40 @@ const StudentProfileEditor: React.FC<StudentProfileEditorProps> = ({ student, on
 		<CustomModal 
 			show={!!student} 
 			onClose={onClose} 
-			title="Student Profile"
+			title="Student Digital Identity"
 			subtitle={`Reference ID: ${student.studentId}`}
 			icon={Edit}
 		>
 			<div className="space-y-10 text-left animate-in fade-in slide-in-from-bottom-4 duration-300">
+				{/* Portfolio-style Header */}
+				<div className="p-8 rounded-4xl bg-gray-50 dark:bg-gray-800/50 border border-gray-100 dark:border-gray-700 flex flex-col md:flex-row items-center gap-8 relative overflow-hidden">
+					<div className="absolute top-0 right-0 w-32 h-32 bg-primary-900/5 rounded-full -mr-16 -mt-16 blur-3xl" />
+					
+					<div className="relative">
+						<div className="h-24 w-24 rounded-full bg-primary-900 flex items-center justify-center text-white text-3xl font-black shadow-xl border-4 border-white dark:border-gray-800">
+							{student.profile.firstName?.[0]}{student.profile.lastName?.[0]}
+						</div>
+						<div className="absolute bottom-0 right-0 h-7 w-7 bg-green-500 border-2 border-white dark:border-gray-800 rounded-full flex items-center justify-center text-white shadow-md">
+							<BadgeCheck size={14} />
+						</div>
+					</div>
+
+					<div className="flex-1 text-center md:text-left space-y-1">
+						<h3 className="text-2xl font-black text-gray-900 dark:text-gray-100 uppercase tracking-tight">
+							{student.profile.firstName} {student.profile.lastName}
+						</h3>
+						<p className="text-xs font-bold text-primary-900 dark:text-primary-400 uppercase tracking-widest">{student.profile.course} Candidate</p>
+						<div className="flex flex-wrap justify-center md:justify-start gap-4 mt-3">
+							<div className="flex items-center gap-2 text-[10px] font-bold text-gray-400 uppercase tracking-widest">
+								<Mail size={12} /> {student.profile.firstName?.toLowerCase()}@omsc.edu.ph
+							</div>
+							<div className="flex items-center gap-2 text-[10px] font-bold text-gray-400 uppercase tracking-widest">
+								<MapPin size={12} /> San Jose
+							</div>
+						</div>
+					</div>
+				</div>
+
 				{/* Identity Section */}
 				<div className="space-y-6">
 					<div className="flex items-center gap-2 text-[10px] font-black text-gray-400 dark:text-gray-500 uppercase tracking-[0.2em]">
@@ -114,19 +143,83 @@ const StudentProfileEditor: React.FC<StudentProfileEditorProps> = ({ student, on
 					</div>
 				</div>
 
-				{/* Professional Section */}
+				{/* Portfolio Highlights Section (Matching Student Dashboard) */}
+				<div className="grid grid-cols-1 sm:grid-cols-2 gap-8">
+					<div className="space-y-4">
+						<div className="flex items-center gap-2 text-[10px] font-black text-gray-400 dark:text-gray-500 uppercase tracking-[0.2em]">
+							<ShieldCheck size={14} />
+							Digital Bio
+						</div>
+						<div className="p-6 rounded-3xl bg-primary-50/50 dark:bg-primary-900/10 border border-primary-100 dark:border-primary-900/20">
+							<p className="text-sm font-bold text-gray-700 dark:text-gray-300 leading-relaxed italic">
+								"Dedicated {student.profile.course} student focused on technical community contribution."
+							</p>
+						</div>
+					</div>
+					<div className="space-y-4">
+						<div className="flex items-center gap-2 text-[10px] font-black text-gray-400 dark:text-gray-500 uppercase tracking-[0.2em]">
+							<Briefcase size={14} />
+							Campus Engagement
+						</div>
+						<div className="p-6 rounded-3xl bg-green-50/50 dark:bg-green-900/10 border border-green-100 dark:border-green-900/20">
+							<div className="flex flex-wrap gap-2">
+								<span className="px-3 py-1 rounded-lg bg-white dark:bg-gray-800 text-[10px] font-black uppercase tracking-widest text-green-700 dark:text-green-400 border border-green-100 dark:border-green-900/30">Active</span>
+								<span className="px-3 py-1 rounded-lg bg-white dark:bg-gray-800 text-[10px] font-black uppercase tracking-widest text-primary-900 dark:text-primary-400 border border-primary-100 dark:border-primary-900/30">Registered</span>
+							</div>
+							<p className="text-xs font-bold text-gray-400 uppercase tracking-widest mt-4 leading-none">2 Active Memberships</p>
+						</div>
+					</div>
+				</div>
+
+				{/* Organizations Section */}
 				<div className="space-y-6">
 					<div className="flex items-center gap-2 text-[10px] font-black text-gray-400 dark:text-gray-500 uppercase tracking-[0.2em]">
-						<FileText size={14} />
-						Documents & Portfolio
+						<Building2 size={14} />
+						Campus Organizations
+					</div>
+					<div className="flex flex-wrap gap-4">
+						<div className="flex items-center gap-3 px-6 py-4 rounded-2xl bg-white dark:bg-gray-800 border border-gray-100 dark:border-gray-700 shadow-sm transition-all group">
+							<div className="h-8 w-8 rounded-lg bg-primary-900 flex items-center justify-center text-white text-[10px] font-black">SSG</div>
+							<span className="text-[10px] font-black uppercase tracking-widest text-gray-600 dark:text-gray-300">Student Government</span>
+						</div>
+						{student.profile.course === 'BSIT' && (
+							<div className="flex items-center gap-3 px-6 py-4 rounded-2xl bg-white dark:bg-gray-800 border border-gray-100 dark:border-gray-700 shadow-sm transition-all group">
+								<div className="h-8 w-8 rounded-lg bg-blue-600 flex items-center justify-center text-white text-[10px] font-black">PADC</div>
+								<span className="text-[10px] font-black uppercase tracking-widest text-gray-600 dark:text-gray-300">Programmers Association</span>
+							</div>
+						)}
+						{student.profile.course === 'BSBA-OM' && (
+							<div className="flex items-center gap-3 px-6 py-4 rounded-2xl bg-white dark:bg-gray-800 border border-gray-100 dark:border-gray-700 shadow-sm transition-all group">
+								<div className="h-8 w-8 rounded-lg bg-green-600 flex items-center justify-center text-white text-[10px] font-black">OM</div>
+								<span className="text-[10px] font-black uppercase tracking-widest text-gray-600 dark:text-gray-300">Operations Mgmt.</span>
+							</div>
+						)}
+						<div className="flex items-center gap-3 px-6 py-4 rounded-2xl bg-white dark:bg-gray-800 border border-gray-100 dark:border-gray-700 shadow-sm transition-all group">
+							<div className="h-8 w-8 rounded-lg bg-amber-600 flex items-center justify-center text-white text-[10px] font-black">SC</div>
+							<span className="text-[10px] font-black uppercase tracking-widest text-gray-600 dark:text-gray-300">Science Club</span>
+						</div>
+					</div>
+				</div>
+
+				{/* Professional Assets Section */}
+				<div className="space-y-6">
+					<div className="flex items-center gap-2 text-[10px] font-black text-gray-400 dark:text-gray-500 uppercase tracking-[0.2em]">
+						<Briefcase size={14} />
+						Professional Portfolio
 					</div>
 					<div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
 						<button className="p-4 rounded-2xl bg-gray-50 dark:bg-gray-800/50 border border-gray-100 dark:border-gray-800 text-left hover:border-primary-900 transition-all group">
-							<p className="text-[10px] font-black uppercase tracking-widest text-gray-400 group-hover:text-primary-900">Student Infograph</p>
+							<div className="flex items-center justify-between">
+								<p className="text-[10px] font-black uppercase tracking-widest text-gray-400 group-hover:text-primary-900">Student Infograph</p>
+								<ExternalLink size={12} className="text-gray-400 group-hover:text-primary-900" />
+							</div>
 							<p className="text-xs font-bold text-gray-600 dark:text-gray-300 mt-1">View visual profile</p>
 						</button>
 						<button className="p-4 rounded-2xl bg-gray-50 dark:bg-gray-800/50 border border-gray-100 dark:border-gray-800 text-left hover:border-primary-900 transition-all group">
-							<p className="text-[10px] font-black uppercase tracking-widest text-gray-400 group-hover:text-primary-900">Student Resume</p>
+							<div className="flex items-center justify-between">
+								<p className="text-[10px] font-black uppercase tracking-widest text-gray-400 group-hover:text-primary-900">Student Resume</p>
+								<FileText size={12} className="text-gray-400 group-hover:text-primary-900" />
+							</div>
 							<p className="text-xs font-bold text-gray-600 dark:text-gray-300 mt-1">Download CV/Resume</p>
 						</button>
 					</div>
@@ -181,3 +274,4 @@ const StudentProfileEditor: React.FC<StudentProfileEditorProps> = ({ student, on
 };
 
 export default StudentProfileEditor;
+

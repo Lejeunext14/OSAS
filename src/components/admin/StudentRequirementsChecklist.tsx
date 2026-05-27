@@ -13,9 +13,10 @@ interface Requirement {
 interface StudentRequirementsChecklistProps {
 	student: UserType | null;
 	onClose: () => void;
+	onUpdate?: (studentId: string, progress: number) => void;
 }
 
-const StudentRequirementsChecklist: React.FC<StudentRequirementsChecklistProps> = ({ student, onClose }) => {
+const StudentRequirementsChecklist: React.FC<StudentRequirementsChecklistProps> = ({ student, onClose, onUpdate }) => {
 	const [requirements, setRequirements] = useState<Requirement[]>([]);
 
 	// Generate requirements based on program
@@ -52,6 +53,15 @@ const StudentRequirementsChecklist: React.FC<StudentRequirementsChecklistProps> 
 		setRequirements(prev => prev.map(req => 
 			req.id === id ? { ...req, cleared: !req.cleared } : req
 		));
+	};
+
+	const handleSave = () => {
+		if (student && onUpdate) {
+			const clearedCount = requirements.filter(r => r.cleared).length;
+			const progress = Math.round((clearedCount / requirements.length) * 100);
+			onUpdate(student.studentId!, progress);
+		}
+		onClose();
 	};
 
 	if (!student) return null;
@@ -155,7 +165,10 @@ const StudentRequirementsChecklist: React.FC<StudentRequirementsChecklistProps> 
 					<Button color="gray" onClick={onClose} className="rounded-2xl border-none bg-gray-500 dark:bg-gray-800 uppercase text-[10px] font-black tracking-widest px-6">
 						Dismiss
 					</Button>
-					<Button className="bg-primary-900 hover:bg-black rounded-2xl uppercase text-[10px] font-black tracking-widest px-8 shadow-lg shadow-primary-900/20" onClick={onClose}>
+					<Button 
+						className="bg-primary-900 hover:bg-black rounded-2xl uppercase text-[10px] font-black tracking-widest px-8 shadow-lg shadow-primary-900/20" 
+						onClick={handleSave}
+					>
 						Save Updates
 					</Button>
 				</div>

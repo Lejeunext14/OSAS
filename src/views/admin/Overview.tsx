@@ -15,6 +15,7 @@ import {
 } from "lucide-react";
 import CustomModal from "../../components/shared/CustomModal";
 import ManualEnrollmentWizard from "../../components/admin/ManualEnrollmentWizard";
+import PieChart from "../../components/shared/PieChart";
 
 const activity = [
 	{
@@ -44,7 +45,21 @@ const AdminOverview: React.FC = () => {
 	const navigate = useNavigate();
 	const [showEnrollModal, setShowEnrollModal] = useState(false);
 	const [showExportModal, setShowExportModal] = useState(false);
+	const [showValidationModal, setShowValidationModal] = useState(false);
+	const [showRulebookModal, setShowRulebookModal] = useState(false);
 	const [selectedActivity, setSelectedActivity] = useState<typeof activity[0] | null>(null);
+
+	const studentDistribution = [
+		{ label: "BSIT", value: 578, color: "#1e3a8a" }, // primary-900
+		{ label: "BSBA-OM", value: 321, color: "#2563eb" }, // blue-600
+		{ label: "BEeD", value: 192, color: "#10b981" }, // green-500
+		{ label: "BSBA-FM", value: 193, color: "#f59e0b" }, // amber-500
+	];
+
+	const completionStatus = [
+		{ label: "Fully Completed", value: 1142, color: "#10b981" }, // green-500
+		{ label: "In Progress", value: 142, color: "#f59e0b" }, // amber-500
+	];
 
 	const stats = [
 		{ 
@@ -175,6 +190,25 @@ const AdminOverview: React.FC = () => {
 							</div>
 						</Card>
 
+						{/* Distribution Grid */}
+						<div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+							<Card className="border-none shadow-sm p-8 bg-white dark:bg-gray-900 text-left hover:shadow-md transition-all">
+								<div className="mb-10">
+									<h2 className="text-2xl font-black text-gray-900 dark:text-gray-100 tracking-tight uppercase">Program Distribution</h2>
+									<p className="text-sm font-bold text-gray-400 dark:text-gray-500 uppercase tracking-widest mt-1.5">Enrollment by academic program</p>
+								</div>
+								<PieChart data={studentDistribution} size={200} />
+							</Card>
+
+							<Card className="border-none shadow-sm p-8 bg-white dark:bg-gray-900 text-left hover:shadow-md transition-all">
+								<div className="mb-10">
+									<h2 className="text-2xl font-black text-gray-900 dark:text-gray-100 tracking-tight uppercase">Requirements Status</h2>
+									<p className="text-sm font-bold text-gray-400 dark:text-gray-500 uppercase tracking-widest mt-1.5">Overall completion progress</p>
+								</div>
+								<PieChart data={completionStatus} size={200} />
+							</Card>
+						</div>
+
 						{/* Quick Actions */}
 						<div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
 							<button 
@@ -215,6 +249,7 @@ const AdminOverview: React.FC = () => {
 
 							<button 
 								className="flex items-center justify-between p-10 rounded-2xl bg-white dark:bg-gray-900 border border-gray-100 dark:border-gray-800 shadow-sm hover:border-green-200 dark:hover:border-green-800 hover:shadow-md transition-all duration-300 group text-left w-full"
+								onClick={() => setShowValidationModal(true)}
 							>
 								<div className="flex items-center gap-6">
 									<div className="p-5 rounded-2xl bg-green-50 dark:bg-green-900/20 text-green-600 dark:text-green-400 group-hover:scale-110 transition-transform">
@@ -232,6 +267,7 @@ const AdminOverview: React.FC = () => {
 
 							<button 
 								className="flex items-center justify-between p-10 rounded-2xl bg-white dark:bg-gray-900 border border-gray-100 dark:border-gray-800 shadow-sm hover:border-amber-200 dark:hover:border-amber-800 hover:shadow-md transition-all duration-300 group text-left w-full"
+								onClick={() => setShowRulebookModal(true)}
 							>
 								<div className="flex items-center gap-6">
 									<div className="p-5 rounded-2xl bg-amber-50 dark:bg-amber-900/20 text-amber-600 dark:text-amber-400 group-hover:scale-110 transition-transform">
@@ -250,9 +286,9 @@ const AdminOverview: React.FC = () => {
 					</div>
 
 					{/* Activity Feed */}
-					<Card className="border-none shadow-sm p-8 bg-white dark:bg-gray-900">
+					<Card className="border-none shadow-sm p-8 bg-white dark:bg-gray-900 self-start">
 						<div className="flex items-center justify-between mb-10 text-left">
-							<h2 className="text-2xl font-black text-gray-900 dark:text-gray-100 uppercase tracking-tight uppercase">Recent</h2>
+							<h2 className="text-2xl font-black text-gray-900 dark:text-gray-100 uppercase tracking-tight">Recent</h2>
 							<button 
 								className="text-xs font-black text-primary-900 dark:text-primary-400 uppercase tracking-widest hover:underline"
 								onClick={() => navigate("/admin/report")}
@@ -271,7 +307,7 @@ const AdminOverview: React.FC = () => {
 										<div className="absolute top-12 left-3 -ml-px h-full w-0.5 bg-gray-100 dark:bg-gray-800 group-hover:bg-primary-100 dark:group-hover:bg-primary-900/30 transition-colors" />
 									)}
 									<div className="flex gap-8">
-										<div className="relative z-10 flex h-6 w-6 items-center justify-center rounded-full bg-primary-50 dark:bg-primary-900/20 ring-[12px] ring-white dark:ring-gray-900 group-hover:scale-110 transition-transform mt-1.5">
+										<div className="relative z-10 flex h-6 w-6 items-center justify-center rounded-full bg-primary-50 dark:bg-primary-900/20 ring-12 ring-white dark:ring-gray-900 group-hover:scale-110 transition-transform mt-1.5">
 											<div className="h-2 w-2 rounded-full bg-primary-900 dark:bg-primary-400" />
 										</div>
 										<div className="flex-1">
@@ -316,14 +352,14 @@ const AdminOverview: React.FC = () => {
 					<div className="grid grid-cols-2 gap-4">
 						<button 
 							className="p-6 rounded-2xl border border-gray-100 dark:border-gray-800 hover:border-primary-900 dark:hover:border-primary-400 transition-all group bg-white dark:bg-gray-800"
-							onClick={() => setShowExportModal(false)}
+							onClick={() => { setShowExportModal(false); alert("PDF Report generation started. Your download will begin shortly."); }}
 						>
 							<FileText className="h-8 w-8 mx-auto mb-3 text-gray-400 group-hover:text-primary-900 dark:group-hover:text-primary-400" />
 							<p className="text-[10px] font-black uppercase tracking-widest text-gray-600 dark:text-gray-300">PDF Report</p>
 						</button>
 						<button 
 							className="p-6 rounded-2xl border border-gray-100 dark:border-gray-800 hover:border-green-600 dark:hover:border-green-400 transition-all group bg-white dark:bg-gray-800"
-							onClick={() => setShowExportModal(false)}
+							onClick={() => { setShowExportModal(false); alert("CSV Data export successful. File saved to downloads."); }}
 						>
 							<TrendingUp className="h-8 w-8 mx-auto mb-3 text-gray-400 group-hover:text-green-600 dark:group-hover:text-green-400" />
 							<p className="text-[10px] font-black uppercase tracking-widest text-gray-600 dark:text-gray-300">CSV Data</p>
@@ -359,6 +395,78 @@ const AdminOverview: React.FC = () => {
 					</div>
 				</CustomModal>
 			)}
+
+			{/* SAS Validation Modal */}
+			<CustomModal 
+				show={showValidationModal} 
+				onClose={() => setShowValidationModal(false)} 
+				title="SAS Validation"
+				subtitle="System Verification"
+				icon={CheckCircle2}
+			>
+				<div className="space-y-8 text-left">
+					<div className="p-6 rounded-2xl bg-blue-50 dark:bg-blue-900/20 border border-blue-100 dark:border-blue-900/30">
+						<p className="text-sm font-bold text-blue-900 dark:text-blue-300 leading-relaxed">
+							The SAS Validation system is currently synchronized with the central registrar database. 
+							All automated checks are running optimally.
+						</p>
+					</div>
+					<div className="space-y-4">
+						<h4 className="text-[10px] font-black uppercase tracking-widest text-gray-400">System Checklist</h4>
+						{[
+							"Identity Verification Service",
+							"Academic Record Linkage",
+							"Financial Clear-through",
+							"Cross-department Sync"
+						].map(item => (
+							<div key={item} className="flex items-center gap-3">
+								<div className="h-2 w-2 rounded-full bg-green-500" />
+								<span className="text-sm font-bold text-gray-700 dark:text-gray-300">{item}</span>
+							</div>
+						))}
+					</div>
+					<Button 
+						color="dark" 
+						className="w-full bg-primary-900 hover:bg-black rounded-xl uppercase text-[10px] font-black tracking-widest h-12"
+						onClick={() => setShowValidationModal(false)}
+					>
+						Close Portal
+					</Button>
+				</div>
+			</CustomModal>
+
+			{/* Student Rulebook Modal */}
+			<CustomModal 
+				show={showRulebookModal} 
+				onClose={() => setShowRulebookModal(false)} 
+				title="Student Rulebook"
+				subtitle="Manuals & Guidelines"
+				icon={FileText}
+			>
+				<div className="space-y-8 text-left">
+					<div className="grid grid-cols-1 gap-4">
+						{[
+							{ title: "Academic Integrity", size: "2.4MB", type: "PDF" },
+							{ title: "Campus Conduct", size: "1.8MB", type: "PDF" },
+							{ title: "Organization Handbook", size: "3.1MB", type: "PDF" },
+							{ title: "Clearance Procedures", size: "0.9MB", type: "PDF" }
+						].map(doc => (
+							<button key={doc.title} className="p-6 rounded-2xl bg-white dark:bg-gray-800 border border-gray-100 dark:border-gray-700 hover:border-primary-900 transition-all flex items-center justify-between group">
+								<div className="flex items-center gap-4">
+									<div className="p-3 rounded-xl bg-gray-50 dark:bg-gray-700 text-gray-400 group-hover:text-primary-900 transition-colors">
+										<FileText size={20} />
+									</div>
+									<div>
+										<p className="text-sm font-black text-gray-900 dark:text-gray-100 uppercase tracking-tight">{doc.title}</p>
+										<p className="text-[10px] font-bold text-gray-400 uppercase tracking-widest">{doc.size} • {doc.type}</p>
+									</div>
+								</div>
+								<Download size={18} className="text-gray-300 group-hover:text-primary-900 transition-colors" />
+							</button>
+						))}
+					</div>
+				</div>
+			</CustomModal>
 		</div>
 	);
 };
