@@ -124,7 +124,7 @@ const AdminOverview: React.FC = () => {
 							</div>
 
 							<div className="grid grid-cols-1 gap-8 sm:grid-cols-3 text-left">
-								<div className="p-8 rounded-2xl bg-gray-50/50 dark:bg-gray-800/50 border border-gray-100 dark:border-gray-700 group hover:border-green-100 dark:hover:border-green-900/30 hover:bg-green-50/30 dark:hover:bg-green-900/10 transition-all duration-300 cursor-pointer" onClick={() => navigate("/admin/requirements-monitoring")}>
+								<div className="p-8 rounded-2xl bg-gray-50/50 dark:bg-gray-800/50 border border-gray-100 dark:border-gray-700 group hover:border-green-100 dark:hover:border-green-900/30 hover:bg-green-50/30 dark:hover:bg-green-900/10 transition-all duration-300 cursor-pointer" onClick={() => navigate("/admin/students")}>
 									<div className="flex items-center justify-between mb-6">
 										<CheckCircle2 className="h-8 w-8 text-green-600 dark:text-green-500" />
 										<span className="text-[10px] font-black text-green-600 dark:text-green-500 uppercase tracking-widest bg-green-50 dark:bg-green-900/20 px-3 py-1 rounded-full">Good</span>
@@ -136,7 +136,7 @@ const AdminOverview: React.FC = () => {
 									</div>
 								</div>
 
-								<div className="p-8 rounded-2xl bg-gray-50/50 dark:bg-gray-800/50 border border-gray-100 dark:border-gray-700 group hover:border-amber-100 dark:hover:border-amber-900/30 hover:bg-amber-50/30 dark:hover:bg-amber-900/10 transition-all duration-300 cursor-pointer" onClick={() => navigate("/admin/requirements-monitoring")}>
+								<div className="p-8 rounded-2xl bg-gray-50/50 dark:bg-gray-800/50 border border-gray-100 dark:border-gray-700 group hover:border-amber-100 dark:hover:border-amber-900/30 hover:bg-amber-50/30 dark:hover:bg-amber-900/10 transition-all duration-300 cursor-pointer" onClick={() => navigate("/admin/students")}>
 									<div className="flex items-center justify-between mb-6">
 										<Clock3 className="h-8 w-8 text-amber-600 dark:text-amber-500" />
 										<span className="text-[10px] font-black text-amber-600 dark:text-amber-500 uppercase tracking-widest bg-amber-50 dark:bg-amber-900/20 px-3 py-1 rounded-full">Avg</span>
@@ -159,7 +159,7 @@ const AdminOverview: React.FC = () => {
 									<p className="text-xs font-bold text-gray-400 dark:text-gray-500 uppercase tracking-widest mt-2">Pending items</p>
 									<button 
 										className="mt-6 text-[10px] font-black text-red-600 dark:text-red-400 uppercase tracking-widest hover:underline text-left"
-										onClick={() => navigate("/admin/requirements-monitoring")}
+										onClick={() => navigate("/admin/students")}
 									>
 										View details &rarr;
 									</button>

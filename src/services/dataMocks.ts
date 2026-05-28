@@ -11,7 +11,7 @@ export const DASHBOARD_ACTIVITY = [
 		title: "Requirements queue reviewed",
 		detail: "24 student requirements were checked by registrar staff.",
 		time: "Today, 9:30 AM",
-		target: "/admin/requirements-monitoring"
+		target: "/admin/students"
 	},
 	{
 		id: "act_002",

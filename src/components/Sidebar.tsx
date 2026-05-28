@@ -5,7 +5,6 @@ import {
 	Users,
 	Building2,
 	ChevronDown,
-	ClipboardCheck,
 	ClipboardList,
 	FileText,
 	Upload,
@@ -79,11 +78,6 @@ const AppSidebar: React.FC<AppSidebarProps> = ({
 						to: "/admin/organizations",
 						icon: Building2,
 						label: "Organizations",
-					},
-					{
-						to: "/admin/requirements-monitoring",
-						icon: ClipboardCheck,
-						label: "Requirements Monitoring",
 					},
 					{ to: "/admin/report", icon: FileText, label: "Report" },
 					{

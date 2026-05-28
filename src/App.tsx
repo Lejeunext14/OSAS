@@ -13,8 +13,8 @@ import Login from "./views/Login";
 // Admin Views
 import AdminOverview from "./views/admin/Overview";
 import StudentManagement from "./views/admin/StudentManagement";
+import StudentDetail from "./views/admin/StudentDetail";
 import OrgManagement from "./views/admin/OrgManagement";
-import RequirementsMonitoring from "./views/admin/RequirementsMonitoring";
 import Report from "./views/admin/Report";
 import DatabaseBackup from "./views/admin/DatabaseBackup";
 import Calendar from "./views/admin/Calendar";
@@ -48,12 +48,12 @@ function App() {
 										element={<StudentManagement />}
 									/>
 									<Route
-										path="/admin/organizations"
-										element={<OrgManagement />}
+										path="/admin/students/:id"
+										element={<StudentDetail />}
 									/>
 									<Route
-										path="/admin/requirements-monitoring"
-										element={<RequirementsMonitoring />}
+										path="/admin/organizations"
+										element={<OrgManagement />}
 									/>
 									<Route path="/admin/report" element={<Report />} />
 									<Route
