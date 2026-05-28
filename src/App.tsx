@@ -20,12 +20,13 @@ import DataIntegration from "./views/admin/DataIntegration";
 import DatabaseBackup from "./views/admin/DatabaseBackup";
 import Calendar from "./views/admin/Calendar";
 import StudentDashboard from "./views/StudentDashboard";
-import StudentRequirements from "./views/student/Requirements";
+import StudentClearance from "./views/student/Clearance";
 import OrgDashboard from "./views/OrgDashboard";
 import OrgStudents from "./views/org/Students";
 import OrgRequirements from "./views/org/Requirements";
 import OrgUploadsSubmissions from "./views/org/UploadsSubmissions";
 import OrgReports from "./views/org/Reports";
+import OrgStudentDetail from "./views/org/StudentDetail";
 // import Profile from "./views/Profile";
 import Settings from "./views/Settings";
 import Contact from "./views/Contact";
@@ -73,7 +74,7 @@ function App() {
 									<Route path="/student" element={<StudentDashboard />} />
 									<Route
 										path="/student/requirements"
-										element={<StudentRequirements />}
+										element={<StudentClearance />}
 									/>
 									<Route path="/student/calendar" element={<Calendar />} />
 								</Route>
@@ -84,6 +85,10 @@ function App() {
 								>
 									<Route path="/org" element={<OrgDashboard />} />
 									<Route path="/org/students" element={<OrgStudents />} />
+									<Route
+										path="/org/students/:id"
+										element={<OrgStudentDetail />}
+									/>
 									<Route
 										path="/org/requirements"
 										element={<OrgRequirements />}

@@ -1,9 +1,10 @@
 import React, { useMemo, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import { Card } from "flowbite-react";
 import { Search, Users, UserPlus, Filter, Edit } from "lucide-react";
 import { USER_REGISTRY } from "../../services/mockRegistry";
+import { REQUIREMENTS_RECORDS } from "../../services/dataMocks";
 import type { User } from "../../types/auth";
-import StudentProfileEditor from "../../components/admin/StudentProfileEditor";
 import AddOrgMemberModal from "../../components/org/AddOrgMemberModal";
 
 const complianceClass: Record<string, string> = {
@@ -13,6 +14,7 @@ const complianceClass: Record<string, string> = {
 };
 
 const Students: React.FC = () => {
+	const navigate = useNavigate();
 	const [searchTerm, setSearchTerm] = useState("");
 	const [selectedStages, setSelectedStages] = useState<string[]>([
 		"Complete",
@@ -20,7 +22,6 @@ const Students: React.FC = () => {
 		"For Review",
 	]);
 	const [showAddModal, setShowAddModal] = useState(false);
-	const [selectedStudent, setSelectedStudent] = useState<User | null>(null);
 
 	// Mocking compliance stages for the registry students
 	const students = useMemo(() => {
@@ -40,10 +41,14 @@ const Students: React.FC = () => {
 			const matchesStage = selectedStages.includes(mockStage);
 
 			return matchesSearch && matchesStage;
-		}).map(user => ({
-			...user,
-			mockStage: user.id.endsWith("1") ? "Complete" : user.id.endsWith("2") ? "Missing Requirements" : "For Review"
-		}));
+		}).map(user => {
+			const reqRecord = REQUIREMENTS_RECORDS.find(r => r.userId === user.id);
+			return {
+				...user,
+				mockStage: user.id.endsWith("1") ? "Complete" : user.id.endsWith("2") ? "Missing Requirements" : "For Review",
+				progress: reqRecord?.progress ?? 0
+			};
+		});
 	}, [searchTerm, selectedStages]);
 
 	const toggleStage = (stage: string) => {
@@ -140,6 +145,7 @@ const Students: React.FC = () => {
 								<th className="px-10 py-6 text-[10px] font-black uppercase tracking-[0.2em] text-gray-400 dark:text-gray-500">Course</th>
 								<th className="px-10 py-6 text-[10px] font-black uppercase tracking-[0.2em] text-gray-400 dark:text-gray-500">Student ID</th>
 								<th className="px-10 py-6 text-[10px] font-black uppercase tracking-[0.2em] text-gray-400 dark:text-gray-500">Requirements Status</th>
+								<th className="px-10 py-6 text-[10px] font-black uppercase tracking-[0.2em] text-gray-400 dark:text-gray-500">Progress</th>
 								<th className="px-10 py-6 text-[10px] font-black uppercase tracking-[0.2em] text-gray-400 dark:text-gray-500 text-right">Action</th>
 							</tr>
 						</thead>
@@ -147,7 +153,7 @@ const Students: React.FC = () => {
 							{students.map((student) => (
 								<tr 
 									key={student.studentId} 
-									onClick={() => setSelectedStudent(student as User)}
+									onClick={() => navigate(`/org/students/${student.id}`)}
 									className="group hover:bg-primary-50/30 dark:hover:bg-primary-900/5 transition-colors cursor-pointer"
 								>
 									<td className="whitespace-nowrap px-10 py-6">
@@ -180,6 +186,22 @@ const Students: React.FC = () => {
 											{student.mockStage}
 										</span>
 									</td>
+									<td className="whitespace-nowrap px-10 py-6">
+										<div className="flex items-center gap-4 min-w-[140px]">
+											<div className="flex-1 h-1.5 bg-gray-100 dark:bg-gray-800 rounded-full overflow-hidden">
+												<div 
+													className={`h-full transition-all duration-1000 ${
+														student.progress === 100 ? "bg-green-500" :
+														student.progress >= 50 ? "bg-amber-500" : "bg-red-500"
+													}`}
+													style={{ width: `${student.progress}%` }}
+												/>
+											</div>
+											<span className="text-[10px] font-black text-gray-900 dark:text-gray-100 w-8">
+												{student.progress}%
+											</span>
+										</div>
+									</td>
 									<td className="whitespace-nowrap px-10 py-6 text-right">
 										<div className="inline-flex items-center gap-2 px-5 py-2.5 rounded-2xl bg-white dark:bg-gray-800 border border-gray-100 dark:border-gray-800 text-[10px] font-black uppercase tracking-widest text-gray-600 dark:text-gray-400 hover:border-primary-900 dark:hover:border-primary-400 hover:text-primary-900 dark:hover:text-primary-400 transition-all">
 											<Edit className="h-4 w-4" />
@@ -211,12 +233,6 @@ const Students: React.FC = () => {
 				show={showAddModal}
 				onClose={() => setShowAddModal(false)}
 				onAdd={handleAddMember}
-			/>
-
-			{/* Shared Profile Editor */}
-			<StudentProfileEditor 
-				student={selectedStudent} 
-				onClose={() => setSelectedStudent(null)} 
 			/>
 		</div>
 	);
