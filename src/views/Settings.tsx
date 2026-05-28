@@ -209,7 +209,7 @@ const Settings: React.FC = () => {
 
             <Card className="border-none shadow-sm p-8 bg-white dark:bg-gray-900">
               <div className="space-y-8">
-                <div className="p-6 rounded-[2rem] bg-primary-50 dark:bg-primary-900/10 border border-primary-100 dark:border-primary-900/20">
+                <div className="p-6 rounded-4xl bg-primary-50 dark:bg-primary-900/10 border border-primary-100 dark:border-primary-900/20">
                   <p className="text-sm text-primary-900 dark:text-primary-400 leading-relaxed font-bold">
                     Request a comprehensive archive of your student records, including requirements history and activity history.
                   </p>

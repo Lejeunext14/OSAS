@@ -93,7 +93,7 @@ const StudentProfileEditor: React.FC<StudentProfileEditorProps> = ({ student, sh
 						<h3 className="text-2xl font-black text-gray-900 dark:text-gray-100 uppercase tracking-tight">
 							{student.profile.firstName} {student.profile.lastName}
 						</h3>
-						<p className="text-xs font-bold text-primary-900 dark:text-primary-400 uppercase tracking-widest">{student.profile.course} Candidate</p>
+						<p className="text-xs font-bold text-primary-900 dark:text-primary-400 uppercase tracking-widest">{student.profile.course}</p>
 						<div className="flex flex-wrap justify-center md:justify-start gap-4 mt-3">
 							<div className="flex items-center gap-2 text-[10px] font-bold text-gray-400 uppercase tracking-widest">
 								<Mail size={12} /> {student.profile.firstName?.toLowerCase()}@omsc.edu.ph

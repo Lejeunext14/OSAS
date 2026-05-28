@@ -1,0 +1,655 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<mxfile host="app.diagrams.net" modified="2026-05-28T00:00:00.000Z" agent="OpenCode" version="24.2.5" type="device">
+
+  <!-- ============================================================ -->
+  <!-- STYLE REFERENCE (aligned to dfd-0-1-2-styled.drawio):         -->
+  <!-- Title banner:     fill=#1B2A4A  font=#FFFFFF                  -->
+  <!-- Process boxes:    fill=#F5C842  stroke=#E6A817  font=#1B2A4A  -->
+  <!-- External entity:  fill=#D4EDDA  stroke=#5A9E6F  font=#1B2A4A  -->
+  <!-- Data store (cyl): fill=#AED6F1  stroke=#2E86C1  font=#1B2A4A  -->
+  <!-- Section label bg: fill=#1B2A4A  font=#FFFFFF                  -->
+  <!-- Section dashed:   strokeColor=#888888 dashed=1                -->
+  <!-- Arrows:           strokeColor=#333333                         -->
+  <!-- ============================================================ -->
+
+  <!-- ============================================================ -->
+  <!-- PAGE 1: DFD Level 0 – Context Diagram                        -->
+  <!-- ============================================================ -->
+  <diagram name="L0 – Context Diagram" id="page-l0">
+    <mxGraphModel dx="1400" dy="900" grid="0" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1400" pageHeight="900" background="#FFFFFF">
+      <root>
+        <mxCell id="0"/><mxCell id="1" parent="0"/>
+
+        <!-- Title Banner -->
+        <mxCell id="title-bg" value="" style="rounded=0;fillColor=#1B2A4A;strokeColor=none;" vertex="1" parent="1">
+          <mxGeometry x="60" y="20" width="1280" height="70" as="geometry"/>
+        </mxCell>
+        <mxCell id="title-main" value="DATA FLOW DIAGRAM (DFD) – OMSCsync" style="text;html=1;strokeColor=none;fillColor=none;fontSize=22;fontStyle=1;fontColor=#FFFFFF;align=center;" vertex="1" parent="1">
+          <mxGeometry x="60" y="28" width="1280" height="30" as="geometry"/>
+        </mxCell>
+        <mxCell id="title-sub" value="A Web-based Data Integration and Rule-Based Validation Support System with Analytics Dashboard for the Student Affairs and Services Office" style="text;html=1;strokeColor=none;fillColor=none;fontSize=11;fontStyle=2;fontColor=#CCDDFF;align=center;" vertex="1" parent="1">
+          <mxGeometry x="60" y="55" width="1280" height="26" as="geometry"/>
+        </mxCell>
+
+        <!-- L0 Section Label -->
+        <mxCell id="l0-label-bg" value="" style="rounded=1;arcSize=6;fillColor=#1B2A4A;strokeColor=none;" vertex="1" parent="1">
+          <mxGeometry x="60" y="106" width="180" height="36" as="geometry"/>
+        </mxCell>
+        <mxCell id="l0-label" value="LEVEL 0&#xa;(CONTEXT DIAGRAM)" style="text;html=1;strokeColor=none;fillColor=none;fontSize=10;fontStyle=1;fontColor=#FFFFFF;align=center;" vertex="1" parent="1">
+          <mxGeometry x="60" y="106" width="180" height="36" as="geometry"/>
+        </mxCell>
+
+        <!-- Section dashed border -->
+        <mxCell id="l0-border" value="" style="rounded=1;arcSize=2;fillColor=none;strokeColor=#888888;dashed=1;dashPattern=6 4;strokeWidth=1;" vertex="1" parent="1">
+          <mxGeometry x="60" y="100" width="1280" height="500" as="geometry"/>
+        </mxCell>
+
+        <!-- External Entities (green) -->
+
+        <!-- STUDENT (top-left) -->
+        <mxCell id="e-student" value="&lt;b&gt;STUDENT&lt;/b&gt;&#xa;(View Only)" style="rounded=1;arcSize=8;whiteSpace=wrap;html=1;fillColor=#D4EDDA;strokeColor=#5A9E6F;fontColor=#1B2A4A;fontSize=11;fontStyle=0;align=center;" vertex="1" parent="1">
+          <mxGeometry x="80" y="180" width="170" height="60" as="geometry"/>
+        </mxCell>
+
+        <!-- ORGANIZATION (bottom-left) -->
+        <mxCell id="e-org" value="&lt;b&gt;ORGANIZATION&lt;/b&gt;&#xa;(SSG / PADC / OM / FM / BEeD)" style="rounded=1;arcSize=8;whiteSpace=wrap;html=1;fillColor=#D4EDDA;strokeColor=#5A9E6F;fontColor=#1B2A4A;fontSize=11;fontStyle=0;align=center;" vertex="1" parent="1">
+          <mxGeometry x="80" y="380" width="170" height="60" as="geometry"/>
+        </mxCell>
+
+        <!-- ADMIN (top-right) -->
+        <mxCell id="e-admin" value="&lt;b&gt;ADMIN / SUPERADMIN&lt;/b&gt;&#xa;(Manage System)" style="rounded=1;arcSize=8;whiteSpace=wrap;html=1;fillColor=#D4EDDA;strokeColor=#5A9E6F;fontColor=#1B2A4A;fontSize=11;fontStyle=0;align=center;" vertex="1" parent="1">
+          <mxGeometry x="1120" y="180" width="190" height="60" as="geometry"/>
+        </mxCell>
+
+        <!-- EXTERNAL DATA (bottom-right) -->
+        <mxCell id="e-ext" value="&lt;b&gt;EXTERNAL DATA&lt;/b&gt;&#xa;(CSV / XLSX / Sheets)" style="rounded=1;arcSize=8;whiteSpace=wrap;html=1;fillColor=#D4EDDA;strokeColor=#5A9E6F;fontColor=#1B2A4A;fontSize=11;fontStyle=0;align=center;" vertex="1" parent="1">
+          <mxGeometry x="1120" y="380" width="190" height="60" as="geometry"/>
+        </mxCell>
+
+        <!-- Central Process (yellow) -->
+        <mxCell id="cp" value="&lt;b&gt;OMSCsync&lt;/b&gt;&#xa;Clearance &amp; Requirements&#xa;Processing System" style="rounded=1;arcSize=10;whiteSpace=wrap;html=1;fillColor=#F5C842;strokeColor=#E6A817;fontColor=#1B2A4A;fontSize=13;fontStyle=0;align=center;" vertex="1" parent="1">
+          <mxGeometry x="480" y="210" width="380" height="140" as="geometry"/>
+        </mxCell>
+
+        <!-- Flow arrows (gray) -->
+
+        <!-- Student → System -->
+        <mxCell id="f-stu-in" value="View Requests / Records / Status" style="edgeStyle=orthogonalEdgeStyle;html=1;strokeColor=#333333;fontSize=10;fontColor=#333333;align=center;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.3;entryDx=0;entryDy=0;" edge="1" parent="1" source="e-student" target="cp">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <!-- System → Student -->
+        <mxCell id="f-stu-out" value="Clearance Status (Read Only)" style="edgeStyle=orthogonalEdgeStyle;html=1;strokeColor=#333333;fontSize=10;fontColor=#333333;align=center;exitX=0;exitY=0.65;exitDx=0;exitDy=0;entryX=1;entryY=0.65;entryDx=0;entryDy=0;" edge="1" parent="1" source="cp" target="e-student">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+
+        <!-- Org → System -->
+        <mxCell id="f-org-in" value="Rosters &amp; Dues" style="edgeStyle=orthogonalEdgeStyle;html=1;strokeColor=#333333;fontSize=10;fontColor=#333333;align=center;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.6;entryDx=0;entryDy=0;" edge="1" parent="1" source="e-org" target="cp">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+
+        <!-- Admin → System -->
+        <mxCell id="f-adm-in" value="Login Credentials, Rules &amp; Config" style="edgeStyle=orthogonalEdgeStyle;html=1;strokeColor=#333333;fontSize=10;fontColor=#333333;align=center;exitX=0;exitY=0.5;exitDx=0;exitDy=0;entryX=1;entryY=0.3;entryDx=0;entryDy=0;" edge="1" parent="1" source="e-admin" target="cp">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <!-- System → Admin -->
+        <mxCell id="f-adm-out" value="Analytics &amp; Reports" style="edgeStyle=orthogonalEdgeStyle;html=1;strokeColor=#333333;fontSize=10;fontColor=#333333;align=center;exitX=1;exitY=0.65;exitDx=0;exitDy=0;entryX=0;entryY=0.65;entryDx=0;entryDy=0;" edge="1" parent="1" source="cp" target="e-admin">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+
+        <!-- External → System -->
+        <mxCell id="f-ext-in" value="Legacy CSV / XLSX Data" style="edgeStyle=orthogonalEdgeStyle;html=1;strokeColor=#333333;fontSize=10;fontColor=#333333;align=center;exitX=0;exitY=0.5;exitDx=0;exitDy=0;entryX=1;entryY=0.6;entryDx=0;entryDy=0;" edge="1" parent="1" source="e-ext" target="cp">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+
+        <!-- Legend -->
+        <mxCell id="leg-bg" value="" style="rounded=1;arcSize=4;fillColor=#F8F9FA;strokeColor=#CCCCCC;" vertex="1" parent="1">
+          <mxGeometry x="900" y="480" width="440" height="100" as="geometry"/>
+        </mxCell>
+        <mxCell id="leg-title" value="LEGEND" style="text;html=1;fontSize=10;fontStyle=1;fontColor=#1B2A4A;" vertex="1" parent="1">
+          <mxGeometry x="908" y="488" width="80" height="16" as="geometry"/>
+        </mxCell>
+        <mxCell id="leg-process" value="Process" style="rounded=1;arcSize=8;fillColor=#F5C842;strokeColor=#E6A817;fontColor=#1B2A4A;fontSize=9;" vertex="1" parent="1">
+          <mxGeometry x="908" y="508" width="80" height="26" as="geometry"/>
+        </mxCell>
+        <mxCell id="leg-entity" value="External Entity" style="rounded=1;arcSize=8;fillColor=#D4EDDA;strokeColor=#5A9E6F;fontColor=#1B2A4A;fontSize=9;" vertex="1" parent="1">
+          <mxGeometry x="1000" y="508" width="90" height="26" as="geometry"/>
+        </mxCell>
+        <mxCell id="leg-ds" value="Data Store" style="shape=mxgraph.flowchart.database;fillColor=#AED6F1;strokeColor=#2E86C1;fontColor=#1B2A4A;fontSize=9;" vertex="1" parent="1">
+          <mxGeometry x="1102" y="508" width="80" height="26" as="geometry"/>
+        </mxCell>
+        <mxCell id="leg-flow" value="Data Flow" style="text;html=1;fontSize=9;fontColor=#333333;" vertex="1" parent="1">
+          <mxGeometry x="1194" y="508" width="80" height="26" as="geometry"/>
+        </mxCell>
+        <mxCell id="leg-store-flow" value="- - - Data Store" style="text;html=1;fontSize=9;fontColor=#333333;" vertex="1" parent="1">
+          <mxGeometry x="1194" y="530" width="120" height="14" as="geometry"/>
+        </mxCell>
+        <mxCell id="leg-audit" value="(dashed = Read / Audit)" style="text;html=1;fontSize=9;fontColor=#888888;" vertex="1" parent="1">
+          <mxGeometry x="1194" y="546" width="130" height="14" as="geometry"/>
+        </mxCell>
+
+      </root>
+    </mxGraphModel>
+  </diagram>
+
+  <!-- ============================================================ -->
+  <!-- PAGE 2: DFD Level 1 – Main Processes (Decomposition)         -->
+  <!-- ============================================================ -->
+  <diagram name="L1 – Main Processes" id="page-l1">
+    <mxGraphModel dx="1600" dy="1000" grid="0" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1654" pageHeight="1050" background="#FFFFFF">
+      <root>
+        <mxCell id="0"/><mxCell id="1" parent="0"/>
+
+        <!-- Title Banner -->
+        <mxCell id="t1-bg" value="" style="rounded=0;fillColor=#1B2A4A;strokeColor=none;" vertex="1" parent="1">
+          <mxGeometry x="40" y="20" width="1574" height="60" as="geometry"/>
+        </mxCell>
+        <mxCell id="t1-main" value="DATA FLOW DIAGRAM (DFD) – OMSCsync" style="text;html=1;strokeColor=none;fillColor=none;fontSize=20;fontStyle=1;fontColor=#FFFFFF;align=center;" vertex="1" parent="1">
+          <mxGeometry x="40" y="27" width="1574" height="28" as="geometry"/>
+        </mxCell>
+        <mxCell id="t1-sub" value="A Web-based Data Integration and Rule-Based Validation Support System with Analytics Dashboard for the Student Affairs and Services Office" style="text;html=1;strokeColor=none;fillColor=none;fontSize=10;fontStyle=2;fontColor=#CCDDFF;align=center;" vertex="1" parent="1">
+          <mxGeometry x="40" y="52" width="1574" height="20" as="geometry"/>
+        </mxCell>
+
+        <!-- L1 Section Label -->
+        <mxCell id="l1-lbl-bg" value="" style="rounded=1;arcSize=6;fillColor=#1B2A4A;strokeColor=none;" vertex="1" parent="1">
+          <mxGeometry x="40" y="96" width="160" height="36" as="geometry"/>
+        </mxCell>
+        <mxCell id="l1-lbl" value="LEVEL 1&#xa;(MAIN PROCESSES)" style="text;html=1;strokeColor=none;fillColor=none;fontSize=10;fontStyle=1;fontColor=#FFFFFF;align=center;" vertex="1" parent="1">
+          <mxGeometry x="40" y="96" width="160" height="36" as="geometry"/>
+        </mxCell>
+
+        <!-- Section border -->
+        <mxCell id="l1-border" value="" style="rounded=1;arcSize=2;fillColor=none;strokeColor=#888888;dashed=1;dashPattern=6 4;strokeWidth=1;" vertex="1" parent="1">
+          <mxGeometry x="40" y="90" width="1574" height="610" as="geometry"/>
+        </mxCell>
+
+        <!-- External Entities (green) -->
+
+        <!-- STUDENT (left) -->
+        <mxCell id="l1-student" value="&lt;b&gt;STUDENT&lt;/b&gt;&#xa;(View Only)" style="rounded=1;arcSize=8;whiteSpace=wrap;html=1;fillColor=#D4EDDA;strokeColor=#5A9E6F;fontColor=#1B2A4A;fontSize=11;fontStyle=0;" vertex="1" parent="1">
+          <mxGeometry x="60" y="240" width="130" height="60" as="geometry"/>
+        </mxCell>
+
+        <!-- USERS / ADMIN (right) -->
+        <mxCell id="l1-users" value="&lt;b&gt;USERS / ADMIN&lt;/b&gt;&#xa;(Staff / SuperAdmin)&#xa;Analytics &amp; Reports" style="rounded=1;arcSize=8;whiteSpace=wrap;html=1;fillColor=#D4EDDA;strokeColor=#5A9E6F;fontColor=#1B2A4A;fontSize=11;fontStyle=0;" vertex="1" parent="1">
+          <mxGeometry x="1460" y="230" width="130" height="80" as="geometry"/>
+        </mxCell>
+
+        <!-- Processes (yellow rounded rects) -->
+
+        <!-- 1.0 Data Ingestion -->
+        <mxCell id="p1" value="&lt;b&gt;1.0&lt;/b&gt;&#xa;DATA INGESTION&#xa;&amp; NORMALIZATION&#xa;&#xa;Import and normalize&#xa;data from CSV / XLSX" style="rounded=1;arcSize=8;whiteSpace=wrap;html=1;fillColor=#F5C842;strokeColor=#E6A817;fontColor=#1B2A4A;fontSize=10;fontStyle=0;" vertex="1" parent="1">
+          <mxGeometry x="240" y="210" width="160" height="120" as="geometry"/>
+        </mxCell>
+
+        <!-- 2.0 Auth / RBAC -->
+        <mxCell id="p2" value="&lt;b&gt;2.0&lt;/b&gt;&#xa;AUTHENTICATION&#xa;&amp; ACCESS CONTROL&#xa;&#xa;Verify credentials&#xa;and RBAC roles" style="rounded=1;arcSize=8;whiteSpace=wrap;html=1;fillColor=#F5C842;strokeColor=#E6A817;fontColor=#1B2A4A;fontSize=10;fontStyle=0;" vertex="1" parent="1">
+          <mxGeometry x="450" y="210" width="160" height="120" as="geometry"/>
+        </mxCell>
+
+        <!-- 3.0 Validation Engine -->
+        <mxCell id="p3" value="&lt;b&gt;3.0&lt;/b&gt;&#xa;RULE-BASED&#xa;VALIDATION ENGINE&#xa;&#xa;Validate data against&#xa;predefined rules" style="rounded=1;arcSize=8;whiteSpace=wrap;html=1;fillColor=#F5C842;strokeColor=#E6A817;fontColor=#1B2A4A;fontSize=10;fontStyle=0;" vertex="1" parent="1">
+          <mxGeometry x="660" y="210" width="160" height="120" as="geometry"/>
+        </mxCell>
+
+        <!-- 4.0 Analytics -->
+        <mxCell id="p4" value="&lt;b&gt;4.0&lt;/b&gt;&#xa;OPERATIONAL&#xa;ANALYTICS&#xa;&#xa;Aggregate statuses&#xa;and visualize KPIs" style="rounded=1;arcSize=8;whiteSpace=wrap;html=1;fillColor=#F5C842;strokeColor=#E6A817;fontColor=#1B2A4A;fontSize=10;fontStyle=0;" vertex="1" parent="1">
+          <mxGeometry x="870" y="210" width="160" height="120" as="geometry"/>
+        </mxCell>
+
+        <!-- 5.0 Reporting -->
+        <mxCell id="p5" value="&lt;b&gt;5.0&lt;/b&gt;&#xa;REPORTING &amp; DOCUMENT&#xa;GENERATION&#xa;&#xa;Generate clearance&#xa;slips and reports" style="rounded=1;arcSize=8;whiteSpace=wrap;html=1;fillColor=#F5C842;strokeColor=#E6A817;fontColor=#1B2A4A;fontSize=10;fontStyle=0;" vertex="1" parent="1">
+          <mxGeometry x="1080" y="210" width="160" height="120" as="geometry"/>
+        </mxCell>
+
+        <!-- Data Stores (blue cylinders) -->
+
+        <!-- D1 – Student Registry (under P1-P2) -->
+        <mxCell id="ds1" value="D1&#xa;STUDENT&#xa;REGISTRY" style="shape=mxgraph.flowchart.database;fillColor=#AED6F1;strokeColor=#2E86C1;fontColor=#1B2A4A;fontSize=9;fontStyle=1;whiteSpace=wrap;" vertex="1" parent="1">
+          <mxGeometry x="265" y="420" width="110" height="60" as="geometry"/>
+        </mxCell>
+
+        <!-- D2 – Requirements (under P3) -->
+        <mxCell id="ds2" value="D2&#xa;REQUIREMENTS&#xa;TRACKING" style="shape=mxgraph.flowchart.database;fillColor=#AED6F1;strokeColor=#2E86C1;fontColor=#1B2A4A;fontSize=9;fontStyle=1;whiteSpace=wrap;" vertex="1" parent="1">
+          <mxGeometry x="685" y="420" width="110" height="60" as="geometry"/>
+        </mxCell>
+
+        <!-- D3 – Org Ledger (under P3-P4) -->
+        <mxCell id="ds3" value="D3&#xa;ORG&#xa;LEDGER" style="shape=mxgraph.flowchart.database;fillColor=#AED6F1;strokeColor=#2E86C1;fontColor=#1B2A4A;fontSize=9;fontStyle=1;whiteSpace=wrap;" vertex="1" parent="1">
+          <mxGeometry x="790" y="420" width="110" height="60" as="geometry"/>
+        </mxCell>
+
+        <!-- D4 – Activity Logs (right) -->
+        <mxCell id="ds4" value="D4&#xa;ACTIVITY&#xa;LOGS" style="shape=mxgraph.flowchart.database;fillColor=#AED6F1;strokeColor=#2E86C1;fontColor=#1B2A4A;fontSize=9;fontStyle=1;whiteSpace=wrap;" vertex="1" parent="1">
+          <mxGeometry x="1310" y="420" width="110" height="60" as="geometry"/>
+        </mxCell>
+
+        <!-- Process-to-Process flows (gray) -->
+        <mxCell id="fl-stu-p1" value="View Requests" style="edgeStyle=orthogonalEdgeStyle;html=1;strokeColor=#333333;fontSize=9;fontColor=#333333;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" edge="1" parent="1" source="l1-student" target="p1">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="fl-p1-p2" value="Normalized Data" style="edgeStyle=orthogonalEdgeStyle;html=1;strokeColor=#333333;fontSize=9;fontColor=#333333;align=center;" edge="1" parent="1" source="p1" target="p2">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="fl-p2-p3" value="Auth Session" style="edgeStyle=orthogonalEdgeStyle;html=1;strokeColor=#333333;fontSize=9;fontColor=#333333;align=center;" edge="1" parent="1" source="p2" target="p3">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="fl-p3-p4" value="Validation Result" style="edgeStyle=orthogonalEdgeStyle;html=1;strokeColor=#333333;fontSize=9;fontColor=#333333;align=center;" edge="1" parent="1" source="p3" target="p4">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="fl-p3-p5" value="Clearance Data" style="edgeStyle=orthogonalEdgeStyle;html=1;strokeColor=#333333;fontSize=9;fontColor=#333333;align=center;" edge="1" parent="1" source="p3" target="p5">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="fl-p5-users" value="Reports / Analytics" style="edgeStyle=orthogonalEdgeStyle;html=1;strokeColor=#333333;fontSize=9;fontColor=#333333;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" edge="1" parent="1" source="p5" target="l1-users">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+
+        <!-- Process-to-DataStore flows (dashed gray) -->
+        <mxCell id="fl-p1-ds1" value="Write Records" style="edgeStyle=orthogonalEdgeStyle;html=1;strokeColor=#888888;dashed=1;dashPattern=4 3;fontSize=9;fontColor=#888888;endArrow=open;endFill=0;" edge="1" parent="1" source="p1" target="ds1">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="fl-p2-ds1" value="Read Credentials" style="edgeStyle=orthogonalEdgeStyle;html=1;strokeColor=#888888;dashed=1;dashPattern=4 3;fontSize=9;fontColor=#888888;endArrow=open;endFill=0;" edge="1" parent="1" source="p2" target="ds1">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="fl-ds1-p3" value="Read Profile" style="edgeStyle=orthogonalEdgeStyle;html=1;strokeColor=#888888;dashed=1;dashPattern=4 3;fontSize=9;fontColor=#888888;endArrow=open;endFill=0;" edge="1" parent="1" source="ds1" target="p3">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="fl-p3-ds2" value="Write Status" style="edgeStyle=orthogonalEdgeStyle;html=1;strokeColor=#888888;dashed=1;dashPattern=4 3;fontSize=9;fontColor=#888888;endArrow=open;endFill=0;" edge="1" parent="1" source="p3" target="ds2">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="fl-p3-ds3" value="Write Dues" style="edgeStyle=orthogonalEdgeStyle;html=1;strokeColor=#888888;dashed=1;dashPattern=4 3;fontSize=9;fontColor=#888888;endArrow=open;endFill=0;" edge="1" parent="1" source="p3" target="ds3">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="fl-ds2-p4" value="Read Statuses" style="edgeStyle=orthogonalEdgeStyle;html=1;strokeColor=#888888;dashed=1;dashPattern=4 3;fontSize=9;fontColor=#888888;endArrow=open;endFill=0;" edge="1" parent="1" source="ds2" target="p4">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="fl-ds2-p5" value="Read Records" style="edgeStyle=orthogonalEdgeStyle;html=1;strokeColor=#888888;dashed=1;dashPattern=4 3;fontSize=9;fontColor=#888888;endArrow=open;endFill=0;" edge="1" parent="1" source="ds2" target="p5">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+
+        <!-- Audit flows to D4 (dashed gray, all processes) -->
+        <mxCell id="fl-p1-d4" value="Ingest Audit" style="edgeStyle=orthogonalEdgeStyle;html=1;strokeColor=#888888;dashed=1;dashPattern=4 3;fontSize=9;fontColor=#888888;endArrow=open;endFill=0;" edge="1" parent="1" source="p1" target="ds4">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="320" y="550"/>
+              <mxPoint x="1365" y="550"/>
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="fl-p2-d4" value="Auth Audit" style="edgeStyle=orthogonalEdgeStyle;html=1;strokeColor=#888888;dashed=1;dashPattern=4 3;fontSize=9;fontColor=#888888;endArrow=open;endFill=0;" edge="1" parent="1" source="p2" target="ds4">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="530" y="550"/>
+              <mxPoint x="1365" y="550"/>
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="fl-p3-d4" value="Validate Audit" style="edgeStyle=orthogonalEdgeStyle;html=1;strokeColor=#888888;dashed=1;dashPattern=4 3;fontSize=9;fontColor=#888888;endArrow=open;endFill=0;" edge="1" parent="1" source="p3" target="ds4">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="740" y="550"/>
+              <mxPoint x="1365" y="550"/>
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="fl-p4-d4" value="Analytics Audit" style="edgeStyle=orthogonalEdgeStyle;html=1;strokeColor=#888888;dashed=1;dashPattern=4 3;fontSize=9;fontColor=#888888;endArrow=open;endFill=0;" edge="1" parent="1" source="p4" target="ds4">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="950" y="550"/>
+              <mxPoint x="1365" y="550"/>
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="fl-p5-d4" value="Report Audit" style="edgeStyle=orthogonalEdgeStyle;html=1;strokeColor=#888888;dashed=1;dashPattern=4 3;fontSize=9;fontColor=#888888;endArrow=open;endFill=0;" edge="1" parent="1" source="p5" target="ds4">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1160" y="550"/>
+              <mxPoint x="1365" y="550"/>
+            </Array>
+          </mxGeometry>
+        </mxCell>
+
+        <!-- Legend -->
+        <mxCell id="l1-leg-bg" value="" style="rounded=1;arcSize=4;fillColor=#F8F9FA;strokeColor=#CCCCCC;" vertex="1" parent="1">
+          <mxGeometry x="1100" y="560" width="490" height="100" as="geometry"/>
+        </mxCell>
+        <mxCell id="l1-leg-title" value="LEGEND" style="text;html=1;fontSize=10;fontStyle=1;fontColor=#1B2A4A;" vertex="1" parent="1">
+          <mxGeometry x="1108" y="566" width="80" height="16" as="geometry"/>
+        </mxCell>
+        <mxCell id="l1-leg-p" value="Process" style="rounded=1;arcSize=8;fillColor=#F5C842;strokeColor=#E6A817;fontColor=#1B2A4A;fontSize=9;" vertex="1" parent="1">
+          <mxGeometry x="1108" y="586" width="80" height="24" as="geometry"/>
+        </mxCell>
+        <mxCell id="l1-leg-e" value="External Entity" style="rounded=1;arcSize=8;fillColor=#D4EDDA;strokeColor=#5A9E6F;fontColor=#1B2A4A;fontSize=9;" vertex="1" parent="1">
+          <mxGeometry x="1200" y="586" width="90" height="24" as="geometry"/>
+        </mxCell>
+        <mxCell id="l1-leg-ds" value="Data Store" style="shape=mxgraph.flowchart.database;fillColor=#AED6F1;strokeColor=#2E86C1;fontColor=#1B2A4A;fontSize=9;" vertex="1" parent="1">
+          <mxGeometry x="1302" y="586" width="80" height="24" as="geometry"/>
+        </mxCell>
+        <mxCell id="l1-leg-arrow" value="Data Flow" style="text;html=1;fontSize=9;fontColor=#333333;" vertex="1" parent="1">
+          <mxGeometry x="1108" y="614" width="80" height="14" as="geometry"/>
+        </mxCell>
+        <mxCell id="l1-leg-dash" value="- - - Store / Audit" style="text;html=1;fontSize=9;fontColor=#888888;" vertex="1" parent="1">
+          <mxGeometry x="1200" y="614" width="150" height="14" as="geometry"/>
+        </mxCell>
+
+      </root>
+    </mxGraphModel>
+  </diagram>
+
+  <!-- ============================================================ -->
+  <!-- PAGE 3: DFD Level 2 – Detailed Data Flow Matrix              -->
+  <!-- ============================================================ -->
+  <diagram name="L2 – Data Flow Matrix" id="page-l2">
+    <mxGraphModel dx="1400" dy="900" grid="0" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1400" pageHeight="1050" background="#FFFFFF">
+      <root>
+        <mxCell id="0"/><mxCell id="1" parent="0"/>
+
+        <!-- Title Banner -->
+        <mxCell id="t2-bg" value="" style="rounded=0;fillColor=#1B2A4A;strokeColor=none;" vertex="1" parent="1">
+          <mxGeometry x="40" y="20" width="1320" height="60" as="geometry"/>
+        </mxCell>
+        <mxCell id="t2-main" value="DATA FLOW DIAGRAM (DFD) – OMSCsync" style="text;html=1;strokeColor=none;fillColor=none;fontSize=20;fontStyle=1;fontColor=#FFFFFF;align=center;" vertex="1" parent="1">
+          <mxGeometry x="40" y="27" width="1320" height="28" as="geometry"/>
+        </mxCell>
+        <mxCell id="t2-sub" value="A Web-based Data Integration and Rule-Based Validation Support System with Analytics Dashboard for the Student Affairs and Services Office" style="text;html=1;strokeColor=none;fillColor=none;fontSize=10;fontStyle=2;fontColor=#CCDDFF;align=center;" vertex="1" parent="1">
+          <mxGeometry x="40" y="52" width="1320" height="20" as="geometry"/>
+        </mxCell>
+
+        <!-- L2 Section Label -->
+        <mxCell id="l2-lbl-bg" value="" style="rounded=1;arcSize=6;fillColor=#1B2A4A;strokeColor=none;" vertex="1" parent="1">
+          <mxGeometry x="40" y="96" width="200" height="36" as="geometry"/>
+        </mxCell>
+        <mxCell id="l2-lbl" value="LEVEL 2&#xa;(DATA FLOW MATRIX)" style="text;html=1;strokeColor=none;fillColor=none;fontSize=10;fontStyle=1;fontColor=#FFFFFF;align=center;" vertex="1" parent="1">
+          <mxGeometry x="40" y="96" width="200" height="36" as="geometry"/>
+        </mxCell>
+
+        <!-- Section border -->
+        <mxCell id="l2-border" value="" style="rounded=1;arcSize=2;fillColor=none;strokeColor=#888888;dashed=1;dashPattern=6 4;strokeWidth=1;" vertex="1" parent="1">
+          <mxGeometry x="40" y="90" width="1320" height="540" as="geometry"/>
+        </mxCell>
+
+        <!-- TABLE HEADER (dark navy) -->
+        <mxCell id="th-1" value="&lt;b&gt;Data Flow&lt;/b&gt;"
+          style="fontSize=12;fontStyle=0;fillColor=#1B2A4A;fontColor=#FFFFFF;strokeColor=#0D47A1;align=center;shadow=0;"
+          vertex="1" parent="1">
+          <mxGeometry x="60" y="148" width="220" height="36" as="geometry"/>
+        </mxCell>
+        <mxCell id="th-2" value="&lt;b&gt;Source&lt;/b&gt;"
+          style="fontSize=12;fontStyle=0;fillColor=#1B2A4A;fontColor=#FFFFFF;strokeColor=#0D47A1;align=center;shadow=0;"
+          vertex="1" parent="1">
+          <mxGeometry x="280" y="148" width="220" height="36" as="geometry"/>
+        </mxCell>
+        <mxCell id="th-3" value="&lt;b&gt;Process / Transform&lt;/b&gt;"
+          style="fontSize=12;fontStyle=0;fillColor=#1B2A4A;fontColor=#FFFFFF;strokeColor=#0D47A1;align=center;shadow=0;"
+          vertex="1" parent="1">
+          <mxGeometry x="500" y="148" width="220" height="36" as="geometry"/>
+        </mxCell>
+        <mxCell id="th-4" value="&lt;b&gt;Destination&lt;/b&gt;"
+          style="fontSize=12;fontStyle=0;fillColor=#1B2A4A;fontColor=#FFFFFF;strokeColor=#0D47A1;align=center;shadow=0;"
+          vertex="1" parent="1">
+          <mxGeometry x="720" y="148" width="280" height="36" as="geometry"/>
+        </mxCell>
+        <mxCell id="th-5" value="&lt;b&gt;Type&lt;/b&gt;"
+          style="fontSize=12;fontStyle=0;fillColor=#1B2A4A;fontColor=#FFFFFF;strokeColor=#0D47A1;align=center;shadow=0;"
+          vertex="1" parent="1">
+          <mxGeometry x="1000" y="148" width="180" height="36" as="geometry"/>
+        </mxCell>
+
+        <!-- DATA ROWS (alternating stripe, no emoji) -->
+
+        <!-- Row 1 – Legacy Data Ingestion -->
+        <mxCell id="r1-a" value="Legacy Records Import"
+          style="fontSize=11;fillColor=#F5F5F5;strokeColor=#E0E0E0;align=center;"
+          vertex="1" parent="1"><mxGeometry x="60" y="184" width="220" height="36" as="geometry"/></mxCell>
+        <mxCell id="r1-b" value="External Data Sources"
+          style="fontSize=11;fillColor=#F5F5F5;strokeColor=#E0E0E0;align=center;"
+          vertex="1" parent="1"><mxGeometry x="280" y="184" width="220" height="36" as="geometry"/></mxCell>
+        <mxCell id="r1-c" value="1.0 Data Ingestion &amp; Normalization"
+          style="fontSize=11;fillColor=#F5F5F5;strokeColor=#E0E0E0;align=center;"
+          vertex="1" parent="1"><mxGeometry x="500" y="184" width="220" height="36" as="geometry"/></mxCell>
+        <mxCell id="r1-d" value="D1 — Unified Student Registry"
+          style="fontSize=11;fillColor=#F5F5F5;strokeColor=#E0E0E0;align=center;"
+          vertex="1" parent="1"><mxGeometry x="720" y="184" width="280" height="36" as="geometry"/></mxCell>
+        <mxCell id="r1-e" value="Upload / Bulk Load"
+          style="fontSize=11;fillColor=#F5F5F5;strokeColor=#E0E0E0;align=center;"
+          vertex="1" parent="1"><mxGeometry x="1000" y="184" width="180" height="36" as="geometry"/></mxCell>
+
+        <!-- Row 2 – Student Login -->
+        <mxCell id="r2-a" value="School ID / Password"
+          style="fontSize=11;fillColor=#FFFFFF;strokeColor=#E0E0E0;align=center;"
+          vertex="1" parent="1"><mxGeometry x="60" y="220" width="220" height="36" as="geometry"/></mxCell>
+        <mxCell id="r2-b" value="Student"
+          style="fontSize=11;fillColor=#FFFFFF;strokeColor=#E0E0E0;align=center;"
+          vertex="1" parent="1"><mxGeometry x="280" y="220" width="220" height="36" as="geometry"/></mxCell>
+        <mxCell id="r2-c" value="2.0 Authentication &amp; RBAC"
+          style="fontSize=11;fillColor=#FFFFFF;strokeColor=#E0E0E0;align=center;"
+          vertex="1" parent="1"><mxGeometry x="500" y="220" width="220" height="36" as="geometry"/></mxCell>
+        <mxCell id="r2-d" value="D1 — Unified Student Registry (lookup)"
+          style="fontSize=11;fillColor=#FFFFFF;strokeColor=#E0E0E0;align=center;"
+          vertex="1" parent="1"><mxGeometry x="720" y="220" width="280" height="36" as="geometry"/></mxCell>
+        <mxCell id="r2-e" value="Read + Verify"
+          style="fontSize=11;fillColor=#FFFFFF;strokeColor=#E0E0E0;align=center;"
+          vertex="1" parent="1"><mxGeometry x="1000" y="220" width="180" height="36" as="geometry"/></mxCell>
+
+        <!-- Row 3 – Profile Fetch -->
+        <mxCell id="r3-a" value="Student Profile Fetch"
+          style="fontSize=11;fillColor=#F5F5F5;strokeColor=#E0E0E0;align=center;"
+          vertex="1" parent="1"><mxGeometry x="60" y="256" width="220" height="36" as="geometry"/></mxCell>
+        <mxCell id="r3-b" value="D1 — Unified Student Registry"
+          style="fontSize=11;fillColor=#F5F5F5;strokeColor=#E0E0E0;align=center;"
+          vertex="1" parent="1"><mxGeometry x="280" y="256" width="220" height="36" as="geometry"/></mxCell>
+        <mxCell id="r3-c" value="3.0 Rule-Based Validation Engine"
+          style="fontSize=11;fillColor=#F5F5F5;strokeColor=#E0E0E0;align=center;"
+          vertex="1" parent="1"><mxGeometry x="500" y="256" width="220" height="36" as="geometry"/></mxCell>
+        <mxCell id="r3-d" value="3.0 Rule-Based Validation Engine"
+          style="fontSize=11;fillColor=#F5F5F5;strokeColor=#E0E0E0;align=center;"
+          vertex="1" parent="1"><mxGeometry x="720" y="256" width="280" height="36" as="geometry"/></mxCell>
+        <mxCell id="r3-e" value="Read"
+          style="fontSize=11;fillColor=#F5F5F5;strokeColor=#E0E0E0;align=center;"
+          vertex="1" parent="1"><mxGeometry x="1000" y="256" width="180" height="36" as="geometry"/></mxCell>
+
+        <!-- Row 4 – Dues Submission -->
+        <mxCell id="r4-a" value="Dues &amp; Roster Submission"
+          style="fontSize=11;fillColor=#FFFFFF;strokeColor=#E0E0E0;align=center;"
+          vertex="1" parent="1"><mxGeometry x="60" y="292" width="220" height="36" as="geometry"/></mxCell>
+        <mxCell id="r4-b" value="Organization Personnel"
+          style="fontSize=11;fillColor=#FFFFFF;strokeColor=#E0E0E0;align=center;"
+          vertex="1" parent="1"><mxGeometry x="280" y="292" width="220" height="36" as="geometry"/></mxCell>
+        <mxCell id="r4-c" value="3.0 Rule-Based Validation Engine"
+          style="fontSize=11;fillColor=#FFFFFF;strokeColor=#E0E0E0;align=center;"
+          vertex="1" parent="1"><mxGeometry x="500" y="292" width="220" height="36" as="geometry"/></mxCell>
+        <mxCell id="r4-d" value="D2 — Requirements Tracking Store"
+          style="fontSize=11;fillColor=#FFFFFF;strokeColor=#E0E0E0;align=center;"
+          vertex="1" parent="1"><mxGeometry x="720" y="292" width="280" height="36" as="geometry"/></mxCell>
+        <mxCell id="r4-e" value="Write"
+          style="fontSize=11;fillColor=#FFFFFF;strokeColor=#E0E0E0;align=center;"
+          vertex="1" parent="1"><mxGeometry x="1000" y="292" width="180" height="36" as="geometry"/></mxCell>
+
+        <!-- Row 5 – Rules Config -->
+        <mxCell id="r5-a" value="Validation Rules Config"
+          style="fontSize=11;fillColor=#F5F5F5;strokeColor=#E0E0E0;align=center;"
+          vertex="1" parent="1"><mxGeometry x="60" y="328" width="220" height="36" as="geometry"/></mxCell>
+        <mxCell id="r5-b" value="Admin / SuperAdmin"
+          style="fontSize=11;fillColor=#F5F5F5;strokeColor=#E0E0E0;align=center;"
+          vertex="1" parent="1"><mxGeometry x="280" y="328" width="220" height="36" as="geometry"/></mxCell>
+        <mxCell id="r5-c" value="3.0 Rule-Based Validation Engine"
+          style="fontSize=11;fillColor=#F5F5F5;strokeColor=#E0E0E0;align=center;"
+          vertex="1" parent="1"><mxGeometry x="500" y="328" width="220" height="36" as="geometry"/></mxCell>
+        <mxCell id="r5-d" value="D2 — Requirements Tracking Store"
+          style="fontSize=11;fillColor=#F5F5F5;strokeColor=#E0E0E0;align=center;"
+          vertex="1" parent="1"><mxGeometry x="720" y="328" width="280" height="36" as="geometry"/></mxCell>
+        <mxCell id="r5-e" value="Write"
+          style="fontSize=11;fillColor=#F5F5F5;strokeColor=#E0E0E0;align=center;"
+          vertex="1" parent="1"><mxGeometry x="1000" y="328" width="180" height="36" as="geometry"/></mxCell>
+
+        <!-- Row 6 – Org Ledger -->
+        <mxCell id="r6-a" value="Org Ledger Update"
+          style="fontSize=11;fillColor=#FFFFFF;strokeColor=#E0E0E0;align=center;"
+          vertex="1" parent="1"><mxGeometry x="60" y="364" width="220" height="36" as="geometry"/></mxCell>
+        <mxCell id="r6-b" value="3.0 Rule-Based Validation Engine"
+          style="fontSize=11;fillColor=#FFFFFF;strokeColor=#E0E0E0;align=center;"
+          vertex="1" parent="1"><mxGeometry x="280" y="364" width="220" height="36" as="geometry"/></mxCell>
+        <mxCell id="r6-c" value="3.0 Rule-Based Validation Engine"
+          style="fontSize=11;fillColor=#FFFFFF;strokeColor=#E0E0E0;align=center;"
+          vertex="1" parent="1"><mxGeometry x="500" y="364" width="220" height="36" as="geometry"/></mxCell>
+        <mxCell id="r6-d" value="D3 — Organizational Ledger"
+          style="fontSize=11;fillColor=#FFFFFF;strokeColor=#E0E0E0;align=center;"
+          vertex="1" parent="1"><mxGeometry x="720" y="364" width="280" height="36" as="geometry"/></mxCell>
+        <mxCell id="r6-e" value="Write"
+          style="fontSize=11;fillColor=#FFFFFF;strokeColor=#E0E0E0;align=center;"
+          vertex="1" parent="1"><mxGeometry x="1000" y="364" width="180" height="36" as="geometry"/></mxCell>
+
+        <!-- Row 7 – Clearance Status -->
+        <mxCell id="r7-a" value="Clearance Status Output"
+          style="fontSize=11;fillColor=#F5F5F5;strokeColor=#E0E0E0;align=center;"
+          vertex="1" parent="1"><mxGeometry x="60" y="400" width="220" height="36" as="geometry"/></mxCell>
+        <mxCell id="r7-b" value="D2 — Requirements Tracking Store"
+          style="fontSize=11;fillColor=#F5F5F5;strokeColor=#E0E0E0;align=center;"
+          vertex="1" parent="1"><mxGeometry x="280" y="400" width="220" height="36" as="geometry"/></mxCell>
+        <mxCell id="r7-c" value="5.0 Reporting &amp; Document Generation"
+          style="fontSize=11;fillColor=#F5F5F5;strokeColor=#E0E0E0;align=center;"
+          vertex="1" parent="1"><mxGeometry x="500" y="400" width="220" height="36" as="geometry"/></mxCell>
+        <mxCell id="r7-d" value="Student (Clearance Slip)"
+          style="fontSize=11;fillColor=#F5F5F5;strokeColor=#E0E0E0;align=center;"
+          vertex="1" parent="1"><mxGeometry x="720" y="400" width="280" height="36" as="geometry"/></mxCell>
+        <mxCell id="r7-e" value="Read + Output"
+          style="fontSize=11;fillColor=#F5F5F5;strokeColor=#E0E0E0;align=center;"
+          vertex="1" parent="1"><mxGeometry x="1000" y="400" width="180" height="36" as="geometry"/></mxCell>
+
+        <!-- Row 8 – KPI -->
+        <mxCell id="r8-a" value="KPI Data Pull"
+          style="fontSize=11;fillColor=#FFFFFF;strokeColor=#E0E0E0;align=center;"
+          vertex="1" parent="1"><mxGeometry x="60" y="436" width="220" height="36" as="geometry"/></mxCell>
+        <mxCell id="r8-b" value="D2 — Requirements Tracking Store"
+          style="fontSize=11;fillColor=#FFFFFF;strokeColor=#E0E0E0;align=center;"
+          vertex="1" parent="1"><mxGeometry x="280" y="436" width="220" height="36" as="geometry"/></mxCell>
+        <mxCell id="r8-c" value="4.0 Operational Analytics &amp; Visualization"
+          style="fontSize=11;fillColor=#FFFFFF;strokeColor=#E0E0E0;align=center;"
+          vertex="1" parent="1"><mxGeometry x="500" y="436" width="220" height="36" as="geometry"/></mxCell>
+        <mxCell id="r8-d" value="Admin Dashboard (KPIs / Charts)"
+          style="fontSize=11;fillColor=#FFFFFF;strokeColor=#E0E0E0;align=center;"
+          vertex="1" parent="1"><mxGeometry x="720" y="436" width="280" height="36" as="geometry"/></mxCell>
+        <mxCell id="r8-e" value="Aggregate + Viz"
+          style="fontSize=11;fillColor=#FFFFFF;strokeColor=#E0E0E0;align=center;"
+          vertex="1" parent="1"><mxGeometry x="1000" y="436" width="180" height="36" as="geometry"/></mxCell>
+
+        <!-- Row 9 – Report -->
+        <mxCell id="r9-a" value="Report Generation"
+          style="fontSize=11;fillColor=#F5F5F5;strokeColor=#E0E0E0;align=center;"
+          vertex="1" parent="1"><mxGeometry x="60" y="472" width="220" height="36" as="geometry"/></mxCell>
+        <mxCell id="r9-b" value="Admin / SuperAdmin"
+          style="fontSize=11;fillColor=#F5F5F5;strokeColor=#E0E0E0;align=center;"
+          vertex="1" parent="1"><mxGeometry x="280" y="472" width="220" height="36" as="geometry"/></mxCell>
+        <mxCell id="r9-c" value="5.0 Reporting &amp; Document Generation"
+          style="fontSize=11;fillColor=#F5F5F5;strokeColor=#E0E0E0;align=center;"
+          vertex="1" parent="1"><mxGeometry x="500" y="472" width="220" height="36" as="geometry"/></mxCell>
+        <mxCell id="r9-d" value="PDF / CSV Report Download"
+          style="fontSize=11;fillColor=#F5F5F5;strokeColor=#E0E0E0;align=center;"
+          vertex="1" parent="1"><mxGeometry x="720" y="472" width="280" height="36" as="geometry"/></mxCell>
+        <mxCell id="r9-e" value="Read + Generate"
+          style="fontSize=11;fillColor=#F5F5F5;strokeColor=#E0E0E0;align=center;"
+          vertex="1" parent="1"><mxGeometry x="1000" y="472" width="180" height="36" as="geometry"/></mxCell>
+
+        <!-- Row 10 – Audit Logging -->
+        <mxCell id="r10-a" value="Audit Trail Recording"
+          style="fontSize=11;fillColor=#FFFFFF;strokeColor=#E0E0E0;align=center;"
+          vertex="1" parent="1"><mxGeometry x="60" y="508" width="220" height="36" as="geometry"/></mxCell>
+        <mxCell id="r10-b" value="All Processes (1.0 — 5.0)"
+          style="fontSize=11;fillColor=#FFFFFF;strokeColor=#E0E0E0;align=center;"
+          vertex="1" parent="1"><mxGeometry x="280" y="508" width="220" height="36" as="geometry"/></mxCell>
+        <mxCell id="r10-c" value="(Cross-cutting Logging Layer)"
+          style="fontSize=11;fillColor=#FFFFFF;strokeColor=#E0E0E0;align=center;"
+          vertex="1" parent="1"><mxGeometry x="500" y="508" width="220" height="36" as="geometry"/></mxCell>
+        <mxCell id="r10-d" value="D4 — Immutable Activity Logs"
+          style="fontSize=11;fillColor=#FFFFFF;strokeColor=#E0E0E0;align=center;"
+          vertex="1" parent="1"><mxGeometry x="720" y="508" width="280" height="36" as="geometry"/></mxCell>
+        <mxCell id="r10-e" value="Append (Write)"
+          style="fontSize=11;fillColor=#FFFFFF;strokeColor=#E0E0E0;align=center;"
+          vertex="1" parent="1"><mxGeometry x="1000" y="508" width="180" height="36" as="geometry"/></mxCell>
+
+        <!-- Row 11 – Backup -->
+        <mxCell id="r11-a" value="Automated Backup"
+          style="fontSize=11;fillColor=#F5F5F5;strokeColor=#E0E0E0;align=center;"
+          vertex="1" parent="1"><mxGeometry x="60" y="544" width="220" height="36" as="geometry"/></mxCell>
+        <mxCell id="r11-b" value="D1 / D2 / D3 (all stores)"
+          style="fontSize=11;fillColor=#F5F5F5;strokeColor=#E0E0E0;align=center;"
+          vertex="1" parent="1"><mxGeometry x="280" y="544" width="220" height="36" as="geometry"/></mxCell>
+        <mxCell id="r11-c" value="(System Cron / Admin Trigger)"
+          style="fontSize=11;fillColor=#F5F5F5;strokeColor=#E0E0E0;align=center;"
+          vertex="1" parent="1"><mxGeometry x="500" y="544" width="220" height="36" as="geometry"/></mxCell>
+        <mxCell id="r11-d" value="Backup Archive (snapshots)"
+          style="fontSize=11;fillColor=#F5F5F5;strokeColor=#E0E0E0;align=center;"
+          vertex="1" parent="1"><mxGeometry x="720" y="544" width="280" height="36" as="geometry"/></mxCell>
+        <mxCell id="r11-e" value="Export"
+          style="fontSize=11;fillColor=#F5F5F5;strokeColor=#E0E0E0;align=center;"
+          vertex="1" parent="1"><mxGeometry x="1000" y="544" width="180" height="36" as="geometry"/></mxCell>
+
+        <!-- COLOR KEY -->
+        <mxCell id="color-key-title" value="Color Key"
+          style="text;html=1;fontSize=12;fontStyle=1;fontColor=#1B2A4A;align=left;"
+          vertex="1" parent="1">
+          <mxGeometry x="60" y="610" width="200" height="20" as="geometry"/>
+        </mxCell>
+        <mxCell id="ck-1" value="Yellow = Process"
+          style="rounded=1;arcSize=8;fillColor=#F5C842;fontColor=#1B2A4A;fontSize=10;align=center;" vertex="1" parent="1">
+          <mxGeometry x="60" y="634" width="120" height="28" as="geometry"/>
+        </mxCell>
+        <mxCell id="ck-2" value="Green = External Entity"
+          style="rounded=1;arcSize=8;fillColor=#D4EDDA;fontColor=#1B2A4A;fontSize=10;align=center;" vertex="1" parent="1">
+          <mxGeometry x="200" y="634" width="130" height="28" as="geometry"/>
+        </mxCell>
+        <mxCell id="ck-3" value="Blue = Data Store"
+          style="rounded=1;arcSize=8;fillColor=#AED6F1;fontColor=#1B2A4A;fontSize=10;align=center;" vertex="1" parent="1">
+          <mxGeometry x="350" y="634" width="130" height="28" as="geometry"/>
+        </mxCell>
+        <mxCell id="ck-4" value="Gray = Data Flow" style="text;html=1;fontSize=10;fontColor=#333333;align=left;" vertex="1" parent="1">
+          <mxGeometry x="500" y="634" width="120" height="28" as="geometry"/>
+        </mxCell>
+        <mxCell id="ck-5" value="Gray Dashed = Store / Audit" style="text;html=1;fontSize=10;fontColor=#888888;align=left;" vertex="1" parent="1">
+          <mxGeometry x="640" y="634" width="180" height="28" as="geometry"/>
+        </mxCell>
+
+        <!-- DATA STORE DEFINITIONS -->
+        <mxCell id="ds-title" value="Data Store Definitions"
+          style="text;html=1;fontSize=12;fontStyle=1;fontColor=#1B2A4A;align=left;"
+          vertex="1" parent="1">
+          <mxGeometry x="60" y="680" width="300" height="20" as="geometry"/>
+        </mxCell>
+
+        <mxCell id="ds-d1" value="&lt;b&gt;D1 — Unified Student Registry&lt;/b&gt;&lt;br&gt;School IDs, profiles (Dept/Course), auth credentials. Source of truth for student data."
+          style="rounded=1;arcSize=8;fillColor=#D4EDDA;strokeColor=#5A9E6F;strokeWidth=2;fontSize=10;align=left;whiteSpace=wrap;fontColor=#1B2A4A;"
+          vertex="1" parent="1">
+          <mxGeometry x="60" y="706" width="580" height="56" as="geometry"/>
+        </mxCell>
+
+        <mxCell id="ds-d2" value="&lt;b&gt;D2 — Requirements Tracking Store&lt;/b&gt;&lt;br&gt;Per-student requirement state: Completed / In Progress / Needs Attention."
+          style="rounded=1;arcSize=8;fillColor=#D4EDDA;strokeColor=#5A9E6F;strokeWidth=2;fontSize=10;align=left;whiteSpace=wrap;fontColor=#1B2A4A;"
+          vertex="1" parent="1">
+          <mxGeometry x="660" y="706" width="580" height="56" as="geometry"/>
+        </mxCell>
+
+        <mxCell id="ds-d3" value="&lt;b&gt;D3 — Organizational Ledger&lt;/b&gt;&lt;br&gt;Dues, memberships, and organizational affiliations (SSG, PADC, OM, FM, BEeD)."
+          style="rounded=1;arcSize=8;fillColor=#D4EDDA;strokeColor=#5A9E6F;strokeWidth=2;fontSize=10;align=left;whiteSpace=wrap;fontColor=#1B2A4A;"
+          vertex="1" parent="1">
+          <mxGeometry x="60" y="770" width="580" height="56" as="geometry"/>
+        </mxCell>
+
+        <mxCell id="ds-d4" value="&lt;b&gt;D4 — Immutable Activity Logs&lt;/b&gt;&lt;br&gt;Append-only log of every system mutation. Each process (1.0–5.0) pipes events here."
+          style="rounded=1;arcSize=8;fillColor=#D4EDDA;strokeColor=#5A9E6F;strokeWidth=2;fontSize=10;align=left;whiteSpace=wrap;fontColor=#1B2A4A;"
+          vertex="1" parent="1">
+          <mxGeometry x="660" y="770" width="580" height="56" as="geometry"/>
+        </mxCell>
+
+        <!-- Key Insight Note -->
+        <mxCell id="note2"
+          value="Key Insight: The Rule Engine (3.0) is the core validation hub — it reads from D1, writes to D2 and D3, and feeds downstream to Analytics (4.0) and Reporting (5.0). All processes log to D4 for audit compliance."
+          style="rounded=1;arcSize=8;fillColor=#F8F9FA;strokeColor=#CCCCCC;strokeWidth=2;fontSize=10;align=left;whiteSpace=wrap;fontColor=#1B2A4A;"
+          vertex="1" parent="1">
+          <mxGeometry x="60" y="850" width="1180" height="50" as="geometry"/>
+        </mxCell>
+
+      </root>
+    </mxGraphModel>
+  </diagram>
+
+</mxfile>

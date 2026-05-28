@@ -56,7 +56,7 @@ const Requirements: React.FC = () => {
 					</div>
 					
 					<div className="relative group">
-						<div className="absolute -inset-0.5 bg-gradient-to-r from-primary-600 to-primary-900 rounded-2xl blur opacity-20 group-hover:opacity-40 transition duration-300"></div>
+						<div className="absolute -inset-0.5 bg-linear-to-r from-primary-600 to-primary-900 rounded-2xl blur opacity-20 group-hover:opacity-40 transition duration-300"></div>
 						<button
 							type="button"
 							onClick={() => { setEditingReq(null); setShowAddModal(true); }}

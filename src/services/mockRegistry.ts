@@ -12,6 +12,7 @@ export const USER_REGISTRY: User[] = [
             schoolId: "903111222", 
             status: "Active",
             course: "BSIT",
+            department: "College of Computer Studies",
             bio: "Dedicated BSIT student focused on technical community contribution.",
             organizations: ["SSG", "PADC", "SC"],
             campus: "San Jose"
@@ -28,6 +29,7 @@ export const USER_REGISTRY: User[] = [
             schoolId: "903111333", 
             status: "Active",
             course: "BSBA-OM",
+            department: "College of Business Administration",
             bio: "Business administration major with interest in operations and logistics.",
             organizations: ["SSG", "OM", "SC"],
             campus: "San Jose"
@@ -44,6 +46,7 @@ export const USER_REGISTRY: User[] = [
             schoolId: "903111444", 
             status: "Active",
             course: "BEeD",
+            department: "College of Education",
             bio: "Aspiring educator dedicated to primary school excellence.",
             organizations: ["SSG", "SC"],
             campus: "Sablayan"
@@ -60,6 +63,7 @@ export const USER_REGISTRY: User[] = [
             schoolId: "903111555", 
             status: "Dropped",
             course: "BSIT",
+            department: "College of Computer Studies",
             bio: "Protecting the future of OMSC.",
             organizations: ["SSG"],
             campus: "Mamburao"

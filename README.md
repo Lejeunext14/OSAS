@@ -55,3 +55,12 @@ npm run build
 
 ## 🏗️ Architecture
 The system implements a robust **Role-Based Access Control (RBAC)** model and a professional, data-dense administrative dashboard designed for high-signal operational monitoring and decision support.
+
+### 📊 System Diagrams
+- **Data Flow Diagrams (Levels 0–2):** Available at [docs/diagrams/dfd-0-1-2.drawio](./docs/diagrams/dfd-0-1-2.drawio). A 3-page draw.io file containing:
+  - **Page 1 — L0 Context Diagram:** System boundary with all 4 external entities and top-level data flows
+  - **Page 2 — L1 Functional Decomposition:** 5 processes (1.0–5.0), 4 data stores (D1–D4), inter-process flows, and audit trails
+  - **Page 3 — L2 Detailed Flow Matrix:** 11-row catalog of every data flow with source, transform, destination, and flow type
+  
+  Import into [draw.io](https://app.diagrams.net) and use the tab bar at the bottom to switch between levels.
+

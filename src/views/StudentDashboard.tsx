@@ -2,7 +2,6 @@ import React from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Card, Button } from 'flowbite-react';
 import { 
-  User, 
   Fingerprint, 
   BadgeCheck, 
   ClipboardCheck, 
@@ -13,7 +12,6 @@ import {
   FileText,
   AlertTriangle,
   Mail,
-  MapPin,
   Users,
   Building2
 } from 'lucide-react';
@@ -27,13 +25,6 @@ const StudentDashboard: React.FC = () => {
   const [showEditModal, setShowEditModal] = React.useState(false);
 
   const stats = [
-    {
-      label: "Login ID",
-      value: user?.studentId || "—",
-      icon: User,
-      color: "text-primary-900",
-      bg: "bg-primary-50"
-    },
     {
       label: "School ID",
       value: profile?.schoolId || "—",
@@ -54,6 +45,13 @@ const StudentDashboard: React.FC = () => {
       icon: GraduationCap,
       color: "text-amber-600",
       bg: "bg-amber-50"
+    },
+    {
+      label: "Department / College",
+      value: profile?.department || "-`",
+      icon: Building2,
+      color: "text-red-600",
+      bg: "bg-red-50"
     },
   ];
 
@@ -87,17 +85,17 @@ const StudentDashboard: React.FC = () => {
               <h1 className="text-3xl font-black text-gray-900 dark:text-gray-100 tracking-tight uppercase">
                 {profile?.firstName} {profile?.lastName}
               </h1>
-              <p className="text-sm font-bold text-primary-900 dark:text-primary-400 uppercase tracking-widest mt-2">{profile?.course} Candidate</p>
+              <p className="text-sm font-bold text-primary-900 dark:text-primary-400 uppercase tracking-widest mt-2">{profile?.course}</p>
               
               <div className="mt-8 space-y-4 w-full">
                 <div className="flex items-center gap-3 text-xs font-bold text-gray-500 dark:text-gray-400 uppercase tracking-widest bg-white dark:bg-gray-800 p-3 rounded-2xl shadow-sm border border-gray-100 dark:border-gray-700">
                   <Mail size={14} className="text-primary-900 dark:text-primary-400" />
                   {profile?.firstName?.toLowerCase()}.{profile?.lastName?.toLowerCase()}@omsc.edu.ph
                 </div>
-                <div className="flex items-center gap-3 text-xs font-bold text-gray-500 dark:text-gray-400 uppercase tracking-widest bg-white dark:bg-gray-800 p-3 rounded-2xl shadow-sm border border-gray-100 dark:border-gray-700">
-                  <MapPin size={14} className="text-primary-900 dark:text-primary-400" />
-                  {profile?.campus || "San Jose"} Campus
-                </div>
+                {/* <div className="flex items-center gap-3 text-xs font-bold text-gray-500 dark:text-gray-400 uppercase tracking-widest bg-white dark:bg-gray-800 p-3 rounded-2xl shadow-sm border border-gray-100 dark:border-gray-700">
+                  <Building2 size={14} className="text-primary-900 dark:text-primary-400" />
+                  {profile?.department}
+                </div> */}
               </div>
 
               <Button 
@@ -209,20 +207,25 @@ const StudentDashboard: React.FC = () => {
             ))}
           </div>
 
-          <Card className="border-none shadow-sm p-10 flex flex-col items-center justify-center min-h-[280px] text-center space-y-6 bg-white dark:bg-gray-900 rounded-[2.5rem]">
-            <div className="p-6 rounded-full bg-gray-50 dark:bg-gray-800 text-gray-200 dark:text-gray-700">
-              <History size={64} />
+          <div className="border-none shadow-sm p-10 flex flex-col min-h-[280px] text-left space-y-6 bg-white dark:bg-gray-900 rounded-[2.5rem] relative overflow-hidden">
+            <div className="flex items-center justify-between mb-2">
+              <h3 className="text-xl font-black text-gray-900 dark:text-gray-100 uppercase tracking-tight">Academic History</h3>
+              <History size={24} className="text-gray-200 dark:text-gray-700" />
             </div>
-            <div className="space-y-2">
-              <h3 className="text-xl font-black text-gray-900 dark:text-gray-100 uppercase tracking-tight">Academic Records</h3>
-              <p className="text-sm font-bold text-gray-400 dark:text-gray-500 uppercase tracking-widest max-w-sm mx-auto leading-relaxed">
-                Semester history and requirements records are currently being updated.
-              </p>
+            <div className="space-y-4">
+              {[
+                { term: "2025-2026 1st Sem", status: "Cleared", color: "text-green-600" },
+                { term: "2024-2025 2nd Sem", status: "Cleared", color: "text-green-600" },
+                { term: "2024-2025 1st Sem", status: "Archive", color: "text-gray-400" },
+              ].map((rec) => (
+                <div key={rec.term} className="flex items-center justify-between p-4 rounded-2xl bg-gray-50/50 dark:bg-gray-800/50 border border-gray-100 dark:border-gray-800">
+                  <span className="text-[10px] font-black uppercase tracking-widest text-gray-600 dark:text-gray-400">{rec.term}</span>
+                  <span className={`text-[9px] font-black uppercase tracking-widest ${rec.color}`}>{rec.status}</span>
+                </div>
+              ))}
             </div>
-            <span className="text-[9px] font-black text-gray-400 uppercase tracking-[0.2em] bg-gray-50 dark:bg-gray-800 px-4 py-2 rounded-full">
-              System Processing • Read Only
-            </span>
-          </Card>
+            <div className="absolute bottom-0 left-0 w-full h-1 bg-linear-to-r from-primary-900/10 to-transparent" />
+          </div>
         </div>
 
         {/* System Status (Align with Admin/Org) */}
