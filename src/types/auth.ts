@@ -5,7 +5,7 @@ export interface UserProfile {
 	lastName?: string;
 	orgName?: string;
 	category?: string;
-	GTID?: string;
+	schoolId?: string;
 	status?: string;
 	department?: string;
 	accessLevel?: string;

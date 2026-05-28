@@ -33,7 +33,7 @@ const StudentManagement: React.FC = () => {
 			const matchesSearch =
 				fullName.includes(normalizedSearch) ||
 				(user.studentId?.toLowerCase().includes(normalizedSearch) ?? false) ||
-				(user.profile.GTID ?? "").toLowerCase().includes(normalizedSearch);
+				(user.profile.schoolId ?? "").toLowerCase().includes(normalizedSearch);
 			const matchesStatus = selectedStatuses.includes(user.profile.status || "");
 
 			return matchesSearch && matchesStatus;
@@ -164,7 +164,7 @@ const StudentManagement: React.FC = () => {
 										</span>
 									</td>
 									<td className="whitespace-nowrap px-10 py-6 text-sm font-bold text-gray-700 dark:text-gray-300 tracking-tight">
-										{student.profile.GTID}
+										{student.profile.schoolId}
 									</td>
 									<td className="whitespace-nowrap px-10 py-6">
 										<span

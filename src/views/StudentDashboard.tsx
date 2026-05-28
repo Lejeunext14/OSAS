@@ -28,15 +28,15 @@ const StudentDashboard: React.FC = () => {
 
   const stats = [
     {
-      label: "Student ID",
+      label: "Login ID",
       value: user?.studentId || "—",
       icon: User,
       color: "text-primary-900",
       bg: "bg-primary-50"
     },
     {
-      label: "Reference ID",
-      value: profile?.GTID || "—",
+      label: "School ID",
+      value: profile?.schoolId || "—",
       icon: Fingerprint,
       color: "text-blue-600",
       bg: "bg-blue-50"

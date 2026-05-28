@@ -3,13 +3,13 @@ import type { User } from '../types/auth';
 export const USER_REGISTRY: User[] = [
     { 
         id: "usr_st_001", 
-        studentId: "ST903ABC123", 
+        studentId: "903111222", 
         password: "password123", 
         role: "Student", 
         profile: { 
             firstName: "Alex", 
             lastName: "Burdell",
-            GTID: "903111222", 
+            schoolId: "903111222", 
             status: "Active",
             course: "BSIT",
             bio: "Dedicated BSIT student focused on technical community contribution.",
@@ -19,13 +19,13 @@ export const USER_REGISTRY: User[] = [
     },
     { 
         id: "usr_st_002", 
-        studentId: "ST903DEF456", 
+        studentId: "903111333", 
         password: "password123", 
         role: "Student", 
         profile: { 
             firstName: "Mika", 
             lastName: "Santos",
-            GTID: "903111333", 
+            schoolId: "903111333", 
             status: "Active",
             course: "BSBA-OM",
             bio: "Business administration major with interest in operations and logistics.",
@@ -35,13 +35,13 @@ export const USER_REGISTRY: User[] = [
     },
     { 
         id: "usr_st_003", 
-        studentId: "ST903GHI789", 
+        studentId: "903111444", 
         password: "password123", 
         role: "Student", 
         profile: { 
             firstName: "Noel", 
             lastName: "Garcia",
-            GTID: "903111444", 
+            schoolId: "903111444", 
             status: "Active",
             course: "BEeD",
             bio: "Aspiring educator dedicated to primary school excellence.",
@@ -51,13 +51,13 @@ export const USER_REGISTRY: User[] = [
     },
     { 
         id: "usr_st_004", 
-        studentId: "ST903JKL012", 
+        studentId: "903111555", 
         password: "password123", 
         role: "Student", 
         profile: { 
             firstName: "Sarah", 
             lastName: "Connor",
-            GTID: "903111555", 
+            schoolId: "903111555", 
             status: "Dropped",
             course: "BSIT",
             bio: "Protecting the future of OMSC.",

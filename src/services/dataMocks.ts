@@ -62,7 +62,7 @@ export const REQUIREMENTS_RECORDS = [
     {
         id: "REQ-2026-001",
         student: "Alex Burdell",
-        studentId: "ST903ABC123",
+        studentId: "903111222",
         course: "BSIT",
         progress: 100,
         status: "Completed",
@@ -72,7 +72,7 @@ export const REQUIREMENTS_RECORDS = [
     {
         id: "REQ-2026-002",
         student: "Mika Santos",
-        studentId: "ST903DEF456",
+        studentId: "903111333",
         course: "BSBA-OM",
         progress: 65,
         status: "In Progress",
@@ -82,7 +82,7 @@ export const REQUIREMENTS_RECORDS = [
     {
         id: "REQ-2026-003",
         student: "Noel Garcia",
-        studentId: "ST903GHI789",
+        studentId: "903111444",
         course: "BEeD",
         progress: 20,
         status: "Needs Attention",

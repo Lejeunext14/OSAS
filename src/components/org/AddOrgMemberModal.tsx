@@ -24,7 +24,7 @@ const AddOrgMemberModal: React.FC<AddOrgMemberModalProps> = ({ show, onClose, on
 			const matchesSearch =
 				fullName.includes(normalizedSearch) ||
 				(user.studentId?.toLowerCase().includes(normalizedSearch) ?? false) ||
-				(user.profile.GTID ?? "").toLowerCase().includes(normalizedSearch);
+				(user.profile.schoolId ?? "").toLowerCase().includes(normalizedSearch);
 			
 			const matchesCourse = selectedCourse === "All Courses" || user.profile.course === selectedCourse;
 

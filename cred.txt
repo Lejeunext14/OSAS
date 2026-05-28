@@ -28,7 +28,19 @@
 - Password: beed123
 - Role: BEeD (BEeD)
 
-## 🎓 Student Credentials
-- Account ID: ST903ABC123
+## 🎓 Student Credentials (Use numerical School ID)
+- Account ID: 903111222
 - Password: password123
 - Role: Student (Alex Burdell)
+
+- Account ID: 903111333
+- Password: password123
+- Role: Student (Mika Santos)
+
+- Account ID: 903111444
+- Password: password123
+- Role: Student (Noel Garcia)
+
+- Account ID: 903111555
+- Password: password123
+- Role: Student (Sarah Connor)

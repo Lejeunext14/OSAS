@@ -43,10 +43,10 @@ const Login: React.FC = () => {
 	};
 
 	return (
-		<div className="min-h-screen bg-gradient-to-br from-white via-blue-50 to-indigo-100 dark:from-gray-950 dark:via-gray-900 dark:to-primary-950/20 flex items-center justify-center p-4 sm:p-6 relative transition-colors duration-500 overflow-hidden">
+		<div className="min-h-screen bg-linear-to-br from-white via-blue-50 to-indigo-100 dark:from-gray-950 dark:via-gray-900 dark:to-primary-950/20 flex items-center justify-center p-4 sm:p-6 relative transition-colors duration-500 overflow-hidden">
 			{/* Ambient background decorations */}
-			<div className="fixed -top-48 -left-48 w-[36rem] h-[36rem] rounded-full bg-primary-900/5 dark:bg-primary-400/5 blur-3xl pointer-events-none" />
-			<div className="fixed -bottom-48 -right-48 w-[36rem] h-[36rem] rounded-full bg-indigo-500/5 dark:bg-indigo-400/5 blur-3xl pointer-events-none" />
+			<div className="fixed -top-48 -left-48 w-xl h-144 rounded-full bg-primary-900/5 dark:bg-primary-400/5 blur-3xl pointer-events-none" />
+			<div className="fixed -bottom-48 -right-48 w-xl h-144 rounded-full bg-indigo-500/5 dark:bg-indigo-400/5 blur-3xl pointer-events-none" />
 
 			{/* Theme Switcher — Top Right */}
 			<div className="fixed top-4 right-4 md:top-6 md:right-6 z-50">
@@ -111,14 +111,14 @@ const Login: React.FC = () => {
 								htmlFor="student-id"
 								className="block text-[11px] font-bold uppercase tracking-wider text-gray-500 dark:text-gray-400 mb-2"
 							>
-								Account ID
+								Account ID / School ID
 							</label>
 							<input
 								type="text"
 								id="student-id"
 								value={studentId}
 								onChange={(e) => setStudentId(e.target.value)}
-								placeholder="e.g. ST903..., ORG-..., ADM..."
+								placeholder="e.g. 903XXXXXX, ORG-..., ADM..."
 								className="w-full px-4 py-3 rounded-xl border border-gray-200 dark:border-gray-700 bg-gray-50/50 dark:bg-gray-800/50 text-sm text-gray-900 dark:text-gray-100 placeholder-gray-400 dark:placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-primary-500/30 dark:focus:ring-primary-400/20 focus:border-primary-500 dark:focus:border-primary-400 transition-all duration-200"
 								required
 							/>
@@ -185,7 +185,7 @@ const Login: React.FC = () => {
 						<button
 							type="submit"
 							disabled={isLoading}
-							className="w-full py-3.5 rounded-xl bg-gradient-to-r from-primary-800 to-primary-900 hover:from-primary-900 hover:to-primary-950 dark:from-primary-700 dark:to-primary-800 dark:hover:from-primary-600 dark:hover:to-primary-700 text-white text-sm font-bold tracking-wide transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed shadow-lg shadow-primary-900/25 dark:shadow-black/20 active:scale-[0.98]"
+							className="w-full py-3.5 rounded-xl bg-linear-to-r from-primary-800 to-primary-900 hover:from-primary-900 hover:to-primary-950 dark:from-primary-700 dark:to-primary-800 dark:hover:from-primary-600 dark:hover:to-primary-700 text-white text-sm font-bold tracking-wide transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed shadow-lg shadow-primary-900/25 dark:shadow-black/20 active:scale-[0.98]"
 						>
 							{isLoading ? (
 								<span className="flex items-center justify-center gap-2">

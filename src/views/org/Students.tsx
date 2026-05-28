@@ -33,7 +33,7 @@ const Students: React.FC = () => {
 			const matchesSearch =
 				fullName.includes(normalizedSearch) ||
 				(user.studentId?.toLowerCase().includes(normalizedSearch) ?? false) ||
-				(user.profile.GTID ?? "").toLowerCase().includes(normalizedSearch);
+				(user.profile.schoolId ?? "").toLowerCase().includes(normalizedSearch);
 			
 			// For mock purposes, assign a stage based on ID
 			const mockStage = user.id.endsWith("1") ? "Complete" : user.id.endsWith("2") ? "Missing Requirements" : "For Review";

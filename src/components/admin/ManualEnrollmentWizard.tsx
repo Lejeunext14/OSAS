@@ -65,15 +65,18 @@ const ManualEnrollmentWizard: React.FC<ManualEnrollmentWizardProps> = ({ show, o
 						</div>
 						<div className="space-y-3 text-left">
 							<Label htmlFor="studentId" className="text-[10px] font-black uppercase tracking-widest text-gray-400 dark:text-gray-500 ml-1">
-								Student ID Number
+								School ID Number
 							</Label>
 							<TextInput
 								id="studentId"
-								placeholder="903XXXXXX"
+								placeholder="e.g. 903111222"
 								required
 								className="[&>div>input]:rounded-2xl [&>div>input]:border-gray-100 [&>div>input]:bg-gray-50/50 [&>div>input]:p-4 [&>div>input]:text-sm [&>div>input]:font-bold dark:[&>div>input]:bg-gray-800/50 dark:[&>div>input]:border-gray-700 dark:[&>div>input]:text-gray-100 dark:[&>div>input]:placeholder-gray-500 font-mono"
 							/>
 						</div>
+						<p className="text-[9px] font-medium text-gray-400 uppercase tracking-tight ml-1 text-left">
+							Note: This School ID will serve as the student's unique Login ID.
+						</p>
 					</div>
 				) : (
 					<div className="space-y-8 animate-in fade-in slide-in-from-right-4 duration-300">

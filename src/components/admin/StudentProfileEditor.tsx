@@ -143,7 +143,7 @@ const StudentProfileEditor: React.FC<StudentProfileEditorProps> = ({ student, sh
 									<Hash size={14} />
 								</div>
 								<TextInput 
-									defaultValue={student.profile.GTID}
+									defaultValue={student.profile.schoolId}
 									className={`${inputClass} [&>div>input]:pl-10 font-mono`} 
 								/>
 							</div>

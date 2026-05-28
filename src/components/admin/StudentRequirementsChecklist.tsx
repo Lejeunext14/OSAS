@@ -87,7 +87,7 @@ const StudentRequirementsChecklist: React.FC<StudentRequirementsChecklistProps> 
 			show={!!student}
 			onClose={onClose}
 			title="Verify Requirements"
-			subtitle={`Reference: ${student.profile.GTID || student.studentId}`}
+			subtitle={`Reference: ${student.profile.schoolId || student.studentId}`}
 			icon={ClipboardCheck}
 		>
 			<div className="space-y-10 text-left animate-in fade-in slide-in-from-bottom-4 duration-300">

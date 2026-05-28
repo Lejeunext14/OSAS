@@ -29,7 +29,7 @@
 * [x] Remove "Pending Clearance" from the Admin Dashboard
 * [x] Add the "Calendar" page to the Admin panel
 * [x] Rename "Clearance Monitoring" to "Requirements Monitoring"
-* [x] Update student identifiers from Account ID to Student ID
+* [x] Transition to numerical School ID as the primary student Login ID
 * [x] Merge student Clearance and Requirement Checklist views
 * [x] Add "Dropped" status for students
 * [x] Add placeholders for Student Infograph / Resume
@@ -42,6 +42,16 @@
 * [x] Create dedicated Contact page
 * [x] Integrate footer links with legal modal and contact page
 * [x] Create and populate aligned mock data across the entire prototype (centralize local states)
+
+---
+
+**Last Updated:** *[May 27, 2026:1:00PM]*
+ck data across the entire prototype (centralize local states)
+
+---
+
+**Last Updated:** *[May 27, 2026:1:00PM]*
+re prototype (centralize local states)
 
 ---
 
