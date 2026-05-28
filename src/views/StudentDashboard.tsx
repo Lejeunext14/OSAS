@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Card, Button } from 'flowbite-react';
 import { 
@@ -24,6 +24,30 @@ const StudentDashboard: React.FC = () => {
   const navigate = useNavigate();
   const [showEditModal, setShowEditModal] = React.useState(false);
 
+  const overallClearance = useMemo(() => {
+    // Replicating logic from Clearance view for mock consistency
+    const requirements = [
+      { status: "Checked" },
+      { status: "Pending" },
+      { status: "Pending" },
+      { status: "Checked" }
+    ];
+    const violations = [
+      { status: "Pending" },
+      { status: "Settled" }
+    ];
+    const payments = [
+      { status: "Complete" },
+      { status: "Pending" }
+    ];
+
+    const allReqsCleared = requirements.every(r => r.status === 'Checked');
+    const allViolationsSettled = violations.every(v => v.status === 'Settled');
+    const allPaymentsComplete = payments.every(p => p.status === 'Complete');
+    
+    return allReqsCleared && allViolationsSettled && allPaymentsComplete ? 'CLEARED' : 'PENDING';
+  }, []);
+
   const stats = [
     {
       label: "School ID",
@@ -33,11 +57,11 @@ const StudentDashboard: React.FC = () => {
       bg: "bg-blue-50"
     },
     {
-      label: "Current Status",
-      value: profile?.status || "—",
-      icon: BadgeCheck,
-      color: "text-green-600",
-      bg: "bg-green-50"
+      label: "Clearance Status",
+      value: overallClearance,
+      icon: overallClearance === 'CLEARED' ? ShieldCheck : ClipboardCheck,
+      color: overallClearance === 'CLEARED' ? "text-green-600" : "text-amber-600",
+      bg: overallClearance === 'CLEARED' ? "bg-green-50" : "bg-amber-50"
     },
     {
       label: "Academic Program",
