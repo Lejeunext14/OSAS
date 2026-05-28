@@ -121,9 +121,9 @@ const AppSidebar: React.FC<AppSidebarProps> = ({
 						label: "Requirements",
 					},
 					{
-						to: "/org/uploads-submissions",
+						to: "/org/uploads",
 						icon: Upload,
-						label: "Uploads & Submissions",
+						label: "Uploads",
 					},
 					{ to: "/org/report", icon: FileText, label: "Reports" },
 					{ to: "/org/calendar", icon: CalendarDays, label: "Calendar" },

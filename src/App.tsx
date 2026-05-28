@@ -23,7 +23,7 @@ import StudentDashboard from "./views/StudentDashboard";
 import OrgDashboard from "./views/OrgDashboard";
 import OrgStudents from "./views/org/Students";
 import OrgRequirements from "./views/org/Requirements";
-import OrgUploadsSubmissions from "./views/org/UploadsSubmissions";
+import OrgUploads from "./views/org/Uploads";
 import OrgReports from "./views/org/Reports";
 import OrgStudentDetail from "./views/org/StudentDetail";
 // import Profile from "./views/Profile";
@@ -89,8 +89,8 @@ function App() {
 										element={<OrgRequirements />}
 									/>
 									<Route
-										path="/org/uploads-submissions"
-										element={<OrgUploadsSubmissions />}
+										path="/org/uploads"
+										element={<OrgUploads />}
 									/>
 									<Route path="/org/report" element={<OrgReports />} />
 									<Route path="/org/calendar" element={<Calendar />} />

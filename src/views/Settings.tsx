@@ -12,7 +12,8 @@ import {
   Eye,
   EyeOff,
   FileText,
-  ChevronRight
+  ChevronRight,
+  CalendarDays
 } from 'lucide-react';
 import { useTheme, type Theme } from '../context/ThemeContext';
 import { useAuth } from '../context/AuthContext';
@@ -21,8 +22,18 @@ const Settings: React.FC = () => {
   const { theme, setTheme } = useTheme();
   const { user } = useAuth();
   
+  const isAdmin = user?.role === 'Admin' || user?.role === 'SuperAdmin';
+  
   // Tab State
   const [activeTab, setActiveTab] = useState('appearance');
+
+  // System Configuration State (Admin Only)
+  const [systemConfig, setSystemConfig] = useState({
+    academicYear: '2025-2026',
+    semester: '1st Semester',
+    startDate: '2025-08-15',
+    endDate: '2025-12-20'
+  });
 
   // Form States
   const [showPassword, setShowPassword] = useState(false);
@@ -58,8 +69,138 @@ const Settings: React.FC = () => {
     { id: 'privacy', label: 'Privacy & Data', icon: ShieldCheck, desc: 'History and records' },
   ];
 
+  // Add Admin-only menu items
+  if (isAdmin) {
+    menuItems.push({ 
+      id: 'system', 
+      label: 'System Management', 
+      icon: Monitor, 
+      desc: 'Semester and Term settings' 
+    });
+  }
+
   const renderContent = () => {
     switch (activeTab) {
+      case 'system':
+        return (
+          <div className="space-y-8 animate-in slide-in-from-right-4 duration-500 text-left">
+            <div className="space-y-1">
+              <h3 className="text-2xl font-black text-gray-900 dark:text-gray-100 uppercase tracking-tight">System Management</h3>
+              <p className="text-sm font-bold text-gray-400 dark:text-gray-500 uppercase tracking-widest">Global platform configuration and academic term control</p>
+            </div>
+
+            <Card className="border-none shadow-sm p-8 bg-white dark:bg-gray-900">
+              <div className="flex items-center gap-3 mb-10">
+                <div className="p-3 rounded-2xl bg-primary-50 dark:bg-primary-900/20 text-primary-900 dark:text-primary-400">
+                  <CalendarDays size={24} />
+                </div>
+                <h2 className="text-lg font-black text-gray-900 dark:text-gray-100 tracking-tight uppercase">Active Academic Term</h2>
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-10">
+                <div className="space-y-8">
+                  <div className="space-y-3">
+                    <Label className={labelClass}>Academic Year / Label</Label>
+                    <TextInput 
+                      type="text" 
+                      placeholder="e.g. 2025-2026" 
+                      className={inputClass} 
+                      value={systemConfig.academicYear}
+                      onChange={(e) => setSystemConfig({...systemConfig, academicYear: e.target.value})}
+                    />
+                  </div>
+
+                  <div className="space-y-3">
+                    <Label className={labelClass}>Semester Selection</Label>
+                    <select 
+                      value={systemConfig.semester}
+                      onChange={(e) => setSystemConfig({...systemConfig, semester: e.target.value})}
+                      className="w-full rounded-2xl border-none bg-gray-50/50 p-4 text-sm font-bold dark:bg-gray-800/50 dark:text-gray-100 focus:ring-2 focus:ring-primary-900/10 transition-all cursor-pointer"
+                    >
+                      <option>1st Semester</option>
+                      <option>2nd Semester</option>
+                      <option>3rd Semester (Summer)</option>
+                      <option>Mid-Year / Special Term</option>
+                    </select>
+                  </div>
+                </div>
+
+                <div className="space-y-8">
+                  <div className="space-y-3">
+                    <Label className={labelClass}>Term Start Date</Label>
+                    <TextInput 
+                      type="date" 
+                      className={inputClass} 
+                      value={systemConfig.startDate}
+                      onChange={(e) => setSystemConfig({...systemConfig, startDate: e.target.value})}
+                    />
+                  </div>
+
+                  <div className="space-y-3">
+                    <Label className={labelClass}>Term End Date</Label>
+                    <TextInput 
+                      type="date" 
+                      className={inputClass} 
+                      value={systemConfig.endDate}
+                      onChange={(e) => setSystemConfig({...systemConfig, endDate: e.target.value})}
+                    />
+                  </div>
+                </div>
+              </div>
+
+              <div className="mt-12 pt-8 border-t border-gray-100 dark:border-gray-800">
+                <div className="flex flex-col sm:flex-row gap-6 sm:items-center justify-between">
+                  <div className="flex items-center gap-3">
+                    <div className="h-2.5 w-2.5 rounded-full bg-green-500 animate-pulse shadow-lg shadow-green-500/20" />
+                    <p className="text-[10px] font-black uppercase tracking-[0.2em] text-gray-400">System is live with current configuration</p>
+                  </div>
+                  <Button className="bg-primary-900 hover:bg-black rounded-2xl uppercase text-[10px] font-black tracking-widest h-14 px-12 shadow-xl shadow-primary-900/20 transition-all active:scale-95">
+                    Update Global Term
+                  </Button>
+                </div>
+              </div>
+            </Card>
+
+            <Card className="border-none shadow-sm p-8 bg-primary-900 dark:bg-primary-950 text-left relative overflow-hidden">
+                <div className="absolute top-0 right-0 p-8 opacity-10 text-white pointer-events-none">
+                    <ShieldCheck size={120} />
+                </div>
+                <div className="relative z-10 space-y-4">
+                    <div className="flex items-center gap-2 text-[10px] font-black text-primary-200 uppercase tracking-[0.2em]">
+                        <ShieldCheck size={14} />
+                        Administrative Security
+                    </div>
+                    <p className="text-xs font-bold text-white leading-relaxed opacity-90 max-w-lg">
+                        Updating the active academic term is a global action. This will reset clearance progress thresholds and update deadline calculations for all departments and students across the platform.
+                    </p>
+                </div>
+            </Card>
+
+            <Card className="border-none shadow-sm p-8 bg-white dark:bg-gray-900">
+              <div className="flex items-center gap-3 mb-8">
+                <FileText className="h-5 w-5 text-gray-400" />
+                <h2 className="text-lg font-black text-gray-900 dark:text-gray-100 tracking-tight uppercase">Term Archives</h2>
+              </div>
+              <div className="divide-y divide-gray-50 dark:divide-gray-800">
+                {[
+                  { year: "2024-2025", term: "2nd Semester", period: "Jan 2025 - May 2025" },
+                  { year: "2024-2025", term: "1st Semester", period: "Aug 2024 - Dec 2024" },
+                ].map((sem, i) => (
+                  <div key={i} className="py-6 flex items-center justify-between first:pt-0 last:pb-0 group">
+                    <div>
+                      <p className="text-sm font-black text-gray-900 dark:text-gray-100 uppercase tracking-tight group-hover:text-primary-900 transition-colors">{sem.year} {sem.term}</p>
+                      <p className="text-[10px] font-bold text-gray-400 uppercase tracking-widest">{sem.period}</p>
+                    </div>
+                    <Button size="xs" color="gray" className="rounded-xl uppercase text-[10px] font-black tracking-widest border-none bg-gray-50 hover:bg-gray-100 dark:bg-gray-800 dark:hover:bg-gray-700 transition-all">
+                      Review Archive
+                    </Button>
+                  </div>
+                ))}
+              </div>
+            </Card>
+          </div>
+        );
+
       case 'appearance':
         return (
           <div className="space-y-8 animate-in slide-in-from-right-4 duration-500">

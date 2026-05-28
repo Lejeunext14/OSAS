@@ -1,11 +1,13 @@
 import React, { useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Card } from "flowbite-react";
-import { Search, Users, UserPlus, Filter, Edit } from "lucide-react";
+import { Search, Users, UserPlus, Filter, Edit, CheckCircle2 } from "lucide-react";
 import { USER_REGISTRY } from "../../services/mockRegistry";
 import { REQUIREMENTS_RECORDS } from "../../services/dataMocks";
 import type { User } from "../../types/auth";
+import { useAuth } from "../../context/AuthContext";
 import AddOrgMemberModal from "../../components/org/AddOrgMemberModal";
+import BulkRequirementChecklistModal from "../../components/org/BulkRequirementChecklistModal";
 
 const complianceClass: Record<string, string> = {
 	"Complete": "bg-green-50 text-green-700 ring-green-600/20 dark:bg-green-900/20 dark:text-green-400 dark:ring-green-500/20",
@@ -15,6 +17,7 @@ const complianceClass: Record<string, string> = {
 
 const Students: React.FC = () => {
 	const navigate = useNavigate();
+	const { user: currentUser } = useAuth();
 	const [searchTerm, setSearchTerm] = useState("");
 	const [selectedStages, setSelectedStages] = useState<string[]>([
 		"Complete",
@@ -22,6 +25,8 @@ const Students: React.FC = () => {
 		"For Review",
 	]);
 	const [showAddModal, setShowAddModal] = useState(false);
+	const [showBulkModal, setShowBulkModal] = useState(false);
+
 
 	// Mocking compliance stages for the registry students
 	const students = useMemo(() => {
@@ -80,6 +85,14 @@ const Students: React.FC = () => {
 					</div>
 					
 					<div className="flex flex-col sm:flex-row gap-4">
+						<button
+							type="button"
+							onClick={() => setShowBulkModal(true)}
+							className="relative w-full sm:w-auto inline-flex items-center justify-center gap-3 rounded-2xl bg-white dark:bg-gray-800 border border-gray-100 dark:border-gray-800 px-8 py-4 text-xs font-black uppercase tracking-widest text-gray-600 dark:text-gray-400 transition hover:border-primary-900/20 hover:text-primary-900 dark:hover:text-primary-400 shadow-sm"
+						>
+							<CheckCircle2 className="h-5 w-5" />
+							Bulk Requirements
+						</button>
 						<div className="relative group">
 							<div className="absolute -inset-0.5 bg-linear-to-r from-primary-600 to-primary-900 rounded-2xl blur opacity-20 group-hover:opacity-40 transition duration-300"></div>
 							<button
@@ -233,6 +246,13 @@ const Students: React.FC = () => {
 				show={showAddModal}
 				onClose={() => setShowAddModal(false)}
 				onAdd={handleAddMember}
+			/>
+
+			{/* Bulk Checklist Modal */}
+			<BulkRequirementChecklistModal 
+				show={showBulkModal}
+				onClose={() => setShowBulkModal(false)}
+				orgName={currentUser?.profile.orgName || "Organization"}
 			/>
 		</div>
 	);

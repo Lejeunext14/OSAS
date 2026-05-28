@@ -4,7 +4,6 @@ import { useParams, useNavigate } from "react-router-dom";
 import { 
     ChevronLeft, 
     Mail, 
-    Phone, 
     BookOpen, 
     Calendar as CalendarIcon, 
     IdCard, 
@@ -65,11 +64,13 @@ const OrgStudentDetail: React.FC = () => {
         firstName: student.profile.firstName || "",
         lastName: student.profile.lastName || "",
         email: `${student.profile.firstName?.toLowerCase()}.${student.profile.lastName?.toLowerCase()}@omsc.edu.ph`,
-        phone: "0912 345 6789",
         schoolId: student.profile.schoolId || "",
         course: student.profile.course || "",
         department: student.profile.department || "N/A",
         status: student.profile.status || "Active",
+        year: student.profile.year || "N/A",
+        section: student.profile.section || "N/A",
+        campus: student.profile.campus || "N/A",
         enrollmentDate: "August 15, 2024"
     };
 
@@ -122,10 +123,6 @@ const OrgStudentDetail: React.FC = () => {
                                 <Mail size={14} className="text-primary-900" />
                                 <span className="text-xs font-bold tracking-tight">{studentInfo.email}</span>
                             </div>
-                            <div className="flex items-center gap-2 text-gray-500 dark:text-gray-400">
-                                <Phone size={14} className="text-primary-900" />
-                                <span className="text-xs font-bold tracking-tight">{studentInfo.phone}</span>
-                            </div>
                         </div>
                     </div>
                 </div>
@@ -145,7 +142,10 @@ const OrgStudentDetail: React.FC = () => {
                         {[
                             { label: "College / Department", value: studentInfo.department, icon: Building2 },
                             { label: "Course / Program", value: studentInfo.course, icon: BookOpen },
-                            { label: "Member Since", value: studentInfo.enrollmentDate, icon: CalendarIcon },
+                            { label: "Year Level", value: studentInfo.year, icon: CalendarIcon },
+                            { label: "Section", value: studentInfo.section, icon: Users },
+                            { label: "Campus", value: studentInfo.campus, icon: Building2 },
+                            { label: "Member Since", value: studentInfo.enrollmentDate, icon: Clock },
                         ].map((field, idx) => (
                             <div key={idx} className="space-y-3 text-left">
                                 <div className="flex items-center gap-2 text-[10px] font-black text-gray-400 dark:text-gray-500 uppercase tracking-widest">
