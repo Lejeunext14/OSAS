@@ -245,7 +245,7 @@ const AppSidebar: React.FC<AppSidebarProps> = ({
 					className={`flex items-center ${isCollapsed ? "justify-center" : "gap-3 px-1 py-1"}`}
 				>
 					<div className="relative shrink-0">
-						<div className="h-9 w-9 rounded-xl bg-gradient-to-br from-primary-700 to-primary-900 flex items-center justify-center text-white font-bold text-xs shadow-sm transition-transform duration-200 hover:scale-105">
+						<div className="h-9 w-9 rounded-xl bg-linear-to-br from-primary-700 to-primary-900 flex items-center justify-center text-white font-bold text-xs shadow-sm transition-transform duration-200 hover:scale-105">
 							{getInitials(displayName)}
 						</div>
 						<span className="absolute -bottom-0.5 -right-0.5 h-2.5 w-2.5 rounded-full border-2 border-white dark:border-gray-900 bg-green-500" />

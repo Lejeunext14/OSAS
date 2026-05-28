@@ -69,7 +69,7 @@ const BulkRequirementChecklistModal: React.FC<BulkRequirementChecklistModalProps
 			show={show} 
 			onClose={onClose} 
 			maxWidth="max-w-7xl"
-			title="Bulk Requirement Checklist"
+			title="Master Requirement Checklist"
 			subtitle={`Batch process student records for ${orgName}`}
 			icon={CheckCircle2}
 		>

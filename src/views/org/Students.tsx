@@ -91,7 +91,7 @@ const Students: React.FC = () => {
 							className="relative w-full sm:w-auto inline-flex items-center justify-center gap-3 rounded-2xl bg-white dark:bg-gray-800 border border-gray-100 dark:border-gray-800 px-8 py-4 text-xs font-black uppercase tracking-widest text-gray-600 dark:text-gray-400 transition hover:border-primary-900/20 hover:text-primary-900 dark:hover:text-primary-400 shadow-sm"
 						>
 							<CheckCircle2 className="h-5 w-5" />
-							Bulk Requirements
+							Master Checklist
 						</button>
 						<div className="relative group">
 							<div className="absolute -inset-0.5 bg-linear-to-r from-primary-600 to-primary-900 rounded-2xl blur opacity-20 group-hover:opacity-40 transition duration-300"></div>
