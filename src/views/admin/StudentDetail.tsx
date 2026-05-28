@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useMemo } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { 
     ChevronLeft, 
@@ -14,15 +14,39 @@ import {
     CheckCircle2,
     AlertCircle,
     Clock,
-    Activity
+    Activity,
+    ShieldAlert,
+    Users,
+    CreditCard
 } from "lucide-react";
 import { USER_REGISTRY } from "../../services/mockRegistry";
-import { Button, Card, Badge, TextInput, Select } from "flowbite-react";
+import { Card, Badge, TextInput, Select } from "flowbite-react";
 
 interface Requirement {
     id: string;
     name: string;
-    cleared: boolean;
+    status: 'Checked' | 'Pending';
+}
+
+interface Violation {
+    id: string;
+    title: string;
+    date: string;
+    status: 'Settled' | 'Pending';
+}
+
+interface Payment {
+    id: string;
+    receiptNo: string;
+    amount: string;
+    date: string;
+    status: 'Complete' | 'Pending';
+}
+
+interface OrgMembership {
+    id: string;
+    name: string;
+    role: string;
 }
 
 const StudentDetail: React.FC = () => {
@@ -33,6 +57,9 @@ const StudentDetail: React.FC = () => {
     const [student, setStudent] = useState<any>(null);
     const [formData, setFormData] = useState<any>({});
     const [requirements, setRequirements] = useState<Requirement[]>([]);
+    const [violations, setViolations] = useState<Violation[]>([]);
+    const [payments, setPayments] = useState<Payment[]>([]);
+    const [organizations, setOrganizations] = useState<OrgMembership[]>([]);
 
     useEffect(() => {
         const foundStudent = USER_REGISTRY.find(u => u.id === id);
@@ -41,44 +68,53 @@ const StudentDetail: React.FC = () => {
             setFormData({
                 firstName: foundStudent.profile.firstName || "",
                 lastName: foundStudent.profile.lastName || "",
-                email: `${foundStudent.profile.firstName?.toLowerCase()}.${foundStudent.profile.lastName?.toLowerCase()}@omsc.edu.ph`, // Mock email
-                phone: "0912 345 6789", // Mock phone
+                email: `${foundStudent.profile.firstName?.toLowerCase()}.${foundStudent.profile.lastName?.toLowerCase()}@omsc.edu.ph`,
+                phone: "0912 345 6789",
                 schoolId: foundStudent.profile.schoolId || "",
                 course: foundStudent.profile.course || "",
                 status: foundStudent.profile.status || "Active",
-                enrollmentDate: "August 15, 2024" // Mock date
+                enrollmentDate: "August 15, 2024"
             });
 
-            // Mock requirements based on StudentRequirementsChecklist logic
-            const reqs: Requirement[] = [
-                { id: "ssg", name: "SSG (Student Government)", cleared: true },
-            ];
-            const program = foundStudent.profile.course?.toUpperCase();
-            if (program === "BSIT") {
-                reqs.push({ id: "padc", name: "PADC (IT Organization)", cleared: true });
-            } else if (program === "BSBA-OM") {
-                reqs.push({ id: "om", name: "OM (Operations Management)", cleared: false });
-            }
-            reqs.push({ id: "violation", name: "Student Violation Records", cleared: true });
-            reqs.push({ id: "lsc", name: "LSC (Library Student Council)", cleared: false });
-            reqs.push({ id: "library", name: "Library Slip", cleared: false });
-            reqs.push({ id: "requirements", name: "Student Requirements", cleared: false });
-            
-            setRequirements(reqs);
+            setRequirements([
+                { id: "ssg", name: "SSG (Student Government)", status: "Checked" },
+                { id: "lsc", name: "LSC (Library Student Council)", status: "Pending" },
+                { id: "library", name: "Library Slip", status: "Pending" }
+            ]);
+            setViolations([
+                { id: "v1", title: "Late Submission (Major Project)", date: "2024-05-15", status: "Pending" },
+                { id: "v2", title: "Dress Code Violation", date: "2024-03-10", status: "Settled" }
+            ]);
+            setPayments([
+                { id: "p1", receiptNo: "OR-12345", amount: "₱500.00", date: "2024-08-15", status: "Complete" },
+                { id: "p2", receiptNo: "N/A", amount: "₱200.00", date: "N/A", status: "Pending" }
+            ]);
+            setOrganizations([
+                { id: "o1", name: "SSG", role: "Officer" },
+                { id: "o2", name: "PADC", role: "Member" }
+            ]);
         }
     }, [id]);
 
     const handleInputChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
         const { name, value } = e.target;
-        setFormData(prev => ({ ...prev, [name]: value }));
+        setFormData((prev: any) => ({ ...prev, [name]: value }));
     };
 
     const toggleRequirement = (reqId: string) => {
         if (!isEditing) return;
         setRequirements(prev => prev.map(req => 
-            req.id === reqId ? { ...req, cleared: !req.cleared } : req
+            req.id === reqId ? { ...req, status: req.status === 'Checked' ? 'Pending' : 'Checked' } : req
         ));
     };
+
+    const overallClearance = useMemo(() => {
+        const allReqsCleared = requirements.every(r => r.status === 'Checked');
+        const allViolationsSettled = violations.every(v => v.status === 'Settled');
+        const allPaymentsComplete = payments.every(p => p.status === 'Complete');
+        
+        return allReqsCleared && allViolationsSettled && allPaymentsComplete ? 'CLEARED' : 'PENDING';
+    }, [requirements, violations, payments]);
 
     const handleSave = () => {
         // In a real app, this would call an API
@@ -107,6 +143,22 @@ const StudentDetail: React.FC = () => {
             status: student.profile.status || "Active",
             enrollmentDate: "August 15, 2024"
         });
+        
+        // Re-initialize mock data (resetting changes)
+        setRequirements([
+            { id: "ssg", name: "SSG (Student Government)", status: "Checked" },
+            { id: "lsc", name: "LSC (Library Student Council)", status: "Pending" },
+            { id: "library", name: "Library Slip", status: "Pending" }
+        ]);
+        setViolations([
+            { id: "v1", title: "Late Submission (Major Project)", date: "2024-05-15", status: "Pending" },
+            { id: "v2", title: "Dress Code Violation", date: "2024-03-10", status: "Settled" }
+        ]);
+        setPayments([
+            { id: "p1", receiptNo: "OR-12345", amount: "₱500.00", date: "2024-08-15", status: "Complete" },
+            { id: "p2", receiptNo: "N/A", amount: "₱200.00", date: "N/A", status: "Pending" }
+        ]);
+        
         setIsEditing(false);
     };
 
@@ -145,8 +197,8 @@ const StudentDetail: React.FC = () => {
                 >
                     <ChevronLeft size={20} />
                 </button>
-                <h1 className="text-2xl font-black text-gray-900 dark:text-gray-100 uppercase tracking-tight">Student Dossier</h1>
-            </div>
+                <h1 className="text-2xl font-black text-gray-900 dark:text-gray-100 uppercase tracking-tight">Student Profile</h1>
+                </div>
 
             {/* Profile Hero Section */}
             <div className="relative group overflow-hidden bg-white dark:bg-gray-900 rounded-[2rem] shadow-sm border border-gray-100 dark:border-gray-800 p-8 md:p-12">
@@ -192,6 +244,9 @@ const StudentDetail: React.FC = () => {
                                 <Badge color={formData.status === 'Active' ? 'success' : 'failure'} className="rounded-full px-4 py-1.5 text-[10px] font-black uppercase tracking-widest">
                                     {formData.status}
                                 </Badge>
+                                <Badge color={overallClearance === 'CLEARED' ? 'success' : 'warning'} className="rounded-full px-4 py-1.5 text-[10px] font-black uppercase tracking-widest border border-current">
+                                    Overall: {overallClearance}
+                                </Badge>
                                 <span className="h-1 w-1 rounded-full bg-gray-300 dark:bg-gray-600" />
                                 <span className="text-xs font-bold text-gray-400 dark:text-gray-500 uppercase tracking-widest">
                                     ID: {formData.schoolId}
@@ -202,112 +257,236 @@ const StudentDetail: React.FC = () => {
                 </div>
             </div>
 
-            <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 items-start">
-                {/* Information Grid */}
-                <div className="lg:col-span-2 space-y-8">
-                    <Card className="border-none shadow-sm bg-white dark:bg-gray-900 p-6 rounded-[2rem]">
-                        <div className="flex items-center gap-3 mb-8">
-                            <div className="p-2 rounded-xl bg-primary-50 dark:bg-primary-900/20 text-primary-900 dark:text-primary-400">
-                                <IdCard size={20} />
-                            </div>
-                            <h3 className="text-lg font-black text-gray-900 dark:text-white uppercase tracking-tight">Official Information</h3>
+            <div className="space-y-8">
+                {/* Information Section */}
+                <Card className="border-none shadow-sm bg-white dark:bg-gray-900 p-6 rounded-[2rem]">
+                    <div className="flex items-center gap-3 mb-8">
+                        <div className="p-2 rounded-xl bg-primary-50 dark:bg-primary-900/20 text-primary-900 dark:text-primary-400">
+                            <IdCard size={20} />
                         </div>
+                        <h3 className="text-lg font-black text-gray-900 dark:text-white uppercase tracking-tight">Official Information</h3>
+                    </div>
 
-                        <div className="grid grid-cols-1 md:grid-cols-2 gap-10">
-                            {[
-                                { label: "Email Address", value: formData.email, icon: Mail, name: "email" },
-                                { label: "Phone Number", value: formData.phone, icon: Phone, name: "phone" },
-                                { label: "Course / Program", value: formData.course, icon: BookOpen, name: "course", type: "select", options: ["BSIT", "BSBA-OM", "BSBA-FM", "BEED", "BSED"] },
-                                { label: "School ID", value: formData.schoolId, icon: IdCard, name: "schoolId" },
-                                { label: "Enrollment Date", value: formData.enrollmentDate, icon: CalendarIcon, name: "enrollmentDate", readOnly: true },
-                                { label: "Status", value: formData.status, icon: Activity, name: "status", type: "select", options: ["Active", "Suspended", "Dropped", "Pending"] },
-                            ].map((field, idx) => (
-                                <div key={idx} className="space-y-3 text-left">
-                                    <div className="flex items-center gap-2 text-[10px] font-black text-gray-400 dark:text-gray-500 uppercase tracking-widest">
-                                        <field.icon size={12} />
-                                        {field.label}
-                                    </div>
-                                    {isEditing && !field.readOnly ? (
-                                        field.type === "select" ? (
-                                            <Select name={field.name} value={field.value} onChange={handleInputChange}>
-                                                {field.options?.map(opt => <option key={opt} value={opt}>{opt}</option>)}
-                                            </Select>
-                                        ) : (
-                                            <TextInput 
-                                                name={field.name} 
-                                                value={field.value} 
-                                                onChange={handleInputChange}
-                                                className="font-bold"
-                                            />
-                                        )
+                    <div className="grid grid-cols-1 md:grid-cols-3 gap-10">
+                        {[
+                            { label: "Email Address", value: formData.email, icon: Mail, name: "email" },
+                            { label: "Phone Number", value: formData.phone, icon: Phone, name: "phone" },
+                            { label: "Course / Program", value: formData.course, icon: BookOpen, name: "course", type: "select", options: ["BSIT", "BSBA-OM", "BSBA-FM", "BEED", "BSED"] },
+                            { label: "School ID", value: formData.schoolId, icon: IdCard, name: "schoolId" },
+                            { label: "Enrollment Date", value: formData.enrollmentDate, icon: CalendarIcon, name: "enrollmentDate", readOnly: true },
+                            { label: "Status", value: formData.status, icon: Activity, name: "status", type: "select", options: ["Active", "Suspended", "Dropped", "Pending"] },
+                        ].map((field, idx) => (
+                            <div key={idx} className="space-y-3 text-left">
+                                <div className="flex items-center gap-2 text-[10px] font-black text-gray-400 dark:text-gray-500 uppercase tracking-widest">
+                                    <field.icon size={12} />
+                                    {field.label}
+                                </div>
+                                {isEditing && !field.readOnly ? (
+                                    field.type === "select" ? (
+                                        <Select name={field.name} value={field.value} onChange={handleInputChange}>
+                                            {field.options?.map(opt => <option key={opt} value={opt}>{opt}</option>)}
+                                        </Select>
                                     ) : (
-                                        <p className="text-base font-bold text-gray-900 dark:text-gray-100 tracking-tight">
-                                            {field.value}
-                                        </p>
-                                    )}
-                                </div>
-                            ))}
-                        </div>
-                    </Card>
+                                        <TextInput 
+                                            name={field.name} 
+                                            value={field.value} 
+                                            onChange={handleInputChange}
+                                            className="font-bold"
+                                        />
+                                    )
+                                ) : (
+                                    <p className="text-base font-bold text-gray-900 dark:text-gray-100 tracking-tight">
+                                        {field.value}
+                                    </p>
+                                )}
+                            </div>
+                        ))}
+                    </div>
+                </Card>
 
-                    {/* Additional Notes / Bio Placeholder */}
-                    <Card className="border-none shadow-sm bg-white dark:bg-gray-900 p-6 rounded-[2rem]">
-                        <div className="flex items-center gap-3 mb-6">
+                {/* Academic Profile Section */}
+                <Card className="border-none shadow-sm bg-white dark:bg-gray-900 p-6 rounded-[2rem]">
+                    <div className="flex items-center gap-3 mb-6">
+                        <div className="p-2 rounded-xl bg-primary-50 dark:bg-primary-900/20 text-primary-900 dark:text-primary-400">
+                            <AlertCircle size={20} />
+                        </div>
+                        <h3 className="text-lg font-black text-gray-900 dark:text-white uppercase tracking-tight">Academic Profile</h3>
+                    </div>
+                    <p className="text-gray-600 dark:text-gray-400 leading-relaxed font-medium text-left">
+                        {student.profile.bio || "No biological information provided for this student. Academic performance and requirements tracking are the primary focus of this dossier."}
+                    </p>
+                </Card>
+
+                {/* Requirements Checklist Section */}
+                <Card className="border-none shadow-sm bg-white dark:bg-gray-900 p-6 rounded-[2rem]">
+                    <div className="flex items-center justify-between mb-8">
+                        <div className="flex items-center gap-3">
                             <div className="p-2 rounded-xl bg-primary-50 dark:bg-primary-900/20 text-primary-900 dark:text-primary-400">
-                                <AlertCircle size={20} />
+                                <CheckCircle2 size={20} />
                             </div>
-                            <h3 className="text-lg font-black text-gray-900 dark:text-white uppercase tracking-tight">Academic Profile</h3>
+                            <h3 className="text-lg font-black text-gray-900 dark:text-white uppercase tracking-tight">Requirements Checklist</h3>
                         </div>
-                        <p className="text-gray-600 dark:text-gray-400 leading-relaxed font-medium text-left">
-                            {student.profile.bio || "No biological information provided for this student. Academic performance and requirements tracking are the primary focus of this dossier."}
-                        </p>
-                    </Card>
-                </div>
-
-                {/* Requirements Sidebar */}
-                <div className="space-y-8">
-                    <Card className="border-none shadow-sm bg-white dark:bg-gray-900 p-6 rounded-[2rem]">
-                        <div className="flex items-center justify-between mb-8">
-                            <div className="flex items-center gap-3">
-                                <div className="p-2 rounded-xl bg-primary-50 dark:bg-primary-900/20 text-primary-900 dark:text-primary-400">
-                                    <CheckCircle2 size={20} />
-                                </div>
-                                <h3 className="text-lg font-black text-gray-900 dark:text-white uppercase tracking-tight">Clearance</h3>
-                            </div>
-                            <div className="h-10 w-10 rounded-full border-4 border-primary-50 dark:border-primary-900/20 border-t-primary-900 dark:border-t-primary-400 flex items-center justify-center">
-                                <span className="text-[10px] font-black text-primary-900 dark:text-primary-400">
-                                    {requirements.length > 0 ? Math.round((requirements.filter(r => r.cleared).length / requirements.length) * 100) : 0}%
-                                </span>
-                            </div>
+                        <div className="h-10 w-10 rounded-full border-4 border-primary-50 dark:border-primary-900/20 border-t-primary-900 dark:border-t-primary-400 flex items-center justify-center">
+                            <span className="text-[10px] font-black text-primary-900 dark:text-primary-400">
+                                {requirements.length > 0 ? Math.round((requirements.filter(r => r.status === 'Checked').length / requirements.length) * 100) : 0}%
+                            </span>
                         </div>
+                    </div>
 
-                        <div className="space-y-5">
-                            {requirements.map((req) => (
-                                <div key={req.id} className="flex items-center justify-between group p-3 rounded-2xl hover:bg-gray-50 dark:hover:bg-gray-800 transition-colors border border-transparent hover:border-gray-100 dark:hover:border-gray-700">
-                                    <div className="flex items-center gap-3 text-left">
-                                        <div className={`p-1.5 rounded-lg ${req.cleared ? 'text-green-500 bg-green-50 dark:bg-green-500/10' : 'text-gray-400 bg-gray-50 dark:bg-gray-800'}`}>
-                                            {req.cleared ? <CheckCircle2 size={16} /> : <Clock size={16} />}
-                                        </div>
-                                        <span className={`text-[11px] font-bold uppercase tracking-widest ${req.cleared ? 'text-gray-900 dark:text-white' : 'text-gray-400 dark:text-gray-500'}`}>
-                                            {req.name}
-                                        </span>
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        {requirements.map((req) => (
+                            <div key={req.id} className="flex items-center justify-between group p-4 rounded-2xl bg-gray-50/50 dark:bg-gray-800/50 border border-gray-100 dark:border-gray-800">
+                                <div className="flex items-center gap-3 text-left">
+                                    <div className={`p-1.5 rounded-lg ${req.status === 'Checked' ? 'text-green-500 bg-green-50 dark:bg-green-500/10' : 'text-gray-400 bg-white dark:bg-gray-900'}`}>
+                                        {req.status === 'Checked' ? <CheckCircle2 size={16} /> : <Clock size={16} />}
                                     </div>
-                                    <CustomSwitch 
-                                        checked={req.cleared} 
-                                        onChange={() => toggleRequirement(req.id)} 
-                                    />
+                                    <span className={`text-[11px] font-bold uppercase tracking-widest ${req.status === 'Checked' ? 'text-gray-900 dark:text-white' : 'text-gray-400 dark:text-gray-500'}`}>
+                                        {req.name}
+                                    </span>
                                 </div>
-                            ))}
+                                <CustomSwitch 
+                                    checked={req.status === 'Checked'} 
+                                    onChange={() => toggleRequirement(req.id)} 
+                                />
+                            </div>
+                        ))}
+                    </div>
+                </Card>
+
+                {/* Violation Records Section */}
+                <Card className="border-none shadow-sm bg-white dark:bg-gray-900 p-6 rounded-[2rem]">
+                    <div className="flex items-center gap-3 mb-8">
+                        <div className="p-2 rounded-xl bg-primary-50 dark:bg-primary-900/20 text-primary-900 dark:text-primary-400">
+                            <ShieldAlert size={20} />
                         </div>
-                    </Card>
-                </div>
+                        <h3 className="text-lg font-black text-gray-900 dark:text-white uppercase tracking-tight">Violation Records</h3>
+                    </div>
+
+                    <div className="overflow-x-auto">
+                        <table className="w-full text-left">
+                            <thead>
+                                <tr className="border-b border-gray-100 dark:border-gray-800">
+                                    <th className="pb-4 text-[10px] font-black text-gray-400 uppercase tracking-[0.2em]">Offense</th>
+                                    <th className="pb-4 text-[10px] font-black text-gray-400 uppercase tracking-[0.2em]">Date</th>
+                                    <th className="pb-4 text-[10px] font-black text-gray-400 uppercase tracking-[0.2em]">Status</th>
+                                </tr>
+                            </thead>
+                            <tbody className="divide-y divide-gray-50 dark:divide-gray-800">
+                                {violations.map((v) => (
+                                    <tr key={v.id} className="group">
+                                        <td className="py-4">
+                                            <p className="text-sm font-bold text-gray-900 dark:text-white uppercase">{v.title}</p>
+                                        </td>
+                                        <td className="py-4">
+                                            <p className="text-xs font-medium text-gray-500">{v.date}</p>
+                                        </td>
+                                        <td className="py-4">
+                                            {isEditing ? (
+                                                <Select 
+                                                    value={v.status} 
+                                                    onChange={(e) => setViolations(prev => prev.map(item => item.id === v.id ? { ...item, status: e.target.value as any } : item))}
+                                                    sizing="sm"
+                                                >
+                                                    <option value="Pending">Pending</option>
+                                                    <option value="Settled">Settled</option>
+                                                </Select>
+                                            ) : (
+                                                <Badge color={v.status === 'Settled' ? 'success' : 'failure'} size="xs" className="rounded-full uppercase text-[9px] font-black px-3">
+                                                    {v.status}
+                                                </Badge>
+                                            )}
+                                        </td>
+                                    </tr>
+                                ))}
+                            </tbody>
+                        </table>
+                    </div>
+                </Card>
+
+                {/* Organizations Section */}
+                <Card className="border-none shadow-sm bg-white dark:bg-gray-900 p-6 rounded-[2rem]">
+                    <div className="flex items-center gap-3 mb-8">
+                        <div className="p-2 rounded-xl bg-primary-50 dark:bg-primary-900/20 text-primary-900 dark:text-primary-400">
+                            <Users size={20} />
+                        </div>
+                        <h3 className="text-lg font-black text-gray-900 dark:text-white uppercase tracking-tight">Organization Memberships</h3>
+                    </div>
+
+                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                        {organizations.map((org) => (
+                            <div key={org.id} className="p-5 rounded-3xl bg-gray-50 dark:bg-gray-800/50 border border-gray-100 dark:border-gray-800 flex items-center gap-4">
+                                <div className="h-12 w-12 rounded-2xl bg-white dark:bg-gray-900 flex items-center justify-center text-primary-900 dark:text-primary-400 shadow-sm">
+                                    <BookOpen size={20} />
+                                </div>
+                                <div className="text-left">
+                                    <h4 className="text-sm font-black text-gray-900 dark:text-white uppercase tracking-tight">{org.name}</h4>
+                                    <p className="text-[10px] font-bold text-gray-400 uppercase tracking-widest">{org.role}</p>
+                                </div>
+                            </div>
+                        ))}
+                    </div>
+                </Card>
+
+                {/* Payment History Section */}
+                <Card className="border-none shadow-sm bg-white dark:bg-gray-900 p-6 rounded-[2rem]">
+                    <div className="flex items-center gap-3 mb-8">
+                        <div className="p-2 rounded-xl bg-primary-50 dark:bg-primary-900/20 text-primary-900 dark:text-primary-400">
+                            <CreditCard size={20} />
+                        </div>
+                        <h3 className="text-lg font-black text-gray-900 dark:text-white uppercase tracking-tight">Payment History</h3>
+                    </div>
+
+                    <div className="overflow-x-auto">
+                        <table className="w-full text-left">
+                            <thead>
+                                <tr className="border-b border-gray-100 dark:border-gray-800">
+                                    <th className="pb-4 text-[10px] font-black text-gray-400 uppercase tracking-[0.2em]">Receipt #</th>
+                                    <th className="pb-4 text-[10px] font-black text-gray-400 uppercase tracking-[0.2em]">Amount</th>
+                                    <th className="pb-4 text-[10px] font-black text-gray-400 uppercase tracking-[0.2em]">Date</th>
+                                    <th className="pb-4 text-[10px] font-black text-gray-400 uppercase tracking-[0.2em]">Status</th>
+                                </tr>
+                            </thead>
+                            <tbody className="divide-y divide-gray-50 dark:divide-gray-800">
+                                {payments.map((p) => (
+                                    <tr key={p.id} className="group">
+                                        <td className="py-4">
+                                            <p className="text-sm font-bold text-gray-900 dark:text-white">{p.receiptNo}</p>
+                                        </td>
+                                        <td className="py-4">
+                                            <p className="text-sm font-black text-primary-900 dark:text-primary-400">{p.amount}</p>
+                                        </td>
+                                        <td className="py-4">
+                                            <p className="text-xs font-medium text-gray-500">{p.date}</p>
+                                        </td>
+                                        <td className="py-4">
+                                            {isEditing ? (
+                                                <Select 
+                                                    value={p.status} 
+                                                    onChange={(e) => setPayments(prev => prev.map(item => item.id === p.id ? { ...item, status: e.target.value as any } : item))}
+                                                    sizing="sm"
+                                                >
+                                                    <option value="Pending">Pending</option>
+                                                    <option value="Complete">Complete</option>
+                                                </Select>
+                                            ) : (
+                                                <Badge color={p.status === 'Complete' ? 'success' : 'warning'} size="xs" className="rounded-full uppercase text-[9px] font-black px-3">
+                                                    {p.status}
+                                                </Badge>
+                                            )}
+                                        </td>
+                                    </tr>
+                                ))}
+                            </tbody>
+                        </table>
+                    </div>
+                </Card>
             </div>
 
             {/* Sticky Footer Actions */}
-            <div className="fixed bottom-0 left-0 right-0 z-40 bg-white/80 dark:bg-gray-950/80 backdrop-blur-xl border-t border-gray-100 dark:border-gray-800 p-6 flex justify-center translate-y-0 animate-in slide-in-from-bottom-full duration-500">
+            <div className="sticky bottom-0 z-30 bg-white/80 dark:bg-gray-950/80 backdrop-blur-xl border-t border-gray-100 dark:border-gray-800 p-6 flex justify-center -mx-6 md:-mx-10 lg:-mx-16 mb-[-1.5rem] md:mb-[-2.5rem] lg:mb-[-4rem]">
                 <div className="w-full max-w-5xl flex justify-between items-center px-4">
                     <div className="hidden md:block text-left">
-                        <p className="text-[10px] font-black text-gray-400 uppercase tracking-[0.2em]">Dossier Management Mode</p>
+                        <p className="text-[10px] font-black text-gray-400 uppercase tracking-[0.2em]">Student Management Mode</p>
                         <h4 className="text-sm font-black text-gray-900 dark:text-white uppercase tracking-tight">
                             {isEditing ? 'Editing Student Data' : 'Reviewing Records'}
                         </h4>

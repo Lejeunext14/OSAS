@@ -82,7 +82,7 @@ const AppSidebar: React.FC<AppSidebarProps> = ({
 					{ to: "/admin/report", icon: FileText, label: "Report" },
 					{
 						to: "/admin/data-integration",
-						icon: Database,
+						icon: Upload,
 						label: "Data Integration",
 					},
 					{

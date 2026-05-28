@@ -1,5 +1,5 @@
 import React from "react";
-import { Card, Table, Badge } from "flowbite-react";
+import { Card, Badge } from "flowbite-react";
 import {
 	FileSpreadsheet,
 	FileCode,
@@ -191,68 +191,70 @@ const DataIntegration: React.FC = () => {
 						Import History
 					</h2>
 				</div>
-				<Card className="border-none shadow-sm overflow-hidden bg-white dark:bg-gray-900">
+				<Card className="border-none shadow-sm overflow-hidden p-0 bg-white dark:bg-gray-900">
 					<div className="overflow-x-auto">
-						<Table hoverable className="text-left">
-							<Table.Head className="bg-gray-50 dark:bg-gray-800">
-								<Table.HeadCell className="text-[10px] font-black uppercase tracking-widest text-gray-400">
-									Source File
-								</Table.HeadCell>
-								<Table.HeadCell className="text-[10px] font-black uppercase tracking-widest text-gray-400">
-									Data Type
-								</Table.HeadCell>
-								<Table.HeadCell className="text-[10px] font-black uppercase tracking-widest text-gray-400">
-									Import Date
-								</Table.HeadCell>
-								<Table.HeadCell className="text-[10px] font-black uppercase tracking-widest text-gray-400">
-									Rows
-								</Table.HeadCell>
-								<Table.HeadCell className="text-[10px] font-black uppercase tracking-widest text-gray-400">
-									Updates
-								</Table.HeadCell>
-								<Table.HeadCell className="text-[10px] font-black uppercase tracking-widest text-gray-400">
-									Errors
-								</Table.HeadCell>
-								<Table.HeadCell className="text-[10px] font-black uppercase tracking-widest text-gray-400">
-									Status
-								</Table.HeadCell>
-							</Table.Head>
-							<Table.Body className="divide-y">
+						<table className="min-w-full divide-y divide-gray-50 dark:divide-gray-800 text-left">
+							<thead>
+								<tr className="bg-gray-50/50 dark:bg-gray-800/50">
+									<th className="px-10 py-6 text-[10px] font-black uppercase tracking-widest text-gray-400">
+										Source File
+									</th>
+									<th className="px-10 py-6 text-[10px] font-black uppercase tracking-widest text-gray-400">
+										Data Type
+									</th>
+									<th className="px-10 py-6 text-[10px] font-black uppercase tracking-widest text-gray-400">
+										Import Date
+									</th>
+									<th className="px-10 py-6 text-[10px] font-black uppercase tracking-widest text-gray-400">
+										Rows
+									</th>
+									<th className="px-10 py-6 text-[10px] font-black uppercase tracking-widest text-gray-400">
+										Updates
+									</th>
+									<th className="px-10 py-6 text-[10px] font-black uppercase tracking-widest text-gray-400">
+										Errors
+									</th>
+									<th className="px-10 py-6 text-[10px] font-black uppercase tracking-widest text-gray-400">
+										Status
+									</th>
+								</tr>
+							</thead>
+							<tbody className="divide-y divide-gray-50 dark:divide-gray-800 bg-white dark:bg-gray-900">
 								{importHistory.map((row, idx) => (
-									<Table.Row
+									<tr
 										key={idx}
-										className="bg-white dark:border-gray-700 dark:bg-gray-900"
+										className="group hover:bg-gray-50/50 dark:hover:bg-gray-800/20 transition-colors"
 									>
-										<Table.Cell className="whitespace-nowrap font-bold text-gray-900 dark:text-white">
+										<td className="whitespace-nowrap px-10 py-6 font-bold text-gray-900 dark:text-white">
 											{row.file}
-										</Table.Cell>
-										<Table.Cell className="text-xs font-semibold text-gray-500">
+										</td>
+										<td className="px-10 py-6 text-xs font-semibold text-gray-500">
 											{row.type}
-										</Table.Cell>
-										<Table.Cell className="text-xs font-semibold text-gray-500">
+										</td>
+										<td className="px-10 py-6 text-xs font-semibold text-gray-500">
 											{row.date}
-										</Table.Cell>
-										<Table.Cell className="text-xs font-semibold text-gray-900 dark:text-white">
+										</td>
+										<td className="px-10 py-6 text-xs font-semibold text-gray-900 dark:text-white">
 											{row.rows}
-										</Table.Cell>
-										<Table.Cell className="text-xs font-semibold text-blue-600">
+										</td>
+										<td className="px-10 py-6 text-xs font-semibold text-blue-600">
 											{row.updates}
-										</Table.Cell>
-										<Table.Cell className="text-xs font-semibold text-red-600">
+										</td>
+										<td className="px-10 py-6 text-xs font-semibold text-red-600">
 											{row.errors}
-										</Table.Cell>
-										<Table.Cell>
+										</td>
+										<td className="px-10 py-6">
 											<Badge
 												color={row.status === "Success" ? "success" : "warning"}
 												className="uppercase text-[10px] font-black tracking-widest rounded-full px-3"
 											>
 												{row.status}
 											</Badge>
-										</Table.Cell>
-									</Table.Row>
+										</td>
+									</tr>
 								))}
-							</Table.Body>
-						</Table>
+							</tbody>
+						</table>
 					</div>
 				</Card>
 			</div>
