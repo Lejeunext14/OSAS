@@ -1,9 +1,9 @@
 import React, { useMemo, useState } from "react";
 import { Search, Filter, UserPlus, Users } from "lucide-react";
+import { useNavigate } from "react-router-dom";
 import { USER_REGISTRY } from "../../services/mockRegistry";
-import type { User } from "../../types/auth";
+import { REQUIREMENTS_RECORDS } from "../../services/dataMocks";
 import ManualEnrollmentWizard from "../../components/admin/ManualEnrollmentWizard";
-import StudentProfileEditor from "../../components/admin/StudentProfileEditor";
 import { Edit } from "lucide-react";
 import { Card } from 'flowbite-react';
 
@@ -14,6 +14,7 @@ const statusClass: Record<string, string> = {
 };
 
 const StudentManagement: React.FC = () => {
+	const navigate = useNavigate();
 	const [searchTerm, setSearchTerm] = useState("");
 	const [selectedStatuses, setSelectedStatuses] = useState<string[]>([
 		"Active",
@@ -21,7 +22,6 @@ const StudentManagement: React.FC = () => {
 		"Pending",
 	]);
 	const [showAddModal, setShowAddModal] = useState(false);
-	const [selectedStudent, setSelectedStudent] = useState<User | null>(null);
 
 	const students = useMemo(() => {
 		const normalizedSearch = searchTerm.toLowerCase();
@@ -37,6 +37,12 @@ const StudentManagement: React.FC = () => {
 			const matchesStatus = selectedStatuses.includes(user.profile.status || "");
 
 			return matchesSearch && matchesStatus;
+		}).map(student => {
+			const record = REQUIREMENTS_RECORDS.find(r => r.userId === student.id);
+			return {
+				...student,
+				progress: record?.progress || 0
+			};
 		});
 	}, [searchTerm, selectedStatuses]);
 
@@ -129,6 +135,7 @@ const StudentManagement: React.FC = () => {
 								<th className="px-10 py-6 text-[10px] font-black uppercase tracking-[0.2em] text-gray-400 dark:text-gray-500">Course</th>
 								<th className="px-10 py-6 text-[10px] font-black uppercase tracking-[0.2em] text-gray-400 dark:text-gray-500">Student ID</th>
 								<th className="px-10 py-6 text-[10px] font-black uppercase tracking-[0.2em] text-gray-400 dark:text-gray-500">School ID</th>
+								<th className="px-10 py-6 text-[10px] font-black uppercase tracking-[0.2em] text-gray-400 dark:text-gray-500">Completion</th>
 								<th className="px-10 py-6 text-[10px] font-black uppercase tracking-[0.2em] text-gray-400 dark:text-gray-500">Status</th>
 								<th className="px-10 py-6 text-[10px] font-black uppercase tracking-[0.2em] text-gray-400 dark:text-gray-500 text-right">Action</th>
 							</tr>
@@ -137,7 +144,7 @@ const StudentManagement: React.FC = () => {
 							{students.map((student) => (
 								<tr 
 									key={student.id} 
-									onClick={() => setSelectedStudent(student)}
+									onClick={() => navigate(`/admin/students/${student.id}`)}
 									className="group hover:bg-primary-50/30 dark:hover:bg-primary-900/5 transition-colors cursor-pointer"
 								>
 									<td className="whitespace-nowrap px-10 py-6">
@@ -167,6 +174,23 @@ const StudentManagement: React.FC = () => {
 										{student.profile.schoolId}
 									</td>
 									<td className="whitespace-nowrap px-10 py-6">
+										<div className="flex items-center gap-4 min-w-[140px]">
+											<div className="flex-1 h-1.5 bg-gray-100 dark:bg-gray-800 rounded-full overflow-hidden">
+												<div
+													className={`h-full rounded-full transition-all duration-1000 ${student.progress === 100 ? 'bg-green-500' :
+															student.progress > 50 ? 'bg-amber-500' : 'bg-red-500'
+														}`}
+													style={{ width: `${student.progress}%` }}
+												/>
+											</div>
+											<span className={`text-[10px] font-black uppercase tracking-widest ${student.progress === 100 ? 'text-green-600' :
+													student.progress > 50 ? 'text-amber-600' : 'text-red-600'
+												}`}>
+												{student.progress}%
+											</span>
+										</div>
+									</td>
+									<td className="whitespace-nowrap px-10 py-6">
 										<span
 											className={`inline-flex rounded-2xl px-4 py-1.5 text-[10px] font-black uppercase tracking-widest ring-1 ring-inset ${statusClass[student.profile.status || ""] || "bg-gray-50 text-gray-700 dark:text-gray-300 ring-gray-600/20 dark:ring-gray-400/20"
 												}`}
@@ -186,7 +210,7 @@ const StudentManagement: React.FC = () => {
 							))}
 							{students.length === 0 && (
 								<tr>
-									<td colSpan={6} className="px-10 py-24 text-center">
+									<td colSpan={7} className="px-10 py-24 text-center">
 										<div className="flex flex-col items-center gap-4">
 											<div className="p-6 rounded-full bg-gray-50 dark:bg-gray-800 text-gray-300 dark:text-gray-600">
 												<Search size={40} />
@@ -206,12 +230,6 @@ const StudentManagement: React.FC = () => {
 			<ManualEnrollmentWizard 
 				show={showAddModal} 
 				onClose={() => setShowAddModal(false)} 
-			/>
-
-			{/* Shared Profile Editor */}
-			<StudentProfileEditor 
-				student={selectedStudent} 
-				onClose={() => setSelectedStudent(null)} 
 			/>
 		</div>
 	);
