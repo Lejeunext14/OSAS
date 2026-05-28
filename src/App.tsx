@@ -16,6 +16,7 @@ import StudentManagement from "./views/admin/StudentManagement";
 import StudentDetail from "./views/admin/StudentDetail";
 import OrgManagement from "./views/admin/OrgManagement";
 import Report from "./views/admin/Report";
+import DataIntegration from "./views/admin/DataIntegration";
 import DatabaseBackup from "./views/admin/DatabaseBackup";
 import Calendar from "./views/admin/Calendar";
 import StudentDashboard from "./views/StudentDashboard";
@@ -56,6 +57,10 @@ function App() {
 										element={<OrgManagement />}
 									/>
 									<Route path="/admin/report" element={<Report />} />
+									<Route
+										path="/admin/data-integration"
+										element={<DataIntegration />}
+									/>
 									<Route
 										path="/admin/database-backup"
 										element={<DatabaseBackup />}
