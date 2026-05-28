@@ -15,7 +15,9 @@ export const USER_REGISTRY: User[] = [
             department: "College of Computer Studies",
             bio: "Dedicated BSIT student focused on technical community contribution.",
             organizations: ["SSG", "PADC", "SC"],
-            campus: "San Jose"
+            campus: "San Jose",
+            year: "3rd Year",
+            section: "A"
         } 
     },
     { 
@@ -32,7 +34,9 @@ export const USER_REGISTRY: User[] = [
             department: "College of Business Administration",
             bio: "Business administration major with interest in operations and logistics.",
             organizations: ["SSG", "OM", "SC"],
-            campus: "San Jose"
+            campus: "San Jose",
+            year: "2nd Year",
+            section: "B"
         } 
     },
     { 
@@ -49,7 +53,9 @@ export const USER_REGISTRY: User[] = [
             department: "College of Education",
             bio: "Aspiring educator dedicated to primary school excellence.",
             organizations: ["SSG", "SC"],
-            campus: "Sablayan"
+            campus: "Sablayan",
+            year: "4th Year",
+            section: "A"
         } 
     },
     { 
@@ -66,7 +72,9 @@ export const USER_REGISTRY: User[] = [
             department: "College of Computer Studies",
             bio: "Protecting the future of OMSC.",
             organizations: ["SSG"],
-            campus: "Mamburao"
+            campus: "Mamburao",
+            year: "1st Year",
+            section: "C"
         } 
     },
     {

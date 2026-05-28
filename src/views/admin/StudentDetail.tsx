@@ -12,7 +12,6 @@ import {
     X,
     Edit3,
     CheckCircle2,
-    AlertCircle,
     Clock,
     Activity,
     ShieldAlert,
@@ -54,7 +53,9 @@ const StudentDetail: React.FC = () => {
     const navigate = useNavigate();
     
     const [isEditing, setIsEditing] = useState(false);
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const [student, setStudent] = useState<any>(null);
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const [formData, setFormData] = useState<any>({});
     const [requirements, setRequirements] = useState<Requirement[]>([]);
     const [violations, setViolations] = useState<Violation[]>([]);
@@ -64,6 +65,7 @@ const StudentDetail: React.FC = () => {
     useEffect(() => {
         const foundStudent = USER_REGISTRY.find(u => u.id === id);
         if (foundStudent) {
+            // eslint-disable-next-line react-hooks/set-state-in-effect
             setStudent(foundStudent);
             setFormData({
                 firstName: foundStudent.profile.firstName || "",
@@ -98,6 +100,7 @@ const StudentDetail: React.FC = () => {
 
     const handleInputChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
         const { name, value } = e.target;
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
         setFormData((prev: any) => ({ ...prev, [name]: value }));
     };
 
@@ -201,7 +204,7 @@ const StudentDetail: React.FC = () => {
                 </div>
 
             {/* Profile Hero Section */}
-            <div className="relative group overflow-hidden bg-white dark:bg-gray-900 rounded-[2rem] shadow-sm border border-gray-100 dark:border-gray-800 p-8 md:p-12">
+            <div className="relative group overflow-hidden bg-white dark:bg-gray-900 rounded-4xladow-sm border border-gray-100 dark:border-gray-800 p-8 md:p-12">
                 <div className="absolute top-0 right-0 p-12 opacity-[0.03] dark:opacity-[0.05] pointer-events-none text-gray-900 dark:text-white">
                     <User size={180} />
                 </div>
@@ -259,7 +262,7 @@ const StudentDetail: React.FC = () => {
 
             <div className="space-y-8">
                 {/* Information Section */}
-                <Card className="border-none shadow-sm bg-white dark:bg-gray-900 p-6 rounded-[2rem]">
+                <Card className="border-none shadow-sm bg-white dark:bg-gray-900 p-6 rounded-4xl">
                     <div className="flex items-center gap-3 mb-8">
                         <div className="p-2 rounded-xl bg-primary-50 dark:bg-primary-900/20 text-primary-900 dark:text-primary-400">
                             <IdCard size={20} />
@@ -305,7 +308,7 @@ const StudentDetail: React.FC = () => {
                 </Card>
 
                 {/* Academic Profile Section */}
-                <Card className="border-none shadow-sm bg-white dark:bg-gray-900 p-6 rounded-[2rem]">
+                {/* <Card className="border-none shadow-sm bg-white dark:bg-gray-900 p-6 rounded-4xl">
                     <div className="flex items-center gap-3 mb-6">
                         <div className="p-2 rounded-xl bg-primary-50 dark:bg-primary-900/20 text-primary-900 dark:text-primary-400">
                             <AlertCircle size={20} />
@@ -315,10 +318,10 @@ const StudentDetail: React.FC = () => {
                     <p className="text-gray-600 dark:text-gray-400 leading-relaxed font-medium text-left">
                         {student.profile.bio || "No biological information provided for this student. Academic performance and requirements tracking are the primary focus of this dossier."}
                     </p>
-                </Card>
+                </Card> */}
 
                 {/* Requirements Checklist Section */}
-                <Card className="border-none shadow-sm bg-white dark:bg-gray-900 p-6 rounded-[2rem]">
+                <Card className="border-none shadow-sm bg-white dark:bg-gray-900 p-6 rounded-4xl">
                     <div className="flex items-center justify-between mb-8">
                         <div className="flex items-center gap-3">
                             <div className="p-2 rounded-xl bg-primary-50 dark:bg-primary-900/20 text-primary-900 dark:text-primary-400">
@@ -354,7 +357,7 @@ const StudentDetail: React.FC = () => {
                 </Card>
 
                 {/* Violation Records Section */}
-                <Card className="border-none shadow-sm bg-white dark:bg-gray-900 p-6 rounded-[2rem]">
+                <Card className="border-none shadow-sm bg-white dark:bg-gray-900 p-6 rounded-4xl">
                     <div className="flex items-center gap-3 mb-8">
                         <div className="p-2 rounded-xl bg-primary-50 dark:bg-primary-900/20 text-primary-900 dark:text-primary-400">
                             <ShieldAlert size={20} />
@@ -384,6 +387,7 @@ const StudentDetail: React.FC = () => {
                                             {isEditing ? (
                                                 <Select 
                                                     value={v.status} 
+                                                    // eslint-disable-next-line @typescript-eslint/no-explicit-any
                                                     onChange={(e) => setViolations(prev => prev.map(item => item.id === v.id ? { ...item, status: e.target.value as any } : item))}
                                                     sizing="sm"
                                                 >
@@ -404,7 +408,7 @@ const StudentDetail: React.FC = () => {
                 </Card>
 
                 {/* Organizations Section */}
-                <Card className="border-none shadow-sm bg-white dark:bg-gray-900 p-6 rounded-[2rem]">
+                <Card className="border-none shadow-sm bg-white dark:bg-gray-900 p-6 rounded-4xl">
                     <div className="flex items-center gap-3 mb-8">
                         <div className="p-2 rounded-xl bg-primary-50 dark:bg-primary-900/20 text-primary-900 dark:text-primary-400">
                             <Users size={20} />
@@ -428,7 +432,7 @@ const StudentDetail: React.FC = () => {
                 </Card>
 
                 {/* Payment History Section */}
-                <Card className="border-none shadow-sm bg-white dark:bg-gray-900 p-6 rounded-[2rem]">
+                <Card className="border-none shadow-sm bg-white dark:bg-gray-900 p-6 rounded-4xl">
                     <div className="flex items-center gap-3 mb-8">
                         <div className="p-2 rounded-xl bg-primary-50 dark:bg-primary-900/20 text-primary-900 dark:text-primary-400">
                             <CreditCard size={20} />
@@ -462,6 +466,7 @@ const StudentDetail: React.FC = () => {
                                             {isEditing ? (
                                                 <Select 
                                                     value={p.status} 
+                                                    // eslint-disable-next-line @typescript-eslint/no-explicit-any
                                                     onChange={(e) => setPayments(prev => prev.map(item => item.id === p.id ? { ...item, status: e.target.value as any } : item))}
                                                     sizing="sm"
                                                 >
@@ -483,7 +488,7 @@ const StudentDetail: React.FC = () => {
             </div>
 
             {/* Sticky Footer Actions */}
-            <div className="sticky bottom-0 z-30 bg-white/80 dark:bg-gray-950/80 backdrop-blur-xl border-t border-gray-100 dark:border-gray-800 p-6 flex justify-center -mx-6 md:-mx-10 lg:-mx-16 mb-[-1.5rem] md:mb-[-2.5rem] lg:mb-[-4rem]">
+            <div className="sticky bottom-0 z-30 bg-white/80 dark:bg-gray-950/80 backdrop-blur-xl border-t border-gray-100 dark:border-gray-800 p-6 flex justify-center -mx-6 md:-mx-10 lg:-mx-16 -mb-6 md:-mb-10 lg:-mb-16">
                 <div className="w-full max-w-5xl flex justify-between items-center px-4">
                     <div className="hidden md:block text-left">
                         <p className="text-[10px] font-black text-gray-400 uppercase tracking-[0.2em]">Student Management Mode</p>

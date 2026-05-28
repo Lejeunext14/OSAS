@@ -13,6 +13,8 @@ export interface UserProfile {
 	bio?: string;
 	organizations?: string[];
 	campus?: string;
+	year?: string;
+	section?: string;
 }
 
 export interface User {

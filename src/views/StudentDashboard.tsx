@@ -1,305 +1,391 @@
-import React, { useMemo } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { Card, Button } from 'flowbite-react';
+import React, { useState, useEffect, useMemo } from 'react';
+import { Card, Badge, Alert, Toast, Button } from 'flowbite-react';
 import { 
-  Fingerprint, 
-  BadgeCheck, 
-  ClipboardCheck, 
-  ShieldCheck,
-  GraduationCap,
+  Mail, 
+  Phone, 
+  BookOpen, 
+  Calendar as CalendarIcon, 
+  IdCard, 
+  CheckCircle2, 
+  Clock, 
+  Users, 
+  CreditCard, 
+  ShieldAlert,
+  Building2,
   History,
-  Activity,
-  FileText,
-  AlertTriangle,
-  Mail,
-  Users,
-  Building2
+  Bell,
+  Check,
+  User,
+  GraduationCap,
+  Activity
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import StudentProfileEditor from '../components/admin/StudentProfileEditor';
 
+interface Requirement {
+    id: string;
+    name: string;
+    status: 'Checked' | 'Pending';
+}
+
+interface Violation {
+    id: string;
+    title: string;
+    date: string;
+    status: 'Settled' | 'Pending';
+}
+
+interface Payment {
+    id: string;
+    receiptNo: string;
+    amount: string;
+    date: string;
+    status: 'Complete' | 'Pending';
+}
+
+interface OrgMembership {
+    id: string;
+    name: string;
+    role: string;
+}
+
 const StudentDashboard: React.FC = () => {
-  const { user } = useAuth();
-  const profile = user?.profile;
-  const navigate = useNavigate();
-  const [showEditModal, setShowEditModal] = React.useState(false);
-
-  const overallClearance = useMemo(() => {
-    // Replicating logic from Clearance view for mock consistency
-    const requirements = [
-      { status: "Checked" },
-      { status: "Pending" },
-      { status: "Pending" },
-      { status: "Checked" }
-    ];
-    const violations = [
-      { status: "Pending" },
-      { status: "Settled" }
-    ];
-    const payments = [
-      { status: "Complete" },
-      { status: "Pending" }
-    ];
-
-    const allReqsCleared = requirements.every(r => r.status === 'Checked');
-    const allViolationsSettled = violations.every(v => v.status === 'Settled');
-    const allPaymentsComplete = payments.every(p => p.status === 'Complete');
+    const { user } = useAuth();
+    const profile = user?.profile;
+    const [showEditModal, setShowEditModal] = useState(false);
     
-    return allReqsCleared && allViolationsSettled && allPaymentsComplete ? 'CLEARED' : 'PENDING';
-  }, []);
+    const [requirements, setRequirements] = useState<Requirement[]>([]);
+    const [violations, setViolations] = useState<Violation[]>([]);
+    const [payments, setPayments] = useState<Payment[]>([]);
+    const [organizations, setOrganizations] = useState<OrgMembership[]>([]);
 
-  const stats = [
-    {
-      label: "School ID",
-      value: profile?.schoolId || "—",
-      icon: Fingerprint,
-      color: "text-blue-600",
-      bg: "bg-blue-50"
-    },
-    {
-      label: "Clearance Status",
-      value: overallClearance,
-      icon: overallClearance === 'CLEARED' ? ShieldCheck : ClipboardCheck,
-      color: overallClearance === 'CLEARED' ? "text-green-600" : "text-amber-600",
-      bg: overallClearance === 'CLEARED' ? "bg-green-50" : "bg-amber-50"
-    },
-    {
-      label: "Academic Program",
-      value: profile?.course || "—",
-      icon: GraduationCap,
-      color: "text-amber-600",
-      bg: "bg-amber-50"
-    },
-    {
-      label: "Department / College",
-      value: profile?.department || "-`",
-      icon: Building2,
-      color: "text-red-600",
-      bg: "bg-red-50"
-    },
-  ];
+    useEffect(() => {
+        if (user) {
+            // Mocking data consistent with the clearance logic
+            // eslint-disable-next-line react-hooks/set-state-in-effect
+            setRequirements([
+                { id: "r1", name: "SSG (Student Government)", status: "Checked" },
+                { id: "r2", name: "LSC (Library Student Council)", status: "Pending" },
+                { id: "r3", name: "Library Slip", status: "Pending" },
+                { id: "r4", name: "Departmental Clearance", status: "Checked" }
+            ]);
 
-  const quickNav = [
-    { label: "My Requirements", icon: ClipboardCheck, desc: "Office & document checklist", to: "/student/requirements" },
-    { label: "Permit Slips", icon: FileText, desc: "Request campus slips", to: "#" },
-    { label: "Violation Records", icon: AlertTriangle, desc: "Conduct and incidents", to: "#" },
-  ];
-
-  return (
-    <div className="space-y-12 animate-in fade-in duration-500 max-w-7xl mx-auto pb-20">
-      {/* Portfolio Header Section */}
-      <div className="relative group">
-        <div className="absolute -inset-1 bg-linear-to-r from-primary-600 to-primary-900 rounded-[2.5rem] blur opacity-10 group-hover:opacity-20 transition duration-500" />
-        <Card className="border-none shadow-xl overflow-hidden relative bg-white dark:bg-gray-900 rounded-[2.5rem] p-0">
-          <div className="absolute top-0 right-0 w-1/3 h-full bg-linear-to-l from-primary-50/50 dark:from-primary-900/10 to-transparent pointer-events-none" />
-          
-          <div className="relative z-10 grid grid-cols-1 lg:grid-cols-12 text-left">
-            {/* Left: Visual Profile */}
-            <div className="lg:col-span-4 bg-gray-50/50 dark:bg-gray-800/30 p-10 flex flex-col items-center text-center border-r border-gray-100 dark:border-gray-800">
-              <div className="relative mb-6">
-                <div className="absolute -inset-2 bg-linear-to-tr from-primary-500 to-primary-900 rounded-full blur-sm opacity-20" />
-                <div className="relative h-40 w-40 rounded-full bg-primary-900 flex items-center justify-center text-white text-5xl font-black shadow-2xl border-4 border-white dark:border-gray-800">
-                  {profile?.firstName?.[0]}{profile?.lastName?.[0]}
-                </div>
-                <div className="absolute bottom-1 right-1 h-10 w-10 bg-green-500 border-4 border-white dark:border-gray-900 rounded-full flex items-center justify-center text-white shadow-lg">
-                  <BadgeCheck size={20} />
-                </div>
-              </div>
-              
-              <h1 className="text-3xl font-black text-gray-900 dark:text-gray-100 tracking-tight uppercase">
-                {profile?.firstName} {profile?.lastName}
-              </h1>
-              <p className="text-sm font-bold text-primary-900 dark:text-primary-400 uppercase tracking-widest mt-2">{profile?.course}</p>
-              
-              <div className="mt-8 space-y-4 w-full">
-                <div className="flex items-center gap-3 text-xs font-bold text-gray-500 dark:text-gray-400 uppercase tracking-widest bg-white dark:bg-gray-800 p-3 rounded-2xl shadow-sm border border-gray-100 dark:border-gray-700">
-                  <Mail size={14} className="text-primary-900 dark:text-primary-400" />
-                  {profile?.firstName?.toLowerCase()}.{profile?.lastName?.toLowerCase()}@omsc.edu.ph
-                </div>
-                {/* <div className="flex items-center gap-3 text-xs font-bold text-gray-500 dark:text-gray-400 uppercase tracking-widest bg-white dark:bg-gray-800 p-3 rounded-2xl shadow-sm border border-gray-100 dark:border-gray-700">
-                  <Building2 size={14} className="text-primary-900 dark:text-primary-400" />
-                  {profile?.department}
-                </div> */}
-              </div>
-
-              <Button 
-                color="dark" 
-                className="mt-8 w-full rounded-2xl bg-primary-900 hover:bg-black font-black uppercase text-[10px] tracking-widest h-12 shadow-lg shadow-primary-900/20"
-                onClick={() => setShowEditModal(true)}
-              >
-                Edit Profile
-              </Button>
-            </div>
-
-            {/* Right: Portfolio Highlights */}
-            <div className="lg:col-span-8 p-10 flex flex-col justify-center space-y-10">
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-                <div className="space-y-4">
-                  <div className="flex items-center gap-2 text-[10px] font-black text-gray-400 dark:text-gray-500 uppercase tracking-[0.2em]">
-                    <ShieldCheck size={14} />
-                    Professional Bio
-                  </div>
-                  <div className="p-6 rounded-3xl bg-primary-50/50 dark:bg-primary-900/10 border border-primary-100 dark:border-primary-900/20">
-                    <p className="text-sm font-bold text-gray-700 dark:text-gray-300 leading-relaxed italic">
-                      "{profile?.bio || `Dedicated ${profile?.course} student focused on technical community contribution.`}"
-                    </p>
-                  </div>
-                </div>
-                <div className="space-y-4">
-                  <div className="flex items-center gap-2 text-[10px] font-black text-gray-400 dark:text-gray-500 uppercase tracking-[0.2em]">
-                    <Users size={14} />
-                    Campus Engagement
-                  </div>
-                  <div className="p-6 rounded-3xl bg-green-50/50 dark:bg-green-900/10 border border-green-100 dark:border-green-900/20">
-                    <div className="flex flex-wrap gap-2">
-                      <span className="px-3 py-1 rounded-lg bg-white dark:bg-gray-800 text-[10px] font-black uppercase tracking-widest text-green-700 dark:text-green-400 border border-green-100 dark:border-green-900/30">Active Member</span>
-                      <span className="px-3 py-1 rounded-lg bg-white dark:bg-gray-800 text-[10px] font-black uppercase tracking-widest text-primary-900 dark:text-primary-400 border border-primary-100 dark:border-primary-900/30">Volunteer</span>
-                    </div>
-                    <p className="text-xs font-bold text-gray-400 uppercase tracking-widest mt-4 leading-none">Registered in 2 Groups</p>
-                  </div>
-                </div>
-              </div>
-
-              <div className="space-y-6">
-                <div className="flex items-center gap-2 text-[10px] font-black text-gray-400 dark:text-gray-500 uppercase tracking-[0.2em]">
-                  <Building2 size={14} />
-                  Campus Organizations
-                </div>
-                <div className="flex flex-wrap gap-4">
-                  {(profile?.organizations || ["SSG", "SC"]).map(orgId => {
-                    const orgInfo = [
-                      { id: "SSG", name: "Student Government", color: "bg-primary-900" },
-                      { id: "PADC", name: "Programmers Association", color: "bg-blue-600" },
-                      { id: "OM", name: "Operations Mgmt.", color: "bg-green-600" },
-                      { id: "SC", name: "Science Club", color: "bg-amber-600" }
-                    ].find(o => o.id === orgId) || { id: orgId, name: orgId, color: "bg-gray-400" };
-
-                    return (
-                      <button key={orgId} className="flex items-center gap-3 px-6 py-4 rounded-2xl bg-white dark:bg-gray-800 border border-gray-100 dark:border-gray-700 shadow-sm hover:border-primary-900 transition-all group">
-                        <div className={`h-8 w-8 rounded-lg flex items-center justify-center text-white text-[10px] font-black ${orgInfo.color}`}>{orgId}</div>
-                        <span className="text-[10px] font-black uppercase tracking-widest text-gray-600 dark:text-gray-300">{orgInfo.name}</span>
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-            </div>
-          </div>
-        </Card>
-      </div>
-
-      {/* Stats Grid */}
-      <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4 text-left">
-        {stats.map((stat) => (
-          <Card key={stat.label} className="relative overflow-hidden border-none shadow-sm hover:shadow-md transition-all duration-300 group bg-white dark:bg-gray-900">
-            <div className={`absolute top-0 right-0 -mr-4 -mt-4 w-32 h-32 rounded-full ${stat.bg} dark:bg-primary-900/10 opacity-50 group-hover:scale-110 transition-transform duration-500`} />
-            <div className="relative z-10 p-4">
-              <div className="flex items-center gap-4 mb-4">
-                <div className={`p-3 rounded-xl ${stat.bg} dark:bg-primary-900/20`}>
-                  <stat.icon className={`h-6 w-6 ${stat.color} dark:text-primary-400`} />
-                </div>
-                <p className="text-[10px] font-black text-gray-400 dark:text-gray-500 uppercase tracking-[0.2em] leading-none">
-                  {stat.label}
-                </p>
-              </div>
-              <p className="text-3xl font-black text-gray-900 dark:text-gray-100 tracking-tight truncate">{stat.value}</p>
-            </div>
-          </Card>
-        ))}
-      </div>
-
-      {/* Main Grid: Navigation & System Status */}
-      <div className="grid grid-cols-1 xl:grid-cols-3 gap-10">
-        {/* Quick Access */}
-        <div className="xl:col-span-2 space-y-6 text-left">
-          <h3 className="text-[10px] font-black text-gray-400 dark:text-gray-500 uppercase tracking-[0.2em] ml-1">Direct Inquiries</h3>
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-            {quickNav.map((nav) => (
-              <button
-                key={nav.label}
-                onClick={() => navigate(nav.to)}
-                className="flex flex-col items-start gap-6 p-8 rounded-[2.5rem] bg-white dark:bg-gray-900 border border-transparent hover:border-primary-900/10 dark:hover:border-primary-400/10 shadow-sm hover:shadow-xl transition-all duration-500 group text-left"
-              >
-                <div className="p-4 rounded-2xl bg-gray-50 dark:bg-gray-800 text-primary-900 dark:text-primary-400 group-hover:bg-primary-900 dark:group-hover:bg-primary-400 group-hover:text-white dark:group-hover:text-black transition-all duration-300">
-                  <nav.icon size={28} />
-                </div>
-                <div className="flex-1 space-y-1">
-                  <h4 className="text-lg font-black text-gray-900 dark:text-gray-100 uppercase tracking-tight">{nav.label}</h4>
-                  <p className="text-sm text-gray-500 dark:text-gray-400 leading-relaxed">{nav.desc}</p>
-                </div>
-              </button>
-            ))}
-          </div>
-
-          <div className="border-none shadow-sm p-10 flex flex-col min-h-[280px] text-left space-y-6 bg-white dark:bg-gray-900 rounded-[2.5rem] relative overflow-hidden">
-            <div className="flex items-center justify-between mb-2">
-              <h3 className="text-xl font-black text-gray-900 dark:text-gray-100 uppercase tracking-tight">Academic History</h3>
-              <History size={24} className="text-gray-200 dark:text-gray-700" />
-            </div>
-            <div className="space-y-4">
-              {[
-                { term: "2025-2026 1st Sem", status: "Cleared", color: "text-green-600" },
-                { term: "2024-2025 2nd Sem", status: "Cleared", color: "text-green-600" },
-                { term: "2024-2025 1st Sem", status: "Archive", color: "text-gray-400" },
-              ].map((rec) => (
-                <div key={rec.term} className="flex items-center justify-between p-4 rounded-2xl bg-gray-50/50 dark:bg-gray-800/50 border border-gray-100 dark:border-gray-800">
-                  <span className="text-[10px] font-black uppercase tracking-widest text-gray-600 dark:text-gray-400">{rec.term}</span>
-                  <span className={`text-[9px] font-black uppercase tracking-widest ${rec.color}`}>{rec.status}</span>
-                </div>
-              ))}
-            </div>
-            <div className="absolute bottom-0 left-0 w-full h-1 bg-linear-to-r from-primary-900/10 to-transparent" />
-          </div>
-        </div>
-
-        {/* System Status (Align with Admin/Org) */}
-        <div className="space-y-6 text-left">
-          <h3 className="text-[10px] font-black text-gray-400 dark:text-gray-500 uppercase tracking-[0.2em] ml-1">System Status</h3>
-          <Card className="border-none shadow-sm p-8 bg-white dark:bg-gray-900 rounded-[2.5rem]">
-            <div className="space-y-8">
-              {[
-                { title: "Registrar Sync", status: "Active", time: "2m ago", icon: Activity },
-                { title: "Financial Portal", status: "Ready", time: "1h ago", icon: Activity },
-                { title: "Requirements System", status: "Active", time: "Just now", icon: Activity },
-              ].map((item) => (
-                <div key={item.title} className="flex items-center justify-between group">
-                  <div className="flex items-center gap-4">
-                    <div className="h-10 w-10 rounded-xl bg-gray-50 dark:bg-gray-800 flex items-center justify-center text-green-500">
-                      <item.icon size={18} />
-                    </div>
-                    <div>
-                      <p className="text-xs font-black text-gray-900 dark:text-gray-100 uppercase tracking-tight">{item.title}</p>
-                      <p className="text-[10px] font-bold text-gray-400 dark:text-gray-500 uppercase tracking-widest">{item.time}</p>
-                    </div>
-                  </div>
-                  <div className="flex items-center gap-1.5 bg-green-50 dark:bg-green-900/20 px-3 py-1 rounded-full">
-                    <div className="h-1 w-1 rounded-full bg-green-500 animate-pulse" />
-                    <span className="text-[9px] font-black text-green-600 dark:text-green-500 uppercase tracking-[0.2em]">
-                      {item.status}
-                    </span>
-                  </div>
-                </div>
-              ))}
-            </div>
+            setViolations([
+                { id: "v1", title: "Late Submission (Major Project)", date: "2024-05-15", status: "Pending" },
+                { id: "v2", title: "Dress Code Violation", date: "2024-03-10", status: "Settled" }
+            ]);
             
-            <div className="mt-10 pt-8 border-t border-gray-100 dark:border-gray-800 text-center">
-              <p className="text-[10px] font-bold text-gray-400 uppercase tracking-[0.2em] leading-relaxed">
-                System Data Security <br/>Active & Monitored
-              </p>
-            </div>
-          </Card>
-        </div>
-      </div>
+            setPayments([
+                { id: "p1", receiptNo: "OR-12345", amount: "₱500.00", date: "2024-08-15", status: "Complete" },
+                { id: "p2", receiptNo: "N/A", amount: "₱200.00", date: "N/A", status: "Pending" }
+            ]);
+            
+            const orgs = (profile?.organizations || ["SSG", "SC"]).map((org, index) => ({
+                id: `org-${index}`,
+                name: org,
+                role: org === "SSG" ? "Officer" : "Member"
+            }));
+            setOrganizations(orgs);
+        }
+    }, [user, profile]);
 
-      {/* Profile Edit Modal */}
-      <StudentProfileEditor 
-        student={user}
-        show={showEditModal}
-        onClose={() => setShowEditModal(false)}
-      />
-    </div>
-  );
+    const overallClearance = useMemo(() => {
+        const allReqsCleared = requirements.length > 0 && requirements.every(r => r.status === 'Checked');
+        const allViolationsSettled = violations.length > 0 && violations.every(v => v.status === 'Settled');
+        const allPaymentsComplete = payments.length > 0 && payments.every(p => p.status === 'Complete');
+        
+        return allReqsCleared && allViolationsSettled && allPaymentsComplete ? 'CLEARED' : 'PENDING';
+    }, [requirements, violations, payments]);
+
+    if (!user) return null;
+
+    return (
+        <div className="space-y-10 animate-in fade-in duration-500 max-w-7xl mx-auto pb-32">
+            
+            {/* Clearance Notification Banner - Only shows when fully eligible */}
+            {overallClearance === 'CLEARED' && (
+                <Alert 
+                    color="success" 
+                    rounded={false} 
+                    className="rounded-4xl border-none shadow-2xl shadow-green-500/20 bg-green-50 dark:bg-green-900/20 py-8 px-10 animate-in slide-in-from-top-4 duration-700"
+                    icon={Bell}
+                >
+                    <div className="flex flex-col md:flex-row md:items-center justify-between gap-8">
+                        <div className="text-left">
+                            <h3 className="text-2xl font-black text-green-800 dark:text-green-300 uppercase tracking-tighter leading-none mb-2">Clearance Eligibility Achieved</h3>
+                            <p className="text-sm font-bold text-green-700/70 dark:text-green-400/70 uppercase tracking-widest leading-relaxed">
+                                Your records are settled. You are now authorized to complete the official clearance process.
+                            </p>
+                        </div>
+                        <button className="px-10 py-4 bg-green-600 hover:bg-green-700 text-white rounded-2xl text-xs font-black uppercase tracking-[0.2em] shadow-xl shadow-green-600/30 transition-all active:scale-95">
+                            Process Final Clearance
+                        </button>
+                    </div>
+                </Alert>
+            )}
+
+            {/* Profile Hero Section (Dossier Style) */}
+            <div className="relative group overflow-hidden bg-white dark:bg-gray-900 rounded-4xl shadow-sm border border-gray-100 dark:border-gray-800 p-8 md:p-16">
+                <div className="absolute top-0 right-0 p-12 opacity-[0.03] dark:opacity-[0.05] pointer-events-none text-gray-900 dark:text-white">
+                    <User size={240} />
+                </div>
+                
+                <div className="relative flex flex-col md:flex-row items-center md:items-start gap-12 md:gap-16">
+                    <div className="h-40 w-40 md:h-48 md:w-48 rounded-[3rem] bg-linear-to-br from-primary-600 to-primary-900 text-white flex items-center justify-center font-black text-6xl shadow-2xl shadow-primary-900/30 ring-8 ring-primary-50 dark:ring-primary-900/10">
+                        {profile?.firstName?.[0]}{profile?.lastName?.[0]}
+                    </div>
+                    
+                    <div className="flex-1 text-center md:text-left space-y-6">
+                        <div className="space-y-2">
+                            <h2 className="text-5xl md:text-6xl font-black text-gray-900 dark:text-white uppercase tracking-tighter leading-none">
+                                {profile?.firstName} <br/> {profile?.lastName}
+                            </h2>
+                            
+                            <div className="flex flex-wrap items-center justify-center md:justify-start gap-3 pt-4">
+                                <Badge color={overallClearance === 'CLEARED' ? 'success' : 'warning'} className="rounded-full px-5 py-2 text-[11px] font-black uppercase tracking-widest border border-current">
+                                    Overall: {overallClearance}
+                                </Badge>
+                                <span className="h-1 w-1 rounded-full bg-gray-300 dark:bg-gray-600" />
+                                <span className="text-sm font-bold text-gray-400 dark:text-gray-500 uppercase tracking-widest">
+                                    Student ID: {profile?.schoolId}
+                                </span>
+                            </div>
+                        </div>
+
+                        <div className="flex flex-wrap items-center justify-center md:justify-start gap-8 pt-6 border-t border-gray-100 dark:border-gray-800">
+                            <div className="space-y-2">
+                                <p className="text-[10px] font-black text-gray-400 uppercase tracking-[0.2em] flex items-center gap-2">
+                                    <Mail size={12} className="text-primary-900" /> Email Address
+                                </p>
+                                <p className="text-sm font-bold text-gray-700 dark:text-gray-300">{profile?.firstName?.toLowerCase()}.{profile?.lastName?.toLowerCase()}@omsc.edu.ph</p>
+                            </div>
+                            <div className="space-y-2">
+                                <p className="text-[10px] font-black text-gray-400 uppercase tracking-[0.2em] flex items-center gap-2">
+                                    <Phone size={12} className="text-primary-900" /> Contact
+                                </p>
+                                <p className="text-sm font-bold text-gray-700 dark:text-gray-300">0912 345 6789</p>
+                            </div>
+                        </div>
+
+                        <div className="pt-4">
+                            <Button 
+                                color="dark" 
+                                className="rounded-2xl bg-primary-900 hover:bg-black font-black uppercase text-[10px] tracking-widest px-8 h-12 shadow-lg shadow-primary-900/20"
+                                onClick={() => setShowEditModal(true)}
+                            >
+                                Edit Profile Info
+                            </Button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div className="grid grid-cols-1 xl:grid-cols-3 gap-10">
+                <div className="xl:col-span-2 space-y-10">
+                    {/* Official Information Grid (Matching Admin View) */}
+                    <Card className="border-none shadow-sm bg-white dark:bg-gray-900 p-10 rounded-4xl">
+                        <div className="flex items-center gap-4 mb-10 text-left">
+                            <div className="p-3 rounded-2xl bg-primary-50 dark:bg-primary-900/20 text-primary-900 dark:text-primary-400 font-black">
+                                <IdCard size={24} />
+                            </div>
+                            <h3 className="text-xl font-black text-gray-900 dark:text-white uppercase tracking-tight">Official Information</h3>
+                        </div>
+
+                        <div className="grid grid-cols-1 md:grid-cols-3 gap-12">
+                            {[
+                                { label: "Course / Program", value: profile?.course, icon: BookOpen },
+                                { label: "Campus Location", value: `${profile?.campus} Campus`, icon: Building2 },
+                                { label: "Academic Term", value: "2025-2026 1st Sem", icon: CalendarIcon },
+                                { label: "Department", value: profile?.department, icon: GraduationCap },
+                                { label: "School ID", value: profile?.schoolId, icon: IdCard },
+                                { label: "Registration Date", value: "August 15, 2024", icon: Clock },
+                            ].map((field, idx) => (
+                                <div key={idx} className="space-y-3 text-left">
+                                    <div className="flex items-center gap-2 text-[10px] font-black text-gray-400 dark:text-gray-500 uppercase tracking-widest">
+                                        <field.icon size={14} className="text-primary-900" />
+                                        {field.label}
+                                    </div>
+                                    <p className="text-lg font-bold text-gray-900 dark:text-gray-100 tracking-tight leading-none">
+                                        {field.value}
+                                    </p>
+                                </div>
+                            ))}
+                        </div>
+                    </Card>
+
+                    {/* Requirements Checklist Section */}
+                    <Card className="border-none shadow-sm bg-white dark:bg-gray-900 p-10 rounded-4xl">
+                        <div className="flex items-center justify-between mb-10 text-left">
+                            <div className="flex items-center gap-4">
+                                <div className="p-3 rounded-2xl bg-primary-50 dark:bg-primary-900/20 text-primary-900 dark:text-primary-400">
+                                    <CheckCircle2 size={24} />
+                                </div>
+                                <h3 className="text-xl font-black text-gray-900 dark:text-white uppercase tracking-tight">Requirements Checklist</h3>
+                            </div>
+                            <div className="h-14 w-14 rounded-full border-4 border-primary-50 dark:border-primary-900/20 border-t-primary-900 dark:border-t-primary-400 flex items-center justify-center shadow-inner">
+                                <span className="text-[10px] font-black text-primary-900 dark:text-primary-400">
+                                    {requirements.length > 0 ? Math.round((requirements.filter(r => r.status === 'Checked').length / requirements.length) * 100) : 0}%
+                                </span>
+                            </div>
+                        </div>
+
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            {requirements.map((req) => (
+                                <div key={req.id} className="flex items-center justify-between p-5 rounded-3xl bg-gray-50/50 dark:bg-gray-800/50 border border-gray-100 dark:border-gray-800 transition-all hover:border-primary-900/20">
+                                    <div className="flex items-center gap-4 text-left">
+                                        <div className={`h-10 w-10 rounded-xl flex items-center justify-center ${
+                                            req.status === 'Checked' 
+                                                ? 'text-green-600 bg-green-50 dark:bg-green-500/10' 
+                                                : 'text-amber-500 bg-amber-50 dark:bg-amber-500/10'
+                                        }`}>
+                                            {req.status === 'Checked' ? <CheckCircle2 size={20} /> : <Clock size={20} />}
+                                        </div>
+                                        <p className={`text-xs font-black uppercase tracking-widest ${req.status === 'Checked' ? 'text-gray-900 dark:text-white' : 'text-gray-500 dark:text-gray-400'}`}>
+                                            {req.name}
+                                        </p>
+                                    </div>
+                                    <Badge color={req.status === 'Checked' ? 'success' : 'warning'} className="rounded-full px-3 py-1 text-[8px] font-black uppercase tracking-widest">
+                                        {req.status}
+                                    </Badge>
+                                </div>
+                            ))}
+                        </div>
+                    </Card>
+
+                    {/* Violation Records Section */}
+                    <Card className="border-none shadow-sm bg-white dark:bg-gray-900 p-10 rounded-4xl">
+                        <div className="flex items-center gap-4 mb-8 text-left">
+                            <div className="p-3 rounded-2xl bg-red-50 dark:bg-red-900/20 text-red-600 dark:text-red-400">
+                                <ShieldAlert size={24} />
+                            </div>
+                            <h3 className="text-xl font-black text-gray-900 dark:text-white uppercase tracking-tight">Violation Records</h3>
+                        </div>
+
+                        <div className="overflow-x-auto">
+                            <table className="w-full text-left">
+                                <thead>
+                                    <tr className="border-b border-gray-100 dark:border-gray-800">
+                                        <th className="pb-4 text-[10px] font-black text-gray-400 uppercase tracking-[0.2em]">Offense Detail</th>
+                                        <th className="pb-4 text-[10px] font-black text-gray-400 uppercase tracking-[0.2em]">Date</th>
+                                        <th className="pb-4 text-[10px] font-black text-gray-400 uppercase tracking-[0.2em] text-right">Settlement</th>
+                                    </tr>
+                                </thead>
+                                <tbody className="divide-y divide-gray-50 dark:divide-gray-800">
+                                    {violations.map((v) => (
+                                        <tr key={v.id} className="group">
+                                            <td className="py-6">
+                                                <p className="text-sm font-black text-gray-900 dark:text-white uppercase tracking-tight">{v.title}</p>
+                                            </td>
+                                            <td className="py-6">
+                                                <p className="text-xs font-bold text-gray-400 uppercase tracking-widest">{v.date}</p>
+                                            </td>
+                                            <td className="py-6 text-right">
+                                                <Badge color={v.status === 'Settled' ? 'success' : 'failure'} size="xs" className="rounded-full uppercase text-[9px] font-black px-5 py-1.5 inline-flex">
+                                                    {v.status}
+                                                </Badge>
+                                            </td>
+                                        </tr>
+                                    ))}
+                                </tbody>
+                            </table>
+                        </div>
+                    </Card>
+                </div>
+
+                <div className="space-y-10">
+                    {/* Organization Memberships Section */}
+                    <Card className="border-none shadow-sm bg-white dark:bg-gray-900 p-8 rounded-4xl">
+                        <div className="flex items-center gap-4 mb-8 text-left">
+                            <div className="p-3 rounded-2xl bg-primary-50 dark:bg-primary-900/20 text-primary-900 dark:text-primary-400 font-black">
+                                <Users size={20} />
+                            </div>
+                            <h3 className="text-lg font-black text-gray-900 dark:text-white uppercase tracking-tight">Organization Memberships</h3>
+                        </div>
+
+                        <div className="space-y-4">
+                            {organizations.map(org => (
+                                <div key={org.id} className="flex items-center gap-4 p-5 rounded-3xl bg-gray-50 dark:bg-gray-800/50 border border-gray-100 dark:border-gray-800 transition-all">
+                                    <div className="h-10 w-10 rounded-xl flex items-center justify-center bg-white dark:bg-gray-900 text-primary-900 dark:text-primary-400 shadow-sm border border-gray-100 dark:border-gray-800">
+                                        <BookOpen size={18} />
+                                    </div>
+                                    <div className="text-left">
+                                        <h4 className="text-xs font-black text-gray-900 dark:text-white uppercase tracking-tight">{org.name}</h4>
+                                        <p className="text-[9px] font-bold text-gray-400 uppercase tracking-widest">{org.role}</p>
+                                    </div>
+                                </div>
+                            ))}
+                        </div>
+                    </Card>
+
+                    {/* Payment History Section */}
+                    <Card className="border-none shadow-sm bg-white dark:bg-gray-900 p-8 rounded-4xl">
+                        <div className="flex items-center gap-4 mb-8 text-left">
+                            <div className="p-3 rounded-2xl bg-green-50 dark:bg-green-900/20 text-green-600 dark:text-green-400">
+                                <CreditCard size={20} />
+                            </div>
+                            <h3 className="text-lg font-black text-gray-900 dark:text-white uppercase tracking-tight">Payment History</h3>
+                        </div>
+
+                        <div className="space-y-6">
+                            {payments.map((p) => (
+                                <div key={p.id} className="flex items-center justify-between group p-2 text-left">
+                                    <div>
+                                        <p className="text-[10px] font-black text-gray-400 uppercase tracking-widest mb-1">{p.receiptNo}</p>
+                                        <p className="text-lg font-black text-gray-900 dark:text-white tracking-tight leading-none">{p.amount}</p>
+                                    </div>
+                                    <Badge color={p.status === 'Complete' ? 'success' : 'warning'} className="rounded-full px-3 py-1 text-[8px] font-black uppercase tracking-widest">
+                                        {p.status}
+                                    </Badge>
+                                </div>
+                            ))}
+                        </div>
+                    </Card>
+
+                    {/* Data Integrity Section */}
+                    <Card className="border-none shadow-sm bg-primary-900 dark:bg-primary-950 p-8 rounded-4xl text-left relative overflow-hidden">
+                        <div className="absolute top-0 right-0 p-8 opacity-10 text-white pointer-events-none">
+                            <History size={80} />
+                        </div>
+                        <div className="relative z-10 space-y-4">
+                            <div className="flex items-center gap-2 text-[10px] font-black text-primary-200 uppercase tracking-[0.2em]">
+                                <Activity size={12} />
+                                System Integrity
+                            </div>
+                            <p className="text-xs font-bold text-white leading-relaxed opacity-90">
+                                All data presented is fetched in real-time from the Registrar and Student Affairs database. 
+                            </p>
+                            <div className="pt-4 border-t border-white/10 flex items-center gap-3">
+                                <div className="h-2 w-2 rounded-full bg-green-400 animate-pulse" />
+                                <span className="text-[9px] font-black uppercase tracking-widest text-primary-100">Live Synchronization</span>
+                            </div>
+                        </div>
+                    </Card>
+                </div>
+            </div>
+
+            {/* Profile Edit Modal (Reuse existing) */}
+            <StudentProfileEditor 
+                student={user}
+                show={showEditModal}
+                onClose={() => setShowEditModal(false)}
+            />
+            
+            {/* Real-time Eligibility Toast */}
+            {overallClearance === 'CLEARED' && (
+                <div className="fixed bottom-10 right-10 z-50">
+                    <Toast className="rounded-3xl shadow-2xl shadow-green-500/30 border border-green-100 dark:border-green-800">
+                        <div className="inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-green-100 text-green-500 dark:bg-green-800 dark:text-green-200">
+                            <Check className="h-6 w-6" />
+                        </div>
+                        <div className="ml-4 text-left">
+                            <p className="text-sm font-black text-gray-900 dark:text-white uppercase tracking-tight">Status Update</p>
+                            <p className="text-[10px] font-bold text-gray-500 dark:text-gray-400 uppercase tracking-widest mt-1">Authorized for Clearance</p>
+                        </div>
+                    </Toast>
+                </div>
+            )}
+        </div>
+    );
 };
 
 export default StudentDashboard;
-

@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
 import React, { useState, useEffect, useMemo } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { 
@@ -29,6 +30,7 @@ const OrgStudentDetail: React.FC = () => {
     useEffect(() => {
         const foundStudent = USER_REGISTRY.find(u => u.id === id);
         if (foundStudent) {
+            // eslint-disable-next-line react-hooks/set-state-in-effect
             setStudent(foundStudent);
             const orgName = currentUser?.profile.orgName || "Organization";
             
@@ -85,7 +87,7 @@ const OrgStudentDetail: React.FC = () => {
             </div>
 
             {/* Profile Hero Section */}
-            <div className="relative group overflow-hidden bg-white dark:bg-gray-900 rounded-[2rem] shadow-sm border border-gray-100 dark:border-gray-800 p-8 md:p-12">
+            <div className="relative group overflow-hidden bg-white dark:bg-gray-900 rounded-4xl shadow-sm border border-gray-100 dark:border-gray-800 p-8 md:p-12">
                 <div className="absolute top-0 right-0 p-12 opacity-[0.03] dark:opacity-[0.05] pointer-events-none text-gray-900 dark:text-white">
                     <Users size={180} />
                 </div>
@@ -131,7 +133,7 @@ const OrgStudentDetail: React.FC = () => {
 
             <div className="space-y-8">
                 {/* Academic Info Section */}
-                <Card className="border-none shadow-sm bg-white dark:bg-gray-900 p-6 rounded-[2rem]">
+                <Card className="border-none shadow-sm bg-white dark:bg-gray-900 p-6 rounded-4xl">
                     <div className="flex items-center gap-3 mb-8 text-left">
                         <div className="p-2 rounded-xl bg-primary-50 dark:bg-primary-900/20 text-primary-900 dark:text-primary-400">
                             <IdCard size={20} />
@@ -159,7 +161,7 @@ const OrgStudentDetail: React.FC = () => {
                 </Card>
 
                 {/* Organization Requirements Section */}
-                <Card className="border-none shadow-sm bg-white dark:bg-gray-900 p-6 rounded-[2rem]">
+                <Card className="border-none shadow-sm bg-white dark:bg-gray-900 p-6 rounded-4xl">
                     <div className="flex items-center justify-between mb-8">
                         <div className="flex items-center gap-3">
                             <div className="p-2 rounded-xl bg-primary-50 dark:bg-primary-900/20 text-primary-900 dark:text-primary-400">
@@ -198,7 +200,7 @@ const OrgStudentDetail: React.FC = () => {
                 </Card>
 
                 {/* Violation Records Section */}
-                <Card className="border-none shadow-sm bg-white dark:bg-gray-900 p-6 rounded-[2rem]">
+                <Card className="border-none shadow-sm bg-white dark:bg-gray-900 p-6 rounded-4xl">
                     <div className="flex items-center gap-3 mb-8 text-left">
                         <div className="p-2 rounded-xl bg-red-50 dark:bg-red-900/20 text-red-600 dark:text-red-400">
                             <ShieldAlert size={20} />
@@ -238,7 +240,7 @@ const OrgStudentDetail: React.FC = () => {
             </div>
 
             {/* Sticky Footer Actions */}
-            <div className="sticky bottom-0 z-30 bg-white/80 dark:bg-gray-950/80 backdrop-blur-xl border-t border-gray-100 dark:border-gray-800 p-6 flex justify-center -mx-6 md:-mx-10 lg:-mx-16 mb-[-1.5rem] md:mb-[-2.5rem] lg:mb-[-4rem]">
+            <div className="sticky bottom-0 z-30 bg-white/80 dark:bg-gray-950/80 backdrop-blur-xl border-t border-gray-100 dark:border-gray-800 p-6 flex justify-center -mx-6 md:-mx-10 lg:-mx-16 -mb-6 md:-mb-10 lg:-mb-16">
                 <div className="w-full max-w-5xl flex justify-between items-center px-4">
                     <div className="hidden md:block text-left">
                         <p className="text-[10px] font-black text-gray-400 uppercase tracking-[0.2em]">Organization Portal</p>

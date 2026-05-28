@@ -12,7 +12,6 @@ interface StudentProfileEditorProps {
 }
 
 const StudentProfileEditor: React.FC<StudentProfileEditorProps> = ({ student, show, onClose, onSave }) => {
-	const [status, setStatus] = useState<string>("Active");
 	const [bio, setBio] = useState<string>("");
 	const [selectedOrgs, setSelectedOrgs] = useState<string[]>([]);
 
@@ -20,7 +19,6 @@ const StudentProfileEditor: React.FC<StudentProfileEditorProps> = ({ student, sh
 	useEffect(() => {
 		if (student) {
 			// eslint-disable-next-line react-hooks/set-state-in-effect
-			setStatus(student.profile.status || "Active");
 			setBio(student.profile.bio || `Dedicated ${student.profile.course} student focused on technical community contribution.`);
 			setSelectedOrgs(student.profile.organizations || ["SSG"]);
 		}
@@ -34,7 +32,6 @@ const StudentProfileEditor: React.FC<StudentProfileEditorProps> = ({ student, sh
 				...student,
 				profile: {
 					...student.profile,
-					status,
 					bio,
 					organizations: selectedOrgs
 				}
@@ -54,13 +51,6 @@ const StudentProfileEditor: React.FC<StudentProfileEditorProps> = ({ student, sh
 		{ id: "PADC", name: "Programmers Association", color: "bg-blue-600" },
 		{ id: "OM", name: "Operations Mgmt.", color: "bg-green-600" },
 		{ id: "SC", name: "Science Club", color: "bg-amber-600" }
-	];
-
-	const statusOptions = [
-		{ label: "Active", color: "bg-green-500" },
-		{ label: "Suspended", color: "bg-red-500" },
-		{ label: "Dropped", color: "bg-gray-400" },
-		{ label: "Pending", color: "bg-amber-500" }
 	];
 
 	const inputClass = "[&>div>input]:rounded-2xl [&>div>input]:border-gray-100 [&>div>input]:bg-gray-50/50 [&>div>input]:p-4 [&>div>input]:text-sm [&>div>input]:font-bold dark:[&>div>input]:bg-gray-800/50 dark:[&>div>input]:border-gray-700 dark:[&>div>input]:text-gray-100 dark:[&>div>input]:placeholder-gray-500";
@@ -217,32 +207,6 @@ const StudentProfileEditor: React.FC<StudentProfileEditorProps> = ({ student, sh
 								<span className={`text-[10px] font-black uppercase tracking-widest ${selectedOrgs.includes(org.id) ? 'text-gray-900 dark:text-gray-100' : ''}`}>
 									{org.name}
 								</span>
-							</button>
-						))}
-					</div>
-				</div>
-				
-				{/* Account Status Section */}
-				<div className="space-y-6">
-					<div className="flex items-center gap-2 text-[10px] font-black text-gray-400 dark:text-gray-500 uppercase tracking-[0.2em]">
-						<Edit size={14} />
-						Account Status
-					</div>
-					<div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-						{statusOptions.map((opt) => (
-							<button
-								key={opt.label}
-								type="button"
-								onClick={() => setStatus(opt.label)}
-								className={`relative p-4 rounded-2xl text-[10px] font-black uppercase tracking-widest transition-all duration-300 border group ${status === opt.label
-										? "bg-white dark:bg-gray-800 border-primary-900 dark:border-primary-400 shadow-xl shadow-primary-900/10 ring-4 ring-primary-900/5 dark:ring-primary-400/5"
-										: "bg-gray-50 dark:bg-gray-800/50 text-gray-400 dark:text-gray-500 border-transparent hover:border-gray-200 dark:hover:border-gray-700"
-									}`}
-							>
-								<div className="flex flex-col items-center gap-3">
-									<div className={`h-2 w-2 rounded-full ${opt.color} ${status === opt.label ? 'scale-125' : 'opacity-40 group-hover:opacity-100'} transition-all`} />
-									<span className={status === opt.label ? "text-gray-900 dark:text-gray-100" : ""}>{opt.label}</span>
-								</div>
 							</button>
 						))}
 					</div>

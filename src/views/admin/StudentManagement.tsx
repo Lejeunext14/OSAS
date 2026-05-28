@@ -21,6 +21,11 @@ const StudentManagement: React.FC = () => {
 		"Suspended",
 		"Pending",
 	]);
+	const [filters, setFilters] = useState({
+		year: "All Years",
+		section: "All Sections",
+		department: "All Departments"
+	});
 	const [showAddModal, setShowAddModal] = useState(false);
 
 	const students = useMemo(() => {
@@ -34,9 +39,13 @@ const StudentManagement: React.FC = () => {
 				fullName.includes(normalizedSearch) ||
 				(user.studentId?.toLowerCase().includes(normalizedSearch) ?? false) ||
 				(user.profile.schoolId ?? "").toLowerCase().includes(normalizedSearch);
+			
 			const matchesStatus = selectedStatuses.includes(user.profile.status || "");
+			const matchesYear = filters.year === "All Years" || user.profile.year === filters.year;
+			const matchesSection = filters.section === "All Sections" || user.profile.section === filters.section;
+			const matchesDept = filters.department === "All Departments" || user.profile.department === filters.department;
 
-			return matchesSearch && matchesStatus;
+			return matchesSearch && matchesStatus && matchesYear && matchesSection && matchesDept;
 		}).map(student => {
 			const record = REQUIREMENTS_RECORDS.find(r => r.userId === student.id);
 			return {
@@ -44,7 +53,7 @@ const StudentManagement: React.FC = () => {
 				progress: record?.progress || 0
 			};
 		});
-	}, [searchTerm, selectedStatuses]);
+	}, [searchTerm, selectedStatuses, filters]);
 
 	const toggleStatus = (status: string) => {
 		setSelectedStatuses((current) =>
@@ -52,6 +61,11 @@ const StudentManagement: React.FC = () => {
 				? current.filter((selected) => selected !== status)
 				: [...current, status],
 		);
+	};
+
+	const handleFilterChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
+		const { name, value } = e.target;
+		setFilters(prev => ({ ...prev, [name]: value }));
 	};
 
 	return (
@@ -83,43 +97,103 @@ const StudentManagement: React.FC = () => {
 					</div>
 				</div>
 
-				<div className="mt-12 pt-12 border-t border-gray-100 dark:border-gray-800 flex flex-col gap-8 xl:flex-row xl:justify-between">
-					{/* Left Side: Search Bar */}
-					<div className="w-full xl:max-w-2xl text-left">
-						<div className="relative">
-							<div className="absolute inset-y-0 left-0 pl-6 flex items-center pointer-events-none">
-								<Search className="h-5 w-5 text-gray-400 dark:text-gray-500" />
+				<div className="mt-12 pt-12 border-t border-gray-100 dark:border-gray-800 space-y-8">
+					{/* Row 1: Search and Status */}
+					<div className="flex flex-col gap-8 xl:flex-row xl:justify-between">
+						{/* Left Side: Search Bar */}
+						<div className="w-full xl:max-w-2xl text-left">
+							<div className="relative">
+								<div className="absolute inset-y-0 left-0 pl-6 flex items-center pointer-events-none">
+									<Search className="h-5 w-5 text-gray-400 dark:text-gray-500" />
+								</div>
+								<input
+									type="text"
+									className="block w-full pl-14 pr-6 py-4 bg-gray-50 dark:bg-gray-800 border-none rounded-2xl text-base font-medium text-gray-900 dark:text-gray-100 placeholder-gray-400 dark:placeholder-gray-500 focus:ring-2 focus:ring-primary-900/10 dark:focus:ring-primary-400/10 transition-all"
+									placeholder="Search by name, student ID, or school ID..."
+									value={searchTerm}
+									onChange={(e) => setSearchTerm(e.target.value)}
+								/>
 							</div>
-							<input
-								type="text"
-								className="block w-full pl-14 pr-6 py-4 bg-gray-50 dark:bg-gray-800 border-none rounded-2xl text-base font-medium text-gray-900 dark:text-gray-100 placeholder-gray-400 dark:placeholder-gray-500 focus:ring-2 focus:ring-primary-900/10 dark:focus:ring-primary-400/10 transition-all"
-								placeholder="Search by name, student ID, or school ID..."
-								value={searchTerm}
-								onChange={(e) => setSearchTerm(e.target.value)}
-							/>
+						</div>
+
+						{/* Right Side: Status Filters */}
+						<div className="flex flex-wrap items-center gap-6">
+							<div className="flex items-center gap-2 text-[10px] font-black text-gray-400 dark:text-gray-500 uppercase tracking-[0.2em] shrink-0">
+								<Filter className="h-4 w-4" />
+								Status
+							</div>
+
+							<div className="flex gap-3">
+								{["Active", "Suspended", "Pending"].map((status) => (
+									<button
+										key={status}
+										onClick={() => toggleStatus(status)}
+										className={`px-6 h-12 flex items-center rounded-2xl text-[10px] font-black uppercase tracking-widest transition-all duration-200 border ${selectedStatuses.includes(status)
+												? "bg-primary-900 dark:bg-primary-400 text-white dark:text-black border-primary-900 dark:border-primary-400 shadow-lg shadow-primary-900/10"
+												: "bg-white dark:bg-gray-800 text-gray-400 dark:text-gray-500 border-gray-100 dark:border-gray-700 hover:border-gray-200 dark:hover:border-gray-600"
+											}`}
+									>
+										{status}
+									</button>
+								))}
+							</div>
 						</div>
 					</div>
 
-					{/* Right Side: Filters Group */}
-					<div className="flex flex-wrap items-stretch gap-6 xl:flex-nowrap">
-						<div className="flex items-center gap-2 text-[10px] font-black text-gray-400 dark:text-gray-500 uppercase tracking-[0.2em] shrink-0">
-							<Filter className="h-4 w-4" />
-							Filter Status
+					{/* Row 2: Advanced Category Filters */}
+					<div className="grid grid-cols-1 md:grid-cols-3 gap-6 pt-4 border-t border-gray-50 dark:border-gray-800/50">
+						<div className="space-y-3 text-left">
+							<label className="flex items-center gap-2 text-[10px] font-black text-gray-400 dark:text-gray-500 uppercase tracking-[0.2em] ml-1">
+								Academic Year
+							</label>
+							<select 
+								name="year"
+								value={filters.year}
+								onChange={handleFilterChange}
+								className="w-full h-14 rounded-2xl border-none bg-gray-50 dark:bg-gray-800 text-sm font-bold text-gray-700 dark:text-gray-200 px-6 focus:ring-2 focus:ring-primary-900/10 transition-all appearance-none cursor-pointer"
+							>
+								<option>All Years</option>
+								<option>1st Year</option>
+								<option>2nd Year</option>
+								<option>3rd Year</option>
+								<option>4th Year</option>
+							</select>
 						</div>
 
-						<div className="flex gap-3 items-stretch">
-							{["Active", "Suspended", "Pending"].map((status) => (
-								<button
-									key={status}
-									onClick={() => toggleStatus(status)}
-									className={`px-6 flex items-center rounded-2xl text-[10px] font-black uppercase tracking-widest transition-all duration-200 border ${selectedStatuses.includes(status)
-											? "bg-primary-900 dark:bg-primary-400 text-white dark:text-black border-primary-900 dark:border-primary-400 shadow-lg shadow-primary-900/10"
-											: "bg-white dark:bg-gray-800 text-gray-400 dark:text-gray-500 border-gray-100 dark:border-gray-700 hover:border-gray-200 dark:hover:border-gray-600"
-										}`}
-								>
-									{status}
-								</button>
-							))}
+						<div className="space-y-3 text-left">
+							<label className="flex items-center gap-2 text-[10px] font-black text-gray-400 dark:text-gray-500 uppercase tracking-[0.2em] ml-1">
+								Section
+							</label>
+							<select 
+								name="section"
+								value={filters.section}
+								onChange={handleFilterChange}
+								className="w-full h-14 rounded-2xl border-none bg-gray-50 dark:bg-gray-800 text-sm font-bold text-gray-700 dark:text-gray-200 px-6 focus:ring-2 focus:ring-primary-900/10 transition-all appearance-none cursor-pointer"
+							>
+								<option>All Sections</option>
+								<option>A</option>
+								<option>B</option>
+								<option>C</option>
+								<option>D</option>
+							</select>
+						</div>
+
+						<div className="space-y-3 text-left">
+							<label className="flex items-center gap-2 text-[10px] font-black text-gray-400 dark:text-gray-500 uppercase tracking-[0.2em] ml-1">
+								Department
+							</label>
+							<select 
+								name="department"
+								value={filters.department}
+								onChange={handleFilterChange}
+								className="w-full h-14 rounded-2xl border-none bg-gray-50 dark:bg-gray-800 text-sm font-bold text-gray-700 dark:text-gray-200 px-6 focus:ring-2 focus:ring-primary-900/10 transition-all appearance-none cursor-pointer"
+							>
+								<option>All Departments</option>
+								<option>College of Computer Studies</option>
+								<option>College of Business Administration</option>
+								<option>College of Education</option>
+								<option>College of Arts and Sciences</option>
+							</select>
 						</div>
 					</div>
 				</div>

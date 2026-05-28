@@ -99,12 +99,7 @@ const AppSidebar: React.FC<AppSidebarProps> = ({
 			: []),
 		...(isStudent
 			? [
-					{ to: "/student", icon: LayoutDashboard, label: "My Dashboard" },
-					{
-						to: "/student/requirements",
-						icon: ClipboardList,
-						label: "Clearance & Requirements",
-					},
+					{ to: "/student", icon: LayoutDashboard, label: "Dashboard" },
 					{
 						to: "/student/calendar",
 						icon: CalendarDays,

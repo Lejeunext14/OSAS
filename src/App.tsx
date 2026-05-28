@@ -20,7 +20,6 @@ import DataIntegration from "./views/admin/DataIntegration";
 import DatabaseBackup from "./views/admin/DatabaseBackup";
 import Calendar from "./views/admin/Calendar";
 import StudentDashboard from "./views/StudentDashboard";
-import StudentClearance from "./views/student/Clearance";
 import OrgDashboard from "./views/OrgDashboard";
 import OrgStudents from "./views/org/Students";
 import OrgRequirements from "./views/org/Requirements";
@@ -72,10 +71,6 @@ function App() {
 								{/* Student Routes */}
 								<Route element={<ProtectedRoute allowedRoles={["Student"]} />}>
 									<Route path="/student" element={<StudentDashboard />} />
-									<Route
-										path="/student/requirements"
-										element={<StudentClearance />}
-									/>
 									<Route path="/student/calendar" element={<Calendar />} />
 								</Route>
 
