@@ -103,7 +103,7 @@ const AppSidebar: React.FC<AppSidebarProps> = ({
 					{
 						to: "/student/requirements",
 						icon: ClipboardList,
-						label: "Requirements",
+						label: "Clearance & Requirements",
 					},
 					{
 						to: "/student/calendar",

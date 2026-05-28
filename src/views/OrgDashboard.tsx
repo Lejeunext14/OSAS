@@ -1,46 +1,64 @@
-import React from "react";
+import React, { useMemo } from "react";
 import { Card } from "flowbite-react";
-import { BadgeCheck, Clock3, FileText, Users } from "lucide-react";
+import { BadgeCheck, Clock3, Users, ShieldCheck } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
+import { USER_REGISTRY } from "../services/mockRegistry";
+import { REQUIREMENTS_RECORDS } from "../services/dataMocks";
 
 const OrgDashboard: React.FC = () => {
 	const { user } = useAuth();
 	const profile = user?.profile;
 
-	const stats = [
-		{
-			label: "Member Base",
-			value: "128",
-			icon: Users,
-			color: "text-primary-900",
-			bg: "bg-primary-50",
-			trend: "+4 this week"
-		},
-		{
-			label: "Pending Review",
-			value: "24",
-			icon: Clock3,
-			color: "text-amber-600",
-			bg: "bg-amber-50",
-			trend: "Requires attention"
-		},
-		{
-			label: "Organization Files",
-			value: "12",
-			icon: FileText,
-			color: "text-blue-600",
-			bg: "bg-blue-50",
-			trend: "Updated from SAS"
-		},
-		{
-			label: "Requirements Rate",
-			value: "94%",
-			icon: BadgeCheck,
-			color: "text-green-600",
-			bg: "bg-green-50",
-			trend: "Target: 100%"
-		},
-	];
+    // Aggregate statistics based on the data-driven model
+    const stats = useMemo(() => {
+        const members = USER_REGISTRY.filter(u => u.role === 'Student');
+        const totalCount = members.length;
+        
+        // Mocking: A member is "Cleared" if their progress in REQUIREMENTS_RECORDS is 100
+        const clearedMembers = members.filter(m => {
+            const record = REQUIREMENTS_RECORDS.find(r => r.studentId === m.studentId);
+            return record && record.progress === 100;
+        });
+        
+        const clearedCount = clearedMembers.length;
+        const pendingCount = totalCount - clearedCount;
+        const clearanceRate = totalCount > 0 ? Math.round((clearedCount / totalCount) * 100) : 0;
+
+        return [
+            {
+                label: "Total Members",
+                value: totalCount.toString(),
+                icon: Users,
+                color: "text-primary-900",
+                bg: "bg-primary-50",
+                trend: "Base Directory"
+            },
+            {
+                label: "Cleared Members",
+                value: clearedCount.toString(),
+                icon: ShieldCheck,
+                color: "text-green-600",
+                bg: "bg-green-50",
+                trend: "Requirement fulfillment"
+            },
+            {
+                label: "Pending Members",
+                value: pendingCount.toString(),
+                icon: Clock3,
+                color: "text-amber-600",
+                bg: "bg-amber-50",
+                trend: "Review required"
+            },
+            {
+                label: "Clearance Rate",
+                value: `${clearanceRate}%`,
+                icon: BadgeCheck,
+                color: "text-blue-600",
+                bg: "bg-blue-50",
+                trend: "Target: 100%"
+            },
+        ];
+    }, []);
 
 	return (
 		<div className="space-y-12 animate-in fade-in duration-500">
@@ -101,7 +119,7 @@ const OrgDashboard: React.FC = () => {
 					<div className="space-y-2">
 						<h3 className="text-xl font-black text-gray-900 dark:text-gray-100 uppercase tracking-tight">Requirements System</h3>
 						<p className="text-sm font-bold text-gray-400 dark:text-gray-500 uppercase tracking-widest leading-relaxed max-w-2xl">
-							The automated review system is currently processing student submissions. Manual overrides are disabled during peak synchronization.
+							The automated review system is currently processing member status updates. Data is synchronized with the central academic repository every 24 hours.
 						</p>
 					</div>
 					<div className="flex items-center gap-4 bg-white dark:bg-gray-900 p-6 rounded-3xl border border-gray-100 dark:border-gray-800 shadow-sm">
