@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useMemo } from 'react';
-import { Card, Badge, Alert, Toast, Button } from 'flowbite-react';
+import { Card, Badge, Alert, Toast } from 'flowbite-react';
 import { 
   Mail, 
   Phone, 
@@ -79,9 +79,9 @@ const StudentDashboard: React.FC = () => {
 
             if (orgs) {
                 dynamicReqs.push(
-                    { id: "req_ssg", name: `${orgs.ssg} Clearance`, status: 'Checked' as const },
-                    { id: "req_local", name: `${orgs.local} Clearance`, status: 'Pending' as const },
-                    { id: "req_club", name: `${orgs.club} Clearance`, status: 'Pending' as const }
+                    { id: "req_ssg", name: `${orgs.ssg}`, status: 'Checked' as const },
+                    { id: "req_local", name: `${orgs.local}`, status: 'Pending' as const },
+                    { id: "req_club", name: `${orgs.club}`, status: 'Pending' as const }
                 );
             }
 

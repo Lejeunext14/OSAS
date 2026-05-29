@@ -132,11 +132,11 @@ export const ADMINISTRATIVE_REQUIREMENTS = [
     { id: "req_class_slip", name: "Class Admission Slip (No Pending)" },
     { id: "req_handbook", name: "Student Handbook Confirmation" },
     { id: "req_email_receipt", name: "Email Receipt Verification" },
-    { id: "req_guidance", name: "Guidance Clearance" },
-    { id: "req_admission", name: "Admission Office Clearance" },
-    { id: "req_medical", name: "Medical & Dental Unit Clearance" },
+    { id: "req_guidance", name: "Guidance " },
+    { id: "req_admission", name: "Admission Office " },
+    { id: "req_medical", name: "Medical & Dental Unit " },
     { id: "req_library", name: "Librarian Verification Slip" },
-    { id: "req_org_slip", name: "Orgs & Clubs Clearance Slip" }
+    { id: "req_org_slip", name: "Orgs & Clubs Slip" }
 ];
 
 export const DEPARTMENT_ORGANIZATION_MAP: Record<string, { ssg: string; local: string; club: string }> = {
