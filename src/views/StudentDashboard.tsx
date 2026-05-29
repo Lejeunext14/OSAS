@@ -186,7 +186,7 @@ const StudentDashboard: React.FC = () => {
                             </div>
                         </div>
 
-                        <div className="pt-4">
+                        {/* <div className="pt-4">
                             <Button 
                                 color="dark" 
                                 className="rounded-2xl bg-primary-900 hover:bg-black font-black uppercase text-[10px] tracking-widest px-8 h-12 shadow-lg shadow-primary-900/20"
@@ -194,7 +194,7 @@ const StudentDashboard: React.FC = () => {
                             >
                                 Edit Profile Info
                             </Button>
-                        </div>
+                        </div> */}
                     </div>
                 </div>
             </div>
