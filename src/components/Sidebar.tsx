@@ -5,7 +5,7 @@ import {
 	Users,
 	Building2,
 	ChevronDown,
-	ClipboardList,
+	// ClipboardList,
 	FileText,
 	Upload,
 	Settings,
@@ -115,11 +115,11 @@ const AppSidebar: React.FC<AppSidebarProps> = ({
 						label: "Organization Dashboard",
 					},
 					{ to: "/org/students", icon: Users, label: "Students" },
-					{
-						to: "/org/requirements",
-						icon: ClipboardList,
-						label: "Requirements",
-					},
+					// {
+					// 	to: "/org/requirements",
+					// 	icon: ClipboardList,
+					// 	label: "Requirements",
+					// },
 					{
 						to: "/org/uploads",
 						icon: Upload,

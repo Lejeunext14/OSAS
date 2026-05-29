@@ -17,10 +17,13 @@ import {
   Check,
   User,
   GraduationCap,
-  Activity
+  Activity,
+  FileText,
+  Download
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import StudentProfileEditor from '../components/admin/StudentProfileEditor';
+import CustomModal from '../components/shared/CustomModal';
 
 interface Requirement {
     id: string;
@@ -38,9 +41,8 @@ interface Violation {
 interface Payment {
     id: string;
     receiptNo: string;
-    amount: string;
     date: string;
-    status: 'Complete' | 'Pending';
+    status: 'PAID' | 'NOT PAID';
 }
 
 interface OrgMembership {
@@ -53,6 +55,7 @@ const StudentDashboard: React.FC = () => {
     const { user } = useAuth();
     const profile = user?.profile;
     const [showEditModal, setShowEditModal] = useState(false);
+    const [showRulebookModal, setShowRulebookModal] = useState(false);
     
     const [requirements, setRequirements] = useState<Requirement[]>([]);
     const [violations, setViolations] = useState<Violation[]>([]);
@@ -76,14 +79,15 @@ const StudentDashboard: React.FC = () => {
             ]);
             
             setPayments([
-                { id: "p1", receiptNo: "OR-12345", amount: "₱500.00", date: "2024-08-15", status: "Complete" },
-                { id: "p2", receiptNo: "N/A", amount: "₱200.00", date: "N/A", status: "Pending" }
+                { id: "p1", receiptNo: "SSG", date: "2025-08-15", status: "PAID" },
+                { id: "p2", receiptNo: "PADC", date: "2025-08-15", status: "NOT PAID" },
+                { id: "p3", receiptNo: "SciMath Club", date: "2025-08-15", status: "PAID" },
             ]);
             
             const orgs = (profile?.organizations || ["SSG", "SC"]).map((org, index) => ({
                 id: `org-${index}`,
                 name: org,
-                role: org === "SSG" ? "Officer" : "Member"
+                role: org === "SSG" ? "Member" : "Member"
             }));
             setOrganizations(orgs);
         }
@@ -92,7 +96,7 @@ const StudentDashboard: React.FC = () => {
     const overallClearance = useMemo(() => {
         const allReqsCleared = requirements.length > 0 && requirements.every(r => r.status === 'Checked');
         const allViolationsSettled = violations.length > 0 && violations.every(v => v.status === 'Settled');
-        const allPaymentsComplete = payments.length > 0 && payments.every(p => p.status === 'Complete');
+        const allPaymentsComplete = payments.length > 0 && payments.every(p => p.status === 'PAID');
         
         return allReqsCleared && allViolationsSettled && allPaymentsComplete ? 'CLEARED' : 'PENDING';
     }, [requirements, violations, payments]);
@@ -331,13 +335,29 @@ const StudentDashboard: React.FC = () => {
                                 <div key={p.id} className="flex items-center justify-between group p-2 text-left">
                                     <div>
                                         <p className="text-[10px] font-black text-gray-400 uppercase tracking-widest mb-1">{p.receiptNo}</p>
-                                        <p className="text-lg font-black text-gray-900 dark:text-white tracking-tight leading-none">{p.amount}</p>
                                     </div>
-                                    <Badge color={p.status === 'Complete' ? 'success' : 'warning'} className="rounded-full px-3 py-1 text-[8px] font-black uppercase tracking-widest">
+                                    <Badge color={p.status === 'PAID' ? 'success' : 'warning'} className="rounded-full px-3 py-1 text-[8px] font-black uppercase tracking-widest">
                                         {p.status}
                                     </Badge>
                                 </div>
                             ))}
+                        </div>
+                    </Card>
+
+                    {/* Rulebook Section */}
+                    <Card 
+                        className="border-none shadow-sm bg-white dark:bg-gray-900 p-8 rounded-4xl text-left cursor-pointer group hover:shadow-md transition-all border border-transparent hover:border-primary-900/10"
+                        onClick={() => setShowRulebookModal(true)}
+                    >
+                        <div className="flex items-center justify-between mb-4">
+                            <div className="p-3 rounded-2xl bg-primary-50 dark:bg-primary-900/20 text-primary-900 dark:text-primary-400">
+                                <FileText size={20} />
+                            </div>
+                            <Download size={16} className="text-gray-300 group-hover:text-primary-900 transition-colors" />
+                        </div>
+                        <div className="space-y-1">
+                            <h3 className="text-lg font-black text-gray-900 dark:text-white uppercase tracking-tight">Student Rulebook</h3>
+                            <p className="text-[10px] font-bold text-gray-400 uppercase tracking-widest">Manuals & Guidelines</p>
                         </div>
                     </Card>
 
@@ -369,6 +389,39 @@ const StudentDashboard: React.FC = () => {
                 show={showEditModal}
                 onClose={() => setShowEditModal(false)}
             />
+            
+            {/* Rulebook Modal */}
+            <CustomModal 
+                show={showRulebookModal} 
+                onClose={() => setShowRulebookModal(false)} 
+                title="Student Rulebook"
+                subtitle="Academic Manuals & Guidelines"
+                icon={FileText}
+            >
+                <div className="space-y-8 text-left">
+                    <div className="grid grid-cols-1 gap-4">
+                        {[
+                            { title: "Academic Integrity", size: "2.4MB", type: "PDF" },
+                            { title: "Campus Conduct", size: "1.8MB", type: "PDF" },
+                            { title: "Organization Handbook", size: "3.1MB", type: "PDF" },
+                            { title: "Clearance Procedures", size: "0.9MB", type: "PDF" }
+                        ].map(doc => (
+                            <button key={doc.title} className="p-6 rounded-2xl bg-white dark:bg-gray-800 border border-gray-100 dark:border-gray-700 hover:border-primary-900 transition-all flex items-center justify-between group">
+                                <div className="flex items-center gap-4">
+                                    <div className="p-3 rounded-xl bg-gray-50 dark:bg-gray-700 text-gray-400 group-hover:text-primary-900 transition-colors">
+                                        <FileText size={20} />
+                                    </div>
+                                    <div>
+                                        <p className="text-sm font-black text-gray-900 dark:text-gray-100 uppercase tracking-tight">{doc.title}</p>
+                                        <p className="text-[10px] font-bold text-gray-400 uppercase tracking-widest">{doc.size} • {doc.type}</p>
+                                    </div>
+                                </div>
+                                <Download size={18} className="text-gray-300 group-hover:text-primary-900 transition-colors" />
+                            </button>
+                        ))}
+                    </div>
+                </div>
+            </CustomModal>
             
             {/* Real-time Eligibility Toast */}
             {overallClearance === 'CLEARED' && (

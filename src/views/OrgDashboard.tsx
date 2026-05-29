@@ -4,6 +4,7 @@ import { BadgeCheck, Clock3, Users, ShieldCheck } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
 import { USER_REGISTRY } from "../services/mockRegistry";
 import { REQUIREMENTS_RECORDS } from "../services/dataMocks";
+import PieChart from "../components/shared/PieChart";
 
 const OrgDashboard: React.FC = () => {
 	const { user } = useAuth();
@@ -60,6 +61,19 @@ const OrgDashboard: React.FC = () => {
         ];
     }, []);
 
+    // Aggregate requirements statistics for the pie chart
+    const requirementStats = useMemo(() => {
+        const completed = REQUIREMENTS_RECORDS.filter(r => r.status === 'Completed').length;
+        const inProgress = REQUIREMENTS_RECORDS.filter(r => r.status === 'In Progress').length;
+        const needsAttention = REQUIREMENTS_RECORDS.filter(r => r.status === 'Needs Attention').length;
+
+        return [
+            { label: "Completed", value: completed, color: "#15803d" }, // green-700
+            { label: "In Progress", value: inProgress, color: "#2563eb" }, // blue-600
+            { label: "Needs Attention", value: needsAttention, color: "#d97706" }, // amber-600
+        ];
+    }, []);
+
 	return (
 		<div className="space-y-12 animate-in fade-in duration-500">
 			{/* Organization Header */}
@@ -111,6 +125,39 @@ const OrgDashboard: React.FC = () => {
 						</div>
 					</Card>
 				))}
+			</div>
+
+			<div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
+				<Card className="border-none shadow-sm p-8 bg-white dark:bg-gray-900 flex flex-col items-center justify-center min-h-[400px]">
+					<div className="w-full text-left mb-8">
+						<h3 className="text-xl font-black text-gray-900 dark:text-gray-100 uppercase tracking-tight">Requirements Distribution</h3>
+						<p className="text-xs font-bold text-gray-400 dark:text-gray-500 uppercase tracking-widest mt-1">Status breakdown of all student obligations</p>
+					</div>
+					<div className="flex-1 w-full flex items-center justify-center">
+						<PieChart 
+							size={240}
+							data={requirementStats} 
+						/>
+					</div>
+				</Card>
+
+				<Card className="border-none shadow-sm p-10 bg-primary-900 text-white flex flex-col justify-center text-left relative overflow-hidden">
+					<div className="absolute top-0 right-0 p-8 opacity-10 rotate-12">
+						<ShieldCheck size={200} />
+					</div>
+					<div className="relative z-10 space-y-6">
+						<h3 className="text-3xl font-black uppercase tracking-tighter leading-none">Security & <br/>Compliance</h3>
+						<p className="text-sm font-bold text-primary-100 uppercase tracking-widest leading-relaxed max-w-sm">
+							Our multi-layered validation protocol ensures that every member meets institutional standards before granting final clearance.
+						</p>
+						<div className="pt-4">
+							<div className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-white/10 backdrop-blur-md border border-white/10">
+								<div className="h-2 w-2 rounded-full bg-green-400" />
+								<span className="text-[10px] font-black uppercase tracking-widest">Encryption Active</span>
+							</div>
+						</div>
+					</div>
+				</Card>
 			</div>
 
 			{/* Operation Status */}
