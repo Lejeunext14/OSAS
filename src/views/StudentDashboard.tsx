@@ -79,9 +79,9 @@ const StudentDashboard: React.FC = () => {
 
             if (orgs) {
                 dynamicReqs.push(
-                    { id: "req_ssg", name: `${orgs.ssg}`, status: 'Checked' as const },
-                    { id: "req_local", name: `${orgs.local}`, status: 'Pending' as const },
-                    { id: "req_club", name: `${orgs.club}`, status: 'Pending' as const }
+                    { id: "req_ssg", name: `${orgs.ssg} Receipt`, status: 'Checked' as const },
+                    { id: "req_local", name: `${orgs.local} Receipt`, status: 'Pending' as const },
+                    { id: "req_club", name: `${orgs.club} Receipt`, status: 'Pending' as const }
                 );
             }
 
