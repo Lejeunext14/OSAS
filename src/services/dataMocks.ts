@@ -132,16 +132,16 @@ export const ADMINISTRATIVE_REQUIREMENTS = [
     { id: "req_class_slip", name: "Class Admission Slip (No Pending)" },
     { id: "req_handbook", name: "Student Handbook Confirmation" },
     { id: "req_email_receipt", name: "Email Receipt Verification" },
-    { id: "req_guidance", name: "Guidance " },
-    { id: "req_admission", name: "Admission Office " },
-    { id: "req_medical", name: "Medical & Dental Unit " },
+    { id: "req_guidance", name: "Guidance Slip" },
+    { id: "req_admission", name: "Admission Office Slip" },
+    { id: "req_medical", name: "Medical & Dental Unit Slip" },
     { id: "req_library", name: "Librarian Verification Slip" },
     { id: "req_org_slip", name: "Orgs & Clubs Slip" }
 ];
 
 export const DEPARTMENT_ORGANIZATION_MAP: Record<string, { ssg: string; local: string; club: string }> = {
-    "BSIT": { ssg: "SSG", local: "PADC", club: "IT Club" },
-    "BEEd": { ssg: "SSG", local: "YMO", club: "Education Club" },
+    "BSIT": { ssg: "SSG", local: "PADC", club: "IT Club Receipt" },
+    "BEEd": { ssg: "SSG", local: "YMO", club: "Education Club Receipt" },
     "BSOA": { ssg: "SSG", local: "OEAS", club: "Office Administration Club" },
     "BSBA-FM": { ssg: "SSG", local: "JFMS", club: "Business Club" },
     "BSBA-OM": { ssg: "SSG", local: "JOES", club: "Business Club" }
