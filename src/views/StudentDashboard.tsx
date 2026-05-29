@@ -22,6 +22,7 @@ import {
   Download
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
+import { ADMINISTRATIVE_REQUIREMENTS, DEPARTMENT_ORGANIZATION_MAP } from '../services/dataMocks';
 import StudentProfileEditor from '../components/admin/StudentProfileEditor';
 import CustomModal from '../components/shared/CustomModal';
 
@@ -65,13 +66,27 @@ const StudentDashboard: React.FC = () => {
     useEffect(() => {
         if (user) {
             // Mocking data consistent with the clearance logic
+            const course = profile?.course || "BSIT";
+            const orgs = DEPARTMENT_ORGANIZATION_MAP[course];
+            
+            const dynamicReqs: Requirement[] = [
+                ...ADMINISTRATIVE_REQUIREMENTS.map(req => ({
+                    id: req.id,
+                    name: req.name,
+                    status: 'Pending' as const
+                })),
+            ];
+
+            if (orgs) {
+                dynamicReqs.push(
+                    { id: "req_ssg", name: `${orgs.ssg} Clearance`, status: 'Checked' as const },
+                    { id: "req_local", name: `${orgs.local} Clearance`, status: 'Pending' as const },
+                    { id: "req_club", name: `${orgs.club} Clearance`, status: 'Pending' as const }
+                );
+            }
+
             // eslint-disable-next-line react-hooks/set-state-in-effect
-            setRequirements([
-                { id: "r1", name: "SSG (Student Government)", status: "Checked" },
-                { id: "r2", name: "LSC (Library Student Council)", status: "Pending" },
-                { id: "r3", name: "Library Slip", status: "Pending" },
-                { id: "r4", name: "Departmental Clearance", status: "Checked" }
-            ]);
+            setRequirements(dynamicReqs);
 
             setViolations([
                 { id: "v1", title: "Late Submission (Major Project)", date: "2024-05-15", status: "Pending" },
@@ -84,12 +99,12 @@ const StudentDashboard: React.FC = () => {
                 { id: "p3", receiptNo: "SciMath Club", date: "2025-08-15", status: "PAID" },
             ]);
             
-            const orgs = (profile?.organizations || ["SSG", "SC"]).map((org, index) => ({
+            const orgMembershipList = (profile?.organizations || ["SSG", "SC"]).map((org, index) => ({
                 id: `org-${index}`,
                 name: org,
-                role: org === "SSG" ? "Member" : "Member"
+                role: "Member"
             }));
-            setOrganizations(orgs);
+            setOrganizations(orgMembershipList);
         }
     }, [user, profile]);
 

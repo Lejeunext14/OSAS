@@ -125,3 +125,25 @@ export const MOCK_NOTIFICATIONS = [
     { id: 2, title: "New Calendar Event", time: "1h ago", desc: "Science Club added 'Chemistry Workshop'.", icon: CalendarDays, color: "text-blue-500" },
     { id: 3, title: "System Update", time: "2h ago", desc: "Campus-wide sync completed successfully.", icon: Activity, color: "text-primary-900" },
 ];
+
+// Expanded Requirement Matrix
+export const ADMINISTRATIVE_REQUIREMENTS = [
+    { id: "req_valid_id", name: "Validated ID" },
+    { id: "req_class_slip", name: "Class Admission Slip (No Pending)" },
+    { id: "req_handbook", name: "Student Handbook Confirmation" },
+    { id: "req_email_receipt", name: "Email Receipt Verification" },
+    { id: "req_guidance", name: "Guidance Clearance" },
+    { id: "req_admission", name: "Admission Office Clearance" },
+    { id: "req_medical", name: "Medical & Dental Unit Clearance" },
+    { id: "req_library", name: "Librarian Verification Slip" },
+    { id: "req_org_slip", name: "Orgs & Clubs Clearance Slip" }
+];
+
+export const DEPARTMENT_ORGANIZATION_MAP: Record<string, { ssg: string; local: string; club: string }> = {
+    "BSIT": { ssg: "SSG", local: "PADC", club: "IT Club" },
+    "BEEd": { ssg: "SSG", local: "YMO", club: "Education Club" },
+    "BSOA": { ssg: "SSG", local: "OEAS", club: "Office Administration Club" },
+    "BSBA-FM": { ssg: "SSG", local: "JFMS", club: "Business Club" },
+    "BSBA-OM": { ssg: "SSG", local: "JOES", club: "Business Club" }
+} as const;
+

@@ -1,5 +1,5 @@
 import React, { useState, useMemo } from "react";
-import { Label, Checkbox } from "flowbite-react";
+import { Label } from "flowbite-react";
 import { Search, CheckCircle2, Users } from "lucide-react";
 import CustomModal from "../shared/CustomModal";
 import { USER_REGISTRY } from "../../services/mockRegistry";
@@ -8,6 +8,13 @@ interface BulkRequirementChecklistModalProps {
 	show: boolean;
 	onClose: () => void;
 	orgName: string;
+}
+
+// 1. Define the TypeScript structure for tracking the checkbox states
+interface CheckedStates {
+	[studentId: string]: {
+		[requirementId: string]: boolean;
+	};
 }
 
 const BulkRequirementChecklistModal: React.FC<BulkRequirementChecklistModalProps> = ({ show, onClose, orgName }) => {
@@ -19,13 +26,12 @@ const BulkRequirementChecklistModal: React.FC<BulkRequirementChecklistModalProps
 		semester: "1st Semester"
 	});
 
-	const requirements = [
-		{ id: "req1", name: "Membership Fee" },
-		{ id: "req2", name: "General Assembly" },
-		{ id: "req3", name: "Org Shirt" }
-	];
+	// 2. Add state to keep track of checked boxes
+	const [checkedStates, setCheckedStates] = useState<CheckedStates>({});
 
-	const [studentStates, setStudentStates] = useState<Record<string, Record<string, boolean>>>({});
+	const requirements = [
+		{ id: "req1", name: "Paid" },
+	];
 
 	const students = useMemo(() => {
 		const normalizedSearch = searchTerm.toLowerCase();
@@ -38,7 +44,7 @@ const BulkRequirementChecklistModal: React.FC<BulkRequirementChecklistModalProps
 				fullName.includes(normalizedSearch) ||
 				(user.studentId?.toLowerCase().includes(normalizedSearch) ?? false) ||
 				(user.profile.schoolId ?? "").toLowerCase().includes(normalizedSearch);
-			
+
 			const matchesYear = filters.year === "All Years" || user.profile.year === filters.year;
 			const matchesSection = filters.section === "All Sections" || user.profile.section === filters.section;
 			const matchesDept = filters.department === "All Departments" || user.profile.department === filters.department;
@@ -47,13 +53,15 @@ const BulkRequirementChecklistModal: React.FC<BulkRequirementChecklistModalProps
 		});
 	}, [searchTerm, filters]);
 
-	const toggleRequirement = (studentId: string, reqId: string) => {
-		setStudentStates(prev => ({
+	// 3. Create a handler function to toggle the checkbox
+	const handleCheckboxChange = (studentId: string, requirementId: string) => {
+		setCheckedStates((prev) => ({
 			...prev,
 			[studentId]: {
-				...(prev[studentId] || {}),
-				[reqId]: !prev[studentId]?.[reqId]
-			}
+				...prev[studentId],
+				// If it doesn't exist yet, it treats undefined as false, then flips to true
+				[requirementId]: !prev[studentId]?.[requirementId],
+			},
 		}));
 	};
 
@@ -65,9 +73,9 @@ const BulkRequirementChecklistModal: React.FC<BulkRequirementChecklistModalProps
 	const labelClass = "text-[10px] font-black uppercase tracking-[0.2em] text-gray-400 dark:text-gray-500 ml-1";
 
 	return (
-		<CustomModal 
-			show={show} 
-			onClose={onClose} 
+		<CustomModal
+			show={show}
+			onClose={onClose}
 			maxWidth="max-w-7xl"
 			title="Master Requirement Checklist"
 			subtitle={`Batch process student records for ${orgName}`}
@@ -81,7 +89,7 @@ const BulkRequirementChecklistModal: React.FC<BulkRequirementChecklistModalProps
 							<Label className={labelClass}>Search Members</Label>
 							<div className="relative">
 								<Search className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400 h-4 w-4" />
-								<input 
+								<input
 									type="text"
 									placeholder="Name or ID..."
 									value={searchTerm}
@@ -150,10 +158,12 @@ const BulkRequirementChecklistModal: React.FC<BulkRequirementChecklistModalProps
 									</td>
 									{requirements.map(req => (
 										<td key={req.id} className="px-8 py-5 text-center">
-											<Checkbox 
-												className="h-5 w-5 rounded-lg border-gray-200 text-primary-900 focus:ring-primary-900/20"
-												checked={studentStates[student.id]?.[req.id] || false}
-												onChange={() => toggleRequirement(student.id, req.id)}
+											<input
+												type="checkbox"
+												id={`chk-${student.id}-${req.id}`}
+												checked={!!checkedStates[student.id]?.[req.id]}
+												onChange={() => handleCheckboxChange(student.id, req.id)}
+												className="h-5 w-5 rounded-lg border-gray-200 text-primary-900 focus:ring-primary-900/20 focus:ring-2 accent-primary-900 cursor-pointer"
 											/>
 										</td>
 									))}
@@ -173,7 +183,11 @@ const BulkRequirementChecklistModal: React.FC<BulkRequirementChecklistModalProps
 					<button onClick={onClose} className="px-8 py-3 rounded-xl bg-gray-50 dark:bg-gray-800 text-[10px] font-black uppercase tracking-widest text-gray-400 hover:text-gray-600 transition-all">
 						Discard
 					</button>
-					<button className="px-10 py-3 rounded-xl bg-primary-900 text-white text-[10px] font-black uppercase tracking-widest shadow-xl shadow-primary-900/20 hover:bg-black transition-all active:scale-95">
+					{/* 5. You can now access checkedStates inside your Sync Changes logic */}
+					<button
+						onClick={() => console.log("Submitting Changes:", checkedStates)}
+						className="px-10 py-3 rounded-xl bg-primary-900 text-white text-[10px] font-black uppercase tracking-widest shadow-xl shadow-primary-900/20 hover:bg-black transition-all active:scale-95"
+					>
 						Sync Changes
 					</button>
 				</div>

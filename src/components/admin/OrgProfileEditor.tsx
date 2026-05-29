@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from "react";
 import { Label, TextInput, Button, Select } from "flowbite-react";
-import { Save, ShieldCheck, Building2, Globe } from "lucide-react";
+import { Save, Building2, Globe } from "lucide-react";
 import type { User } from "../../types/auth";
 import CustomModal from "../shared/CustomModal";
 
@@ -36,11 +36,11 @@ const OrgProfileEditor: React.FC<OrgProfileEditorProps> = ({ org, onClose, onSav
 		onClose();
 	};
 
-	const statusOptions = [
-		{ label: "Active", color: "bg-green-500" },
-		{ label: "Suspended", color: "bg-red-500" },
-		{ label: "Pending", color: "bg-amber-500" }
-	];
+	// const statusOptions = [
+	// 	{ label: "Active", color: "bg-green-500" },
+	// 	{ label: "Suspended", color: "bg-red-500" },
+	// 	{ label: "Pending", color: "bg-amber-500" }
+	// ];
 
 	const inputClass = "[&>div>input]:rounded-2xl [&>div>input]:border-gray-100 [&>div>input]:bg-gray-50/50 [&>div>input]:p-4 [&>div>input]:text-sm [&>div>input]:font-bold dark:[&>div>input]:bg-gray-800/50 dark:[&>div>input]:border-gray-700 dark:[&>div>input]:text-gray-100 dark:[&>div>input]:placeholder-gray-500";
 	const selectClass = "[&>div>select]:rounded-2xl [&>div>select]:border-gray-100 [&>div>select]:bg-gray-50/50 [&>div>select]:p-4 [&>div>select]:text-sm [&>div>select]:font-bold dark:[&>div>select]:bg-gray-800/50 dark:[&>div>select]:border-gray-700 dark:[&>div>select]:text-gray-100";
@@ -76,31 +76,30 @@ const OrgProfileEditor: React.FC<OrgProfileEditorProps> = ({ org, onClose, onSav
 						<Globe size={14} />
 						Classification & Category
 					</div>
-					<div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
+					{/* grid grid-cols-1 sm:grid-cols-2 gap-6 */}
+					<div className="">
 						<div className="space-y-3">
 							<Label className={labelClass} >Main Category</Label>
 							<Select 
 								defaultValue={org.profile.category}
 								className={selectClass}
 							>
-								<option className="dark:bg-gray-900">Student Government</option>
 								<option className="dark:bg-gray-900">Academic Organization</option>
-								<option className="dark:bg-gray-900">Religious Group</option>
-								<option className="dark:bg-gray-900">Socio-Civic</option>
+								<option className="dark:bg-gray-900">Club</option>
 							</Select>
 						</div>
-						<div className="space-y-3">
+						{/* <div className="space-y-3">
 							<Label className={labelClass} >Access Level</Label>
 							<TextInput 
 								defaultValue={org.profile.accessLevel}
 								className={inputClass} 
 							/>
-						</div>
+						</div> */}
 					</div>
 				</div>
 				
 				{/* Status Section */}
-				<div className="space-y-6">
+				{/* <div className="space-y-6">
 					<div className="flex items-center gap-2 text-[10px] font-black text-gray-400 dark:text-gray-500 uppercase tracking-[0.2em]">
 						<ShieldCheck size={14} />
 						Access Control
@@ -123,7 +122,7 @@ const OrgProfileEditor: React.FC<OrgProfileEditorProps> = ({ org, onClose, onSav
 							</button>
 						))}
 					</div>
-				</div>
+				</div> */}
 
 				{/* Action Footer */}
 				<div className="pt-6 flex gap-4">

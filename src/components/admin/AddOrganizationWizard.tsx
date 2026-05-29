@@ -76,10 +76,8 @@ const AddOrganizationWizard: React.FC<AddOrganizationWizardProps> = ({ show, onC
 									required 
 									className={`${selectClass} [&>div>select]:pl-11`}
 								>
-									<option className="dark:bg-gray-900">Student Government</option>
 									<option className="dark:bg-gray-900">Academic Organization</option>
-									<option className="dark:bg-gray-900">Religious Group</option>
-									<option className="dark:bg-gray-900">Socio-Civic</option>
+									<option className="dark:bg-gray-900">Club</option>
 								</Select>
 							</div>
 						</div>

@@ -19,6 +19,7 @@ import {
     CreditCard
 } from "lucide-react";
 import { USER_REGISTRY } from "../../services/mockRegistry";
+import { ADMINISTRATIVE_REQUIREMENTS, DEPARTMENT_ORGANIZATION_MAP } from "../../services/dataMocks";
 import { Card, Badge, TextInput, Select } from "flowbite-react";
 
 interface Requirement {
@@ -37,9 +38,8 @@ interface Violation {
 interface Payment {
     id: string;
     receiptNo: string;
-    amount: string;
     date: string;
-    status: 'Complete' | 'Pending';
+    status: 'PAID' | 'NOT PAID';
 }
 
 interface OrgMembership {
@@ -67,33 +67,50 @@ const StudentDetail: React.FC = () => {
         if (foundStudent) {
             // eslint-disable-next-line react-hooks/set-state-in-effect
             setStudent(foundStudent);
+            const course = foundStudent.profile.course || "BSIT";
             setFormData({
                 firstName: foundStudent.profile.firstName || "",
                 lastName: foundStudent.profile.lastName || "",
                 email: `${foundStudent.profile.firstName?.toLowerCase()}.${foundStudent.profile.lastName?.toLowerCase()}@omsc.edu.ph`,
                 phone: "0912 345 6789",
                 schoolId: foundStudent.profile.schoolId || "",
-                course: foundStudent.profile.course || "",
+                course: course,
                 status: foundStudent.profile.status || "Active",
                 enrollmentDate: "August 15, 2024"
             });
 
-            setRequirements([
-                { id: "ssg", name: "SSG (Student Government)", status: "Checked" },
-                { id: "lsc", name: "LSC (Library Student Council)", status: "Pending" },
-                { id: "library", name: "Library Slip", status: "Pending" }
-            ]);
+            // Dynamically generate requirements based on course
+            const orgs = DEPARTMENT_ORGANIZATION_MAP[course];
+            const dynamicReqs: Requirement[] = [
+                ...ADMINISTRATIVE_REQUIREMENTS.map(req => ({
+                    id: req.id,
+                    name: req.name,
+                    status: 'Pending' as const
+                })),
+            ];
+
+            if (orgs) {
+                dynamicReqs.push(
+                    { id: "req_ssg", name: `${orgs.ssg} Clearance`, status: 'Checked' as const },
+                    { id: "req_local", name: `${orgs.local} Clearance`, status: 'Pending' as const },
+                    { id: "req_club", name: `${orgs.club} Clearance`, status: 'Pending' as const }
+                );
+            }
+
+            setRequirements(dynamicReqs);
+
             setViolations([
                 { id: "v1", title: "Late Submission (Major Project)", date: "2024-05-15", status: "Pending" },
                 { id: "v2", title: "Dress Code Violation", date: "2024-03-10", status: "Settled" }
             ]);
             setPayments([
-                { id: "p1", receiptNo: "OR-12345", amount: "₱500.00", date: "2024-08-15", status: "Complete" },
-                { id: "p2", receiptNo: "N/A", amount: "₱200.00", date: "N/A", status: "Pending" }
+                { id: "p1", receiptNo: "SSG", date: "2025-08-15", status: "PAID" },
+                { id: "p2", receiptNo: "PADC", date: "2025-08-15", status: "NOT PAID" },
+                { id: "p3", receiptNo: "SciMath Club", date: "2025-08-15", status: "PAID" },
             ]);
             setOrganizations([
-                { id: "o1", name: "SSG", role: "Officer" },
-                { id: "o2", name: "PADC", role: "Member" }
+                { id: "o1", name: orgs?.ssg || "SSG", role: "Officer" },
+                { id: "o2", name: orgs?.local || "PADC", role: "Member" }
             ]);
         }
     }, [id]);
@@ -114,7 +131,7 @@ const StudentDetail: React.FC = () => {
     const overallClearance = useMemo(() => {
         const allReqsCleared = requirements.every(r => r.status === 'Checked');
         const allViolationsSettled = violations.every(v => v.status === 'Settled');
-        const allPaymentsComplete = payments.every(p => p.status === 'Complete');
+        const allPaymentsComplete = payments.every(p => p.status === 'PAID');
         
         return allReqsCleared && allViolationsSettled && allPaymentsComplete ? 'CLEARED' : 'PENDING';
     }, [requirements, violations, payments]);
@@ -158,8 +175,9 @@ const StudentDetail: React.FC = () => {
             { id: "v2", title: "Dress Code Violation", date: "2024-03-10", status: "Settled" }
         ]);
         setPayments([
-            { id: "p1", receiptNo: "OR-12345", amount: "₱500.00", date: "2024-08-15", status: "Complete" },
-            { id: "p2", receiptNo: "N/A", amount: "₱200.00", date: "N/A", status: "Pending" }
+            { id: "p1", receiptNo: "SSG", date: "2025-08-15", status: "PAID" },
+            { id: "p2", receiptNo: "PADC", date: "2025-08-15", status: "NOT PAID" },
+            { id: "p3", receiptNo: "SciMath Club", date: "2025-08-15", status: "PAID" },
         ]);
         
         setIsEditing(false);
@@ -347,10 +365,16 @@ const StudentDetail: React.FC = () => {
                                         {req.name}
                                     </span>
                                 </div>
-                                <CustomSwitch 
-                                    checked={req.status === 'Checked'} 
-                                    onChange={() => toggleRequirement(req.id)} 
-                                />
+                                {isEditing ? (
+                                    <CustomSwitch 
+                                        checked={req.status === 'Checked'} 
+                                        onChange={() => toggleRequirement(req.id)} 
+                                    />
+                                ) : (
+                                    <Badge color={req.status === 'Checked' ? 'success' : 'warning'} className="rounded-full px-3 py-1 text-[8px] font-black uppercase tracking-widest">
+                                        {req.status}
+                                    </Badge>
+                                )}
                             </div>
                         ))}
                     </div>
@@ -432,57 +456,40 @@ const StudentDetail: React.FC = () => {
                 </Card>
 
                 {/* Payment History Section */}
-                <Card className="border-none shadow-sm bg-white dark:bg-gray-900 p-6 rounded-4xl">
-                    <div className="flex items-center gap-3 mb-8">
-                        <div className="p-2 rounded-xl bg-primary-50 dark:bg-primary-900/20 text-primary-900 dark:text-primary-400">
+                <Card className="border-none shadow-sm bg-white dark:bg-gray-900 p-8 rounded-4xl">
+                    <div className="flex items-center gap-4 mb-8 text-left">
+                        <div className="p-3 rounded-2xl bg-green-50 dark:bg-green-900/20 text-green-600 dark:text-green-400">
                             <CreditCard size={20} />
                         </div>
                         <h3 className="text-lg font-black text-gray-900 dark:text-white uppercase tracking-tight">Payment History</h3>
                     </div>
 
-                    <div className="overflow-x-auto">
-                        <table className="w-full text-left">
-                            <thead>
-                                <tr className="border-b border-gray-100 dark:border-gray-800">
-                                    <th className="pb-4 text-[10px] font-black text-gray-400 uppercase tracking-[0.2em]">Receipt #</th>
-                                    <th className="pb-4 text-[10px] font-black text-gray-400 uppercase tracking-[0.2em]">Amount</th>
-                                    <th className="pb-4 text-[10px] font-black text-gray-400 uppercase tracking-[0.2em]">Date</th>
-                                    <th className="pb-4 text-[10px] font-black text-gray-400 uppercase tracking-[0.2em]">Status</th>
-                                </tr>
-                            </thead>
-                            <tbody className="divide-y divide-gray-50 dark:divide-gray-800">
-                                {payments.map((p) => (
-                                    <tr key={p.id} className="group">
-                                        <td className="py-4">
-                                            <p className="text-sm font-bold text-gray-900 dark:text-white">{p.receiptNo}</p>
-                                        </td>
-                                        <td className="py-4">
-                                            <p className="text-sm font-black text-primary-900 dark:text-primary-400">{p.amount}</p>
-                                        </td>
-                                        <td className="py-4">
-                                            <p className="text-xs font-medium text-gray-500">{p.date}</p>
-                                        </td>
-                                        <td className="py-4">
-                                            {isEditing ? (
-                                                <Select 
-                                                    value={p.status} 
-                                                    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-                                                    onChange={(e) => setPayments(prev => prev.map(item => item.id === p.id ? { ...item, status: e.target.value as any } : item))}
-                                                    sizing="sm"
-                                                >
-                                                    <option value="Pending">Pending</option>
-                                                    <option value="Complete">Complete</option>
-                                                </Select>
-                                            ) : (
-                                                <Badge color={p.status === 'Complete' ? 'success' : 'warning'} size="xs" className="rounded-full uppercase text-[9px] font-black px-3">
-                                                    {p.status}
-                                                </Badge>
-                                            )}
-                                        </td>
-                                    </tr>
-                                ))}
-                            </tbody>
-                        </table>
+                    <div className="space-y-6">
+                        {payments.map((p) => (
+                            <div key={p.id} className="flex items-center justify-between group p-2 text-left">
+                                <div>
+                                    <p className="text-[10px] font-black text-gray-400 uppercase tracking-widest mb-1">{p.receiptNo}</p>
+                                </div>
+                                <div className="flex items-center gap-4">
+                                    {isEditing ? (
+                                        <Select 
+                                            value={p.status} 
+                                            // eslint-disable-next-line @typescript-eslint/no-explicit-any
+                                            onChange={(e) => setPayments(prev => prev.map(item => item.id === p.id ? { ...item, status: e.target.value as any } : item))}
+                                            sizing="sm"
+                                            className="min-w-[120px]"
+                                        >
+                                            <option value="NOT PAID">NOT PAID</option>
+                                            <option value="PAID">PAID</option>
+                                        </Select>
+                                    ) : (
+                                        <Badge color={p.status === 'PAID' ? 'success' : 'warning'} className="rounded-full px-3 py-1 text-[8px] font-black uppercase tracking-widest">
+                                            {p.status}
+                                        </Badge>
+                                    )}
+                                </div>
+                            </div>
+                        ))}
                     </div>
                 </Card>
             </div>
