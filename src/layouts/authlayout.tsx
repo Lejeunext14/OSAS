@@ -63,53 +63,164 @@ const AuthLayout: React.FC = () => {
         <AppSidebar isCollapsed={sidebarCollapsed} setIsCollapsed={setSidebarCollapsed} />
       </div>
 
-      {/* Mobile Sidebar (Fixed Overlay) */}
+      {/* Mobile Sidebar (Fixed Overlay + Backdrop) */}
+      {mobileSidebarOpen && (
+        <div
+          className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs transition-opacity sm:hidden"
+          onClick={() => setMobileSidebarOpen(false)}
+          aria-hidden="true"
+        />
+      )}
       <div
-        className={`fixed inset-y-0 left-0 z-40 w-64 bg-white dark:bg-gray-900 border-r border-gray-200 dark:border-gray-800 transform transition-transform duration-300 ease-in-out sm:hidden ${mobileSidebarOpen ? "translate-x-0" : "-translate-x-full"
-          }`}
+        className={`fixed inset-y-0 left-0 z-50 w-72 bg-white dark:bg-gray-900 border-r border-gray-200 dark:border-gray-800 shadow-2xl transform transition-transform duration-300 ease-in-out sm:hidden flex flex-col ${
+          mobileSidebarOpen ? "translate-x-0" : "-translate-x-full"
+        }`}
       >
-        <div className="flex items-center justify-between px-4 py-3 border-b border-gray-100 dark:border-gray-800">
-          <span className="text-sm font-semibold text-gray-700 dark:text-gray-300">Navigation</span>
-          <button
-            type="button"
-            onClick={() => setMobileSidebarOpen(false)}
-            className="p-1 rounded-md text-gray-500 hover:text-gray-700 dark:hover:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-800"
-            aria-label="Close sidebar"
-          >
-            <X size={18} />
-          </button>
-        </div>
-        <AppSidebar isCollapsed={false} setIsCollapsed={() => { }} />
+        <AppSidebar
+          isCollapsed={false}
+          setIsCollapsed={() => {}}
+          isMobile={true}
+          onCloseMobile={() => setMobileSidebarOpen(false)}
+        />
       </div>
 
       {/* Main Content Area */}
       <div className="flex-1 flex flex-col min-w-0 h-screen overflow-y-auto relative">
-        <button
-          type="button"
-          onClick={() => setMobileSidebarOpen(true)}
-          className="fixed top-4 left-4 z-50 p-2 rounded-lg bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 shadow-sm text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-100 hover:bg-gray-100 dark:hover:bg-gray-800 sm:hidden"
-          aria-label="Open sidebar"
-        >
-          <Menu size={20} />
-        </button>
-        {mobileSidebarOpen && (
-          <div
-            className="fixed inset-0 z-30 bg-black/40 sm:hidden"
-            onClick={() => setMobileSidebarOpen(false)}
-          />
+        {/* Mobile Header Bar */}
+        <header className="sticky top-0 z-30 flex items-center justify-between px-4 py-3 bg-white/95 dark:bg-gray-900/95 backdrop-blur-md border-b border-gray-200 dark:border-gray-800 sm:hidden">
+          <div className="flex items-center gap-3">
+            <button
+              type="button"
+              onClick={() => setMobileSidebarOpen(true)}
+              className="p-2 rounded-xl bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-200 hover:bg-gray-200 dark:hover:bg-gray-700 transition-colors focus:outline-none"
+              aria-label="Open sidebar menu"
+            >
+              <Menu size={20} />
+            </button>
+            <div className="flex items-center gap-2">
+              <img src="/logo.png" alt="OMSC" className="h-6 w-6 rounded-full" />
+              <span className="font-extrabold text-sm tracking-tight text-gray-900 dark:text-gray-100">
+                OMSC <span className="text-primary-900 dark:text-primary-400">Sync</span>
+              </span>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-2 relative">
+            {/* Search Action Mobile */}
+            <button 
+              onClick={() => { setShowSearch(!showSearch); setShowNotifications(false); setShowUserMenu(false); }}
+              className={`p-2 rounded-xl border transition-all ${
+                showSearch 
+                ? "bg-primary-900 text-white border-primary-900" 
+                : "bg-white dark:bg-gray-900 border-gray-200 dark:border-gray-800 text-gray-500 hover:text-primary-900"
+              }`}
+              aria-label="Search"
+            >
+              <SearchIcon size={18} />
+            </button>
+
+            {/* Notifications Action Mobile */}
+            <button 
+              onClick={() => { setShowNotifications(!showNotifications); setShowUserMenu(false); setShowSearch(false); }}
+              className={`p-2 rounded-xl border transition-all relative ${
+                showNotifications 
+                ? "bg-primary-900 text-white border-primary-900" 
+                : "bg-white dark:bg-gray-900 border-gray-200 dark:border-gray-800 text-gray-500 hover:text-primary-900"
+              }`}
+              aria-label="Notifications"
+            >
+              <Bell size={18} />
+              <span className="absolute top-1.5 right-1.5 h-2 w-2 bg-red-500 rounded-full animate-pulse" />
+            </button>
+
+            {/* User Menu Avatar Mobile */}
+            <button
+              onClick={() => { setShowUserMenu(!showUserMenu); setShowNotifications(false); setShowSearch(false); }}
+              className="h-8 w-8 rounded-xl bg-primary-900 flex items-center justify-center text-white font-bold text-xs shadow-sm"
+              aria-label="User Menu"
+            >
+              {displayName[0]}
+            </button>
+          </div>
+        </header>
+
+        {/* Floating Dropdowns for Search, Notifications, User Menu (Mobile & Desktop) */}
+        {showSearch && (
+          <div className="fixed sm:absolute top-16 right-4 sm:top-20 sm:right-10 w-[calc(100vw-2rem)] sm:w-[480px] max-w-[480px] bg-white dark:bg-gray-900 rounded-3xl sm:rounded-4xl shadow-2xl border border-gray-100 dark:border-gray-800 p-4 z-40 animate-in fade-in zoom-in-95 duration-200">
+            <div className="relative">
+              <SearchIcon className="absolute left-4 sm:left-5 top-1/2 -translate-y-1/2 text-gray-400" size={18} />
+              <input 
+                autoFocus
+                placeholder="Search for requirements, events, or files..."
+                className="w-full pl-11 sm:pl-14 pr-4 sm:pr-6 py-3 sm:py-4 bg-gray-50 dark:bg-gray-800 border-none rounded-xl sm:rounded-2xl text-sm font-bold text-gray-900 dark:text-gray-100 placeholder-gray-400 focus:ring-2 focus:ring-primary-900/10"
+              />
+            </div>
+          </div>
         )}
-        <main className="flex-1 p-6 md:p-10 lg:p-16">
+
+        {showNotifications && (
+          <div className="fixed sm:absolute top-16 right-4 sm:top-20 sm:right-10 w-[calc(100vw-2rem)] sm:w-80 max-w-sm bg-white dark:bg-gray-900 rounded-3xl sm:rounded-[2.5rem] shadow-2xl border border-gray-100 dark:border-gray-800 overflow-hidden z-40 animate-in fade-in slide-in-from-top-4 duration-200">
+            <div className="p-6 border-b border-gray-50 dark:border-gray-800 flex items-center justify-between text-left">
+              <h3 className="text-sm font-black text-gray-900 dark:text-gray-100 uppercase tracking-tight">Notifications</h3>
+              <button className="text-[10px] font-black text-primary-900 dark:text-primary-400 uppercase tracking-widest hover:underline">Mark all read</button>
+            </div>
+            <div className="max-h-96 overflow-y-auto">
+              {MOCK_NOTIFICATIONS.map((n) => (
+                <div key={n.id} className="p-6 hover:bg-gray-50 dark:hover:bg-gray-800 transition-colors cursor-pointer border-b border-gray-50 dark:border-gray-800 last:border-0 text-left">
+                  <div className="flex gap-4">
+                    <div className={`mt-1 p-2 rounded-lg bg-gray-50 dark:bg-gray-900 ${n.color}`}>
+                      <n.icon size={16} />
+                    </div>
+                    <div className="space-y-1">
+                      <p className="text-xs font-black text-gray-900 dark:text-gray-100 uppercase tracking-tight">{n.title}</p>
+                      <p className="text-xs text-gray-500 dark:text-gray-400 leading-relaxed">{n.desc}</p>
+                      <p className="text-[9px] font-bold text-gray-400 uppercase tracking-widest pt-1">{n.time}</p>
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+            <button className="w-full p-4 bg-gray-50 dark:bg-gray-800/50 text-[10px] font-black text-gray-400 uppercase tracking-widest hover:text-primary-900 transition-colors">
+              View All Activity
+            </button>
+          </div>
+        )}
+
+        {showUserMenu && (
+          <div className="fixed sm:absolute top-16 right-4 sm:top-20 sm:right-10 w-64 bg-white dark:bg-gray-900 rounded-3xl sm:rounded-[2.5rem] shadow-2xl border border-gray-100 dark:border-gray-800 p-4 z-40 animate-in fade-in slide-in-from-top-4 duration-200 text-left">
+            <div className="p-4 mb-2">
+              <p className="text-sm font-black text-gray-900 dark:text-gray-100 uppercase tracking-tight">{displayName}</p>
+              <p className="text-[10px] font-bold text-gray-400 uppercase tracking-widest mt-1">{user.role}</p>
+            </div>
+            <div className="space-y-1">
+              <button 
+                onClick={() => { navigate('/settings'); setShowUserMenu(false); }}
+                className="w-full flex items-center gap-3 px-4 py-3 rounded-2xl text-[10px] font-black uppercase tracking-widest text-gray-500 hover:text-primary-900 hover:bg-primary-50 dark:hover:bg-primary-900/10 transition-all cursor-pointer"
+              >
+                <Settings size={14} /> Settings
+              </button>
+              <button 
+                onClick={() => { logout(); navigate('/login'); }}
+                className="w-full flex items-center gap-3 px-4 py-3 rounded-2xl text-[10px] font-black uppercase tracking-widest text-red-500 hover:bg-red-50 dark:hover:bg-red-900/10 transition-all cursor-pointer"
+              >
+                <X size={14} /> Sign Out
+              </button>
+            </div>
+          </div>
+        )}
+
+        <main className="flex-1 p-4 sm:p-6 md:p-10 lg:p-16">
           <div className="max-w-7xl mx-auto">
-            <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 md:gap-6 mb-8 lg:mb-12">
+            <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 md:gap-6 mb-6 sm:mb-8 lg:mb-12">
               <div className="text-left">
                 <h1 className="text-2xl md:text-3xl lg:text-4xl font-extrabold text-gray-900 dark:text-gray-100 tracking-tight">{pageTitle}</h1>
-                <p className="mt-3 text-base md:text-lg text-gray-500 dark:text-gray-400">
+                <p className="mt-2 sm:mt-3 text-sm sm:text-base md:text-lg text-gray-500 dark:text-gray-400">
                   Welcome back, <span className="font-semibold text-primary-900 dark:text-primary-400">{displayName}</span>
                 </p>
               </div>
 
-              {/* Header Actions: Search & Notifications */}
-              <div className="flex items-center gap-4 self-end md:self-auto relative">
+              {/* Desktop Header Actions: Search & Notifications */}
+              <div className="hidden sm:flex items-center gap-4 self-end md:self-auto relative">
                 {/* Search Action */}
                 <div className="relative">
                   <button 
@@ -122,19 +233,6 @@ const AuthLayout: React.FC = () => {
                   >
                     <SearchIcon size={20} className="group-hover:scale-110 transition-transform" />
                   </button>
-                  
-                  {showSearch && (
-                    <div className="absolute right-0 mt-4 w-[320px] md:w-[480px] bg-white dark:bg-gray-900 rounded-4xl shadow-2xl border border-gray-100 dark:border-gray-800 p-4 z-50 animate-in fade-in zoom-in-95 duration-200">
-                      <div className="relative">
-                        <SearchIcon className="absolute left-5 top-1/2 -translate-y-1/2 text-gray-400" size={18} />
-                        <input 
-                          autoFocus
-                          placeholder="Search for requirements, events, or files..."
-                          className="w-full pl-14 pr-6 py-4 bg-gray-50 dark:bg-gray-800 border-none rounded-2xl text-sm font-bold text-gray-900 dark:text-gray-100 placeholder-gray-400 focus:ring-2 focus:ring-primary-900/10"
-                        />
-                      </div>
-                    </div>
-                  )}
                 </div>
 
                 {/* Notifications Action */}
@@ -150,34 +248,6 @@ const AuthLayout: React.FC = () => {
                     <Bell size={20} className="group-hover:scale-110 transition-transform" />
                     <span className="absolute top-2 right-2 h-2.5 w-2.5 bg-red-500 border-2 border-white dark:border-gray-900 rounded-full animate-pulse" />
                   </button>
-
-                  {showNotifications && (
-                    <div className="absolute right-0 mt-4 w-80 bg-white dark:bg-gray-900 rounded-[2.5rem] shadow-2xl border border-gray-100 dark:border-gray-800 overflow-hidden z-50 animate-in fade-in slide-in-from-top-4 duration-200">
-                      <div className="p-6 border-b border-gray-50 dark:border-gray-800 flex items-center justify-between text-left">
-                        <h3 className="text-sm font-black text-gray-900 dark:text-gray-100 uppercase tracking-tight">Notifications</h3>
-                        <button className="text-[10px] font-black text-primary-900 dark:text-primary-400 uppercase tracking-widest hover:underline">Mark all read</button>
-                      </div>
-                      <div className="max-h-96 overflow-y-auto">
-                        {MOCK_NOTIFICATIONS.map((n) => (
-                          <div key={n.id} className="p-6 hover:bg-gray-50 dark:hover:bg-gray-800 transition-colors cursor-pointer border-b border-gray-50 dark:border-gray-800 last:border-0 text-left">
-                            <div className="flex gap-4">
-                              <div className={`mt-1 p-2 rounded-lg bg-gray-50 dark:bg-gray-900 ${n.color}`}>
-                                <n.icon size={16} />
-                              </div>
-                              <div className="space-y-1">
-                                <p className="text-xs font-black text-gray-900 dark:text-gray-100 uppercase tracking-tight">{n.title}</p>
-                                <p className="text-xs text-gray-500 dark:text-gray-400 leading-relaxed">{n.desc}</p>
-                                <p className="text-[9px] font-bold text-gray-400 uppercase tracking-widest pt-1">{n.time}</p>
-                              </div>
-                            </div>
-                          </div>
-                        ))}
-                      </div>
-                      <button className="w-full p-4 bg-gray-50 dark:bg-gray-800/50 text-[10px] font-black text-gray-400 uppercase tracking-widest hover:text-primary-900 transition-colors">
-                        View All Activity
-                      </button>
-                    </div>
-                  )}
                 </div>
 
                 <div className="h-10 w-px bg-gray-200 dark:bg-gray-800 mx-2 hidden md:block" />
@@ -192,29 +262,6 @@ const AuthLayout: React.FC = () => {
                       {displayName[0]}
                     </div>
                   </button>
-
-                  {showUserMenu && (
-                    <div className="absolute right-0 mt-4 w-64 bg-white dark:bg-gray-900 rounded-[2.5rem] shadow-2xl border border-gray-100 dark:border-gray-800 p-4 z-50 animate-in fade-in slide-in-from-top-4 duration-200 text-left">
-                      <div className="p-4 mb-2">
-                        <p className="text-sm font-black text-gray-900 dark:text-gray-100 uppercase tracking-tight">{displayName}</p>
-                        <p className="text-[10px] font-bold text-gray-400 uppercase tracking-widest mt-1">{user.role}</p>
-                      </div>
-                      <div className="space-y-1">
-                        <button 
-                          onClick={() => { navigate('/settings'); setShowUserMenu(false); }}
-                          className="w-full flex items-center gap-3 px-4 py-3 rounded-2xl text-[10px] font-black uppercase tracking-widest text-gray-500 hover:text-primary-900 hover:bg-primary-50 dark:hover:bg-primary-900/10 transition-all"
-                        >
-                          <Settings size={14} /> Settings
-                        </button>
-                        <button 
-                          onClick={() => { logout(); navigate('/login'); }}
-                          className="w-full flex items-center gap-3 px-4 py-3 rounded-2xl text-[10px] font-black uppercase tracking-widest text-red-500 hover:bg-red-50 dark:hover:bg-red-900/10 transition-all"
-                        >
-                          <X size={14} /> Sign Out
-                        </button>
-                      </div>
-                    </div>
-                  )}
                 </div>
               </div>
             </div>

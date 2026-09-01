@@ -17,6 +17,7 @@ import {
 	Database,
 	CalendarDays,
 	LogOut,
+	X,
 } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
 import { useTheme, type Theme } from "../context/ThemeContext";
@@ -24,6 +25,8 @@ import { useTheme, type Theme } from "../context/ThemeContext";
 interface AppSidebarProps {
 	isCollapsed: boolean;
 	setIsCollapsed: (collapsed: boolean) => void;
+	isMobile?: boolean;
+	onCloseMobile?: () => void;
 }
 
 interface NavItem {
@@ -36,6 +39,8 @@ interface NavItem {
 const AppSidebar: React.FC<AppSidebarProps> = ({
 	isCollapsed,
 	setIsCollapsed,
+	isMobile = false,
+	onCloseMobile,
 }) => {
 	const { user, logout } = useAuth();
 	const { theme, setTheme } = useTheme();
@@ -134,9 +139,11 @@ const AppSidebar: React.FC<AppSidebarProps> = ({
 					];
 	return (
 		<aside
-			className={`fixed top-0 left-0 z-40 h-screen transition-all duration-300 ease-in-out border-r border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-900 flex flex-col shadow-sm ${
-				isCollapsed ? "w-20" : "w-64"
-			}`}
+			className={`${
+				isMobile
+					? "relative h-full w-full border-r-0"
+					: `fixed top-0 left-0 z-40 h-screen ${isCollapsed ? "w-20" : "w-64"}`
+			} transition-all duration-300 ease-in-out border-r border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-900 flex flex-col shadow-sm`}
 		>
 			{/* Logo Section */}
 			<div
@@ -160,7 +167,7 @@ const AppSidebar: React.FC<AppSidebarProps> = ({
 						/>
 					</div>
 					{!isCollapsed && (
-						<div className="flex flex-col">
+						<div className="flex flex-col flex-1 min-w-0">
 							<span className="text-xl font-black text-gray-900 dark:text-gray-100 tracking-tighter uppercase">
 								OMSC{" "}
 								<span className="text-primary-900 dark:text-primary-400">
@@ -168,9 +175,19 @@ const AppSidebar: React.FC<AppSidebarProps> = ({
 								</span>
 							</span>
 							<span className="text-[10px] font-bold text-gray-400 dark:text-gray-500 uppercase tracking-widest leading-none">
-								Admin Portal
+								{isAdmin ? "Admin Portal" : isOrg ? "Org Portal" : "Student Portal"}
 							</span>
 						</div>
+					)}
+					{isMobile && onCloseMobile && (
+						<button
+							type="button"
+							onClick={onCloseMobile}
+							className="p-1.5 rounded-lg text-gray-500 hover:text-gray-900 dark:text-gray-400 dark:hover:text-gray-100 hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors ml-auto"
+							aria-label="Close sidebar"
+						>
+							<X size={20} />
+						</button>
 					)}
 				</div>
 			</div>
@@ -189,6 +206,9 @@ const AppSidebar: React.FC<AppSidebarProps> = ({
 									onClick={() => {
 										if (isPaymentsItem) {
 											setPaymentsOpen((current) => !current);
+										}
+										if (isMobile && onCloseMobile) {
+											onCloseMobile();
 										}
 									}}
 									className={({ isActive }) => {
@@ -314,26 +334,28 @@ const AppSidebar: React.FC<AppSidebarProps> = ({
 					</button>
 
 					{/* Collapse Button */}
-					<button
-						onClick={() => setIsCollapsed(!isCollapsed)}
-						className={`flex items-center justify-center rounded-lg transition-all duration-200 hover:bg-gray-100 dark:hover:bg-gray-800 text-gray-400 hover:text-gray-900 dark:hover:text-gray-100 ${
-							isCollapsed ? "h-9 w-9" : "h-9 flex-1 gap-1.5"
-						}`}
-						title={
-							isCollapsed ? "Expand sidebar" : "Collapse sidebar"
-						}
-					>
-						{isCollapsed ? (
-							<ChevronRight size={15} />
-						) : (
-							<>
-								<ChevronLeft size={15} />
-								<span className="text-[9px] font-bold uppercase tracking-wider">
-									Collapse
-								</span>
-							</>
-						)}
-					</button>
+					{!isMobile && (
+						<button
+							onClick={() => setIsCollapsed(!isCollapsed)}
+							className={`flex items-center justify-center rounded-lg transition-all duration-200 hover:bg-gray-100 dark:hover:bg-gray-800 text-gray-400 hover:text-gray-900 dark:hover:text-gray-100 ${
+								isCollapsed ? "h-9 w-9" : "h-9 flex-1 gap-1.5"
+							}`}
+							title={
+								isCollapsed ? "Expand sidebar" : "Collapse sidebar"
+							}
+						>
+							{isCollapsed ? (
+								<ChevronRight size={15} />
+							) : (
+								<>
+									<ChevronLeft size={15} />
+									<span className="text-[9px] font-bold uppercase tracking-wider">
+										Collapse
+									</span>
+								</>
+							)}
+						</button>
+					)}
 				</div>
 			</div>
 		</aside>
