@@ -1,15 +1,49 @@
-import React, { useState } from "react";
+import React, { useState, useEffect, useMemo } from "react";
 import { Card } from "flowbite-react";
-import { Building2, CalendarCheck, Settings, Users, Filter } from "lucide-react";
+import { Building2, CalendarCheck, Users, Filter, Settings } from "lucide-react";
+import { api, type OrganizationListItem } from "../../services/api";
 import { USER_REGISTRY } from "../../services/mockRegistry";
 import type { User } from "../../types/auth";
 import OrgProfileEditor from "../../components/admin/OrgProfileEditor";
 import AddOrganizationWizard from "../../components/admin/AddOrganizationWizard";
 
 const OrgManagement: React.FC = () => {
-	const orgs = USER_REGISTRY.filter((user) => user.role === "Organization");
+	const [liveOrgs, setLiveOrgs] = useState<OrganizationListItem[] | null>(null);
 	const [selectedOrg, setSelectedOrg] = useState<User | null>(null);
 	const [showAddModal, setShowAddModal] = useState(false);
+
+	const fetchOrgs = async () => {
+		try {
+			const data = await api.organizations.getAll();
+			if (data && data.length > 0) {
+				setLiveOrgs(data);
+			}
+		} catch (err) {
+			console.warn("Live organizations fetch failed, using fallback:", err);
+		}
+	};
+
+	useEffect(() => {
+		// eslint-disable-next-line react-hooks/set-state-in-effect
+		fetchOrgs();
+	}, []);
+
+	const orgs = useMemo(() => {
+		if (liveOrgs && liveOrgs.length > 0) {
+			return liveOrgs.map((o) => ({
+				id: o.id,
+				orgId: o.orgCode,
+				role: "Organization" as const,
+				profile: {
+					orgName: o.orgName,
+					category: o.category,
+					status: o.status,
+					course: o.targetCourse || undefined,
+				},
+			}));
+		}
+		return USER_REGISTRY.filter((user) => user.role === "Organization");
+	}, [liveOrgs]);
 
 	return (
 		<div className="space-y-12 animate-in fade-in slide-in-from-bottom-4 duration-500">

@@ -18,6 +18,7 @@ import {
     Users,
     CreditCard
 } from "lucide-react";
+import { api } from "../../services/api";
 import { USER_REGISTRY } from "../../services/mockRegistry";
 import { ADMINISTRATIVE_REQUIREMENTS, DEPARTMENT_ORGANIZATION_MAP } from "../../services/dataMocks";
 import { Card, Badge, TextInput, Select } from "flowbite-react";
@@ -58,61 +59,119 @@ const StudentDetail: React.FC = () => {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const [formData, setFormData] = useState<any>({});
     const [requirements, setRequirements] = useState<Requirement[]>([]);
-    const [violations, setViolations] = useState<Violation[]>([]);
-    const [payments, setPayments] = useState<Payment[]>([]);
+    const [violations, setViolations] = useState<Violation[]>([
+        { id: "v1", title: "Late Submission (Major Project)", date: "2024-05-15", status: "Pending" },
+        { id: "v2", title: "Dress Code Violation", date: "2024-03-10", status: "Settled" },
+    ]);
+    const [payments, setPayments] = useState<Payment[]>([
+        { id: "p1", receiptNo: "SSG", date: "2025-08-15", status: "PAID" },
+        { id: "p2", receiptNo: "PADC", date: "2025-08-15", status: "NOT PAID" },
+        { id: "p3", receiptNo: "SciMath Club", date: "2025-08-15", status: "PAID" },
+    ]);
     const [organizations, setOrganizations] = useState<OrgMembership[]>([]);
 
     useEffect(() => {
-        const foundStudent = USER_REGISTRY.find(u => u.id === id);
-        if (foundStudent) {
-            // eslint-disable-next-line react-hooks/set-state-in-effect
-            setStudent(foundStudent);
-            const course = foundStudent.profile.course || "BSIT";
-            setFormData({
-                firstName: foundStudent.profile.firstName || "",
-                lastName: foundStudent.profile.lastName || "",
-                email: `${foundStudent.profile.firstName?.toLowerCase()}.${foundStudent.profile.lastName?.toLowerCase()}@omsc.edu.ph`,
-                phone: "0912 345 6789",
-                schoolId: foundStudent.profile.schoolId || "",
-                course: course,
-                status: foundStudent.profile.status || "Active",
-                enrollmentDate: "August 15, 2024"
-            });
+        const loadStudentData = async () => {
+            if (!id) return;
+            try {
+                const liveData = await api.students.getById(id);
+                if (liveData) {
+                    const studentObj = {
+                        id: liveData.id,
+                        loginId: liveData.loginId,
+                        studentId: liveData.studentId || liveData.loginId,
+                        role: "Student",
+                        profile: {
+                            firstName: liveData.firstName || "",
+                            lastName: liveData.lastName || "",
+                            schoolId: liveData.studentId || liveData.loginId,
+                            course: liveData.course || "BSIT",
+                            department: liveData.department || "General Academic",
+                            year: liveData.year || "1st Year",
+                            section: liveData.section || "A",
+                            campus: liveData.campus || "San Jose",
+                            status: liveData.status || "Active",
+                            bio: liveData.bio,
+                        },
+                    };
+                    setStudent(studentObj);
+                    setFormData({
+                        firstName: liveData.firstName || "",
+                        lastName: liveData.lastName || "",
+                        email: `${liveData.firstName?.toLowerCase() || 'student'}.${liveData.lastName?.toLowerCase() || 'user'}@omsc.edu.ph`,
+                        phone: "0912 345 6789",
+                        schoolId: liveData.studentId || liveData.loginId,
+                        course: liveData.course || "BSIT",
+                        status: liveData.status || "Active",
+                        enrollmentDate: "August 15, 2024"
+                    });
 
-            // Dynamically generate requirements based on course
-            const orgs = DEPARTMENT_ORGANIZATION_MAP[course];
-            const dynamicReqs: Requirement[] = [
-                ...ADMINISTRATIVE_REQUIREMENTS.map(req => ({
-                    id: req.id,
-                    name: req.name,
-                    status: 'Pending' as const
-                })),
-            ];
+                    if (liveData.requirements && liveData.requirements.length > 0) {
+                        setRequirements(
+                            liveData.requirements.map((r) => ({
+                                id: r.id,
+                                name: r.name,
+                                status: r.status === 'CLEARED' ? ('Checked' as const) : ('Pending' as const),
+                            }))
+                        );
+                    }
 
-            if (orgs) {
-                dynamicReqs.push(
-                    { id: "req_ssg", name: `${orgs.ssg} Clearance`, status: 'Checked' as const },
-                    { id: "req_local", name: `${orgs.local} Clearance`, status: 'Pending' as const },
-                    { id: "req_club", name: `${orgs.club} Clearance`, status: 'Pending' as const }
-                );
+                    if (liveData.organizations && liveData.organizations.length > 0) {
+                        setOrganizations(
+                            liveData.organizations.map((o, idx) => ({
+                                id: `org_${idx}`,
+                                name: o.orgName || o.orgCode,
+                                role: o.role || 'Member',
+                            }))
+                        );
+                    }
+                    return;
+                }
+            } catch (err) {
+                console.warn("Live student detail fetch failed, falling back to registry:", err);
             }
 
-            setRequirements(dynamicReqs);
+            const foundStudent = USER_REGISTRY.find(u => u.id === id || u.studentId === id);
+            if (foundStudent) {
+                setStudent(foundStudent);
+                const course = foundStudent.profile.course || "BSIT";
+                setFormData({
+                    firstName: foundStudent.profile.firstName || "",
+                    lastName: foundStudent.profile.lastName || "",
+                    email: `${foundStudent.profile.firstName?.toLowerCase()}.${foundStudent.profile.lastName?.toLowerCase()}@omsc.edu.ph`,
+                    phone: "0912 345 6789",
+                    schoolId: foundStudent.profile.schoolId || "",
+                    course: course,
+                    status: foundStudent.profile.status || "Active",
+                    enrollmentDate: "August 15, 2024"
+                });
 
-            setViolations([
-                { id: "v1", title: "Late Submission (Major Project)", date: "2024-05-15", status: "Pending" },
-                { id: "v2", title: "Dress Code Violation", date: "2024-03-10", status: "Settled" }
-            ]);
-            setPayments([
-                { id: "p1", receiptNo: "SSG", date: "2025-08-15", status: "PAID" },
-                { id: "p2", receiptNo: "PADC", date: "2025-08-15", status: "NOT PAID" },
-                { id: "p3", receiptNo: "SciMath Club", date: "2025-08-15", status: "PAID" },
-            ]);
-            setOrganizations([
-                { id: "o1", name: orgs?.ssg || "SSG", role: "Officer" },
-                { id: "o2", name: orgs?.local || "PADC", role: "Member" }
-            ]);
-        }
+                const orgs = DEPARTMENT_ORGANIZATION_MAP[course];
+                const dynamicReqs: Requirement[] = [
+                    ...ADMINISTRATIVE_REQUIREMENTS.map(req => ({
+                        id: req.id,
+                        name: req.name,
+                        status: 'Pending' as const
+                    })),
+                ];
+
+                if (orgs) {
+                    dynamicReqs.push(
+                        { id: "req_ssg", name: `${orgs.ssg} Clearance`, status: 'Checked' as const },
+                        { id: "req_local", name: `${orgs.local} Clearance`, status: 'Pending' as const },
+                        { id: "req_club", name: `${orgs.club} Clearance`, status: 'Pending' as const }
+                    );
+                }
+
+                setRequirements(dynamicReqs);
+                setOrganizations([
+                    { id: "o1", name: orgs?.ssg || "SSG", role: "Officer" },
+                    { id: "o2", name: orgs?.local || "PADC", role: "Member" }
+                ]);
+            }
+        };
+
+        loadStudentData();
     }, [id]);
 
     const handleInputChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
@@ -121,11 +180,22 @@ const StudentDetail: React.FC = () => {
         setFormData((prev: any) => ({ ...prev, [name]: value }));
     };
 
-    const toggleRequirement = (reqId: string) => {
+    const toggleRequirement = async (reqId: string) => {
         if (!isEditing) return;
+        const currentReq = requirements.find(r => r.id === reqId);
+        const nextStatus = currentReq?.status === 'Checked' ? 'PENDING' : 'CLEARED';
+
         setRequirements(prev => prev.map(req => 
             req.id === reqId ? { ...req, status: req.status === 'Checked' ? 'Pending' : 'Checked' } : req
         ));
+
+        if (student?.id) {
+            try {
+                await api.students.toggleRequirement(student.id, reqId, nextStatus);
+            } catch (err) {
+                console.warn("Requirement toggle API call failed:", err);
+            }
+        }
     };
 
     const overallClearance = useMemo(() => {
@@ -136,8 +206,20 @@ const StudentDetail: React.FC = () => {
         return allReqsCleared && allViolationsSettled && allPaymentsComplete ? 'CLEARED' : 'PENDING';
     }, [requirements, violations, payments]);
 
-    const handleSave = () => {
-        // In a real app, this would call an API
+    const handleSave = async () => {
+        if (student?.id) {
+            try {
+                await api.students.update(student.id, {
+                    firstName: formData.firstName,
+                    lastName: formData.lastName,
+                    course: formData.course,
+                    status: formData.status,
+                });
+            } catch (err) {
+                console.warn("Student update API call failed:", err);
+            }
+        }
+
         setStudent({
             ...student,
             profile: {
@@ -411,8 +493,7 @@ const StudentDetail: React.FC = () => {
                                             {isEditing ? (
                                                 <Select 
                                                     value={v.status} 
-                                                    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-                                                    onChange={(e) => setViolations(prev => prev.map(item => item.id === v.id ? { ...item, status: e.target.value as any } : item))}
+                                                    onChange={(e) => setViolations((prev: Violation[]) => prev.map((item: Violation) => item.id === v.id ? { ...item, status: e.target.value as 'Settled' | 'Pending' } : item))}
                                                     sizing="sm"
                                                 >
                                                     <option value="Pending">Pending</option>
@@ -474,8 +555,7 @@ const StudentDetail: React.FC = () => {
                                     {isEditing ? (
                                         <Select 
                                             value={p.status} 
-                                            // eslint-disable-next-line @typescript-eslint/no-explicit-any
-                                            onChange={(e) => setPayments(prev => prev.map(item => item.id === p.id ? { ...item, status: e.target.value as any } : item))}
+                                            onChange={(e) => setPayments((prev: Payment[]) => prev.map((item: Payment) => item.id === p.id ? { ...item, status: e.target.value as 'PAID' | 'NOT PAID' } : item))}
                                             sizing="sm"
                                             className="min-w-[120px]"
                                         >

@@ -22,6 +22,7 @@ import {
   Download
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
+import { api } from '../services/api';
 import { ADMINISTRATIVE_REQUIREMENTS, DEPARTMENT_ORGANIZATION_MAP } from '../services/dataMocks';
 import StudentProfileEditor from '../components/admin/StudentProfileEditor';
 import CustomModal from '../components/shared/CustomModal';
@@ -59,13 +60,48 @@ const StudentDashboard: React.FC = () => {
     const [showRulebookModal, setShowRulebookModal] = useState(false);
     
     const [requirements, setRequirements] = useState<Requirement[]>([]);
-    const [violations, setViolations] = useState<Violation[]>([]);
-    const [payments, setPayments] = useState<Payment[]>([]);
+    const [violations] = useState<Violation[]>([
+        { id: "v1", title: "Late Submission (Major Project)", date: "2024-05-15", status: "Pending" },
+        { id: "v2", title: "Dress Code Violation", date: "2024-03-10", status: "Settled" },
+    ]);
+    const [payments] = useState<Payment[]>([
+        { id: "p1", receiptNo: "SSG", date: "2025-08-15", status: "PAID" },
+        { id: "p2", receiptNo: "PADC", date: "2025-08-15", status: "NOT PAID" },
+        { id: "p3", receiptNo: "SciMath Club", date: "2025-08-15", status: "PAID" },
+    ]);
     const [organizations, setOrganizations] = useState<OrgMembership[]>([]);
 
     useEffect(() => {
-        if (user) {
-            // Mocking data consistent with the clearance logic
+        const loadStudentDossier = async () => {
+            if (!user) return;
+            const targetId = user.id || user.studentId;
+            if (targetId) {
+                try {
+                    const liveData = await api.students.getById(targetId);
+                    if (liveData && liveData.requirements && liveData.requirements.length > 0) {
+                        setRequirements(
+                            liveData.requirements.map((r) => ({
+                                id: r.id,
+                                name: r.name,
+                                status: r.status === 'CLEARED' ? ('Checked' as const) : ('Pending' as const),
+                            }))
+                        );
+                        if (liveData.organizations && liveData.organizations.length > 0) {
+                            setOrganizations(
+                                liveData.organizations.map((o, idx) => ({
+                                    id: `org-${idx}`,
+                                    name: o.orgName || o.orgCode,
+                                    role: o.role || 'Member',
+                                }))
+                            );
+                        }
+                        return;
+                    }
+                } catch (err) {
+                    console.warn("Live student dashboard fetch failed, using fallback:", err);
+                }
+            }
+
             const course = profile?.course || "BSIT";
             const orgs = DEPARTMENT_ORGANIZATION_MAP[course];
             
@@ -85,19 +121,7 @@ const StudentDashboard: React.FC = () => {
                 );
             }
 
-            // eslint-disable-next-line react-hooks/set-state-in-effect
             setRequirements(dynamicReqs);
-
-            setViolations([
-                { id: "v1", title: "Late Submission (Major Project)", date: "2024-05-15", status: "Pending" },
-                { id: "v2", title: "Dress Code Violation", date: "2024-03-10", status: "Settled" }
-            ]);
-            
-            setPayments([
-                { id: "p1", receiptNo: "SSG", date: "2025-08-15", status: "PAID" },
-                { id: "p2", receiptNo: "PADC", date: "2025-08-15", status: "NOT PAID" },
-                { id: "p3", receiptNo: "SciMath Club", date: "2025-08-15", status: "PAID" },
-            ]);
             
             const orgMembershipList = (profile?.organizations || ["SSG", "SC"]).map((org, index) => ({
                 id: `org-${index}`,
@@ -105,7 +129,9 @@ const StudentDashboard: React.FC = () => {
                 role: "Member"
             }));
             setOrganizations(orgMembershipList);
-        }
+        };
+
+        loadStudentDossier();
     }, [user, profile]);
 
     const overallClearance = useMemo(() => {

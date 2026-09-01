@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { Card, Button } from "flowbite-react";
 import { useNavigate } from "react-router-dom";
 import {
@@ -13,6 +13,7 @@ import {
 	Download,
 	CalendarDays,
 } from "lucide-react";
+import { api, type ReportsSummaryResponse } from "../../services/api";
 import CustomModal from "../../components/shared/CustomModal";
 import ManualEnrollmentWizard from "../../components/admin/ManualEnrollmentWizard";
 import PieChart from "../../components/shared/PieChart";
@@ -25,45 +26,60 @@ const AdminOverview: React.FC = () => {
 	const [showValidationModal, setShowValidationModal] = useState(false);
 	const [showRulebookModal, setShowRulebookModal] = useState(false);
 	const [selectedActivity, setSelectedActivity] = useState<typeof DASHBOARD_ACTIVITY[0] | null>(null);
+	const [liveReport, setLiveReport] = useState<ReportsSummaryResponse | null>(null);
+
+	useEffect(() => {
+		const loadReport = async () => {
+			try {
+				const summary = await api.reports.getSummary();
+				if (summary) {
+					setLiveReport(summary);
+				}
+			} catch (err) {
+				console.warn("Live reports fetch failed, using fallback:", err);
+			}
+		};
+		loadReport();
+	}, []);
 
 	const studentDistribution = [
-		{ label: "BSIT", value: 578, color: "#1e3a8a" }, // primary-900
-		{ label: "BSBA-OM", value: 321, color: "#2563eb" }, // blue-600
-		{ label: "BEeD", value: 192, color: "#10b981" }, // green-500
-		{ label: "BSBA-FM", value: 193, color: "#f59e0b" }, // amber-500
+		{ label: "BSIT", value: liveReport?.departmentStats?.['BSIT']?.total || 578, color: "#1e3a8a" },
+		{ label: "BSBA-OM", value: liveReport?.departmentStats?.['BSBA-OM']?.total || 321, color: "#2563eb" },
+		{ label: "BEeD", value: liveReport?.departmentStats?.['BEEd']?.total || 192, color: "#10b981" },
+		{ label: "BSBA-FM", value: liveReport?.departmentStats?.['BSBA-FM']?.total || 193, color: "#f59e0b" },
 	];
 
 	const completionStatus = [
-		{ label: "Fully Completed", value: 1142, color: "#10b981" }, // green-500
-		{ label: "In Progress", value: 142, color: "#f59e0b" }, // amber-500
+		{ label: "Fully Completed", value: liveReport ? liveReport.completedCount : 1142, color: "#10b981" },
+		{ label: "In Progress", value: liveReport ? liveReport.inProgressCount : 142, color: "#f59e0b" },
 	];
 
 	const stats = [
 		{ 
 			title: "Total Students", 
-			value: "1,284", 
+			value: liveReport ? String(liveReport.totalStudents) : "1,284", 
 			icon: Users, 
 			color: "text-blue-600",
 			bg: "bg-blue-50",
-			trend: "+12% from last month",
+			trend: liveReport ? `Active Term: ${liveReport.activeTerm}` : "+12% from last month",
 			target: "/admin/students"
 		},
 		{ 
 			title: "Active Organizations", 
-			value: "42", 
+			value: "5", 
 			icon: Building2, 
 			color: "text-primary-900",
 			bg: "bg-primary-50",
-			trend: "2 pending approval",
+			trend: "SSG, PADC, OM, FM, BEEd",
 			target: "/admin/organizations"
 		},
 		{ 
-			title: "Open Reports", 
-			value: "6", 
+			title: "Cleared Students", 
+			value: liveReport ? String(liveReport.completedCount) : "6", 
 			icon: FileText, 
 			color: "text-green-600",
 			bg: "bg-green-50",
-			trend: "All current",
+			trend: liveReport ? `${liveReport.completedCount} of ${liveReport.totalStudents} cleared` : "All current",
 			target: "/admin/report"
 		},
 	];

@@ -1,13 +1,15 @@
-import React, { useState, useMemo } from "react";
+import React, { useState, useMemo, useEffect } from "react";
 import { Label } from "flowbite-react";
 import { Search, CheckCircle2, Users } from "lucide-react";
 import CustomModal from "../shared/CustomModal";
+import { api, type ClearanceChecklistResponse } from "../../services/api";
 import { USER_REGISTRY } from "../../services/mockRegistry";
 
 interface BulkRequirementChecklistModalProps {
 	show: boolean;
 	onClose: () => void;
 	orgName: string;
+	orgCode?: string;
 }
 
 // 1. Define the TypeScript structure for tracking the checkbox states
@@ -17,7 +19,7 @@ interface CheckedStates {
 	};
 }
 
-const BulkRequirementChecklistModal: React.FC<BulkRequirementChecklistModalProps> = ({ show, onClose, orgName }) => {
+const BulkRequirementChecklistModal: React.FC<BulkRequirementChecklistModalProps> = ({ show, onClose, orgName, orgCode }) => {
 	const [searchTerm, setSearchTerm] = useState("");
 	const [filters, setFilters] = useState({
 		year: "All Years",
@@ -26,8 +28,35 @@ const BulkRequirementChecklistModal: React.FC<BulkRequirementChecklistModalProps
 		semester: "1st Semester"
 	});
 
+	const [liveData, setLiveData] = useState<ClearanceChecklistResponse | null>(null);
+	const [isSyncing, setIsSyncing] = useState(false);
+
 	// 2. Add state to keep track of checked boxes
 	const [checkedStates, setCheckedStates] = useState<CheckedStates>({});
+
+	const code = orgCode || (orgName.includes("SSG") ? "SSG" : orgName.split(" ")[0]);
+
+	useEffect(() => {
+		if (!show) return;
+		const loadChecklist = async () => {
+			try {
+				const res = await api.organizations.getClearanceChecklist(code);
+				if (res && res.checklist) {
+					setLiveData(res);
+					const initialStates: CheckedStates = {};
+					res.checklist.forEach((item) => {
+						initialStates[item.studentId] = {
+							req1: item.status === "CLEARED",
+						};
+					});
+					setCheckedStates(initialStates);
+				}
+			} catch (err) {
+				console.warn("Live checklist fetch failed, using fallback:", err);
+			}
+		};
+		loadChecklist();
+	}, [show, code]);
 
 	const requirements = [
 		{ id: "req1", name: "Paid" },
@@ -176,19 +205,37 @@ const BulkRequirementChecklistModal: React.FC<BulkRequirementChecklistModalProps
 				{/* Footer Info */}
 				<div className="mt-8 flex items-center gap-2">
 					<Users size={14} className="text-primary-900" />
-					<span className="text-[10px] font-black uppercase tracking-widest text-gray-400">{students.length} Members Filtered</span>
+					<span className="text-[10px] font-black uppercase tracking-widest text-gray-400">
+						{liveData ? liveData.checklist.length : students.length} Members Filtered
+					</span>
 				</div>
 
 				<div className="mt-10 pt-8 border-t border-gray-100 dark:border-gray-800 flex justify-end gap-4">
 					<button onClick={onClose} className="px-8 py-3 rounded-xl bg-gray-50 dark:bg-gray-800 text-[10px] font-black uppercase tracking-widest text-gray-400 hover:text-gray-600 transition-all">
 						Discard
 					</button>
-					{/* 5. You can now access checkedStates inside your Sync Changes logic */}
 					<button
-						onClick={() => console.log("Submitting Changes:", checkedStates)}
+						disabled={isSyncing}
+						onClick={async () => {
+							setIsSyncing(true);
+							try {
+								const clearedIds = Object.entries(checkedStates)
+									.filter(([, reqs]) => Object.values(reqs).some(Boolean))
+									.map(([stId]) => stId);
+
+								if (clearedIds.length > 0) {
+									await api.organizations.bulkUpdateClearance(code, clearedIds, 'CLEARED', `Bulk signed off by ${orgName}`);
+								}
+								onClose();
+							} catch (err) {
+								console.warn("Bulk clearance sync failed:", err);
+							} finally {
+								setIsSyncing(false);
+							}
+						}}
 						className="px-10 py-3 rounded-xl bg-primary-900 text-white text-[10px] font-black uppercase tracking-widest shadow-xl shadow-primary-900/20 hover:bg-black transition-all active:scale-95"
 					>
-						Sync Changes
+						{isSyncing ? "Syncing..." : "Sync Changes"}
 					</button>
 				</div>
 			</div>
