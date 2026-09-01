@@ -6,6 +6,7 @@ import { studentsRouter } from './routes/students.routes';
 import { termsRouter } from './routes/terms.routes';
 import { reportsRouter } from './routes/reports.routes';
 import { calendarRouter } from './routes/calendar.routes';
+import { organizationsRouter } from './routes/organizations.routes';
 
 dotenv.config();
 
@@ -21,6 +22,7 @@ app.use(express.json());
 // API Routes
 app.use('/api/v1/auth', authRouter);
 app.use('/api/v1/students', studentsRouter);
+app.use('/api/v1/organizations', organizationsRouter);
 app.use('/api/v1/terms', termsRouter);
 app.use('/api/v1/reports', reportsRouter);
 app.use('/api/v1/calendar', calendarRouter);

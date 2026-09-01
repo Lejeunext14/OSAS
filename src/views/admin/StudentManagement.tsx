@@ -1,6 +1,7 @@
-import React, { useMemo, useState } from "react";
+import React, { useMemo, useState, useEffect } from "react";
 import { Search, Filter, UserPlus, Users } from "lucide-react";
 import { useNavigate } from "react-router-dom";
+import { api, type StudentListItem } from "../../services/api";
 import { USER_REGISTRY } from "../../services/mockRegistry";
 import { REQUIREMENTS_RECORDS } from "../../services/dataMocks";
 import ManualEnrollmentWizard from "../../components/admin/ManualEnrollmentWizard";
@@ -11,6 +12,7 @@ const statusClass: Record<string, string> = {
 	Active: "bg-green-50 text-green-700 ring-green-600/20",
 	Suspended: "bg-red-50 text-red-700 ring-red-600/20",
 	Pending: "bg-amber-50 text-amber-700 ring-amber-600/20",
+	Dropped: "bg-gray-100 text-gray-700 ring-gray-600/20",
 };
 
 const StudentManagement: React.FC = () => {
@@ -20,6 +22,7 @@ const StudentManagement: React.FC = () => {
 		"Active",
 		"Suspended",
 		"Pending",
+		"Dropped",
 	]);
 	const [filters, setFilters] = useState({
 		year: "All Years",
@@ -27,9 +30,59 @@ const StudentManagement: React.FC = () => {
 		department: "All Departments"
 	});
 	const [showAddModal, setShowAddModal] = useState(false);
+	const [liveStudents, setLiveStudents] = useState<StudentListItem[] | null>(null);
+
+	const fetchStudents = async () => {
+		try {
+			const data = await api.students.getAll();
+			if (data && data.length > 0) {
+				setLiveStudents(data);
+			}
+		} catch (err) {
+			console.warn("Live students fetch failed, using fallback:", err);
+		}
+	};
+
+	useEffect(() => {
+		// eslint-disable-next-line react-hooks/set-state-in-effect
+		fetchStudents();
+	}, []);
 
 	const students = useMemo(() => {
 		const normalizedSearch = searchTerm.toLowerCase();
+
+		if (liveStudents && liveStudents.length > 0) {
+			return liveStudents.filter((st) => {
+				const fullName = (st.name || "").toLowerCase();
+				const matchesSearch =
+					fullName.includes(normalizedSearch) ||
+					(st.studentId?.toLowerCase().includes(normalizedSearch) ?? false) ||
+					(st.loginId?.toLowerCase().includes(normalizedSearch) ?? false);
+
+				const matchesStatus = selectedStatuses.includes(st.status || "Active");
+				const matchesYear = filters.year === "All Years" || st.year === filters.year;
+				const matchesSection = filters.section === "All Sections" || st.section === filters.section;
+				const matchesDept = filters.department === "All Departments" || st.department === filters.department;
+
+				return matchesSearch && matchesStatus && matchesYear && matchesSection && matchesDept;
+			}).map((st) => ({
+				id: st.id,
+				studentId: st.studentId || st.loginId,
+				role: "Student",
+				progress: st.progress || 0,
+				profile: {
+					firstName: st.name?.split(" ")[0] || "",
+					lastName: st.name?.split(" ").slice(1).join(" ") || "",
+					schoolId: st.studentId || st.loginId,
+					course: st.course,
+					department: st.department,
+					year: st.year,
+					section: st.section,
+					campus: st.campus,
+					status: st.status || "Active",
+				},
+			}));
+		}
 
 		return USER_REGISTRY.filter((user) => {
 			if (user.role !== "Student") return false;
@@ -53,7 +106,7 @@ const StudentManagement: React.FC = () => {
 				progress: record?.progress || 0
 			};
 		});
-	}, [searchTerm, selectedStatuses, filters]);
+	}, [searchTerm, selectedStatuses, filters, liveStudents]);
 
 	const toggleStatus = (status: string) => {
 		setSelectedStatuses((current) =>

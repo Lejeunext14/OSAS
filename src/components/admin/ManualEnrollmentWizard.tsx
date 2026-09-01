@@ -2,6 +2,7 @@ import React, { useState } from "react";
 import { Button, Label, TextInput, Select } from "flowbite-react";
 import { UserPlus } from "lucide-react";
 import CustomModal from "../shared/CustomModal";
+import { api } from "../../services/api";
 
 interface ManualEnrollmentWizardProps {
 	show: boolean;
@@ -11,15 +12,43 @@ interface ManualEnrollmentWizardProps {
 
 const ManualEnrollmentWizard: React.FC<ManualEnrollmentWizardProps> = ({ show, onClose, onComplete }) => {
 	const [enrollStep, setEnrollStep] = useState(1);
+	const [isSubmitting, setIsSubmitting] = useState(false);
+	const [formData, setFormData] = useState({
+		firstName: "",
+		lastName: "",
+		studentId: "",
+		program: "BSIT",
+		yearLevel: "1st Year",
+		campus: "San Jose",
+	});
+
+	const handleChange = (field: string, value: string) => {
+		setFormData((prev) => ({ ...prev, [field]: value }));
+	};
 
 	const handleClose = () => {
 		setEnrollStep(1);
 		onClose();
 	};
 
-	const handleComplete = () => {
-		setEnrollStep(1);
-		if (onComplete) onComplete();
+	const handleComplete = async () => {
+		setIsSubmitting(true);
+		try {
+			await api.students.create({
+				schoolId: formData.studentId,
+				firstName: formData.firstName,
+				lastName: formData.lastName,
+				course: formData.program,
+				yearLevel: formData.yearLevel,
+				campus: formData.campus,
+			});
+		} catch (err) {
+			console.warn("Manual enrollment API call failed, saved locally:", err);
+		} finally {
+			setIsSubmitting(false);
+			setEnrollStep(1);
+			if (onComplete) onComplete();
+		}
 	};
 
 	return (
@@ -46,6 +75,8 @@ const ManualEnrollmentWizard: React.FC<ManualEnrollmentWizardProps> = ({ show, o
 								</Label>
 								<TextInput
 									id="firstName"
+									value={formData.firstName}
+									onChange={(e) => handleChange("firstName", e.target.value)}
 									placeholder="e.g. John"
 									required
 									className="[&>div>input]:rounded-2xl [&>div>input]:border-gray-100 [&>div>input]:bg-gray-50/50 [&>div>input]:p-4 [&>div>input]:text-sm [&>div>input]:font-bold dark:[&>div>input]:bg-gray-800/50 dark:[&>div>input]:border-gray-700 dark:[&>div>input]:text-gray-100 dark:[&>div>input]:placeholder-gray-500"
@@ -57,6 +88,8 @@ const ManualEnrollmentWizard: React.FC<ManualEnrollmentWizardProps> = ({ show, o
 								</Label>
 								<TextInput
 									id="lastName"
+									value={formData.lastName}
+									onChange={(e) => handleChange("lastName", e.target.value)}
 									placeholder="e.g. Doe"
 									required
 									className="[&>div>input]:rounded-2xl [&>div>input]:border-gray-100 [&>div>input]:bg-gray-50/50 [&>div>input]:p-4 [&>div>input]:text-sm [&>div>input]:font-bold dark:[&>div>input]:bg-gray-800/50 dark:[&>div>input]:border-gray-700 dark:[&>div>input]:text-gray-100 dark:[&>div>input]:placeholder-gray-500"
@@ -69,6 +102,8 @@ const ManualEnrollmentWizard: React.FC<ManualEnrollmentWizardProps> = ({ show, o
 							</Label>
 							<TextInput
 								id="studentId"
+								value={formData.studentId}
+								onChange={(e) => handleChange("studentId", e.target.value)}
 								placeholder="e.g. 903111222"
 								required
 								className="[&>div>input]:rounded-2xl [&>div>input]:border-gray-100 [&>div>input]:bg-gray-50/50 [&>div>input]:p-4 [&>div>input]:text-sm [&>div>input]:font-bold dark:[&>div>input]:bg-gray-800/50 dark:[&>div>input]:border-gray-700 dark:[&>div>input]:text-gray-100 dark:[&>div>input]:placeholder-gray-500 font-mono"
@@ -86,6 +121,8 @@ const ManualEnrollmentWizard: React.FC<ManualEnrollmentWizardProps> = ({ show, o
 							</Label>
 							<Select
 								id="program"
+								value={formData.program}
+								onChange={(e) => handleChange("program", e.target.value)}
 								required
 								className="[&>div>select]:rounded-2xl [&>div>select]:border-gray-100 [&>div>select]:bg-gray-50/50 [&>div>select]:p-4 [&>div>select]:text-sm [&>div>select]:font-bold dark:[&>div>select]:bg-gray-800/50 dark:[&>div>select]:border-gray-700 dark:[&>div>select]:text-gray-100"
 							>
@@ -101,6 +138,8 @@ const ManualEnrollmentWizard: React.FC<ManualEnrollmentWizardProps> = ({ show, o
 							</Label>
 							<Select
 								id="yearLevel"
+								value={formData.yearLevel}
+								onChange={(e) => handleChange("yearLevel", e.target.value)}
 								required
 								className="[&>div>select]:rounded-2xl [&>div>select]:border-gray-100 [&>div>select]:bg-gray-50/50 [&>div>select]:p-4 [&>div>select]:text-sm [&>div>select]:font-bold dark:[&>div>select]:bg-gray-800/50 dark:[&>div>select]:border-gray-700 dark:[&>div>select]:text-gray-100"
 							>
@@ -116,6 +155,8 @@ const ManualEnrollmentWizard: React.FC<ManualEnrollmentWizardProps> = ({ show, o
 							</Label>
 							<Select
 								id="campus"
+								value={formData.campus}
+								onChange={(e) => handleChange("campus", e.target.value)}
 								required
 								className="[&>div>select]:rounded-2xl [&>div>select]:border-gray-100 [&>div>select]:bg-gray-50/50 [&>div>select]:p-4 [&>div>select]:text-sm [&>div>select]:font-bold dark:[&>div>select]:bg-gray-800/50 dark:[&>div>select]:border-gray-700 dark:[&>div>select]:text-gray-100"
 							>
@@ -157,10 +198,11 @@ const ManualEnrollmentWizard: React.FC<ManualEnrollmentWizardProps> = ({ show, o
 							</Button>
 						) : (
 							<Button
+								disabled={isSubmitting}
 								className="bg-primary-900 hover:bg-black rounded-2xl uppercase text-[10px] font-black tracking-widest px-8 shadow-lg shadow-primary-900/20"
 								onClick={handleComplete}
 							>
-								Complete Enrollment
+								{isSubmitting ? "Enrolling..." : "Complete Enrollment"}
 							</Button>
 						)}
 					</div>

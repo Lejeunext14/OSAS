@@ -35,7 +35,7 @@ const Login: React.FC = () => {
 
 		await new Promise((resolve) => setTimeout(resolve, 800));
 
-		const loggedInUser = login(studentId, password);
+		const loggedInUser = await login(studentId, password);
 		if (!loggedInUser) {
 			setError("Invalid identifier or password.");
 			setIsLoading(false);

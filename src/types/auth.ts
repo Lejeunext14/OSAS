@@ -14,6 +14,7 @@ export interface UserProfile {
 	organizations?: string[];
 	campus?: string;
 	year?: string;
+	yearLevel?: string;
 	section?: string;
 }
 

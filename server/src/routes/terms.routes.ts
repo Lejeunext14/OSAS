@@ -1,7 +1,7 @@
 import { Router, Request, Response } from 'express';
 import { prisma } from '../lib/prisma';
 import { authenticateToken, requireRoles } from '../middleware/auth.middleware';
-import { UserRole, SemesterTerm } from '@prisma/client';
+import { UserRole } from '@prisma/client';
 
 export const termsRouter = Router();
 

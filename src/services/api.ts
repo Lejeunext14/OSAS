@@ -1,0 +1,261 @@
+import type { User, UserProfile } from '../types/auth';
+
+const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000/api/v1';
+const TOKEN_KEY = 'omscsync_token';
+
+export interface StudentListItem {
+  id: string;
+  loginId: string;
+  studentId: string;
+  name: string;
+  course: string;
+  department: string;
+  year: string;
+  section: string;
+  campus: string;
+  status: string;
+  progress: number;
+  overallStatus: string;
+  totalRequirements: number;
+  clearedRequirements: number;
+  updatedAt: string;
+}
+
+export interface StudentDetailResponse {
+  id: string;
+  loginId: string;
+  studentId?: string;
+  firstName?: string;
+  lastName?: string;
+  course?: string;
+  department?: string;
+  year?: string;
+  section?: string;
+  campus?: string;
+  status?: string;
+  bio?: string;
+  academicHistory?: Array<{
+    academicYear: string;
+    semester: string;
+    yearLevel: string;
+    section: string;
+    department: string;
+  }>;
+  progress: number;
+  overallStatus: string;
+  requirements: Array<{
+    id: string;
+    code: string;
+    name: string;
+    category: string;
+    status: string;
+    remarks?: string | null;
+    verifiedBy?: string | null;
+    verifiedAt?: string | null;
+  }>;
+  organizations: Array<{
+    orgCode: string;
+    orgName: string;
+    role: string;
+  }>;
+}
+
+export interface OrganizationListItem {
+  id: string;
+  orgCode: string;
+  orgName: string;
+  category: string;
+  targetCourse?: string | null;
+  status: string;
+  memberCount: number;
+  createdAt: string;
+}
+
+export interface ClearanceChecklistResponse {
+  organization: string;
+  orgCode: string;
+  activeTerm: string;
+  requirementName: string;
+  checklist: Array<{
+    studentId: string;
+    schoolId: string;
+    name: string;
+    course: string;
+    year: string;
+    section: string;
+    status: string;
+    requirementId: string | null;
+    verifiedAt: string | null;
+    remarks: string | null;
+  }>;
+}
+
+export interface ReportsSummaryResponse {
+  totalStudents: number;
+  completedCount: number;
+  inProgressCount: number;
+  needsAttentionCount: number;
+  departmentStats: Record<string, { total: number; cleared: number }>;
+  activeTerm: string;
+}
+
+export interface CalendarEventItem {
+  id: string;
+  title: string;
+  time: string;
+  location: string;
+  type: string;
+  color: string;
+  date: string;
+}
+
+class ApiClient {
+  private getHeaders(): HeadersInit {
+    const token = localStorage.getItem(TOKEN_KEY);
+    const headers: Record<string, string> = {
+      'Content-Type': 'application/json',
+    };
+    if (token) {
+      headers['Authorization'] = `Bearer ${token}`;
+    }
+    return headers;
+  }
+
+  private async request<T>(endpoint: string, options: RequestInit = {}): Promise<T> {
+    const url = `${API_BASE_URL}${endpoint}`;
+    const response = await fetch(url, {
+      ...options,
+      headers: {
+        ...this.getHeaders(),
+        ...options.headers,
+      },
+    });
+
+    if (!response.ok) {
+      const errorData = (await response.json().catch(() => ({ error: response.statusText }))) as { error?: string };
+      throw new Error(errorData.error || `HTTP ${response.status}: ${response.statusText}`);
+    }
+
+    return response.json() as Promise<T>;
+  }
+
+  // Auth Endpoints
+  auth = {
+    login: async (loginId: string, password: string): Promise<{ token: string; user: User }> => {
+      const res = await this.request<{ token: string; user: User }>('/auth/login', {
+        method: 'POST',
+        body: JSON.stringify({ loginId, password }),
+      });
+      localStorage.setItem(TOKEN_KEY, res.token);
+      return res;
+    },
+
+    getMe: async (): Promise<User> => {
+      return this.request<User>('/auth/me');
+    },
+
+    logout: () => {
+      localStorage.removeItem(TOKEN_KEY);
+      localStorage.removeItem('omscsync_session');
+    },
+  };
+
+  // Students Endpoints
+  students = {
+    getAll: async (params?: Record<string, string>): Promise<StudentListItem[]> => {
+      const query = params ? `?${new URLSearchParams(params).toString()}` : '';
+      return this.request<StudentListItem[]>(`/students${query}`);
+    },
+
+    getById: async (id: string): Promise<StudentDetailResponse> => {
+      return this.request<StudentDetailResponse>(`/students/${id}`);
+    },
+
+    create: async (data: Partial<UserProfile> & { password?: string; schoolId: string }): Promise<User> => {
+      return this.request<User>('/students', {
+        method: 'POST',
+        body: JSON.stringify(data),
+      });
+    },
+
+    update: async (id: string, data: Partial<UserProfile>): Promise<UserProfile> => {
+      return this.request<UserProfile>(`/students/${id}`, {
+        method: 'PUT',
+        body: JSON.stringify(data),
+      });
+    },
+
+    toggleRequirement: async (studentId: string, reqId: string, status: string, remarks?: string): Promise<Record<string, unknown>> => {
+      return this.request<Record<string, unknown>>(`/students/${studentId}/requirements/${reqId}`, {
+        method: 'PATCH',
+        body: JSON.stringify({ status, remarks }),
+      });
+    },
+
+    bulkVerify: async (requirementIds: string[], status: string, remarks?: string): Promise<{ message: string; count: number; status: string }> => {
+      return this.request<{ message: string; count: number; status: string }>('/students/requirements/bulk-verify', {
+        method: 'POST',
+        body: JSON.stringify({ requirementIds, status, remarks }),
+      });
+    },
+  };
+
+  // Organizations Endpoints
+  organizations = {
+    getAll: async (): Promise<OrganizationListItem[]> => {
+      return this.request<OrganizationListItem[]>('/organizations');
+    },
+
+    getById: async (id: string): Promise<Record<string, unknown>> => {
+      return this.request<Record<string, unknown>>(`/organizations/${id}`);
+    },
+
+    create: async (data: { orgCode: string; orgName: string; category: string; targetCourse?: string; password?: string }): Promise<OrganizationListItem> => {
+      return this.request<OrganizationListItem>('/organizations', {
+        method: 'POST',
+        body: JSON.stringify(data),
+      });
+    },
+
+    getClearanceChecklist: async (id: string, params?: Record<string, string>): Promise<ClearanceChecklistResponse> => {
+      const query = params ? `?${new URLSearchParams(params).toString()}` : '';
+      return this.request<ClearanceChecklistResponse>(`/organizations/${id}/clearance-checklist${query}`);
+    },
+
+    bulkUpdateClearance: async (id: string, studentIds: string[], status: 'CLEARED' | 'PENDING', remarks?: string): Promise<{ message: string; updatedCount: number; status: string }> => {
+      return this.request<{ message: string; updatedCount: number; status: string }>(`/organizations/${id}/clearance-checklist/bulk-update`, {
+        method: 'POST',
+        body: JSON.stringify({ studentIds, status, remarks }),
+      });
+    },
+  };
+
+  // Academic Terms & Settings
+  terms = {
+    getAll: async (): Promise<Array<{ id: string; academicYear: string; term: string; isActive: boolean }>> => {
+      return this.request<Array<{ id: string; academicYear: string; term: string; isActive: boolean }>>('/terms');
+    },
+
+    activate: async (id: string): Promise<{ id: string; academicYear: string; term: string; isActive: boolean }> => {
+      return this.request<{ id: string; academicYear: string; term: string; isActive: boolean }>(`/terms/${id}/activate`, {
+        method: 'PATCH',
+      });
+    },
+  };
+
+  // Reports & Analytics
+  reports = {
+    getSummary: async (): Promise<ReportsSummaryResponse> => {
+      return this.request<ReportsSummaryResponse>('/reports/summary');
+    },
+  };
+
+  // Calendar
+  calendar = {
+    getEvents: async (): Promise<CalendarEventItem[]> => {
+      return this.request<CalendarEventItem[]>('/calendar');
+    },
+  };
+}
+
+export const api = new ApiClient();

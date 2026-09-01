@@ -1,11 +1,12 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
 import type { ReactNode } from 'react';
-import type { User } from '../types/auth';
+import type { User, Session } from '../types/auth';
+import { api } from '../services/api';
 import { authService } from '../services/authService';
 
 interface AuthContextType {
     user: User | null;
-    login: (studentId: string, password: string) => User | null;
+    login: (studentId: string, password: string) => Promise<User | null>;
     logout: () => void;
     isLoading: boolean;
 }
@@ -17,21 +18,46 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
     const [isLoading, setIsLoading] = useState(true);
 
     useEffect(() => {
-        const currentUser = authService.getCurrentUser();
-        // eslint-disable-next-line react-hooks/set-state-in-effect
-        setUser(currentUser);
-        setIsLoading(false);
+        const initAuth = async () => {
+            try {
+                const currentUser = await api.auth.getMe();
+                if (currentUser) {
+                    setUser(currentUser);
+                    setIsLoading(false);
+                    return;
+                }
+            } catch {
+                // Fallback to local session
+            }
+            const localUser = authService.getCurrentUser();
+            setUser(localUser);
+            setIsLoading(false);
+        };
+        initAuth();
     }, []);
 
-    const login = (studentId: string, password: string) => {
-        const loggedInUser = authService.login(studentId, password);
-        if (loggedInUser) {
-            setUser(loggedInUser);
+    const login = async (studentId: string, password: string): Promise<User | null> => {
+        try {
+            const res = await api.auth.login(studentId, password);
+            if (res && res.user) {
+                setUser(res.user);
+                const session: Session = { user: res.user };
+                localStorage.setItem('omscsync_session', JSON.stringify(session));
+                return res.user;
+            }
+        } catch (err) {
+            console.warn('Backend login failed, falling back to local registry:', err);
         }
-        return loggedInUser;
+
+        const localUser = authService.login(studentId, password);
+        if (localUser) {
+            setUser(localUser);
+        }
+        return localUser;
     };
 
     const logout = () => {
+        api.auth.logout();
         authService.logout();
         setUser(null);
     };

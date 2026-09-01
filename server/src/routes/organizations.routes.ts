@@ -1,0 +1,320 @@
+import { Router, Request, Response } from 'express';
+import { prisma } from '../lib/prisma';
+import { authenticateToken, requireRoles } from '../middleware/auth.middleware';
+import { UserRole, ReqStatus, OrgStatus, Prisma } from '@prisma/client';
+
+export const organizationsRouter = Router();
+
+// GET /api/v1/organizations - List all organizations
+organizationsRouter.get('/', authenticateToken, async (req: Request, res: Response) => {
+  try {
+    const orgs = await prisma.organization.findMany({
+      include: {
+        _count: {
+          select: { memberships: true },
+        },
+      },
+      orderBy: { orgCode: 'asc' },
+    });
+
+    const formatted = orgs.map((o) => ({
+      id: o.id,
+      orgCode: o.orgCode,
+      orgName: o.orgName,
+      category: o.category,
+      targetCourse: o.targetCourse,
+      status: o.status,
+      memberCount: o._count.memberships,
+      createdAt: o.createdAt,
+    }));
+
+    res.json(formatted);
+  } catch (error) {
+    console.error('Fetch organizations error:', error);
+    res.status(500).json({ error: 'Failed to retrieve organizations' });
+  }
+});
+
+// GET /api/v1/organizations/:id - Get organization details
+organizationsRouter.get('/:id', authenticateToken, async (req: Request, res: Response) => {
+  try {
+    const { id } = req.params;
+
+    const org = await prisma.organization.findFirst({
+      where: {
+        OR: [{ id }, { orgCode: id }],
+      },
+      include: {
+        memberships: {
+          include: {
+            user: {
+              include: { profile: true },
+            },
+          },
+        },
+      },
+    });
+
+    if (!org) {
+      res.status(404).json({ error: 'Organization not found' });
+      return;
+    }
+
+    res.json({
+      id: org.id,
+      orgCode: org.orgCode,
+      orgName: org.orgName,
+      category: org.category,
+      targetCourse: org.targetCourse,
+      status: org.status,
+      members: org.memberships.map((m) => ({
+        id: m.id,
+        userId: m.userId,
+        studentId: m.user.profile?.schoolId || m.user.loginId,
+        name: `${m.user.profile?.firstName || ''} ${m.user.profile?.lastName || ''}`.trim(),
+        course: m.user.profile?.course,
+        year: m.user.profile?.yearLevel,
+        section: m.user.profile?.section,
+        role: m.role,
+        status: m.status,
+        joinedAt: m.joinedAt,
+      })),
+    });
+  } catch (error) {
+    console.error('Fetch organization detail error:', error);
+    res.status(500).json({ error: 'Failed to retrieve organization' });
+  }
+});
+
+// POST /api/v1/organizations - Create organization (Admin only)
+organizationsRouter.post(
+  '/',
+  authenticateToken,
+  requireRoles(UserRole.ADMIN),
+  async (req: Request, res: Response) => {
+    try {
+      const { orgCode, orgName, category, targetCourse, password } = req.body;
+
+      if (!orgCode || !orgName || !category) {
+        res.status(400).json({ error: 'Org code, name, and category are required' });
+        return;
+      }
+
+      // Create organization login user + organization record
+      const loginId = `ORG-${orgCode.toUpperCase()}`;
+      const user = await prisma.user.create({
+        data: {
+          loginId,
+          passwordHash: password || `${orgCode.toLowerCase()}123`,
+          role: UserRole.ORGANIZATION,
+        },
+      });
+
+      const org = await prisma.organization.create({
+        data: {
+          userId: user.id,
+          orgCode: orgCode.toUpperCase(),
+          orgName,
+          category,
+          targetCourse,
+          status: OrgStatus.ACTIVE,
+        },
+      });
+
+      res.status(201).json(org);
+    } catch (error) {
+      console.error('Create organization error:', error);
+      res.status(500).json({ error: 'Failed to create organization' });
+    }
+  }
+);
+
+// GET /api/v1/organizations/:id/clearance-checklist - Fetch student clearance checklist for the organization
+organizationsRouter.get(
+  '/:id/clearance-checklist',
+  authenticateToken,
+  requireRoles(UserRole.ADMIN, UserRole.ORGANIZATION),
+  async (req: Request, res: Response) => {
+    try {
+      const { id } = req.params;
+      const { year, course, section } = req.query;
+
+      const org = await prisma.organization.findFirst({
+        where: {
+          OR: [{ id }, { orgCode: id }],
+        },
+      });
+
+      if (!org) {
+        res.status(404).json({ error: 'Organization not found' });
+        return;
+      }
+
+      const activeTerm = await prisma.academicTerm.findFirst({ where: { isActive: true } });
+      if (!activeTerm) {
+        res.status(400).json({ error: 'No active academic term configured' });
+        return;
+      }
+
+      // Find the requirement definition for this organization
+      const reqCode = org.orgCode.toLowerCase() === 'ssg' ? 'req_ssg' : `req_${org.orgCode.toLowerCase()}`;
+      const reqDef = await prisma.requirementDefinition.findFirst({
+        where: {
+          OR: [{ code: reqCode }, { name: { contains: org.orgCode, mode: 'insensitive' } }],
+        },
+      });
+
+      // Filter students
+      const profileWhere: Prisma.ProfileWhereInput = {};
+      if (course) profileWhere.course = String(course);
+      else if (org.targetCourse) profileWhere.course = org.targetCourse;
+
+      if (year) profileWhere.yearLevel = String(year);
+      if (section) profileWhere.section = String(section);
+
+      const students = await prisma.user.findMany({
+        where: {
+          role: UserRole.STUDENT,
+          profile: Object.keys(profileWhere).length > 0 ? profileWhere : undefined,
+        },
+        include: {
+          profile: true,
+          requirements: {
+            where: {
+              termId: activeTerm.id,
+              requirementId: reqDef?.id,
+            },
+            include: { requirement: true },
+          },
+        },
+        orderBy: { profile: { lastName: 'asc' } },
+      });
+
+      const checklist = students.map((st) => {
+        const reqRecord = st.requirements[0];
+        return {
+          studentId: st.id,
+          schoolId: st.profile?.schoolId || st.loginId,
+          name: `${st.profile?.firstName || ''} ${st.profile?.lastName || ''}`.trim(),
+          course: st.profile?.course,
+          year: st.profile?.yearLevel,
+          section: st.profile?.section,
+          status: reqRecord?.status || ReqStatus.PENDING,
+          requirementId: reqRecord?.id || null,
+          verifiedAt: reqRecord?.verifiedAt || null,
+          remarks: reqRecord?.remarks || null,
+        };
+      });
+
+      res.json({
+        organization: org.orgName,
+        orgCode: org.orgCode,
+        activeTerm: `${activeTerm.academicYear} ${activeTerm.term}`,
+        requirementName: reqDef?.name || `${org.orgCode} Clearance`,
+        checklist,
+      });
+    } catch (error) {
+      console.error('Fetch clearance checklist error:', error);
+      res.status(500).json({ error: 'Failed to retrieve clearance checklist' });
+    }
+  }
+);
+
+// POST /api/v1/organizations/:id/clearance-checklist/bulk-update - Bulk sign-off student clearance
+organizationsRouter.post(
+  '/:id/clearance-checklist/bulk-update',
+  authenticateToken,
+  requireRoles(UserRole.ADMIN, UserRole.ORGANIZATION),
+  async (req: Request, res: Response) => {
+    try {
+      const { id } = req.params;
+      const { studentIds, status, remarks } = req.body;
+
+      if (!Array.isArray(studentIds) || studentIds.length === 0) {
+        res.status(400).json({ error: 'studentIds array is required' });
+        return;
+      }
+
+      const org = await prisma.organization.findFirst({
+        where: {
+          OR: [{ id }, { orgCode: id }],
+        },
+      });
+
+      if (!org) {
+        res.status(404).json({ error: 'Organization not found' });
+        return;
+      }
+
+      const activeTerm = await prisma.academicTerm.findFirst({ where: { isActive: true } });
+      if (!activeTerm) {
+        res.status(400).json({ error: 'No active academic term configured' });
+        return;
+      }
+
+      const reqCode = org.orgCode.toLowerCase() === 'ssg' ? 'req_ssg' : `req_${org.orgCode.toLowerCase()}`;
+      const reqDef = await prisma.requirementDefinition.findFirst({
+        where: {
+          OR: [{ code: reqCode }, { name: { contains: org.orgCode, mode: 'insensitive' } }],
+        },
+      });
+
+      if (!reqDef) {
+        res.status(404).json({ error: 'Requirement definition for organization not found' });
+        return;
+      }
+
+      const targetStatus: ReqStatus = status === 'CLEARED' ? ReqStatus.CLEARED : ReqStatus.PENDING;
+
+      // Upsert/Update student requirement records in transaction
+      const updates = await prisma.$transaction(
+        studentIds.map((studentId: string) =>
+          prisma.studentRequirement.upsert({
+            where: {
+              studentId_requirementId_termId: {
+                studentId,
+                requirementId: reqDef.id,
+                termId: activeTerm.id,
+              },
+            },
+            create: {
+              studentId,
+              requirementId: reqDef.id,
+              termId: activeTerm.id,
+              status: targetStatus,
+              verifiedById: req.user?.userId,
+              verifiedAt: targetStatus === ReqStatus.CLEARED ? new Date() : null,
+              remarks: remarks || `Bulk updated by ${org.orgCode}`,
+            },
+            update: {
+              status: targetStatus,
+              verifiedById: req.user?.userId,
+              verifiedAt: targetStatus === ReqStatus.CLEARED ? new Date() : null,
+              remarks: remarks || `Bulk updated by ${org.orgCode}`,
+            },
+          })
+        )
+      );
+
+      // Create Audit Log
+      await prisma.auditLog.create({
+        data: {
+          actorId: req.user?.userId,
+          action: 'BULK_CLEARANCE_SIGN_OFF',
+          targetEntity: 'StudentRequirement',
+          targetId: org.id,
+          payloadDelta: { orgCode: org.orgCode, updatedCount: updates.length, status: targetStatus },
+        },
+      });
+
+      res.json({
+        message: `Successfully updated ${updates.length} students`,
+        updatedCount: updates.length,
+        status: targetStatus,
+      });
+    } catch (error) {
+      console.error('Bulk update clearance checklist error:', error);
+      res.status(500).json({ error: 'Failed to update clearance checklist' });
+    }
+  }
+);

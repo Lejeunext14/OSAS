@@ -1,7 +1,8 @@
 import { Router, Request, Response } from 'express';
 import { prisma } from '../lib/prisma';
 import { authenticateToken, requireRoles } from '../middleware/auth.middleware';
-import { UserRole, ReqStatus, StudentStatus } from '@prisma/client';
+import { UserRole, ReqStatus, StudentStatus, Prisma } from '@prisma/client';
+import { RuleEngineService } from '../services/ruleEngine.service';
 
 export const studentsRouter = Router();
 
@@ -10,11 +11,11 @@ studentsRouter.get('/', authenticateToken, async (req: Request, res: Response) =
   try {
     const { search, course, year, section, status, campus } = req.query;
 
-    const whereClause: any = {
+    const whereClause: Prisma.UserWhereInput = {
       role: UserRole.STUDENT,
     };
 
-    const profileWhere: any = {};
+    const profileWhere: Prisma.ProfileWhereInput = {};
     if (course) profileWhere.course = String(course);
     if (year) profileWhere.yearLevel = String(year);
     if (section) profileWhere.section = String(section);
@@ -187,6 +188,229 @@ studentsRouter.patch(
     } catch (error) {
       console.error('Update requirement error:', error);
       res.status(500).json({ error: 'Failed to update requirement status' });
+    }
+  }
+);
+
+// POST /api/v1/students - Manual Student Enrollment (Admin only)
+studentsRouter.post(
+  '/',
+  authenticateToken,
+  requireRoles(UserRole.ADMIN),
+  async (req: Request, res: Response) => {
+    try {
+      const {
+        schoolId,
+        firstName,
+        lastName,
+        course,
+        department,
+        yearLevel,
+        section,
+        campus,
+        bio,
+        password,
+      } = req.body;
+
+      if (!schoolId || !firstName || !lastName || !course) {
+        res.status(400).json({ error: 'School ID, first name, last name, and course are required' });
+        return;
+      }
+
+      const existingUser = await prisma.user.findUnique({
+        where: { loginId: schoolId },
+      });
+
+      if (existingUser) {
+        res.status(409).json({ error: `Student with School ID ${schoolId} already exists` });
+        return;
+      }
+
+      const user = await prisma.user.create({
+        data: {
+          loginId: schoolId,
+          passwordHash: password || 'password123',
+          role: UserRole.STUDENT,
+          profile: {
+            create: {
+              schoolId,
+              firstName,
+              lastName,
+              course,
+              department: department || 'General Academic',
+              yearLevel: yearLevel || '1st Year',
+              section: section || 'A',
+              campus: campus || 'San Jose',
+              bio,
+              status: StudentStatus.ACTIVE,
+              academicHistory: [
+                {
+                  academicYear: '2025-2026',
+                  semester: '1st Semester',
+                  yearLevel: yearLevel || '1st Year',
+                  section: section || 'A',
+                  department: department || 'General Academic',
+                },
+              ],
+            },
+          },
+        },
+        include: { profile: true },
+      });
+
+      // Synchronize required requirements for active term
+      const activeTerm = await prisma.academicTerm.findFirst({ where: { isActive: true } });
+      if (activeTerm) {
+        await RuleEngineService.syncStudentRequirements(user.id, course, activeTerm.id);
+      }
+
+      // Append Audit Log
+      await prisma.auditLog.create({
+        data: {
+          actorId: req.user?.userId,
+          action: 'STUDENT_MANUAL_ENROLLMENT',
+          targetEntity: 'User',
+          targetId: user.id,
+          payloadDelta: { schoolId, course, enrolledBy: req.user?.loginId },
+        },
+      });
+
+      res.status(201).json(user);
+    } catch (error) {
+      console.error('Manual student enrollment error:', error);
+      res.status(500).json({ error: 'Failed to enroll student' });
+    }
+  }
+);
+
+// PUT /api/v1/students/:id - Update Student Profile & Re-sync Requirements
+studentsRouter.put(
+  '/:id',
+  authenticateToken,
+  requireRoles(UserRole.ADMIN),
+  async (req: Request, res: Response) => {
+    try {
+      const { id } = req.params;
+      const {
+        firstName,
+        lastName,
+        course,
+        department,
+        yearLevel,
+        section,
+        campus,
+        bio,
+        status,
+      } = req.body;
+
+      const current = await prisma.user.findFirst({
+        where: { OR: [{ id }, { loginId: id }] },
+        include: { profile: true },
+      });
+
+      if (!current || !current.profile) {
+        res.status(404).json({ error: 'Student record not found' });
+        return;
+      }
+
+      // Check if course changed or year/section changed to add to academic history
+      const currentHistory = (current.profile.academicHistory as Prisma.JsonArray) || [];
+      const historySnapshot = {
+        academicYear: '2025-2026',
+        timestamp: new Date().toISOString(),
+        yearLevel: yearLevel || current.profile.yearLevel,
+        section: section || current.profile.section,
+        department: department || current.profile.department,
+        course: course || current.profile.course,
+      };
+
+      const updatedProfile = await prisma.profile.update({
+        where: { id: current.profile.id },
+        data: {
+          firstName: firstName !== undefined ? firstName : current.profile.firstName,
+          lastName: lastName !== undefined ? lastName : current.profile.lastName,
+          course: course !== undefined ? course : current.profile.course,
+          department: department !== undefined ? department : current.profile.department,
+          yearLevel: yearLevel !== undefined ? yearLevel : current.profile.yearLevel,
+          section: section !== undefined ? section : current.profile.section,
+          campus: campus !== undefined ? campus : current.profile.campus,
+          bio: bio !== undefined ? bio : current.profile.bio,
+          status: status ? (status as StudentStatus) : current.profile.status,
+          academicHistory: [...currentHistory, historySnapshot],
+        },
+      });
+
+      // If course changed, re-sync requirement matrix
+      const activeTerm = await prisma.academicTerm.findFirst({ where: { isActive: true } });
+      if (activeTerm && course && course !== current.profile.course) {
+        await RuleEngineService.syncStudentRequirements(current.id, course, activeTerm.id);
+      }
+
+      // Append Audit Log
+      await prisma.auditLog.create({
+        data: {
+          actorId: req.user?.userId,
+          action: 'STUDENT_PROFILE_UPDATE',
+          targetEntity: 'Profile',
+          targetId: current.profile.id,
+          payloadDelta: { studentId: current.id, updatedFields: req.body },
+        },
+      });
+
+      res.json(updatedProfile);
+    } catch (error) {
+      console.error('Update student profile error:', error);
+      res.status(500).json({ error: 'Failed to update student profile' });
+    }
+  }
+);
+
+// POST /api/v1/students/requirements/bulk-verify - Bulk verify student requirements
+studentsRouter.post(
+  '/requirements/bulk-verify',
+  authenticateToken,
+  requireRoles(UserRole.ADMIN),
+  async (req: Request, res: Response) => {
+    try {
+      const { requirementIds, status, remarks } = req.body;
+
+      if (!Array.isArray(requirementIds) || requirementIds.length === 0) {
+        res.status(400).json({ error: 'requirementIds array is required' });
+        return;
+      }
+
+      const targetStatus = (status as ReqStatus) || ReqStatus.CLEARED;
+
+      const updateResult = await prisma.studentRequirement.updateMany({
+        where: {
+          id: { in: requirementIds },
+        },
+        data: {
+          status: targetStatus,
+          verifiedById: req.user?.userId,
+          verifiedAt: targetStatus === ReqStatus.CLEARED ? new Date() : null,
+          remarks: remarks || 'Bulk verified by SAS Admin',
+        },
+      });
+
+      // Audit log
+      await prisma.auditLog.create({
+        data: {
+          actorId: req.user?.userId,
+          action: 'REQUIREMENTS_BULK_VERIFY',
+          targetEntity: 'StudentRequirement',
+          payloadDelta: { count: updateResult.count, status: targetStatus },
+        },
+      });
+
+      res.json({
+        message: `Successfully verified ${updateResult.count} requirements`,
+        count: updateResult.count,
+        status: targetStatus,
+      });
+    } catch (error) {
+      console.error('Bulk verify requirements error:', error);
+      res.status(500).json({ error: 'Failed to bulk verify requirements' });
     }
   }
 );
