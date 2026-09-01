@@ -1,0 +1,242 @@
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+enum UserRole {
+  STUDENT
+  ORGANIZATION
+  ADMIN
+  SUPERADMIN
+}
+
+enum StudentStatus {
+  ACTIVE
+  DROPPED
+  GRADUATED
+  ON_LEAVE
+}
+
+enum OrgStatus {
+  ACTIVE
+  INACTIVE
+}
+
+enum SemesterTerm {
+  FIRST_SEMESTER
+  SECOND_SEMESTER
+  SUMMER
+}
+
+enum ReqCategory {
+  ADMINISTRATIVE
+  DEPARTMENTAL
+  ORGANIZATION
+}
+
+enum ReqStatus {
+  PENDING
+  SUBMITTED
+  CLEARED
+  FLAGGED
+  DEFICIENT
+}
+
+enum BackupType {
+  AUTO
+  MANUAL
+}
+
+enum BackupStatus {
+  SUCCESS
+  FAILED
+}
+
+enum CalendarEventType {
+  MANDATORY
+  ORGANIZATION
+  ADMINISTRATIVE
+}
+
+model User {
+  id           String    @id @default(uuid())
+  loginId      String    @unique // studentId (e.g. 903111222), orgId (ORG-SSG), or adminId (ADM555SUPV)
+  passwordHash String
+  role         UserRole
+  isActive     Boolean   @default(true)
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  profile      Profile?
+  organization Organization?
+  memberships  OrgMembership[]
+  requirements StudentRequirement[] @relation("StudentRequirements")
+  verifiedReqs StudentRequirement[] @relation("VerifierRequirements")
+  auditLogs    AuditLog[]
+
+  @@map("users")
+}
+
+model Profile {
+  id              String        @id @default(uuid())
+  userId          String        @unique
+  user            User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  
+  firstName       String?
+  lastName        String?
+  schoolId        String?       @unique
+  course          String?       // BSIT, BEEd, BSOA, BSBA-FM, BSBA-OM
+  department      String?       // College of Computer Studies, etc.
+  yearLevel       String?       // 1st Year, 2nd Year, 3rd Year, 4th Year
+  section         String?       // A, B, C
+  campus          String?       // San Jose, Sablayan, Mamburao
+  bio             String?       @db.Text
+  status          StudentStatus @default(ACTIVE)
+  academicHistory Json?         // Array of past snapshots: [{ year, department, section, semester, academicYear }]
+  
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
+
+  @@map("profiles")
+}
+
+model Organization {
+  id           String          @id @default(uuid())
+  userId       String?         @unique
+  user         User?           @relation(fields: [userId], references: [id], onDelete: SetNull)
+  
+  orgCode      String          @unique // SSG, PADC, OM, FM, BEED, etc.
+  orgName      String
+  category     String          // Student Government, Academic, etc.
+  targetCourse String?         // Nullable: specific to course or campus-wide
+  status       OrgStatus       @default(ACTIVE)
+  
+  memberships  OrgMembership[]
+  events       CalendarEvent[]
+  createdAt    DateTime        @default(now())
+  updatedAt    DateTime        @updatedAt
+
+  @@map("organizations")
+}
+
+model OrgMembership {
+  id             String       @id @default(uuid())
+  orgId          String
+  organization   Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  userId         String
+  user           User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  
+  role           String       @default("MEMBER") // MEMBER, OFFICER, PRESIDENT
+  status         String       @default("ACTIVE")
+  joinedAt       DateTime     @default(now())
+  createdAt      DateTime     @default(now())
+
+  @@unique([orgId, userId])
+  @@map("org_memberships")
+}
+
+model AcademicTerm {
+  id           String               @id @default(uuid())
+  academicYear String               // "2025-2026"
+  term         SemesterTerm         // FIRST_SEMESTER, SECOND_SEMESTER, SUMMER
+  startDate    DateTime
+  endDate      DateTime
+  isActive     Boolean              @default(false)
+  createdAt    DateTime             @default(now())
+  updatedAt    DateTime             @updatedAt
+
+  requirements StudentRequirement[]
+  events       CalendarEvent[]
+
+  @@unique([academicYear, term])
+  @@map("academic_terms")
+}
+
+model RequirementDefinition {
+  id           String               @id @default(uuid())
+  code         String               @unique // req_valid_id, req_class_slip, req_ssg, etc.
+  name         String
+  category     ReqCategory
+  targetCourse String?              // BSIT, BEEd, etc. (null if applicable universally)
+  isMandatory  Boolean              @default(true)
+  orderIndex   Int                  @default(0)
+  createdAt    DateTime             @default(now())
+  updatedAt    DateTime             @updatedAt
+
+  requirements StudentRequirement[]
+
+  @@map("requirement_definitions")
+}
+
+model StudentRequirement {
+  id               String                @id @default(uuid())
+  studentId        String
+  student          User                  @relation("StudentRequirements", fields: [studentId], references: [id], onDelete: Cascade)
+  requirementId    String
+  requirement      RequirementDefinition @relation(fields: [requirementId], references: [id], onDelete: Cascade)
+  termId           String
+  term             AcademicTerm          @relation(fields: [termId], references: [id], onDelete: Cascade)
+  
+  status           ReqStatus             @default(PENDING)
+  verifiedById     String?
+  verifiedBy       User?                 @relation("VerifierRequirements", fields: [verifiedById], references: [id], onDelete: SetNull)
+  verifiedAt       DateTime?
+  remarks          String?               @db.Text
+  proofDocumentUrl String?
+  
+  createdAt        DateTime              @default(now())
+  updatedAt        DateTime              @updatedAt
+
+  @@unique([studentId, requirementId, termId])
+  @@map("student_requirements")
+}
+
+model CalendarEvent {
+  id           String            @id @default(uuid())
+  title        String
+  time         String            // "09:00 AM"
+  location     String
+  type         CalendarEventType
+  color        String            // blue, purple, red, green
+  date         DateTime
+  
+  termId       String?
+  term         AcademicTerm?     @relation(fields: [termId], references: [id], onDelete: SetNull)
+  orgId        String?
+  organization Organization?     @relation(fields: [orgId], references: [id], onDelete: SetNull)
+  
+  createdAt    DateTime          @default(now())
+  updatedAt    DateTime          @updatedAt
+
+  @@map("calendar_events")
+}
+
+model AuditLog {
+  id           String   @id @default(uuid())
+  actorId      String?
+  actor        User?    @relation(fields: [actorId], references: [id], onDelete: SetNull)
+  action       String   // REQUIREMENT_TOGGLE, DATA_IMPORT, PROFILE_UPDATE, BACKUP_TRIGGER
+  targetEntity String   // User, StudentRequirement, Term
+  targetId     String?
+  payloadDelta Json?
+  ipAddress    String?
+  createdAt    DateTime @default(now())
+
+  @@map("audit_logs")
+}
+
+model BackupRecord {
+  id        String       @id @default(uuid())
+  filename  String
+  checksum  String
+  fileSize  BigInt
+  type      BackupType   @default(AUTO)
+  status    BackupStatus @default(SUCCESS)
+  createdAt DateTime     @default(now())
+
+  @@map("backup_records")
+}
