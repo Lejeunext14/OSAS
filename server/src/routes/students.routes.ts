@@ -84,7 +84,7 @@ studentsRouter.get('/', authenticateToken, async (req: Request, res: Response) =
 // GET /api/v1/students/:id - Get full student dossier
 studentsRouter.get('/:id', authenticateToken, async (req: Request, res: Response) => {
   try {
-    const { id } = req.params;
+    const id = String(req.params.id);
     const activeTerm = await prisma.academicTerm.findFirst({ where: { isActive: true } });
 
     const student = await prisma.user.findFirst({
@@ -159,7 +159,8 @@ studentsRouter.patch(
   requireRoles(UserRole.ADMIN, UserRole.ORGANIZATION),
   async (req: Request, res: Response) => {
     try {
-      const { id, reqId } = req.params;
+      const id = String(req.params.id);
+      const reqId = String(req.params.reqId);
       const { status, remarks } = req.body;
 
       const updated = await prisma.studentRequirement.update({
@@ -290,7 +291,7 @@ studentsRouter.put(
   requireRoles(UserRole.ADMIN),
   async (req: Request, res: Response) => {
     try {
-      const { id } = req.params;
+      const id = String(req.params.id);
       const {
         firstName,
         lastName,

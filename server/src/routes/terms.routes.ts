@@ -25,7 +25,7 @@ termsRouter.patch(
   requireRoles(UserRole.ADMIN),
   async (req: Request, res: Response) => {
     try {
-      const { id } = req.params;
+      const id = String(req.params.id);
 
       // Transaction: deactivate all, activate targeted
       const result = await prisma.$transaction([

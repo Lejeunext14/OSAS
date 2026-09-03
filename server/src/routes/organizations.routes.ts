@@ -38,7 +38,7 @@ organizationsRouter.get('/', authenticateToken, async (req: Request, res: Respon
 // GET /api/v1/organizations/:id - Get organization details
 organizationsRouter.get('/:id', authenticateToken, async (req: Request, res: Response) => {
   try {
-    const { id } = req.params;
+    const id = String(req.params.id);
 
     const org = await prisma.organization.findFirst({
       where: {
@@ -136,7 +136,7 @@ organizationsRouter.get(
   requireRoles(UserRole.ADMIN, UserRole.ORGANIZATION),
   async (req: Request, res: Response) => {
     try {
-      const { id } = req.params;
+      const id = String(req.params.id);
       const { year, course, section } = req.query;
 
       const org = await prisma.organization.findFirst({
@@ -227,7 +227,7 @@ organizationsRouter.post(
   requireRoles(UserRole.ADMIN, UserRole.ORGANIZATION),
   async (req: Request, res: Response) => {
     try {
-      const { id } = req.params;
+      const id = String(req.params.id);
       const { studentIds, status, remarks } = req.body;
 
       if (!Array.isArray(studentIds) || studentIds.length === 0) {
