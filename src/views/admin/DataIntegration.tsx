@@ -43,25 +43,19 @@ const DataIntegration: React.FC = () => {
 		loadHistory();
 	}, []);
 
-	const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
+	const handleFileSelect = async (e: React.ChangeEvent<HTMLInputElement>) => {
 		const file = e.target.files?.[0];
+		e.target.value = "";
 		if (!file) return;
 
 		setSelectedFileName(file.name);
-		const reader = new FileReader();
-		reader.onload = async (event) => {
-			const content = event.target?.result as string;
-			if (!content) return;
-
-			try {
-				const valRes = await api.dataIntegration.validate({ fileContent: content });
-				setValidationResult(valRes);
-				setShowValidationModal(true);
-			} catch (err) {
-				console.error("Validation error:", err);
-			}
-		};
-		reader.readAsText(file);
+		try {
+			const valRes = await api.dataIntegration.validateFile(file);
+			setValidationResult(valRes);
+			setShowValidationModal(true);
+		} catch (err) {
+			console.error("Validation error:", err);
+		}
 	};
 
 	const handleExecuteImport = async () => {
@@ -188,7 +182,7 @@ const DataIntegration: React.FC = () => {
 				type="file"
 				ref={fileInputRef}
 				onChange={handleFileSelect}
-				accept=".csv,.txt"
+				accept=".csv,.txt,.xlsx,.xls"
 				className="hidden"
 			/>
 

@@ -1,6 +1,9 @@
 import { prisma } from '../lib/prisma';
 import { UserRole, StudentStatus } from '@prisma/client';
 import { RuleEngineService } from './ruleEngine.service';
+import ExcelJS from 'exceljs';
+
+const KNOWN_COURSES = new Set(['BSIT', 'BEEd', 'BSBA-OM', 'BSBA-FM', 'BSOA']);
 
 export interface ParsedDataResult {
   headers: string[];
@@ -106,6 +109,64 @@ export class DataIntegrationService {
   }
 
   /**
+   * Dispatches spreadsheet parsing based on file type. Supports CSV/TXT (text)
+   * and XLSX/XLS (binary Excel workbooks via ExcelJS).
+   */
+  static async parseSpreadsheet(
+    buffer: Buffer,
+    filename: string
+  ): Promise<{ headers: string[]; rows: Record<string, string>[]; format: string }> {
+    const name = (filename || '').toLowerCase();
+    if (name.endsWith('.xlsx') || name.endsWith('.xls')) {
+      const rows = await this.parseExcel(buffer);
+      return { headers: rows.length > 0 ? Object.keys(rows[0]) : [], rows, format: 'excel' };
+    }
+
+    // Default: treat as CSV / plain text
+    const csvText = buffer.toString('utf-8');
+    const parsed = this.parseCsv(csvText);
+    return { headers: parsed.headers, rows: parsed.rows, format: 'csv' };
+  }
+
+  /**
+   * Parses an Excel workbook buffer (XLSX/XLS) into header-keyed row objects.
+   * Uses the first worksheet and treats its first row as the header row.
+   */
+  static async parseExcel(buffer: Buffer): Promise<Record<string, string>[]> {
+    const workbook = new ExcelJS.Workbook();
+    type LoadInput = Parameters<typeof workbook.xlsx.load>[0];
+    await workbook.xlsx.load(buffer as unknown as LoadInput);
+
+    const worksheet = workbook.worksheets[0];
+    if (!worksheet) return [];
+
+    const rows: Record<string, string>[] = [];
+    let headers: string[] = [];
+
+    worksheet.eachRow({ includeEmpty: false }, (row, rowNumber) => {
+      const values = (row.values as Array<unknown>).slice(1).map((v) =>
+        String(v === null || v === undefined ? '' : v).trim()
+      );
+
+      if (rowNumber === 1) {
+        headers = values;
+        return;
+      }
+
+      const rowObj: Record<string, string> = {};
+      headers.forEach((h, idx) => {
+        rowObj[h] = values[idx] || '';
+      });
+      // Skip fully empty rows
+      if (Object.values(rowObj).some((v) => v !== '')) {
+        rows.push(rowObj);
+      }
+    });
+
+    return rows;
+  }
+
+  /**
    * Intelligently suggests column mapping to target schema fields
    */
   static suggestMapping(headers: string[]): Record<string, string> {
@@ -146,7 +207,15 @@ export class DataIntegrationService {
     if (raw.includes('OM') || raw.includes('OPERATIONS')) return 'BSBA-OM';
     if (raw.includes('FM') || raw.includes('FINANCIAL')) return 'BSBA-FM';
     if (raw.includes('OA') || raw.includes('OFFICE')) return 'BSOA';
-    return raw || 'BSIT';
+    return raw;
+  }
+
+  /**
+   * Returns true when the raw course value maps to a recognized program code.
+   */
+  static isKnownCourse(courseRaw: string): boolean {
+    const normalized = this.normalizeCourse(courseRaw);
+    return KNOWN_COURSES.has(normalized);
   }
 
   /**
@@ -228,6 +297,7 @@ export class DataIntegrationService {
       if (!item.firstName) errors.push('Missing First Name');
       if (!item.lastName) errors.push('Missing Last Name');
       if (!item.course) errors.push('Missing Academic Program');
+      else if (!this.isKnownCourse(item.course)) errors.push(`Unrecognized academic program: ${item.course}`);
 
       const isValid = errors.length === 0;
       if (isValid) validCount++;
@@ -304,6 +374,12 @@ export class DataIntegrationService {
           },
         });
         users.push(user);
+
+        // Synchronize requirement rules within the same transaction so a
+        // failure rolls back both the user record and its requirements.
+        if (activeTerm) {
+          await RuleEngineService.syncStudentRequirements(user.id, rec.course, activeTerm.id, tx);
+        }
       }
 
       // Record Audit Log
@@ -322,16 +398,6 @@ export class DataIntegrationService {
 
       return users;
     });
-
-    // Synchronize requirement rules for all newly enrolled students
-    if (activeTerm) {
-      for (const user of createdUsers) {
-        const rec = validRecords.find((r) => r.schoolId === user.loginId);
-        if (rec) {
-          await RuleEngineService.syncStudentRequirements(user.id, rec.course, activeTerm.id);
-        }
-      }
-    }
 
     return {
       importedCount: createdUsers.length,

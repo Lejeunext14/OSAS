@@ -110,6 +110,7 @@ export interface CalendarEventItem {
 }
 
 export interface DataIntegrationPreviewResponse {
+  fileName?: string | null;
   headers: string[];
   suggestedMapping: Record<string, string>;
   totalRows: number;
@@ -133,6 +134,7 @@ export interface DataIntegrationValidationItem {
 }
 
 export interface DataIntegrationValidationResponse {
+  fileName?: string | null;
   totalRecords: number;
   validCount: number;
   errorCount: number;
@@ -169,6 +171,28 @@ class ApiClient {
         ...this.getHeaders(),
         ...options.headers,
       },
+    });
+
+    if (!response.ok) {
+      const errorData = (await response.json().catch(() => ({ error: response.statusText }))) as { error?: string };
+      throw new Error(errorData.error || `HTTP ${response.status}: ${response.statusText}`);
+    }
+
+    return response.json() as Promise<T>;
+  }
+
+  // Multipart POST helper - sends FormData without overriding Content-Type,
+  // letting the browser set the multipart boundary.
+  private async requestMultipart<T>(endpoint: string, formData: FormData): Promise<T> {
+    const url = `${API_BASE_URL}${endpoint}`;
+    const token = localStorage.getItem(TOKEN_KEY);
+    const headers: HeadersInit = {};
+    if (token) headers['Authorization'] = `Bearer ${token}`;
+
+    const response = await fetch(url, {
+      method: 'POST',
+      headers,
+      body: formData,
     });
 
     if (!response.ok) {
@@ -279,11 +303,25 @@ class ApiClient {
       });
     },
 
+    previewFile: async (file: File, mapping?: Record<string, string>): Promise<DataIntegrationPreviewResponse> => {
+      const formData = new FormData();
+      formData.append('file', file);
+      if (mapping) formData.append('mapping', JSON.stringify(mapping));
+      return this.requestMultipart<DataIntegrationPreviewResponse>('/data-integration/preview', formData);
+    },
+
     validate: async (data: { fileContent?: string; rawRows?: Record<string, string>[]; mapping?: Record<string, string> }): Promise<DataIntegrationValidationResponse> => {
       return this.request<DataIntegrationValidationResponse>('/data-integration/validate', {
         method: 'POST',
         body: JSON.stringify(data),
       });
+    },
+
+    validateFile: async (file: File, mapping?: Record<string, string>): Promise<DataIntegrationValidationResponse> => {
+      const formData = new FormData();
+      formData.append('file', file);
+      if (mapping) formData.append('mapping', JSON.stringify(mapping));
+      return this.requestMultipart<DataIntegrationValidationResponse>('/data-integration/validate', formData);
     },
 
     executeImport: async (data: { validRecords: Array<Record<string, string>>; fileName?: string }): Promise<{ importedCount: number; message: string }> => {

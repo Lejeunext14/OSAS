@@ -1,5 +1,5 @@
 import { prisma } from '../lib/prisma';
-import { ReqStatus } from '@prisma/client';
+import { Prisma, ReqStatus } from '@prisma/client';
 
 export interface ClearanceEvaluation {
   totalRequirements: number;
@@ -42,16 +42,22 @@ export class RuleEngineService {
 
   /**
    * Ensures all required requirement records exist for a student for the specified active term.
+   * Optionally run within an existing transaction client; otherwise uses the default prisma client.
    */
-  static async syncStudentRequirements(studentId: string, course: string, termId: string) {
+  static async syncStudentRequirements(
+    studentId: string,
+    course: string,
+    termId: string,
+    db: Prisma.TransactionClient | typeof prisma = prisma
+  ) {
     const requiredCodes = this.getRequiredCodesForCourse(course);
 
-    const definitions = await prisma.requirementDefinition.findMany({
+    const definitions = await db.requirementDefinition.findMany({
       where: { code: { in: requiredCodes } },
     });
 
     for (const def of definitions) {
-      await prisma.studentRequirement.upsert({
+      await db.studentRequirement.upsert({
         where: {
           studentId_requirementId_termId: {
             studentId,

@@ -1,4 +1,5 @@
-import { Router, Request, Response } from 'express';
+import { Router, Request, Response, NextFunction } from 'express';
+import multer from 'multer';
 import { prisma } from '../lib/prisma';
 import { authenticateToken, requireRoles } from '../middleware/auth.middleware';
 import { UserRole } from '@prisma/client';
@@ -6,27 +7,71 @@ import { DataIntegrationService } from '../services/dataIntegration.service';
 
 export const dataIntegrationRouter = Router();
 
-// POST /api/v1/data-integration/preview - Parse file content and suggest mapping
+// Multer config: in-memory storage, allow only spreadsheet/text file extensions
+const upload = multer({
+  storage: multer.memoryStorage(),
+  limits: { fileSize: 10 * 1024 * 1024 }, // 10MB
+  fileFilter: (_req, file, cb) => {
+    const allowed = /\.(csv|txt|xlsx|xls)$/i;
+    if (!allowed.test(file.originalname)) {
+      cb(new Error('Unsupported file type. Upload a .csv, .txt, .xlsx, or .xls file.'));
+      return;
+    }
+    cb(null, true);
+  },
+});
+
+// Wraps multer middleware so file-upload errors (bad type, too large) are
+// returned as JSON instead of Express's default HTML error page.
+function uploadFile(req: Request, res: Response, next: NextFunction) {
+  upload.single('file')(req, res, (err: unknown) => {
+    if (err) {
+      const message = err instanceof Error ? err.message : 'File upload failed';
+      res.status(400).json({ error: message });
+      return;
+    }
+    next();
+  });
+}
+
+async function resolveRows(
+  file?: Express.Multer.File,
+  fileContent?: unknown,
+  rawRows?: unknown
+): Promise<{ headers: string[]; rows: Record<string, string>[]; fileName?: string }> {
+  if (file) {
+    const parsed = await DataIntegrationService.parseSpreadsheet(file.buffer, file.originalname);
+    return { headers: parsed.headers, rows: parsed.rows, fileName: file.originalname };
+  }
+
+  if (fileContent && typeof fileContent === 'string') {
+    const parsed = DataIntegrationService.parseCsv(fileContent);
+    return { headers: parsed.headers, rows: parsed.rows };
+  }
+
+  if (Array.isArray(rawRows) && rawRows.length > 0) {
+    return { headers: Object.keys(rawRows[0]), rows: rawRows };
+  }
+
+  return { headers: [], rows: [] };
+}
+
+// POST /api/v1/data-integration/preview - Upload/parse spreadsheet and suggest mapping
 dataIntegrationRouter.post(
   '/preview',
   authenticateToken,
   requireRoles(UserRole.ADMIN),
+  uploadFile,
   async (req: Request, res: Response) => {
     try {
-      const { fileContent, rawRows } = req.body;
+      const { headers, rows, fileName } = await resolveRows(
+        req.file,
+        req.body?.fileContent,
+        req.body?.rawRows
+      );
 
-      let headers: string[] = [];
-      let rows: Record<string, string>[] = [];
-
-      if (fileContent && typeof fileContent === 'string') {
-        const parsed = DataIntegrationService.parseCsv(fileContent);
-        headers = parsed.headers;
-        rows = parsed.rows;
-      } else if (Array.isArray(rawRows) && rawRows.length > 0) {
-        headers = Object.keys(rawRows[0]);
-        rows = rawRows;
-      } else {
-        res.status(400).json({ error: 'fileContent string or rawRows array is required' });
+      if (rows.length === 0) {
+        res.status(400).json({ error: 'No data rows found in the uploaded file' });
         return;
       }
 
@@ -34,6 +79,7 @@ dataIntegrationRouter.post(
       const sampleRows = rows.slice(0, 5);
 
       res.json({
+        fileName: fileName || null,
         headers,
         suggestedMapping,
         totalRows: rows.length,
@@ -41,7 +87,8 @@ dataIntegrationRouter.post(
       });
     } catch (error) {
       console.error('Spreadsheet preview error:', error);
-      res.status(500).json({ error: 'Failed to parse spreadsheet file' });
+      const message = error instanceof Error ? error.message : 'Failed to parse spreadsheet file';
+      res.status(400).json({ error: message });
     }
   }
 );
@@ -51,31 +98,38 @@ dataIntegrationRouter.post(
   '/validate',
   authenticateToken,
   requireRoles(UserRole.ADMIN),
+  uploadFile,
   async (req: Request, res: Response) => {
     try {
-      const { fileContent, rawRows, mapping } = req.body;
+      const { headers, rows, fileName } = await resolveRows(
+        req.file,
+        req.body?.fileContent,
+        req.body?.rawRows
+      );
 
-      let rows: Record<string, string>[] = [];
-
-      if (fileContent && typeof fileContent === 'string') {
-        const parsed = DataIntegrationService.parseCsv(fileContent);
-        rows = parsed.rows;
-      } else if (Array.isArray(rawRows)) {
-        rows = rawRows;
-      } else {
-        res.status(400).json({ error: 'Data payload is required for validation' });
+      if (rows.length === 0) {
+        res.status(400).json({ error: 'No data rows found in the uploaded file' });
         return;
       }
 
+      const mappingParam =
+        typeof req.body?.mapping === 'object' && req.body?.mapping !== null
+          ? req.body.mapping
+          : undefined;
+
       const validationResult = await DataIntegrationService.validateRecords(
         rows,
-        mapping || DataIntegrationService.suggestMapping(Object.keys(rows[0] || {}))
+        mappingParam || DataIntegrationService.suggestMapping(headers)
       );
 
-      res.json(validationResult);
+      res.json({
+        ...validationResult,
+        fileName: fileName || null,
+      });
     } catch (error) {
       console.error('Spreadsheet validation error:', error);
-      res.status(500).json({ error: 'Failed to validate spreadsheet data' });
+      const message = error instanceof Error ? error.message : 'Failed to validate spreadsheet data';
+      res.status(400).json({ error: message });
     }
   }
 );
