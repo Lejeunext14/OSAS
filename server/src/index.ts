@@ -7,6 +7,7 @@ import { termsRouter } from './routes/terms.routes';
 import { reportsRouter } from './routes/reports.routes';
 import { calendarRouter } from './routes/calendar.routes';
 import { organizationsRouter } from './routes/organizations.routes';
+import { dataIntegrationRouter } from './routes/dataIntegration.routes';
 
 dotenv.config();
 
@@ -17,7 +18,8 @@ app.use(cors({
   origin: '*',
   credentials: true,
 }));
-app.use(express.json());
+app.use(express.json({ limit: '50mb' }));
+app.use(express.urlencoded({ extended: true, limit: '50mb' }));
 
 // API Routes
 app.use('/api/v1/auth', authRouter);
@@ -26,6 +28,7 @@ app.use('/api/v1/organizations', organizationsRouter);
 app.use('/api/v1/terms', termsRouter);
 app.use('/api/v1/reports', reportsRouter);
 app.use('/api/v1/calendar', calendarRouter);
+app.use('/api/v1/data-integration', dataIntegrationRouter);
 
 // Healthcheck
 app.get('/health', (req, res) => {

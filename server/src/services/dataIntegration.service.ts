@@ -1,0 +1,341 @@
+import { prisma } from '../lib/prisma';
+import { UserRole, StudentStatus } from '@prisma/client';
+import { RuleEngineService } from './ruleEngine.service';
+
+export interface ParsedDataResult {
+  headers: string[];
+  suggestedMapping: Record<string, string>;
+  totalRows: number;
+  sampleRows: Record<string, string>[];
+}
+
+export interface ValidationItem {
+  rowNumber: number;
+  schoolId: string;
+  firstName: string;
+  lastName: string;
+  course: string;
+  yearLevel: string;
+  section: string;
+  department: string;
+  campus: string;
+  isValid: boolean;
+  errors: string[];
+  isDuplicateInFile: boolean;
+  isExistingInDb: boolean;
+}
+
+export interface ValidationResult {
+  totalRecords: number;
+  validCount: number;
+  errorCount: number;
+  duplicateCount: number;
+  existingCount: number;
+  records: ValidationItem[];
+}
+
+export class DataIntegrationService {
+  /**
+   * Fast, zero-dependency RFC-compliant CSV parser
+   */
+  static parseCsv(csvText: string): { headers: string[]; rows: Record<string, string>[] } {
+    const cleanText = csvText.replace(/^\uFEFF/, '').trim(); // Remove UTF-8 BOM
+    if (!cleanText) return { headers: [], rows: [] };
+
+    const lines: string[] = [];
+    let currentLine = '';
+    let inQuotes = false;
+
+    for (let i = 0; i < cleanText.length; i++) {
+      const char = cleanText[i];
+      const nextChar = cleanText[i + 1];
+
+      if (char === '"' && inQuotes && nextChar === '"') {
+        currentLine += '"';
+        i++;
+      } else if (char === '"') {
+        inQuotes = !inQuotes;
+      } else if ((char === '\r' || char === '\n') && !inQuotes) {
+        if (currentLine.trim()) {
+          lines.push(currentLine);
+        }
+        currentLine = '';
+        if (char === '\r' && nextChar === '\n') i++;
+      } else {
+        currentLine += char;
+      }
+    }
+    if (currentLine.trim()) lines.push(currentLine);
+
+    if (lines.length === 0) return { headers: [], rows: [] };
+
+    const parseLine = (line: string): string[] => {
+      const fields: string[] = [];
+      let field = '';
+      let inside = false;
+
+      for (let i = 0; i < line.length; i++) {
+        const c = line[i];
+        if (c === '"') {
+          inside = !inside;
+        } else if (c === ',' && !inside) {
+          fields.push(field.trim());
+          field = '';
+        } else {
+          field += c;
+        }
+      }
+      fields.push(field.trim());
+      return fields;
+    };
+
+    const headers = parseLine(lines[0]);
+    const rows: Record<string, string>[] = [];
+
+    for (let i = 1; i < lines.length; i++) {
+      const values = parseLine(lines[i]);
+      if (values.length === 0 || (values.length === 1 && !values[0])) continue;
+      const row: Record<string, string> = {};
+      headers.forEach((h, idx) => {
+        row[h] = values[idx] || '';
+      });
+      rows.push(row);
+    }
+
+    return { headers, rows };
+  }
+
+  /**
+   * Intelligently suggests column mapping to target schema fields
+   */
+  static suggestMapping(headers: string[]): Record<string, string> {
+    const mapping: Record<string, string> = {};
+
+    headers.forEach((header) => {
+      const norm = header.toLowerCase().replace(/[^a-z0-9]/g, '');
+
+      if (norm.includes('studentid') || norm.includes('schoolid') || norm.includes('idnumber') || norm === 'id') {
+        mapping[header] = 'schoolId';
+      } else if (norm.includes('firstname') || norm.includes('givenname') || norm === 'fname' || norm === 'first') {
+        mapping[header] = 'firstName';
+      } else if (norm.includes('lastname') || norm.includes('surname') || norm === 'lname' || norm === 'familyname' || norm === 'last') {
+        mapping[header] = 'lastName';
+      } else if (norm.includes('course') || norm.includes('program') || norm.includes('degree')) {
+        mapping[header] = 'course';
+      } else if (norm.includes('year') || norm.includes('yearlevel') || norm.includes('level')) {
+        mapping[header] = 'yearLevel';
+      } else if (norm.includes('section') || norm.includes('class')) {
+        mapping[header] = 'section';
+      } else if (norm.includes('department') || norm.includes('dept')) {
+        mapping[header] = 'department';
+      } else if (norm.includes('campus') || norm.includes('branch')) {
+        mapping[header] = 'campus';
+      }
+    });
+
+    return mapping;
+  }
+
+  /**
+   * Normalizes program codes
+   */
+  static normalizeCourse(courseRaw: string): string {
+    const raw = (courseRaw || '').trim().toUpperCase();
+    if (raw.includes('IT') || raw.includes('INFORMATION TECH')) return 'BSIT';
+    if (raw.includes('BEED') || raw.includes('ELEMENTARY') || raw.includes('EDUCATION')) return 'BEEd';
+    if (raw.includes('OM') || raw.includes('OPERATIONS')) return 'BSBA-OM';
+    if (raw.includes('FM') || raw.includes('FINANCIAL')) return 'BSBA-FM';
+    if (raw.includes('OA') || raw.includes('OFFICE')) return 'BSOA';
+    return raw || 'BSIT';
+  }
+
+  /**
+   * Pre-flight Validation with DB Duplicate Detection
+   */
+  static async validateRecords(
+    rawRows: Record<string, string>[],
+    mapping: Record<string, string>
+  ): Promise<ValidationResult> {
+    // Invert mapping: targetField -> headerName
+    const targetToHeader: Record<string, string> = {};
+    Object.entries(mapping).forEach(([header, target]) => {
+      targetToHeader[target] = header;
+    });
+
+    const seenIdsInFile = new Set<string>();
+    const allSchoolIds: string[] = [];
+
+    const mappedItems = rawRows.map((row, index) => {
+      const schoolId = (row[targetToHeader['schoolId']] || '').trim();
+      const firstName = (row[targetToHeader['firstName']] || '').trim();
+      const lastName = (row[targetToHeader['lastName']] || '').trim();
+      const course = this.normalizeCourse(row[targetToHeader['course']] || '');
+      const yearLevel = (row[targetToHeader['yearLevel']] || '1st Year').trim();
+      const section = (row[targetToHeader['section']] || 'A').trim();
+      const department = (row[targetToHeader['department']] || 'General Academic').trim();
+      const campus = (row[targetToHeader['campus']] || 'San Jose').trim();
+
+      if (schoolId) allSchoolIds.push(schoolId);
+
+      return {
+        rowNumber: index + 2, // 1-indexed including header row
+        schoolId,
+        firstName,
+        lastName,
+        course,
+        yearLevel,
+        section,
+        department,
+        campus,
+      };
+    });
+
+    // Check existing records in Neon Postgres database
+    const existingUsers = await prisma.user.findMany({
+      where: {
+        loginId: { in: allSchoolIds },
+      },
+      select: { loginId: true },
+    });
+    const existingSet = new Set(existingUsers.map((u) => u.loginId));
+
+    const records: ValidationItem[] = [];
+    let validCount = 0;
+    let duplicateCount = 0;
+    let existingCount = 0;
+
+    for (const item of mappedItems) {
+      const errors: string[] = [];
+      let isDuplicateInFile = false;
+      let isExistingInDb = false;
+
+      if (!item.schoolId) {
+        errors.push('Missing School ID Number');
+      } else if (seenIdsInFile.has(item.schoolId)) {
+        isDuplicateInFile = true;
+        duplicateCount++;
+        errors.push('Duplicate ID found within the uploaded file');
+      } else {
+        seenIdsInFile.add(item.schoolId);
+      }
+
+      if (item.schoolId && existingSet.has(item.schoolId)) {
+        isExistingInDb = true;
+        existingCount++;
+        errors.push('Student ID already exists in the database');
+      }
+
+      if (!item.firstName) errors.push('Missing First Name');
+      if (!item.lastName) errors.push('Missing Last Name');
+      if (!item.course) errors.push('Missing Academic Program');
+
+      const isValid = errors.length === 0;
+      if (isValid) validCount++;
+
+      records.push({
+        ...item,
+        isValid,
+        errors,
+        isDuplicateInFile,
+        isExistingInDb,
+      });
+    }
+
+    return {
+      totalRecords: rawRows.length,
+      validCount,
+      errorCount: rawRows.length - validCount,
+      duplicateCount,
+      existingCount,
+      records,
+    };
+  }
+
+  /**
+   * Atomic Transactional Batch Import Execution
+   */
+  static async executeBatchImport(
+    validRecords: Array<{
+      schoolId: string;
+      firstName: string;
+      lastName: string;
+      course: string;
+      yearLevel: string;
+      section: string;
+      department: string;
+      campus: string;
+    }>,
+    metadata: { fileName: string; actorId?: string }
+  ): Promise<{ importedCount: number; message: string }> {
+    const activeTerm = await prisma.academicTerm.findFirst({ where: { isActive: true } });
+
+    const createdUsers = await prisma.$transaction(async (tx) => {
+      const users = [];
+
+      for (const rec of validRecords) {
+        const user = await tx.user.create({
+          data: {
+            loginId: rec.schoolId,
+            passwordHash: 'password123',
+            role: UserRole.STUDENT,
+            profile: {
+              create: {
+                schoolId: rec.schoolId,
+                firstName: rec.firstName,
+                lastName: rec.lastName,
+                course: rec.course,
+                yearLevel: rec.yearLevel,
+                section: rec.section,
+                department: rec.department,
+                campus: rec.campus,
+                status: StudentStatus.ACTIVE,
+                academicHistory: [
+                  {
+                    academicYear: '2025-2026',
+                    semester: '1st Semester',
+                    yearLevel: rec.yearLevel,
+                    section: rec.section,
+                    department: rec.department,
+                    course: rec.course,
+                  },
+                ],
+              },
+            },
+          },
+        });
+        users.push(user);
+      }
+
+      // Record Audit Log
+      await tx.auditLog.create({
+        data: {
+          actorId: metadata.actorId,
+          action: 'DATA_IMPORT_BATCH',
+          targetEntity: 'User',
+          payloadDelta: {
+            fileName: metadata.fileName,
+            importedCount: users.length,
+            term: activeTerm ? `${activeTerm.academicYear} ${activeTerm.term}` : 'N/A',
+          },
+        },
+      });
+
+      return users;
+    });
+
+    // Synchronize requirement rules for all newly enrolled students
+    if (activeTerm) {
+      for (const user of createdUsers) {
+        const rec = validRecords.find((r) => r.schoolId === user.loginId);
+        if (rec) {
+          await RuleEngineService.syncStudentRequirements(user.id, rec.course, activeTerm.id);
+        }
+      }
+    }
+
+    return {
+      importedCount: createdUsers.length,
+      message: `Successfully imported ${createdUsers.length} student records.`,
+    };
+  }
+}

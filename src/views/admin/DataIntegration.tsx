@@ -1,5 +1,5 @@
-import React from "react";
-import { Card, Badge } from "flowbite-react";
+import React, { useState, useEffect, useRef } from "react";
+import { Card, Badge, Button } from "flowbite-react";
 import {
 	FileSpreadsheet,
 	FileCode,
@@ -13,9 +13,90 @@ import {
 	UserCheck,
 	Receipt,
 	ShieldAlert,
+	AlertCircle,
+	Upload,
 } from "lucide-react";
+import { api, type DataIntegrationValidationResponse, type DataIntegrationHistoryItem } from "../../services/api";
+import CustomModal from "../../components/shared/CustomModal";
 
 const DataIntegration: React.FC = () => {
+	const fileInputRef = useRef<HTMLInputElement | null>(null);
+	const [selectedFileName, setSelectedFileName] = useState<string>("");
+	const [isImporting, setIsImporting] = useState<boolean>(false);
+	const [validationResult, setValidationResult] = useState<DataIntegrationValidationResponse | null>(null);
+	const [showValidationModal, setShowValidationModal] = useState<boolean>(false);
+	const [liveHistory, setLiveHistory] = useState<DataIntegrationHistoryItem[] | null>(null);
+
+	const loadHistory = async () => {
+		try {
+			const data = await api.dataIntegration.getHistory();
+			if (data && data.length > 0) {
+				setLiveHistory(data);
+			}
+		} catch (err) {
+			console.warn("Live import history fetch failed, using fallback:", err);
+		}
+	};
+
+	useEffect(() => {
+		// eslint-disable-next-line react-hooks/set-state-in-effect
+		loadHistory();
+	}, []);
+
+	const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
+		const file = e.target.files?.[0];
+		if (!file) return;
+
+		setSelectedFileName(file.name);
+		const reader = new FileReader();
+		reader.onload = async (event) => {
+			const content = event.target?.result as string;
+			if (!content) return;
+
+			try {
+				const valRes = await api.dataIntegration.validate({ fileContent: content });
+				setValidationResult(valRes);
+				setShowValidationModal(true);
+			} catch (err) {
+				console.error("Validation error:", err);
+			}
+		};
+		reader.readAsText(file);
+	};
+
+	const handleExecuteImport = async () => {
+		if (!validationResult) return;
+		setIsImporting(true);
+
+		try {
+			const validRecords = validationResult.records
+				.filter((r) => r.isValid)
+				.map((r) => ({
+					schoolId: r.schoolId,
+					firstName: r.firstName,
+					lastName: r.lastName,
+					course: r.course,
+					yearLevel: r.yearLevel,
+					section: r.section,
+					department: r.department,
+					campus: r.campus,
+				}));
+
+			await api.dataIntegration.executeImport({
+				validRecords,
+				fileName: selectedFileName || 'imported_students.csv',
+			});
+
+			setShowValidationModal(false);
+			setValidationResult(null);
+			loadHistory();
+		} catch (err) {
+			console.error("Execute import error:", err);
+		} finally {
+			setIsImporting(false);
+		}
+	};
+
 	const importMethods = [
 		{
 			title: "Import Excel File",
@@ -40,42 +121,20 @@ const DataIntegration: React.FC = () => {
 		},
 	];
 
-	const importHistory = [
+	const defaultImportHistory = [
 		{
-			file: "students_2024_spring.xlsx",
-			type: "Student Records",
+			id: "hist-1",
+			fileName: "students_2024_spring.xlsx",
+			importedCount: 120,
+			term: "1st Semester 2024",
 			date: "2024-05-15",
-			rows: 120,
-			updates: 2,
-			errors: 0,
-			status: "Success",
 		},
 		{
-			file: "organization_members.csv",
-			type: "Org Memberships",
+			id: "hist-2",
+			fileName: "organization_members.csv",
+			importedCount: 45,
+			term: "1st Semester 2024",
 			date: "2024-05-14",
-			rows: 45,
-			updates: 0,
-			errors: 0,
-			status: "Success",
-		},
-		{
-			file: "violations_report.xlsx",
-			type: "Violation Records",
-			date: "2024-05-13",
-			rows: 8,
-			updates: 1,
-			errors: 0,
-			status: "Success",
-		},
-		{
-			file: "clearance_docs.csv",
-			type: "Doc Submissions",
-			date: "2024-05-10",
-			rows: 67,
-			updates: 3,
-			errors: 2,
-			status: "Partial",
 		},
 	];
 
@@ -124,11 +183,21 @@ const DataIntegration: React.FC = () => {
 				</p>
 			</div>
 
+			{/* Hidden File Input */}
+			<input
+				type="file"
+				ref={fileInputRef}
+				onChange={handleFileSelect}
+				accept=".csv,.txt"
+				className="hidden"
+			/>
+
 			{/* Import Methods */}
 			<div className="grid grid-cols-1 md:grid-cols-3 gap-6">
 				{importMethods.map((method) => (
 					<Card
 						key={method.title}
+						onClick={() => fileInputRef.current?.click()}
 						className="border-none shadow-sm hover:shadow-md transition-all duration-300 group bg-white dark:bg-gray-900 cursor-pointer p-2"
 					>
 						<div className="flex items-center gap-6 p-2">
@@ -164,11 +233,11 @@ const DataIntegration: React.FC = () => {
 					</div>
 					<div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-6">
 						{[
-							{ label: "Student IDs", desc: "Normalized to YYYY-XXXXX format" },
+							{ label: "Student IDs", desc: "Normalized to numerical / standard format" },
 							{ label: "Names", desc: "Capitalized and trimmed for consistency" },
-							{ label: "Dates", desc: "Converted to YYYY-MM-DD format" },
-							{ label: "Duplicates", desc: "Detected and flagged for review" },
-							{ label: "Missing Fields", desc: "Identified and reported" },
+							{ label: "Clearances", desc: "Auto-synced with active academic term" },
+							{ label: "Duplicates", desc: "Pre-flight detected & flagged for review" },
+							{ label: "Missing Fields", desc: "Identified and reported per row" },
 						].map((item) => (
 							<div key={item.label}>
 								<p className="text-[10px] font-black uppercase tracking-[0.2em] text-primary-300 mb-1">
@@ -200,19 +269,13 @@ const DataIntegration: React.FC = () => {
 										Source File
 									</th>
 									<th className="px-10 py-6 text-[10px] font-black uppercase tracking-widest text-gray-400">
-										Data Type
+										Academic Term
 									</th>
 									<th className="px-10 py-6 text-[10px] font-black uppercase tracking-widest text-gray-400">
 										Import Date
 									</th>
 									<th className="px-10 py-6 text-[10px] font-black uppercase tracking-widest text-gray-400">
-										Rows
-									</th>
-									<th className="px-10 py-6 text-[10px] font-black uppercase tracking-widest text-gray-400">
-										Updates
-									</th>
-									<th className="px-10 py-6 text-[10px] font-black uppercase tracking-widest text-gray-400">
-										Errors
+										Rows Imported
 									</th>
 									<th className="px-10 py-6 text-[10px] font-black uppercase tracking-widest text-gray-400">
 										Status
@@ -220,35 +283,29 @@ const DataIntegration: React.FC = () => {
 								</tr>
 							</thead>
 							<tbody className="divide-y divide-gray-50 dark:divide-gray-800 bg-white dark:bg-gray-900">
-								{importHistory.map((row, idx) => (
+								{(liveHistory && liveHistory.length > 0 ? liveHistory : defaultImportHistory).map((row) => (
 									<tr
-										key={idx}
+										key={row.id}
 										className="group hover:bg-gray-50/50 dark:hover:bg-gray-800/20 transition-colors"
 									>
 										<td className="whitespace-nowrap px-10 py-6 font-bold text-gray-900 dark:text-white">
-											{row.file}
+											{row.fileName}
 										</td>
 										<td className="px-10 py-6 text-xs font-semibold text-gray-500">
-											{row.type}
+											{row.term}
 										</td>
 										<td className="px-10 py-6 text-xs font-semibold text-gray-500">
-											{row.date}
+											{new Date(row.date).toLocaleDateString()}
 										</td>
 										<td className="px-10 py-6 text-xs font-semibold text-gray-900 dark:text-white">
-											{row.rows}
-										</td>
-										<td className="px-10 py-6 text-xs font-semibold text-blue-600">
-											{row.updates}
-										</td>
-										<td className="px-10 py-6 text-xs font-semibold text-red-600">
-											{row.errors}
+											{row.importedCount}
 										</td>
 										<td className="px-10 py-6">
 											<Badge
-												color={row.status === "Success" ? "success" : "warning"}
+												color="success"
 												className="uppercase text-[10px] font-black tracking-widest rounded-full px-3"
 											>
-												{row.status}
+												Success
 											</Badge>
 										</td>
 									</tr>
@@ -296,6 +353,94 @@ const DataIntegration: React.FC = () => {
 					))}
 				</div>
 			</div>
+
+			{/* Pre-Flight Validation Modal */}
+			<CustomModal
+				show={showValidationModal}
+				onClose={() => setShowValidationModal(false)}
+				maxWidth="max-w-5xl"
+				title="Spreadsheet Pre-Flight Validation"
+				subtitle={`Pre-import scan for ${selectedFileName}`}
+				icon={Upload}
+			>
+				{validationResult && (
+					<div className="space-y-6 text-left">
+						{/* Summary Stats */}
+						<div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
+							<div className="p-4 rounded-2xl bg-gray-50 dark:bg-gray-800 border border-gray-100 dark:border-gray-700">
+								<p className="text-[10px] font-black uppercase tracking-widest text-gray-400">Total Rows</p>
+								<p className="text-2xl font-black text-gray-900 dark:text-white mt-1">{validationResult.totalRecords}</p>
+							</div>
+							<div className="p-4 rounded-2xl bg-green-50 dark:bg-green-900/20 border border-green-100 dark:border-green-800">
+								<p className="text-[10px] font-black uppercase tracking-widest text-green-700 dark:text-green-400">Valid Records</p>
+								<p className="text-2xl font-black text-green-700 dark:text-green-400 mt-1">{validationResult.validCount}</p>
+							</div>
+							<div className="p-4 rounded-2xl bg-amber-50 dark:bg-amber-900/20 border border-amber-100 dark:border-amber-800">
+								<p className="text-[10px] font-black uppercase tracking-widest text-amber-700 dark:text-amber-400">File Duplicates</p>
+								<p className="text-2xl font-black text-amber-700 dark:text-amber-400 mt-1">{validationResult.duplicateCount}</p>
+							</div>
+							<div className="p-4 rounded-2xl bg-red-50 dark:bg-red-900/20 border border-red-100 dark:border-red-800">
+								<p className="text-[10px] font-black uppercase tracking-widest text-red-700 dark:text-red-400">Existing in DB</p>
+								<p className="text-2xl font-black text-red-700 dark:text-red-400 mt-1">{validationResult.existingCount}</p>
+							</div>
+						</div>
+
+						{/* Validation Table Preview */}
+						<div className="max-h-72 overflow-y-auto border border-gray-100 dark:border-gray-800 rounded-2xl">
+							<table className="min-w-full divide-y divide-gray-100 dark:divide-gray-800 text-left">
+								<thead className="bg-gray-50/80 dark:bg-gray-800/80 sticky top-0">
+									<tr>
+										<th className="px-4 py-3 text-[10px] font-black uppercase tracking-widest text-gray-400">Row</th>
+										<th className="px-4 py-3 text-[10px] font-black uppercase tracking-widest text-gray-400">Student ID</th>
+										<th className="px-4 py-3 text-[10px] font-black uppercase tracking-widest text-gray-400">Name</th>
+										<th className="px-4 py-3 text-[10px] font-black uppercase tracking-widest text-gray-400">Program</th>
+										<th className="px-4 py-3 text-[10px] font-black uppercase tracking-widest text-gray-400">Status</th>
+									</tr>
+								</thead>
+								<tbody className="divide-y divide-gray-100 dark:divide-gray-800 bg-white dark:bg-gray-900 text-xs">
+									{validationResult.records.slice(0, 20).map((r, idx) => (
+										<tr key={idx} className={r.isValid ? "hover:bg-gray-50/50" : "bg-red-50/30 dark:bg-red-950/20"}>
+											<td className="px-4 py-3 font-mono text-gray-400">{r.rowNumber}</td>
+											<td className="px-4 py-3 font-mono font-bold text-gray-900 dark:text-white">{r.schoolId || "—"}</td>
+											<td className="px-4 py-3 font-medium text-gray-800 dark:text-gray-200">{r.firstName} {r.lastName}</td>
+											<td className="px-4 py-3 font-medium text-gray-600 dark:text-gray-300">{r.course}</td>
+											<td className="px-4 py-3">
+												{r.isValid ? (
+													<Badge color="success" size="xs">Ready</Badge>
+												) : (
+													<div className="flex items-center gap-1 text-red-600 text-[10px]">
+														<AlertCircle size={12} />
+														<span>{r.errors.join(", ")}</span>
+													</div>
+												)}
+											</td>
+										</tr>
+									))}
+								</tbody>
+							</table>
+						</div>
+
+						{/* Action Buttons */}
+						<div className="flex justify-between items-center pt-4 border-t border-gray-100 dark:border-gray-800">
+							<p className="text-xs text-gray-500">
+								{validationResult.validCount} of {validationResult.totalRecords} records will be imported into Neon PostgreSQL.
+							</p>
+							<div className="flex gap-4">
+								<Button color="gray" onClick={() => setShowValidationModal(false)}>
+									Cancel
+								</Button>
+								<Button
+									disabled={isImporting || validationResult.validCount === 0}
+									className="bg-primary-900 hover:bg-black"
+									onClick={handleExecuteImport}
+								>
+									{isImporting ? "Importing to Database..." : `Import ${validationResult.validCount} Students`}
+								</Button>
+							</div>
+						</div>
+					</div>
+				)}
+			</CustomModal>
 		</div>
 	);
 };

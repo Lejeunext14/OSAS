@@ -109,6 +109,46 @@ export interface CalendarEventItem {
   date: string;
 }
 
+export interface DataIntegrationPreviewResponse {
+  headers: string[];
+  suggestedMapping: Record<string, string>;
+  totalRows: number;
+  sampleRows: Record<string, string>[];
+}
+
+export interface DataIntegrationValidationItem {
+  rowNumber: number;
+  schoolId: string;
+  firstName: string;
+  lastName: string;
+  course: string;
+  yearLevel: string;
+  section: string;
+  department: string;
+  campus: string;
+  isValid: boolean;
+  errors: string[];
+  isDuplicateInFile: boolean;
+  isExistingInDb: boolean;
+}
+
+export interface DataIntegrationValidationResponse {
+  totalRecords: number;
+  validCount: number;
+  errorCount: number;
+  duplicateCount: number;
+  existingCount: number;
+  records: DataIntegrationValidationItem[];
+}
+
+export interface DataIntegrationHistoryItem {
+  id: string;
+  fileName: string;
+  importedCount: number;
+  term: string;
+  date: string;
+}
+
 class ApiClient {
   private getHeaders(): HeadersInit {
     const token = localStorage.getItem(TOKEN_KEY);
@@ -227,6 +267,34 @@ class ApiClient {
         method: 'POST',
         body: JSON.stringify({ studentIds, status, remarks }),
       });
+    },
+  };
+
+  // Data Integration & Spreadsheet Pipeline
+  dataIntegration = {
+    preview: async (data: { fileContent?: string; rawRows?: Record<string, string>[] }): Promise<DataIntegrationPreviewResponse> => {
+      return this.request<DataIntegrationPreviewResponse>('/data-integration/preview', {
+        method: 'POST',
+        body: JSON.stringify(data),
+      });
+    },
+
+    validate: async (data: { fileContent?: string; rawRows?: Record<string, string>[]; mapping?: Record<string, string> }): Promise<DataIntegrationValidationResponse> => {
+      return this.request<DataIntegrationValidationResponse>('/data-integration/validate', {
+        method: 'POST',
+        body: JSON.stringify(data),
+      });
+    },
+
+    executeImport: async (data: { validRecords: Array<Record<string, string>>; fileName?: string }): Promise<{ importedCount: number; message: string }> => {
+      return this.request<{ importedCount: number; message: string }>('/data-integration/execute-import', {
+        method: 'POST',
+        body: JSON.stringify(data),
+      });
+    },
+
+    getHistory: async (): Promise<DataIntegrationHistoryItem[]> => {
+      return this.request<DataIntegrationHistoryItem[]>('/data-integration/history');
     },
   };
 
