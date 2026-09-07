@@ -73,13 +73,17 @@ describe('Authentication', () => {
     expect(res.body.user.role).toBe('Student');
     expect(res.body.user.profile.schoolId).toBe(SEED_STUDENT_1);
     expect(res.body.user.profile.course).toBe('BSIT');
+    expect(res.body.user.profile.orgCode).toBeUndefined();
+    expect(res.body.user.profile.orgId).toBeUndefined();
   });
 
-  it('logs in an organization account and returns orgName', async () => {
+  it('logs in an organization account and returns orgName + orgCode', async () => {
     const res = await request(app).post('/api/v1/auth/login').send({ loginId: 'ORG-PADC', password: 'padc123' });
     expect(res.status).toBe(200);
     expect(res.body.user.role).toBe('Organization');
     expect(res.body.user.profile.orgName).toContain('Android');
+    expect(res.body.user.profile.orgCode).toBe('PADC');
+    expect(typeof res.body.user.profile.orgId).toBe('string');
   });
 
   it('rejects login without credentials (400)', async () => {
@@ -113,11 +117,13 @@ describe('Authentication', () => {
     expect(res.body.profile.schoolId).toBe(SEED_STUDENT_1);
   });
 
-  it('returns org metadata from /auth/me for an organization account', async () => {
+  it('returns org metadata (orgCode, orgId) from /auth/me for an organization account', async () => {
     const res = await request(app).get('/api/v1/auth/me').set('Authorization', `Bearer ${orgToken}`);
     expect(res.status).toBe(200);
     expect(res.body.role).toBe('Organization');
     expect(res.body.profile.orgName).toContain('Android');
+    expect(res.body.profile.orgCode).toBe('PADC');
+    expect(typeof res.body.profile.orgId).toBe('string');
   });
 
   it('returns 401 from /auth/me without a token', async () => {

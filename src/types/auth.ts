@@ -4,6 +4,8 @@ export interface UserProfile {
 	firstName?: string;
 	lastName?: string;
 	orgName?: string;
+	orgCode?: string;
+	orgId?: string;
 	category?: string;
 	schoolId?: string;
 	status?: string;

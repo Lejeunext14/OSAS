@@ -70,6 +70,8 @@ authRouter.post('/login', async (req: Request, res: Response) => {
           status: user.profile?.status,
           bio: user.profile?.bio,
           orgName: user.organization?.orgName,
+          orgCode: user.organization?.orgCode,
+          orgId: user.organization?.id,
           category: user.organization?.category,
         },
       },
@@ -122,6 +124,8 @@ authRouter.get('/me', authenticateToken, async (req: Request, res: Response) => 
         status: user.profile?.status,
         bio: user.profile?.bio,
         orgName: user.organization?.orgName,
+        orgCode: user.organization?.orgCode,
+        orgId: user.organization?.id,
         category: user.organization?.category,
       },
     });

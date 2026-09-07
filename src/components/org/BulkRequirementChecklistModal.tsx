@@ -1,102 +1,79 @@
 import React, { useState, useMemo, useEffect } from "react";
 import { Label } from "flowbite-react";
-import { Search, CheckCircle2, Users } from "lucide-react";
+import { Search, CheckCircle2, Users, AlertTriangle } from "lucide-react";
 import CustomModal from "../shared/CustomModal";
 import { api, type ClearanceChecklistResponse } from "../../services/api";
-import { USER_REGISTRY } from "../../services/mockRegistry";
 
 interface BulkRequirementChecklistModalProps {
 	show: boolean;
 	onClose: () => void;
 	orgName: string;
-	orgCode?: string;
+	orgCode: string;
 }
 
-// 1. Define the TypeScript structure for tracking the checkbox states
-interface CheckedStates {
-	[studentId: string]: {
-		[requirementId: string]: boolean;
-	};
-}
+// Checkbox state per student (real Prisma user UUID from the live checklist).
+type CheckedStates = Record<string, boolean>;
 
 const BulkRequirementChecklistModal: React.FC<BulkRequirementChecklistModalProps> = ({ show, onClose, orgName, orgCode }) => {
 	const [searchTerm, setSearchTerm] = useState("");
 	const [filters, setFilters] = useState({
 		year: "All Years",
 		section: "All Sections",
-		department: "All Departments",
-		semester: "1st Semester"
 	});
 
 	const [liveData, setLiveData] = useState<ClearanceChecklistResponse | null>(null);
+	const [loadError, setLoadError] = useState<string | null>(null);
 	const [isSyncing, setIsSyncing] = useState(false);
-
-	// 2. Add state to keep track of checked boxes
+	const [syncMessage, setSyncMessage] = useState<string | null>(null);
 	const [checkedStates, setCheckedStates] = useState<CheckedStates>({});
-
-	const code = orgCode || (orgName.includes("SSG") ? "SSG" : orgName.split(" ")[0]);
 
 	useEffect(() => {
 		if (!show) return;
 		const loadChecklist = async () => {
 			try {
-				const res = await api.organizations.getClearanceChecklist(code);
+				const res = await api.organizations.getClearanceChecklist(orgCode);
 				if (res && res.checklist) {
+					// A successful reload supersedes any prior sync feedback/errors.
+					setSyncMessage(null);
+					setLoadError(null);
 					setLiveData(res);
 					const initialStates: CheckedStates = {};
 					res.checklist.forEach((item) => {
-						initialStates[item.studentId] = {
-							req1: item.status === "CLEARED",
-						};
+						initialStates[item.studentId] = item.status === "CLEARED";
 					});
 					setCheckedStates(initialStates);
 				}
 			} catch (err) {
-				console.warn("Live checklist fetch failed, using fallback:", err);
+				console.warn("Live checklist fetch failed:", err);
+				setLoadError("Could not load the clearance checklist. Check your connection and try again.");
 			}
 		};
 		loadChecklist();
-	}, [show, code]);
+	}, [show, orgCode]);
 
-	const requirements = [
-		{ id: "req1", name: "Paid" },
-	];
-
-	const students = useMemo(() => {
+	const rows = useMemo(() => {
+		if (!liveData) return [];
 		const normalizedSearch = searchTerm.toLowerCase();
-
-		return USER_REGISTRY.filter((user) => {
-			if (user.role !== "Student") return false;
-
-			const fullName = `${user.profile.firstName ?? ""} ${user.profile.lastName ?? ""}`.toLowerCase();
+		return liveData.checklist.filter((item) => {
 			const matchesSearch =
-				fullName.includes(normalizedSearch) ||
-				(user.studentId?.toLowerCase().includes(normalizedSearch) ?? false) ||
-				(user.profile.schoolId ?? "").toLowerCase().includes(normalizedSearch);
-
-			const matchesYear = filters.year === "All Years" || user.profile.year === filters.year;
-			const matchesSection = filters.section === "All Sections" || user.profile.section === filters.section;
-			const matchesDept = filters.department === "All Departments" || user.profile.department === filters.department;
-
-			return matchesSearch && matchesYear && matchesSection && matchesDept;
+				item.name.toLowerCase().includes(normalizedSearch) ||
+				item.schoolId.toLowerCase().includes(normalizedSearch);
+			const matchesYear = filters.year === "All Years" || item.year === filters.year;
+			const matchesSection = filters.section === "All Sections" || item.section === filters.section;
+			return matchesSearch && matchesYear && matchesSection;
 		});
-	}, [searchTerm, filters]);
-
-	// 3. Create a handler function to toggle the checkbox
-	const handleCheckboxChange = (studentId: string, requirementId: string) => {
-		setCheckedStates((prev) => ({
-			...prev,
-			[studentId]: {
-				...prev[studentId],
-				// If it doesn't exist yet, it treats undefined as false, then flips to true
-				[requirementId]: !prev[studentId]?.[requirementId],
-			},
-		}));
-	};
+	}, [liveData, searchTerm, filters]);
 
 	const handleFilterChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
 		const { name, value } = e.target;
 		setFilters(prev => ({ ...prev, [name]: value }));
+	};
+
+	const handleCheckboxChange = (studentId: string) => {
+		setCheckedStates((prev) => ({
+			...prev,
+			[studentId]: !prev[studentId],
+		}));
 	};
 
 	const labelClass = "text-[10px] font-black uppercase tracking-[0.2em] text-gray-400 dark:text-gray-500 ml-1";
@@ -113,14 +90,14 @@ const BulkRequirementChecklistModal: React.FC<BulkRequirementChecklistModalProps
 			<div className="flex flex-col h-full">
 				{/* Advanced Filters */}
 				<div className="p-8 -m-10 mb-10 bg-gray-50/50 dark:bg-gray-800/30 border-b border-gray-100 dark:border-gray-800">
-					<div className="grid grid-cols-1 md:grid-cols-4 lg:grid-cols-5 gap-6">
+					<div className="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-4 gap-6">
 						<div className="lg:col-span-2 space-y-2 text-left">
 							<Label className={labelClass}>Search Members</Label>
 							<div className="relative">
 								<Search className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400 h-4 w-4" />
 								<input
 									type="text"
-									placeholder="Name or ID..."
+									placeholder="Name or Student ID..."
 									value={searchTerm}
 									onChange={(e) => setSearchTerm(e.target.value)}
 									className="w-full pl-10 pr-4 py-3 rounded-xl border-none bg-white dark:bg-gray-800 text-sm font-bold shadow-sm focus:ring-2 focus:ring-primary-900/10 transition-all"
@@ -147,68 +124,77 @@ const BulkRequirementChecklistModal: React.FC<BulkRequirementChecklistModalProps
 								<option>D</option>
 							</select>
 						</div>
-						<div className="space-y-2 text-left">
-							<Label className={labelClass}>Semester</Label>
-							<select name="semester" value={filters.semester} onChange={handleFilterChange} className="w-full py-3 rounded-xl border-none bg-white dark:bg-gray-800 text-sm font-bold shadow-sm cursor-pointer">
-								<option>1st Semester</option>
-								<option>2nd Semester</option>
-								<option>3rd Semester (Summer)</option>
-							</select>
-						</div>
 					</div>
 				</div>
 
 				{/* Table Body */}
-				<div className="border border-gray-100 dark:border-gray-800 rounded-3xl overflow-hidden shadow-sm bg-white dark:bg-gray-900">
-					<table className="w-full text-left">
-						<thead>
-							<tr className="bg-gray-50/80 dark:bg-gray-800/80">
-								<th className="px-8 py-5 text-[10px] font-black uppercase tracking-widest text-gray-400">Student Info</th>
-								{requirements.map(req => (
-									<th key={req.id} className="px-8 py-5 text-[10px] font-black uppercase tracking-widest text-gray-400 text-center">
-										{req.name}
-									</th>
-								))}
-							</tr>
-						</thead>
-						<tbody className="divide-y divide-gray-50 dark:divide-gray-800">
-							{students.map(student => (
-								<tr key={student.id} className="hover:bg-gray-50/50 dark:hover:bg-primary-900/5 transition-colors">
-									<td className="px-8 py-5">
-										<div className="flex items-center gap-4">
-											<div className="h-10 w-10 rounded-xl bg-gray-100 dark:bg-gray-800 flex items-center justify-center font-black text-xs text-gray-500">
-												{student.profile.firstName?.[0]}{student.profile.lastName?.[0]}
+				{loadError ? (
+					<div className="flex items-center gap-3 p-8 rounded-3xl bg-red-50 dark:bg-red-900/10 text-red-600 dark:text-red-400">
+						<AlertTriangle size={20} />
+						<p className="text-sm font-bold">{loadError}</p>
+					</div>
+				) : !liveData ? (
+					<div className="flex items-center justify-center py-16">
+						<p className="text-sm font-bold text-gray-400 uppercase tracking-widest">Loading Checklist...</p>
+					</div>
+				) : rows.length === 0 ? (
+					<div className="py-16 text-center">
+						<p className="text-sm font-black text-gray-400 uppercase tracking-tight">No results found</p>
+						<p className="text-xs font-bold text-gray-400 dark:text-gray-500 uppercase tracking-widest mt-1">Adjust your filters and try again</p>
+					</div>
+				) : (
+					<div className="border border-gray-100 dark:border-gray-800 rounded-3xl overflow-hidden shadow-sm bg-white dark:bg-gray-900">
+						<table className="w-full text-left">
+							<thead>
+								<tr className="bg-gray-50/80 dark:bg-gray-800/80">
+									<th className="px-8 py-5 text-[10px] font-black uppercase tracking-widest text-gray-400">Student Info</th>
+									<th className="px-8 py-5 text-[10px] font-black uppercase tracking-widest text-gray-400 text-center">{liveData.requirementName}</th>
+								</tr>
+							</thead>
+							<tbody className="divide-y divide-gray-50 dark:divide-gray-800">
+								{rows.map((item) => (
+									<tr key={item.studentId} className="hover:bg-gray-50/50 dark:hover:bg-primary-900/5 transition-colors">
+										<td className="px-8 py-5">
+											<div className="flex items-center gap-4">
+												<div className="h-10 w-10 rounded-xl bg-gray-100 dark:bg-gray-800 flex items-center justify-center font-black text-xs text-gray-500">
+													{item.name.split(" ").map((n) => n[0]).slice(0, 2).join("").toUpperCase()}
+												</div>
+												<div>
+													<p className="text-sm font-black text-gray-900 dark:text-white uppercase tracking-tight">{item.name}</p>
+													<p className="text-[9px] font-bold text-gray-400 uppercase tracking-widest mt-0.5">{item.schoolId} · {item.course} · {item.year} · Sec {item.section}</p>
+												</div>
 											</div>
-											<div>
-												<p className="text-sm font-black text-gray-900 dark:text-white uppercase tracking-tight">{student.profile.firstName} {student.profile.lastName}</p>
-												<p className="text-[9px] font-bold text-gray-400 uppercase tracking-widest mt-0.5">{student.studentId}</p>
-											</div>
-										</div>
-									</td>
-									{requirements.map(req => (
-										<td key={req.id} className="px-8 py-5 text-center">
+										</td>
+										<td className="px-8 py-5 text-center">
 											<input
 												type="checkbox"
-												id={`chk-${student.id}-${req.id}`}
-												checked={!!checkedStates[student.id]?.[req.id]}
-												onChange={() => handleCheckboxChange(student.id, req.id)}
+												id={`chk-${item.studentId}`}
+												checked={!!checkedStates[item.studentId]}
+												onChange={() => handleCheckboxChange(item.studentId)}
 												className="h-5 w-5 rounded-lg border-gray-200 text-primary-900 focus:ring-primary-900/20 focus:ring-2 accent-primary-900 cursor-pointer"
 											/>
 										</td>
-									))}
-								</tr>
-							))}
-						</tbody>
-					</table>
-				</div>
+									</tr>
+								))}
+							</tbody>
+						</table>
+					</div>
+				)}
 
 				{/* Footer Info */}
 				<div className="mt-8 flex items-center gap-2">
 					<Users size={14} className="text-primary-900" />
 					<span className="text-[10px] font-black uppercase tracking-widest text-gray-400">
-						{liveData ? liveData.checklist.length : students.length} Members Filtered
+						{liveData ? liveData.checklist.length : 0} Members ({rows.length} shown)
 					</span>
 				</div>
+
+				{syncMessage && (
+					<div className="mt-4 flex items-center gap-2 px-4 py-3 rounded-xl bg-green-50 dark:bg-green-900/10 text-green-700 dark:text-green-400 text-xs font-bold">
+						<CheckCircle2 size={16} />
+						{syncMessage}
+					</div>
+				)}
 
 				<div className="mt-10 pt-8 border-t border-gray-100 dark:border-gray-800 flex justify-end gap-4">
 					<button onClick={onClose} className="px-8 py-3 rounded-xl bg-gray-50 dark:bg-gray-800 text-[10px] font-black uppercase tracking-widest text-gray-400 hover:text-gray-600 transition-all">
@@ -218,17 +204,25 @@ const BulkRequirementChecklistModal: React.FC<BulkRequirementChecklistModalProps
 						disabled={isSyncing}
 						onClick={async () => {
 							setIsSyncing(true);
+							setSyncMessage(null);
 							try {
 								const clearedIds = Object.entries(checkedStates)
-									.filter(([, reqs]) => Object.values(reqs).some(Boolean))
-									.map(([stId]) => stId);
+									.filter(([, isChecked]) => isChecked)
+									.map(([studentId]) => studentId);
 
 								if (clearedIds.length > 0) {
-									await api.organizations.bulkUpdateClearance(code, clearedIds, 'CLEARED', `Bulk signed off by ${orgName}`);
+									const result = await api.organizations.bulkUpdateClearance(
+										orgCode,
+										clearedIds,
+										'CLEARED',
+										`Bulk signed off by ${orgName}`
+									);
+									setSyncMessage(`Successfully updated ${result.updatedCount} student${result.updatedCount === 1 ? "" : "s"}.`);
 								}
 								onClose();
 							} catch (err) {
 								console.warn("Bulk clearance sync failed:", err);
+								setSyncMessage("Sync failed. Please try again.");
 							} finally {
 								setIsSyncing(false);
 							}

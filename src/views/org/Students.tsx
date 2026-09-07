@@ -253,6 +253,7 @@ const Students: React.FC = () => {
 				show={showBulkModal}
 				onClose={() => setShowBulkModal(false)}
 				orgName={currentUser?.profile.orgName || "Organization"}
+				orgCode={currentUser?.profile.orgCode || ""}
 			/>
 		</div>
 	);
