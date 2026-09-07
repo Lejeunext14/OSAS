@@ -1,4 +1,3 @@
-/* eslint-disable @typescript-eslint/no-explicit-any */
 import React, { useState, useEffect, useMemo } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { 
@@ -11,48 +10,66 @@ import {
     Clock, 
     Users, 
     ShieldAlert,
-    Building2
+    Building2,
+    AlertTriangle
 } from "lucide-react";
-import { USER_REGISTRY } from "../../services/mockRegistry";
 import { Card, Badge } from "flowbite-react";
+import { api, type StudentDetailResponse } from "../../services/api";
 import { useAuth } from "../../context/AuthContext";
+
+// Mirrors server/src/services/orgClearance.service.ts so the org view can
+// highlight the student's status on THIS organization's clearance requirement.
+const ORG_REQ_CODE: Record<string, string> = {
+    "SSG": "req_ssg",
+    "PADC": "req_padc",
+    "OM": "req_joes",
+    "FM": "req_jfms",
+    "BEEd": "req_ymo",
+    "BSOA": "req_oeas",
+};
 
 const OrgStudentDetail: React.FC = () => {
     const { id } = useParams<{ id: string }>();
     const navigate = useNavigate();
     const { user: currentUser } = useAuth();
-    
-    const [student, setStudent] = useState<any>(null);
-    const [requirements, setRequirements] = useState<any[]>([]);
-    const [violations, setViolations] = useState<any[]>([]);
+
+    const [detail, setDetail] = useState<StudentDetailResponse | null>(null);
+    const [error, setError] = useState<string | null>(null);
+    const [loading, setLoading] = useState(true);
+
+    const orgCode = currentUser?.profile.orgCode || "";
+    const orgName = currentUser?.profile.orgName || "Organization";
 
     useEffect(() => {
-        const foundStudent = USER_REGISTRY.find(u => u.id === id);
-        if (foundStudent) {
-            // eslint-disable-next-line react-hooks/set-state-in-effect
-            setStudent(foundStudent);
-            const orgName = currentUser?.profile.orgName || "Organization";
-            
-            // Mock data consistent with student and admin views
-            setRequirements([
-                { id: "req1", name: `${orgName} Membership Fee`, status: foundStudent.id === 'usr_st_001' ? "Checked" : "Pending" },
-                { id: "req2", name: "General Assembly Attendance", status: foundStudent.id === 'usr_st_001' ? "Checked" : "Pending" },
-                { id: "req3", name: "Org Shirt Payment", status: "Pending" }
-            ]);
+        let cancelled = false;
+        const load = async () => {
+            if (!id) return;
+            try {
+                const res = await api.students.getById(id);
+                if (!cancelled) {
+                    setDetail(res);
+                    setError(null);
+                }
+            } catch (err) {
+                console.warn("Failed to load member dossier:", err);
+                if (!cancelled) setError("Could not load this member's profile. It may not exist.");
+            } finally {
+                if (!cancelled) setLoading(false);
+            }
+        };
+        load();
+        return () => {
+            cancelled = true;
+        };
+    }, [id]);
 
-            setViolations([
-                { id: "v1", title: "Absence (Meeting)", date: "2024-05-15", status: "Pending" }
-            ]);
-        }
-    }, [id, currentUser]);
+    const orgReq = useMemo(() => {
+        if (!detail) return undefined;
+        const code = ORG_REQ_CODE[orgCode];
+        return detail.requirements.find((r) => r.code === code);
+    }, [detail, orgCode]);
 
-    const overallClearance = useMemo(() => {
-        const allReqsCleared = requirements.every(r => r.status === 'Checked');
-        // For org view, we primarily track org-level clearance but show overall if available
-        return allReqsCleared ? 'CLEARED' : 'PENDING';
-    }, [requirements]);
-
-    if (!student) {
+    if (loading) {
         return (
             <div className="flex items-center justify-center min-h-[400px]">
                 <p className="text-gray-500 font-bold uppercase tracking-widest text-sm text-center">Loading Member Data...</p>
@@ -60,19 +77,42 @@ const OrgStudentDetail: React.FC = () => {
         );
     }
 
+    if (error || !detail) {
+        return (
+            <div className="space-y-8 pb-16 max-w-5xl mx-auto">
+                <div className="flex items-center gap-4">
+                    <button
+                        onClick={() => navigate("/org/students")}
+                        className="p-3 rounded-2xl bg-white dark:bg-gray-900 text-gray-500 hover:text-primary-900 dark:hover:text-primary-400 transition-colors shadow-sm border border-gray-100 dark:border-gray-800"
+                    >
+                        <ChevronLeft size={20} />
+                    </button>
+                    <h1 className="text-2xl font-black text-gray-900 dark:text-gray-100 uppercase tracking-tight">Member Profile</h1>
+                </div>
+                <div className="flex items-center gap-3 p-8 rounded-4xl bg-red-50 dark:bg-red-900/10 text-red-600 dark:text-red-400">
+                    <AlertTriangle size={20} />
+                    <p className="text-sm font-bold">{error || "Member not found."}</p>
+                </div>
+            </div>
+        );
+    }
+
     const studentInfo = {
-        firstName: student.profile.firstName || "",
-        lastName: student.profile.lastName || "",
-        email: `${student.profile.firstName?.toLowerCase()}.${student.profile.lastName?.toLowerCase()}@omsc.edu.ph`,
-        schoolId: student.profile.schoolId || "",
-        course: student.profile.course || "",
-        department: student.profile.department || "N/A",
-        status: student.profile.status || "Active",
-        year: student.profile.year || "N/A",
-        section: student.profile.section || "N/A",
-        campus: student.profile.campus || "N/A",
-        enrollmentDate: "August 15, 2024"
+        firstName: detail.firstName || "",
+        lastName: detail.lastName || "",
+        email: `${(detail.firstName || "").toLowerCase()}.${(detail.lastName || "").toLowerCase()}@omsc.edu.ph`,
+        schoolId: detail.studentId || detail.loginId || "",
+        course: detail.course || "",
+        department: detail.department || "N/A",
+        status: detail.status || "Active",
+        year: detail.year || "N/A",
+        section: detail.section || "N/A",
+        campus: detail.campus || "N/A",
+        memberSince: detail.academicHistory?.[0]?.academicYear || "—",
     };
+
+    const orgStatus = orgReq ? orgReq.status : null;
+    const overallClearance = orgStatus === 'CLEARED' ? 'CLEARED' : 'PENDING';
 
     return (
         <div className="space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-500 pb-32 max-w-5xl mx-auto">
@@ -111,7 +151,7 @@ const OrgStudentDetail: React.FC = () => {
                                 <Badge color={overallClearance === 'CLEARED' ? 'success' : 'warning'} className="rounded-full px-4 py-1.5 text-[10px] font-black uppercase tracking-widest border border-current animate-pulse">
                                     Organization Status: {overallClearance}
                                 </Badge>
-                                <span className="h-1 w-1 rounded-full bg-gray-300 dark:bg-gray-600" />
+                                <span className="h-1 w-1 rounded-full bg-gray-300 dark:text-gray-600" />
                                 <span className="text-xs font-bold text-gray-400 dark:text-gray-500 uppercase tracking-widest">
                                     ID: {studentInfo.schoolId}
                                 </span>
@@ -145,7 +185,7 @@ const OrgStudentDetail: React.FC = () => {
                             { label: "Year Level", value: studentInfo.year, icon: CalendarIcon },
                             { label: "Section", value: studentInfo.section, icon: Users },
                             { label: "Campus", value: studentInfo.campus, icon: Building2 },
-                            { label: "Member Since", value: studentInfo.enrollmentDate, icon: Clock },
+                            { label: "Member Since", value: studentInfo.memberSince, icon: Clock },
                         ].map((field, idx) => (
                             <div key={idx} className="space-y-3 text-left">
                                 <div className="flex items-center gap-2 text-[10px] font-black text-gray-400 dark:text-gray-500 uppercase tracking-widest">
@@ -171,32 +211,41 @@ const OrgStudentDetail: React.FC = () => {
                         </div>
                     </div>
 
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                        {requirements.map((req) => (
-                            <div key={req.id} className="flex items-center justify-between group p-5 rounded-3xl bg-gray-50/50 dark:bg-gray-800/50 border border-gray-100 dark:border-gray-800 transition-all">
+                    {orgReq ? (
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <div className="flex items-center justify-between group p-5 rounded-3xl bg-gray-50/50 dark:bg-gray-800/50 border border-gray-100 dark:border-gray-800 transition-all">
                                 <div className="flex items-center gap-4 text-left">
                                     <div className={`h-10 w-10 rounded-xl flex items-center justify-center transition-all ${
-                                        req.status === 'Checked' 
+                                        orgReq.status === 'CLEARED' 
                                             ? 'text-green-600 bg-green-50 dark:bg-green-500/10' 
                                             : 'text-amber-500 bg-amber-50 dark:bg-amber-500/10'
                                     }`}>
-                                        {req.status === 'Checked' ? <CheckCircle2 size={20} /> : <Clock size={20} />}
+                                        {orgReq.status === 'CLEARED' ? <CheckCircle2 size={20} /> : <Clock size={20} />}
                                     </div>
                                     <div>
-                                        <p className={`text-xs font-black uppercase tracking-widest ${req.status === 'Checked' ? 'text-gray-900 dark:text-white' : 'text-gray-500 dark:text-gray-400'}`}>
-                                            {req.name}
+                                        <p className={`text-xs font-black uppercase tracking-widest ${orgReq.status === 'CLEARED' ? 'text-gray-900 dark:text-white' : 'text-gray-500 dark:text-gray-400'}`}>
+                                            {orgReq.name}
                                         </p>
                                         <p className="text-[9px] font-bold text-gray-400 uppercase tracking-widest mt-0.5">
-                                            {req.status === 'Checked' ? 'Verified' : 'Pending Verification'}
+                                            {orgReq.status === 'CLEARED'
+                                                ? `Verified${orgReq.verifiedAt ? ` · ${new Date(orgReq.verifiedAt).toLocaleDateString()}` : ""}${orgReq.verifiedBy ? ` by ${orgReq.verifiedBy}` : ""}`
+                                                : 'Pending Verification'}
                                         </p>
                                     </div>
                                 </div>
-                                <Badge color={req.status === 'Checked' ? 'success' : 'warning'} className="rounded-full px-3 py-1 text-[8px] font-black uppercase tracking-widest">
-                                    {req.status}
+                                <Badge color={orgReq.status === 'CLEARED' ? 'success' : 'warning'} className="rounded-full px-3 py-1 text-[8px] font-black uppercase tracking-widest">
+                                    {orgReq.status}
                                 </Badge>
                             </div>
-                        ))}
-                    </div>
+                        </div>
+                    ) : (
+                        <div className="flex items-center gap-3 p-5 rounded-3xl bg-gray-50/50 dark:bg-gray-800/50 border border-gray-100 dark:border-gray-800">
+                            <Clock size={18} className="text-amber-500" />
+                            <p className="text-sm font-bold text-gray-600 dark:text-gray-400">
+                                No {orgName} clearance record for this student yet.
+                            </p>
+                        </div>
+                    )}
                 </Card>
 
                 {/* Violation Records Section */}
@@ -208,33 +257,14 @@ const OrgStudentDetail: React.FC = () => {
                         <h3 className="text-lg font-black text-gray-900 dark:text-white uppercase tracking-tight">Organization Violations</h3>
                     </div>
 
-                    <div className="overflow-x-auto">
-                        <table className="w-full text-left">
-                            <thead>
-                                <tr className="border-b border-gray-100 dark:border-gray-800">
-                                    <th className="pb-4 text-[10px] font-black text-gray-400 uppercase tracking-[0.2em]">Offense</th>
-                                    <th className="pb-4 text-[10px] font-black text-gray-400 uppercase tracking-[0.2em]">Date</th>
-                                    <th className="pb-4 text-[10px] font-black text-gray-400 uppercase tracking-[0.2em] text-right">Status</th>
-                                </tr>
-                            </thead>
-                            <tbody className="divide-y divide-gray-50 dark:divide-gray-800">
-                                {violations.map((v) => (
-                                    <tr key={v.id} className="group">
-                                        <td className="py-5">
-                                            <p className="text-sm font-black text-gray-900 dark:text-white uppercase tracking-tight">{v.title}</p>
-                                        </td>
-                                        <td className="py-5">
-                                            <p className="text-xs font-bold text-gray-600 dark:text-gray-400 uppercase tracking-widest">{v.date}</p>
-                                        </td>
-                                        <td className="py-5 text-right">
-                                            <Badge color={v.status === 'Settled' ? 'success' : 'failure'} size="xs" className="rounded-full uppercase text-[9px] font-black px-4 py-1 inline-flex">
-                                                {v.status}
-                                            </Badge>
-                                        </td>
-                                    </tr>
-                                ))}
-                            </tbody>
-                        </table>
+                    <div className="flex flex-col items-center gap-4 py-10 text-center">
+                        <div className="p-5 rounded-full bg-gray-50 dark:bg-gray-800 text-gray-300 dark:text-gray-600">
+                            <ShieldAlert size={28} />
+                        </div>
+                        <p className="text-sm font-black text-gray-900 dark:text-gray-100 uppercase tracking-tight">No violation records</p>
+                        <p className="text-xs font-bold text-gray-400 dark:text-gray-500 uppercase tracking-widest">
+                            Violation tracking isn't available in the system yet.
+                        </p>
                     </div>
                 </Card>
             </div>
