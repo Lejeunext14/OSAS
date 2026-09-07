@@ -213,3 +213,65 @@ export async function buildOrgChecklistWorkbook(
 
   return wb.xlsx.writeBuffer() as unknown as Promise<Buffer>;
 }
+
+export interface VelocityPoint {
+  weekStart: string;
+  clearedCount: number;
+  cumulative: number;
+}
+
+export interface ClearanceVelocity {
+  activeTerm: string;
+  totalCleared: number;
+  totalPending: number;
+  clearanceRate: string;
+  weekly: VelocityPoint[];
+}
+
+function startOfWeekUtc(d: Date): string {
+  const date = new Date(d);
+  const day = (date.getUTCDay() + 6) % 7; // Monday = 0
+  date.setUTCHours(0, 0, 0, 0);
+  date.setUTCDate(date.getUTCDate() - day);
+  return date.toISOString().slice(0, 10);
+}
+
+export async function computeClearanceVelocity(): Promise<ClearanceVelocity | null> {
+  const activeTerm = await prisma.academicTerm.findFirst({ where: { isActive: true } });
+  if (!activeTerm) return null;
+
+  const cleared = await prisma.studentRequirement.findMany({
+    where: { termId: activeTerm.id, status: ReqStatus.CLEARED, verifiedAt: { not: null } },
+    select: { verifiedAt: true },
+  });
+  const totalCleared = cleared.length;
+  const totalPending = await prisma.studentRequirement.count({
+    where: { termId: activeTerm.id, status: ReqStatus.PENDING },
+  });
+
+  const buckets = new Map<string, number>();
+  for (const row of cleared) {
+    if (!row.verifiedAt) continue;
+    const weekStart = startOfWeekUtc(row.verifiedAt);
+    buckets.set(weekStart, (buckets.get(weekStart) || 0) + 1);
+  }
+
+  const weekly: VelocityPoint[] = [...buckets.entries()]
+    .map(([weekStart, clearedCount]) => ({ weekStart, clearedCount, cumulative: 0 }))
+    .sort((a, b) => a.weekStart.localeCompare(b.weekStart));
+
+  let cumulative = 0;
+  for (const point of weekly) {
+    cumulative += point.clearedCount;
+    point.cumulative = cumulative;
+  }
+
+  const total = totalCleared + totalPending;
+  return {
+    activeTerm: `${activeTerm.academicYear} ${activeTerm.term}`,
+    totalCleared,
+    totalPending,
+    clearanceRate: total > 0 ? `${Math.round((totalCleared / total) * 100)}%` : 'N/A',
+    weekly,
+  };
+}

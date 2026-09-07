@@ -803,6 +803,35 @@ describe('Reports API', () => {
     const res = await request(app).get('/api/v1/reports/summary');
     expect(res.status).toBe(401);
   });
+
+  it('returns weekly clearance velocity for the active term', async () => {
+    const res = await request(app).get('/api/v1/reports/velocity').set('Authorization', `Bearer ${adminToken}`);
+    expect(res.status).toBe(200);
+    const body = res.body as {
+      activeTerm: string;
+      totalCleared: number;
+      totalPending: number;
+      clearanceRate: string;
+      weekly: Array<{ weekStart: string; clearedCount: number; cumulative: number }>;
+    };
+    expect(body.activeTerm).toContain('2025-2026');
+    expect(body.totalCleared).toBeGreaterThan(0);
+    expect(body.weekly.length).toBeGreaterThanOrEqual(1);
+    expect(body.weekly[body.weekly.length - 1].cumulative).toBe(body.totalCleared);
+    const sum = body.weekly.reduce((acc, p) => acc + p.clearedCount, 0);
+    expect(sum).toBe(body.totalCleared);
+    expect(body.clearanceRate).toMatch(/%$/);
+  });
+
+  it('restricts /reports/velocity to admins (403 student, 401 unauth)', async () => {
+    const asStudent = await request(app)
+      .get('/api/v1/reports/velocity')
+      .set('Authorization', `Bearer ${studentToken}`);
+    expect(asStudent.status).toBe(403);
+
+    const unauth = await request(app).get('/api/v1/reports/velocity');
+    expect(unauth.status).toBe(401);
+  });
 });
 
 describe('Reports Export API', () => {
