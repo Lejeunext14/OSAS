@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Card } from "flowbite-react";
-import { Search, Users, UserPlus, Filter, Edit, CheckCircle2, AlertTriangle } from "lucide-react";
+import { Search, Users, UserPlus, Filter, Edit, CheckCircle2, AlertTriangle, Download } from "lucide-react";
 import { api, type StudentListItem } from "../../services/api";
 import { useAuth } from "../../context/AuthContext";
 import AddOrgMemberModal from "../../components/org/AddOrgMemberModal";
@@ -32,6 +32,8 @@ const Students: React.FC = () => {
 	const [showBulkModal, setShowBulkModal] = useState(false);
 	const [members, setMembers] = useState<OrgMemberRow[]>([]);
 	const [loadError, setLoadError] = useState<string | null>(null);
+	const [exporting, setExporting] = useState(false);
+	const [exportError, setExportError] = useState<string | null>(null);
 	const [loading, setLoading] = useState(true);
 	const [refreshKey, setRefreshKey] = useState(0);
 
@@ -103,6 +105,20 @@ const Students: React.FC = () => {
 		setRefreshKey((k) => k + 1);
 	};
 
+	const handleExportExcel = async () => {
+		if (!orgCode || exporting) return;
+		setExporting(true);
+		setExportError(null);
+		try {
+			await api.organizations.exportClearanceChecklist(orgCode);
+		} catch (err) {
+			console.warn("Checklist export failed:", err);
+			setExportError("Could not download the checklist. Try again.");
+		} finally {
+			setExporting(false);
+		}
+	};
+
 	return (
 		<div className="space-y-12 animate-in fade-in slide-in-from-bottom-4 duration-500">
 			{/* Action Header */}
@@ -126,6 +142,15 @@ const Students: React.FC = () => {
 							<CheckCircle2 className="h-5 w-5" />
 							Master Checklist
 						</button>
+						<button
+							type="button"
+							onClick={handleExportExcel}
+							disabled={exporting}
+							className="relative w-full sm:w-auto inline-flex items-center justify-center gap-3 rounded-2xl bg-white dark:bg-gray-800 border border-gray-100 dark:border-gray-800 px-8 py-4 text-xs font-black uppercase tracking-widest text-gray-600 dark:text-gray-400 transition hover:border-primary-900/20 hover:text-primary-900 dark:hover:text-primary-400 shadow-sm disabled:opacity-50 disabled:cursor-not-allowed"
+						>
+							<Download className="h-5 w-5" />
+							{exporting ? "Exporting..." : "Export Checklist"}
+						</button>
 						<div className="relative group">
 							<div className="absolute -inset-0.5 bg-linear-to-r from-primary-600 to-primary-900 rounded-2xl blur opacity-20 group-hover:opacity-40 transition duration-300"></div>
 							<button
@@ -139,6 +164,9 @@ const Students: React.FC = () => {
 						</div>
 					</div>
 				</div>
+				{exportError ? (
+					<p className="text-xs font-bold text-red-600 dark:text-red-400">Could not download the checklist. Try again.</p>
+				) : null}
 
 				<div className="mt-12 pt-12 border-t border-gray-100 dark:border-gray-800 flex flex-col gap-8 xl:flex-row xl:items-center xl:justify-between">
 					<div className="w-full xl:max-w-2xl text-left">

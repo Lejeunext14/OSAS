@@ -1,5 +1,6 @@
 import express from 'express';
 import cors from 'cors';
+import type { CorsOptions } from 'cors';
 import dotenv from 'dotenv';
 import { authRouter } from './routes/auth.routes';
 import { studentsRouter } from './routes/students.routes';
@@ -12,12 +13,18 @@ import { backupsRouter } from './routes/backups.routes';
 
 dotenv.config();
 
+export function resolveCorsOptions(env: NodeJS.ProcessEnv = process.env): CorsOptions {
+  const origins = env.CORS_ORIGINS
+    ?.split(',')
+    .map((s) => s.trim())
+    .filter(Boolean);
+  // Locked-down allowlist when CORS_ORIGINS is set; otherwise open to all origins (dev).
+  return origins?.length ? { origin: origins, credentials: false } : { origin: '*', credentials: false };
+}
+
 export const app = express();
 
-app.use(cors({
-  origin: '*',
-  credentials: true,
-}));
+app.use(cors(resolveCorsOptions()));
 app.use(express.json({ limit: '50mb' }));
 app.use(express.urlencoded({ extended: true, limit: '50mb' }));
 

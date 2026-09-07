@@ -1,10 +1,13 @@
-import { describe, it, expect, beforeAll, afterAll } from 'vitest';
+import { describe, it, expect, beforeAll, afterAll, vi } from 'vitest';
 import request from 'supertest';
 import ExcelJS from 'exceljs';
+import express from 'express';
+import cors from 'cors';
 import { promises as fs } from 'node:fs';
 import * as fspath from 'node:path';
-import { app } from '../app';
+import { app, resolveCorsOptions } from '../app';
 import { prisma } from '../lib/prisma';
+import { __setStorageForTests, type BackupStorage } from '../services/backup.service';
 
 // ---------------------------------------------------------------------------
 // Seed baseline (prisma/seed.ts):
@@ -1240,21 +1243,21 @@ describe('Clearance Slip API', () => {
 });
 
 describe('Backup API', () => {
-  let createdBackupId = '';
-  let createdFilename = '';
+  const createdIds: string[] = [];
+  const createdFiles: string[] = [];
   const scrapIds: string[] = [];
   const scrapPaths: string[] = [];
   const testDbUrl = process.env.DATABASE_URL_UNPOOLED || process.env.DATABASE_URL || '';
 
   const skipDump = !testDbUrl || process.env.SKIP_PG_DUMP === '1';
+  const backupDir = () => process.env.BACKUP_DIR || fspath.resolve(process.cwd(), '.backups');
 
   afterAll(async () => {
-    for (const id of [...scrapIds, createdBackupId]) {
+    for (const id of [...scrapIds, ...createdIds]) {
       if (id) await prisma.backupRecord.deleteMany({ where: { id } });
     }
     for (const p of scrapPaths) await fs.rm(p, { force: true });
-    const dir = process.env.BACKUP_DIR || fspath.resolve(process.cwd(), '.backups');
-    if (createdFilename) await fs.rm(fspath.join(dir, createdFilename), { force: true });
+    for (const f of createdFiles) await fs.rm(fspath.join(backupDir(), f), { force: true });
   });
 
   it('rejects unauthenticated access (401)', async () => {
@@ -1279,34 +1282,92 @@ describe('Backup API', () => {
     expect(res.body.checksum).toMatch(/^[0-9a-f]{64}$/);
     expect(res.body.fileSize).toBeGreaterThan(0);
 
-    createdBackupId = res.body.id as string;
-    createdFilename = res.body.filename as string;
+    createdIds.push(res.body.id as string);
+    createdFiles.push(res.body.filename as string);
 
-    const dir = process.env.BACKUP_DIR || fspath.resolve(process.cwd(), '.backups');
-    const stat = await fs.stat(fspath.join(dir, createdFilename));
+    const stat = await fs.stat(fspath.join(backupDir(), res.body.filename as string));
     expect(stat.size).toBe(res.body.fileSize);
   });
 
   it('lists backup records including the manual snapshot', async () => {
-    if (!createdBackupId) return;
+    if (!createdIds.length) return;
 
     const res = await request(app).get('/api/v1/backups').set('Authorization', `Bearer ${adminToken}`);
     expect(res.status).toBe(200);
-    const found = (res.body as Array<{ id: string; filename: string }>).find((b) => b.id === createdBackupId);
+    const found = (res.body as Array<{ id: string; filename: string }>).find((b) => b.id === createdIds[0]);
     expect(found).toBeTruthy();
-    expect(found?.filename).toBe(createdFilename);
+    expect(found?.filename).toBe(createdFiles[0]);
   });
 
   it('verifies a snapshot via dry-run restore', async () => {
-    if (!createdBackupId) return;
+    if (!createdIds.length) return;
 
     const res = await request(app)
-      .post(`/api/v1/backups/${createdBackupId}/restore?dryRun=true`)
+      .post(`/api/v1/backups/${createdIds[0]}/restore?dryRun=true`)
       .set('Authorization', `Bearer ${adminToken}`);
     expect(res.status).toBe(200);
     expect(res.body.dryRun).toBe(true);
     expect(res.body.verified).toBe(true);
-    expect(res.body.filename).toBe(createdFilename);
+    expect(res.body.filename).toBe(createdFiles[0]);
+  });
+
+  it('stores and fetches snapshots through object storage when configured', async () => {
+    if (skipDump) return;
+
+    const objects = new Map<string, Buffer>();
+    const stub: BackupStorage = {
+      upload: async (key, body) => {
+        objects.set(key, Buffer.from(body));
+      },
+      download: async (key) => {
+        const body = objects.get(key);
+        if (!body) throw new Error('object not found');
+        return Buffer.from(body);
+      },
+    };
+    __setStorageForTests(stub);
+    vi.stubEnv('AWS_S3_BUCKET', 'omsc-backups');
+
+    try {
+      const res = await request(app)
+        .post('/api/v1/backups/manual')
+        .set('Authorization', `Bearer ${adminToken}`);
+      expect(res.status).toBe(201);
+      expect(objects.size).toBe(1);
+
+      const id = res.body.id as string;
+      const filename = res.body.filename as string;
+      createdIds.push(id);
+      createdFiles.push(filename);
+
+      const key = `backups/${filename}`;
+      expect(objects.has(key)).toBe(true);
+      expect(objects.get(key)?.length).toBe(res.body.fileSize);
+
+      // Remove the local copy so restore must pull from object storage.
+      await fs.rm(fspath.join(backupDir(), filename), { force: true });
+      const downloads: string[] = [];
+      __setStorageForTests({
+        upload: async () => undefined,
+        download: async (k) => {
+          downloads.push(k);
+          const body = objects.get(k);
+          if (!body) throw new Error('object not found');
+          return Buffer.from(body);
+        },
+      });
+
+      const dry = await request(app)
+        .post(`/api/v1/backups/${id}/restore?dryRun=true`)
+        .set('Authorization', `Bearer ${adminToken}`);
+      expect(dry.status).toBe(200);
+      expect(dry.body.verified).toBe(true);
+      expect(downloads).toEqual([key]);
+      await expect(fs.access(fspath.join(backupDir(), filename))).resolves.toBeUndefined();
+    } finally {
+      __setStorageForTests(undefined);
+      vi.unstubAllEnvs();
+    }
   });
 
   it('returns 404 for an unknown backup on restore', async () => {
@@ -1338,5 +1399,33 @@ describe('Backup API', () => {
       .post(`/api/v1/backups/${orphan.id}/restore?dryRun=true`)
       .set('Authorization', `Bearer ${adminToken}`);
     expect(res.status).toBe(400);
+  });
+});
+
+describe('CORS allowlist', () => {
+  const mk = (env: NodeJS.ProcessEnv) => {
+    const a = express();
+    a.use(cors(resolveCorsOptions(env)));
+    a.get('/x', (_req, res) => res.json({ ok: true }));
+    return a;
+  };
+
+  it('reflects an allowlisted origin when CORS_ORIGINS is set', async () => {
+    const res = await request(mk({ CORS_ORIGINS: 'https://app.example.com, http://localhost:5173' }))
+      .get('/x')
+      .set('Origin', 'https://app.example.com');
+    expect(res.headers['access-control-allow-origin']).toBe('https://app.example.com');
+  });
+
+  it('omits the allow header for origins outside the allowlist', async () => {
+    const res = await request(mk({ CORS_ORIGINS: 'https://app.example.com' }))
+      .get('/x')
+      .set('Origin', 'https://evil.example');
+    expect(res.headers['access-control-allow-origin']).toBeUndefined();
+  });
+
+  it('stays open to all origins in dev when CORS_ORIGINS is unset', async () => {
+    const res = await request(mk({})).get('/x').set('Origin', 'http://localhost:5173');
+    expect(res.headers['access-control-allow-origin']).toBe('*');
   });
 });

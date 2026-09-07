@@ -32,15 +32,56 @@ function run(cmd: string, args: string[]): Promise<{ stdout: string; stderr: str
   });
 }
 
-async function sha256File(filePath: string): Promise<string> {
-  const hash = createHash('sha256');
-  const data = await fs.readFile(filePath);
-  hash.update(data);
-  return hash.digest('hex');
+function sha256(data: Buffer): string {
+  return createHash('sha256').update(data).digest('hex');
 }
 
 function toJson(records: Array<{ fileSize: bigint | number; [k: string]: unknown }>) {
   return records.map((r) => ({ ...r, fileSize: Number(r.fileSize) }));
+}
+
+// ---------------------------------------------------------------------------
+// Neon S3-compatible object storage (optional — falls back to local dir)
+// ---------------------------------------------------------------------------
+
+export interface BackupStorage {
+  upload(key: string, body: Buffer, contentType?: string): Promise<unknown>;
+  download(key: string): Promise<Buffer>;
+}
+
+export function storageKey(filename: string): string {
+  return `backups/${filename}`;
+}
+
+export function isObjectStorageConfigured(env: NodeJS.ProcessEnv = process.env): boolean {
+  return Boolean(env.AWS_ENDPOINT_URL_S3 && env.AWS_ACCESS_KEY_ID && env.AWS_SECRET_ACCESS_KEY && env.AWS_S3_BUCKET);
+}
+
+async function createNeonStorage(): Promise<BackupStorage> {
+  const { S3Client, PutObjectCommand, GetObjectCommand } = await import('@aws-sdk/client-s3');
+  const bucket = process.env.AWS_S3_BUCKET as string;
+  const s3 = new S3Client({ forcePathStyle: true });
+  return {
+    upload: async (key, body, contentType = 'application/octet-stream') => {
+      await s3.send(new PutObjectCommand({ Bucket: bucket, Key: key, Body: body, ContentType: contentType }));
+    },
+    download: async (key) => {
+      const res = await s3.send(new GetObjectCommand({ Bucket: bucket, Key: key }));
+      return Buffer.from((await res.Body?.transformToByteArray()) ?? new Uint8Array(0));
+    },
+  };
+}
+
+// Test seam: overrides the storage resolver when explicitly set.
+let overriddenStorage: BackupStorage | null | undefined;
+export function __setStorageForTests(storage: BackupStorage | null | undefined): void {
+  overriddenStorage = storage;
+}
+
+async function resolveStorage(): Promise<BackupStorage | null> {
+  if (overriddenStorage !== undefined) return overriddenStorage;
+  if (!isObjectStorageConfigured()) return null;
+  return createNeonStorage();
 }
 
 export async function listBackups(): Promise<BackupResult> {
@@ -66,13 +107,19 @@ export async function createManualBackup(): Promise<BackupResult> {
 
   try {
     await run(PG_DUMP, ['--format=custom', `--file=${filePath}`, `--dbname=${url}`]);
-    const [checksum, stats] = await Promise.all([sha256File(filePath), fs.stat(filePath)]);
+    const data = await fs.readFile(filePath);
+    const checksum = sha256(data);
+
+    const storage = await resolveStorage();
+    if (storage) {
+      await storage.upload(storageKey(filename), data, 'application/octet-stream');
+    }
 
     const record = await prisma.backupRecord.create({
       data: {
         filename,
         checksum,
-        fileSize: BigInt(stats.size),
+        fileSize: BigInt(data.length),
         type: BackupType.MANUAL,
         status: BackupStatus.SUCCESS,
       },
@@ -119,13 +166,29 @@ export async function restoreBackup(id: string, dryRun: boolean): Promise<Backup
   }
 
   const filePath = fspath.join(backupDir(), record.filename);
+
+  let filePresent = true;
   try {
     await fs.access(filePath);
   } catch {
-    return { ok: false, status: 400, error: 'Backup file is missing from storage' };
+    filePresent = false;
   }
 
-  const checksum = await sha256File(filePath);
+  if (!filePresent) {
+    const storage = await resolveStorage();
+    if (!storage) {
+      return { ok: false, status: 400, error: 'Backup file is missing from storage' };
+    }
+    try {
+      const bytes = await storage.download(storageKey(record.filename));
+      await fs.mkdir(fspath.dirname(filePath), { recursive: true });
+      await fs.writeFile(filePath, bytes);
+    } catch {
+      return { ok: false, status: 503, error: 'Backup object unavailable in object storage' };
+    }
+  }
+
+  const checksum = sha256(await fs.readFile(filePath));
   if (checksum !== record.checksum) {
     return { ok: false, status: 400, error: 'Backup file checksum mismatch' };
   }
