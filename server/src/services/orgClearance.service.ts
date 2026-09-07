@@ -1,5 +1,5 @@
 import { prisma } from '../lib/prisma';
-import { Organization, RequirementDefinition } from '@prisma/client';
+import { Organization, RequirementDefinition, ReqStatus, UserRole, Prisma } from '@prisma/client';
 
 /**
  * Maps each seeded organization to the requirement definition that represents
@@ -41,4 +41,89 @@ export async function resolveOrganizationRequirementDef(
   return prisma.requirementDefinition.findFirst({
     where: { name: { contains: org.orgCode, mode: 'insensitive' } },
   });
+}
+
+export interface OrgChecklistRow {
+  studentId: string;
+  schoolId: string;
+  name: string;
+  course: string | null;
+  year: string | null;
+  section: string | null;
+  status: ReqStatus;
+  requirementId: string | null;
+  verifiedAt: Date | null;
+  remarks: string | null;
+}
+
+export interface OrgChecklistPayload {
+  organization: string;
+  orgCode: string;
+  activeTermLabel: string;
+  requirementName: string;
+  checklist: OrgChecklistRow[];
+}
+
+export interface OrgChecklistFilters {
+  year?: string;
+  course?: string;
+  section?: string;
+}
+
+export async function getOrgClearanceChecklist(
+  org: Organization,
+  filters: OrgChecklistFilters = {}
+): Promise<OrgChecklistPayload | null> {
+  const activeTerm = await prisma.academicTerm.findFirst({ where: { isActive: true } });
+  if (!activeTerm) return null;
+
+  const reqDef = await resolveOrganizationRequirementDef(org);
+
+  const profileWhere: Prisma.ProfileWhereInput = {};
+  if (filters.course) profileWhere.course = filters.course;
+  else if (org.targetCourse) profileWhere.course = org.targetCourse;
+
+  if (filters.year) profileWhere.yearLevel = filters.year;
+  if (filters.section) profileWhere.section = filters.section;
+
+  const students = await prisma.user.findMany({
+    where: {
+      role: UserRole.STUDENT,
+      profile: Object.keys(profileWhere).length > 0 ? profileWhere : undefined,
+    },
+    include: {
+      profile: true,
+      requirements: {
+        where: {
+          termId: activeTerm.id,
+          requirementId: reqDef?.id,
+        },
+      },
+    },
+    orderBy: { profile: { lastName: 'asc' } },
+  });
+
+  const checklist: OrgChecklistRow[] = students.map((st) => {
+    const reqRecord = st.requirements[0];
+    return {
+      studentId: st.id,
+      schoolId: st.profile?.schoolId || st.loginId,
+      name: `${st.profile?.firstName || ''} ${st.profile?.lastName || ''}`.trim(),
+      course: st.profile?.course ?? null,
+      year: st.profile?.yearLevel ?? null,
+      section: st.profile?.section ?? null,
+      status: reqRecord?.status || ReqStatus.PENDING,
+      requirementId: reqRecord?.id || null,
+      verifiedAt: reqRecord?.verifiedAt || null,
+      remarks: reqRecord?.remarks || null,
+    };
+  });
+
+  return {
+    organization: org.orgName,
+    orgCode: org.orgCode,
+    activeTermLabel: `${activeTerm.academicYear} ${activeTerm.term}`,
+    requirementName: reqDef?.name || `${org.orgCode} Clearance`,
+    checklist,
+  };
 }

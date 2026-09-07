@@ -214,6 +214,35 @@ class ApiClient {
     return response.json() as Promise<T>;
   }
 
+  // Binary download helper - fetches a file-returning endpoint and triggers a
+  // browser download using the Content-Disposition filename.
+  private async downloadBinary(endpoint: string, fallbackName: string): Promise<void> {
+    const url = `${API_BASE_URL}${endpoint}`;
+    const token = localStorage.getItem(TOKEN_KEY);
+    const headers: HeadersInit = {};
+    if (token) headers['Authorization'] = `Bearer ${token}`;
+
+    const response = await fetch(url, { headers });
+    if (!response.ok) {
+      const errorData = (await response.json().catch(() => ({ error: response.statusText }))) as { error?: string };
+      throw new Error(errorData.error || `HTTP ${response.status}: ${response.statusText}`);
+    }
+
+    const blob = await response.blob();
+    const disposition = response.headers.get('Content-Disposition') || '';
+    const match = /filename="?([^";]+)"?/.exec(disposition);
+    const filename = match?.[1] || fallbackName;
+
+    const objectUrl = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = objectUrl;
+    link.download = filename;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    URL.revokeObjectURL(objectUrl);
+  }
+
   // Multipart POST helper - sends FormData without overriding Content-Type,
   // letting the browser set the multipart boundary.
   private async requestMultipart<T>(endpoint: string, formData: FormData): Promise<T> {
@@ -332,6 +361,10 @@ class ApiClient {
         body: JSON.stringify({ userId }),
       });
     },
+
+    exportClearanceChecklist: async (id: string): Promise<void> => {
+      return this.downloadBinary(`/organizations/${id}/clearance-checklist/export`, 'omsc-checklist.xlsx');
+    },
   };
 
   // Data Integration & Spreadsheet Pipeline
@@ -408,6 +441,11 @@ class ApiClient {
   reports = {
     getSummary: async (): Promise<ReportsSummaryResponse> => {
       return this.request<ReportsSummaryResponse>('/reports/summary');
+    },
+
+    exportXlsx: async (): Promise<void> => {
+      const dateStamp = new Date().toISOString().slice(0, 10).replace(/-/g, '');
+      return this.downloadBinary('/reports/export', `omsc-sas-report-${dateStamp}.xlsx`);
     },
   };
 

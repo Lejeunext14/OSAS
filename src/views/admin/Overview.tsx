@@ -1,18 +1,7 @@
 import React, { useState, useEffect } from "react";
 import { Card, Button } from "flowbite-react";
 import { useNavigate } from "react-router-dom";
-import {
-	AlertTriangle,
-	Building2,
-	CheckCircle2,
-	ChevronRight,
-	Clock3,
-	FileText,
-	TrendingUp,
-	Users,
-	Download,
-	CalendarDays,
-} from "lucide-react";
+import { AlertTriangle, Building2, CheckCircle2, ChevronRight, Clock3, FileText, Users, Download, CalendarDays } from "lucide-react";
 import { api, type ReportsSummaryResponse } from "../../services/api";
 import CustomModal from "../../components/shared/CustomModal";
 import ManualEnrollmentWizard from "../../components/admin/ManualEnrollmentWizard";
@@ -27,6 +16,21 @@ const AdminOverview: React.FC = () => {
 	const [showRulebookModal, setShowRulebookModal] = useState(false);
 	const [selectedActivity, setSelectedActivity] = useState<typeof DASHBOARD_ACTIVITY[0] | null>(null);
 	const [liveReport, setLiveReport] = useState<ReportsSummaryResponse | null>(null);
+	const [isExporting, setIsExporting] = useState(false);
+	const [exportError, setExportError] = useState<string | null>(null);
+
+	const handleSasExport = async () => {
+		setExportError(null);
+		setIsExporting(true);
+		try {
+			await api.reports.exportXlsx();
+			setShowExportModal(false);
+		} catch (err) {
+			setExportError(err instanceof Error ? err.message : "Export failed");
+		} finally {
+			setIsExporting(false);
+		}
+	};
 
 	useEffect(() => {
 		const loadReport = async () => {
@@ -352,12 +356,20 @@ const AdminOverview: React.FC = () => {
 						</button>
 						<button 
 							className="p-6 rounded-2xl border border-gray-100 dark:border-gray-800 hover:border-green-600 dark:hover:border-green-400 transition-all group bg-white dark:bg-gray-800"
-							onClick={() => { setShowExportModal(false); alert("CSV Data export successful. File saved to downloads."); }}
+							onClick={handleSasExport}
+							disabled={isExporting}
 						>
-							<TrendingUp className="h-8 w-8 mx-auto mb-3 text-gray-400 group-hover:text-green-600 dark:group-hover:text-green-400" />
-							<p className="text-[10px] font-black uppercase tracking-widest text-gray-600 dark:text-gray-300">CSV Data</p>
+							<Download className="h-8 w-8 mx-auto mb-3 text-gray-400 group-hover:text-green-600 dark:group-hover:text-green-400" />
+							<p className="text-[10px] font-black uppercase tracking-widest text-gray-600 dark:text-gray-300">
+								{isExporting ? "Exporting…" : "Excel Report"}
+							</p>
 						</button>
 					</div>
+					{exportError && (
+						<p className="text-xs font-bold text-red-600 dark:text-red-400 uppercase tracking-widest mt-4">
+							{exportError}
+						</p>
+					)}
 				</div>
 			</CustomModal>
 

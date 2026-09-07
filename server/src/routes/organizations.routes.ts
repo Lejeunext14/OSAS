@@ -1,8 +1,9 @@
 import { Router, Request, Response } from 'express';
 import { prisma } from '../lib/prisma';
 import { authenticateToken, requireRoles } from '../middleware/auth.middleware';
-import { UserRole, ReqStatus, OrgStatus, Prisma } from '@prisma/client';
-import { resolveOrganizationRequirementDef } from '../services/orgClearance.service';
+import { UserRole, ReqStatus, OrgStatus } from '@prisma/client';
+import { resolveOrganizationRequirementDef, getOrgClearanceChecklist } from '../services/orgClearance.service';
+import { buildOrgChecklistWorkbook } from '../services/reports.service';
 
 export const organizationsRouter = Router();
 
@@ -138,7 +139,6 @@ organizationsRouter.get(
   async (req: Request, res: Response) => {
     try {
       const id = String(req.params.id);
-      const { year, course, section } = req.query;
 
       const org = await prisma.organization.findFirst({
         where: {
@@ -157,67 +157,80 @@ organizationsRouter.get(
         return;
       }
 
-      const activeTerm = await prisma.academicTerm.findFirst({ where: { isActive: true } });
-      if (!activeTerm) {
+      const payload = await getOrgClearanceChecklist(org, {
+        year: req.query.year ? String(req.query.year) : undefined,
+        course: req.query.course ? String(req.query.course) : undefined,
+        section: req.query.section ? String(req.query.section) : undefined,
+      });
+
+      if (!payload) {
         res.status(400).json({ error: 'No active academic term configured' });
         return;
       }
 
-      // Find the requirement definition for this organization
-      const reqDef = await resolveOrganizationRequirementDef(org);
-
-      // Filter students
-      const profileWhere: Prisma.ProfileWhereInput = {};
-      if (course) profileWhere.course = String(course);
-      else if (org.targetCourse) profileWhere.course = org.targetCourse;
-
-      if (year) profileWhere.yearLevel = String(year);
-      if (section) profileWhere.section = String(section);
-
-      const students = await prisma.user.findMany({
-        where: {
-          role: UserRole.STUDENT,
-          profile: Object.keys(profileWhere).length > 0 ? profileWhere : undefined,
-        },
-        include: {
-          profile: true,
-          requirements: {
-            where: {
-              termId: activeTerm.id,
-              requirementId: reqDef?.id,
-            },
-            include: { requirement: true },
-          },
-        },
-        orderBy: { profile: { lastName: 'asc' } },
-      });
-
-      const checklist = students.map((st) => {
-        const reqRecord = st.requirements[0];
-        return {
-          studentId: st.id,
-          schoolId: st.profile?.schoolId || st.loginId,
-          name: `${st.profile?.firstName || ''} ${st.profile?.lastName || ''}`.trim(),
-          course: st.profile?.course,
-          year: st.profile?.yearLevel,
-          section: st.profile?.section,
-          status: reqRecord?.status || ReqStatus.PENDING,
-          requirementId: reqRecord?.id || null,
-          verifiedAt: reqRecord?.verifiedAt || null,
-          remarks: reqRecord?.remarks || null,
-        };
-      });
-
       res.json({
-        organization: org.orgName,
-        orgCode: org.orgCode,
-        activeTerm: `${activeTerm.academicYear} ${activeTerm.term}`,
-        requirementName: reqDef?.name || `${org.orgCode} Clearance`,
-        checklist,
+        organization: payload.organization,
+        orgCode: payload.orgCode,
+        activeTerm: payload.activeTermLabel,
+        requirementName: payload.requirementName,
+        checklist: payload.checklist,
       });
     } catch (error) {
       console.error('Fetch clearance checklist error:', error);
       res.status(500).json({ error: 'Failed to retrieve clearance checklist' });
+    }
+  }
+);
+
+// GET /api/v1/organizations/:id/clearance-checklist/export - Download the org clearance checklist as XLSX
+organizationsRouter.get(
+  '/:id/clearance-checklist/export',
+  authenticateToken,
+  requireRoles(UserRole.ADMIN, UserRole.ORGANIZATION),
+  async (req: Request, res: Response) => {
+    try {
+      const id = String(req.params.id);
+
+      const org = await prisma.organization.findFirst({
+        where: {
+          OR: [{ id }, { orgCode: id }],
+        },
+      });
+
+      if (!org) {
+        res.status(404).json({ error: 'Organization not found' });
+        return;
+      }
+
+      // Organization accounts may only export their own checklist.
+      if (req.user?.role === UserRole.ORGANIZATION && org.userId !== req.user?.userId) {
+        res.status(403).json({ error: 'Organizations can only manage their own clearance checklist' });
+        return;
+      }
+
+      const payload = await getOrgClearanceChecklist(org);
+      if (!payload) {
+        res.status(400).json({ error: 'No active academic term configured' });
+        return;
+      }
+
+      const buffer = await buildOrgChecklistWorkbook(
+        {
+          orgName: payload.organization,
+          orgCode: payload.orgCode,
+          activeTerm: payload.activeTermLabel,
+          requirementName: payload.requirementName,
+        },
+        payload.checklist
+      );
+
+      const dateStamp = new Date().toISOString().slice(0, 10).replace(/-/g, '');
+      res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+      res.setHeader('Content-Disposition', `attachment; filename="omsc-${payload.orgCode.toLowerCase()}-${dateStamp}.xlsx"`);
+      res.end(buffer);
+    } catch (error) {
+      console.error('Export org clearance checklist error:', error);
+      res.status(500).json({ error: 'Failed to export clearance checklist' });
     }
   }
 );

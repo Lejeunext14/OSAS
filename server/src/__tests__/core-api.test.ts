@@ -1,5 +1,6 @@
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import request from 'supertest';
+import ExcelJS from 'exceljs';
 import { app } from '../app';
 import { prisma } from '../lib/prisma';
 
@@ -30,6 +31,18 @@ async function loginAs(loginId: string, password: string): Promise<string> {
   const res = await request(app).post('/api/v1/auth/login').send({ loginId, password });
   expect(res.status).toBe(200);
   return res.body.token as string;
+}
+
+interface BinaryResponseLike {
+  on(event: string, listener: (chunk: Buffer) => void): void;
+}
+
+function binaryParser(): (res: BinaryResponseLike, callback: (err: Error | null, body: Buffer) => void) => void {
+  return (res, callback) => {
+    const chunks: Buffer[] = [];
+    res.on('data', (chunk: Buffer) => chunks.push(chunk));
+    res.on('end', () => callback(null, Buffer.concat(chunks)));
+  };
 }
 
 afterAll(async () => {
@@ -779,6 +792,116 @@ describe('Reports API', () => {
   it('returns 401 without a token', async () => {
     const res = await request(app).get('/api/v1/reports/summary');
     expect(res.status).toBe(401);
+  });
+});
+
+describe('Reports Export API', () => {
+  let orgTokenOther = '';
+
+  beforeAll(async () => {
+    orgTokenOther = await loginAs('ORG-BEED', 'beed123');
+  });
+
+  it('exports the SAS report as a valid XLSX workbook for admin', async () => {
+    const res = await request(app)
+      .get('/api/v1/reports/export')
+      .buffer(true)
+      .parse(binaryParser())
+      .set('Authorization', `Bearer ${adminToken}`);
+    expect(res.status).toBe(200);
+    expect(res.headers['content-type']).toContain('officedocument.spreadsheetml.sheet');
+    expect(res.headers['content-disposition']).toMatch(/attachment; filename="omsc-sas-report-\d{8}\.xlsx"/);
+
+    const buf = res.body as Buffer;
+    expect(buf.toString('utf-8', 0, 2)).toBe('PK');
+
+    const wb = new ExcelJS.Workbook();
+    const workbook = await wb.xlsx.load(buf as never);
+    expect(workbook.worksheets.map((s) => s.name)).toEqual(['Summary', 'Department Compliance', 'Roster']);
+
+    const summarySheet = workbook.getWorksheet('Summary');
+    const totalRow = summarySheet?.getRow(6);
+    expect(totalRow?.getCell(1).text).toBe('Total Students');
+    expect(Number(totalRow?.getCell(2).value)).toBeGreaterThanOrEqual(5);
+    expect(summarySheet?.getCell('B2').value).toContain('2025-2026');
+
+    const deptSheet = workbook.getWorksheet('Department Compliance');
+    const deptRows = deptSheet?.actualRowCount ?? 0;
+    expect(deptRows).toBeGreaterThanOrEqual(5);
+
+    const rosterSheet = workbook.getWorksheet('Roster');
+    const rosterRows = rosterSheet?.actualRowCount ?? 0;
+    expect(rosterRows).toBeGreaterThanOrEqual(6);
+  });
+
+  it('includes the cleared seeded student in the SAS roster sheet', async () => {
+    const res = await request(app)
+      .get('/api/v1/reports/export')
+      .buffer(true)
+      .parse(binaryParser())
+      .set('Authorization', `Bearer ${adminToken}`);
+    const wb = new ExcelJS.Workbook();
+    const workbook = await wb.xlsx.load(res.body as never);
+    const roster = workbook.getWorksheet('Roster');
+    let found = false;
+    roster?.eachRow((row) => {
+      if (row.getCell(1).text === SEED_STUDENT_1 && row.getCell(8).text === 'Cleared') found = true;
+    });
+    expect(found).toBe(true);
+  });
+
+  it('returns 403 for a student on /reports/export', async () => {
+    const res = await request(app).get('/api/v1/reports/export').set('Authorization', `Bearer ${studentToken}`);
+    expect(res.status).toBe(403);
+  });
+
+  it('returns 401 without a token on /reports/export', async () => {
+    const res = await request(app).get('/api/v1/reports/export');
+    expect(res.status).toBe(401);
+  });
+
+  it('exports an organizations own clearance checklist as XLSX', async () => {
+    const res = await request(app)
+      .get('/api/v1/organizations/PADC/clearance-checklist/export')
+      .buffer(true)
+      .parse(binaryParser())
+      .set('Authorization', `Bearer ${orgToken}`);
+    expect(res.status).toBe(200);
+    expect(res.headers['content-type']).toContain('officedocument.spreadsheetml.sheet');
+    expect(res.headers['content-disposition']).toMatch(/attachment; filename="omsc-padc-\d{8}\.xlsx"/);
+
+    const wb = new ExcelJS.Workbook();
+    const workbook = await wb.xlsx.load(res.body as never);
+    const sheet = workbook.getWorksheet('Clearance Checklist');
+    expect(sheet).toBeTruthy();
+    expect(sheet?.getCell('B2').value).toContain('PADC');
+    let found = false;
+    sheet?.eachRow((row) => {
+      if (row.getCell(1).text === SEED_STUDENT_1 && row.getCell(7).text !== '') found = true;
+    });
+    expect(found).toBe(true);
+  });
+
+  it('allows an admin to export any org checklist', async () => {
+    const res = await request(app)
+      .get('/api/v1/organizations/SSG/clearance-checklist/export')
+      .set('Authorization', `Bearer ${adminToken}`);
+    expect(res.status).toBe(200);
+    expect(res.headers['content-disposition']).toMatch(/omsc-ssg-/);
+  });
+
+  it('rejects a cross-org checklist export (403)', async () => {
+    const res = await request(app)
+      .get('/api/v1/organizations/PADC/clearance-checklist/export')
+      .set('Authorization', `Bearer ${orgTokenOther}`);
+    expect(res.status).toBe(403);
+  });
+
+  it('returns 404 for an unknown org checklist export', async () => {
+    const res = await request(app)
+      .get('/api/v1/organizations/NOPE/clearance-checklist/export')
+      .set('Authorization', `Bearer ${orgToken}`);
+    expect(res.status).toBe(404);
   });
 });
 
