@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from "react";
-import { Card, Badge, Button } from "flowbite-react";
+import { Card, Badge, Button, Alert } from "flowbite-react";
 import {
 	FileSpreadsheet,
 	FileCode,
@@ -16,7 +16,7 @@ import {
 	AlertCircle,
 	Upload,
 } from "lucide-react";
-import { api, type DataIntegrationValidationResponse, type DataIntegrationHistoryItem } from "../../services/api";
+import { api, DataImportError, type DataIntegrationValidationResponse, type DataIntegrationHistoryItem } from "../../services/api";
 import CustomModal from "../../components/shared/CustomModal";
 
 const DataIntegration: React.FC = () => {
@@ -26,6 +26,15 @@ const DataIntegration: React.FC = () => {
 	const [validationResult, setValidationResult] = useState<DataIntegrationValidationResponse | null>(null);
 	const [showValidationModal, setShowValidationModal] = useState<boolean>(false);
 	const [liveHistory, setLiveHistory] = useState<DataIntegrationHistoryItem[] | null>(null);
+	const [errorMessage, setErrorMessage] = useState<string | null>(null);
+	const [importIssues, setImportIssues] = useState<Array<{ rowNumber: number; schoolId: string; errors: string[] }> | null>(null);
+	const [successMessage, setSuccessMessage] = useState<string | null>(null);
+
+	const clearFeedback = () => {
+		setErrorMessage(null);
+		setImportIssues(null);
+		setSuccessMessage(null);
+	};
 
 	const loadHistory = async () => {
 		try {
@@ -49,23 +58,31 @@ const DataIntegration: React.FC = () => {
 		if (!file) return;
 
 		setSelectedFileName(file.name);
+		clearFeedback();
 		try {
 			const valRes = await api.dataIntegration.validateFile(file);
 			setValidationResult(valRes);
 			setShowValidationModal(true);
 		} catch (err) {
-			console.error("Validation error:", err);
+			setShowValidationModal(false);
+			setErrorMessage(err instanceof Error ? err.message : "Failed to validate spreadsheet file.");
 		}
 	};
 
 	const handleExecuteImport = async () => {
 		if (!validationResult) return;
 		setIsImporting(true);
+		clearFeedback();
 
-		try {
-			const validRecords = validationResult.records
-				.filter((r) => r.isValid)
-				.map((r) => ({
+		// Keep a parallel list that maps each sent payload row back to its
+		// original spreadsheet row number so server-side rejections can name
+		// the exact spreadsheet rows to fix.
+		const payloadRows = validationResult.records
+			.filter((r) => r.isValid)
+			.map((r) => ({
+				rowNumber: r.rowNumber,
+				schoolId: r.schoolId,
+				record: {
 					schoolId: r.schoolId,
 					firstName: r.firstName,
 					lastName: r.lastName,
@@ -74,18 +91,38 @@ const DataIntegration: React.FC = () => {
 					section: r.section,
 					department: r.department,
 					campus: r.campus,
-				}));
+				},
+			}));
 
-			await api.dataIntegration.executeImport({
+		try {
+			const validRecords = payloadRows.map((p) => p.record);
+
+			const res = await api.dataIntegration.executeImport({
 				validRecords,
 				fileName: selectedFileName || 'imported_students.csv',
 			});
 
 			setShowValidationModal(false);
 			setValidationResult(null);
+			setSuccessMessage(res.message || `Successfully imported ${res.importedCount} student records.`);
 			loadHistory();
 		} catch (err) {
-			console.error("Execute import error:", err);
+			if (err instanceof DataImportError) {
+				const issues = err.invalidRecords
+					.map((issue) => {
+						const original = payloadRows[issue.index];
+						return {
+							rowNumber: original?.rowNumber ?? issue.index,
+							schoolId: issue.schoolId || original?.schoolId || "",
+							errors: issue.errors,
+						};
+					})
+					.filter((i) => i.schoolId);
+				setImportIssues(issues);
+				setErrorMessage(err.message);
+			} else {
+				setErrorMessage(err instanceof Error ? err.message : "Batch import execution failed.");
+			}
 		} finally {
 			setIsImporting(false);
 		}
@@ -185,6 +222,37 @@ const DataIntegration: React.FC = () => {
 				accept=".csv,.txt,.xlsx"
 				className="hidden"
 			/>
+
+			{errorMessage && (
+				<Alert
+					color="failure"
+					icon={AlertCircle}
+					onDismiss={clearFeedback}
+					className="rounded-2xl shadow-sm"
+				>
+					<p className="text-sm font-black uppercase tracking-widest text-left">{errorMessage}</p>
+					{importIssues && importIssues.length > 0 && (
+						<ul className="mt-3 space-y-1.5 text-left max-h-56 overflow-y-auto">
+							{importIssues.map((issue, i) => (
+								<li key={i} className="text-xs font-mono text-red-700 dark:text-red-300 leading-relaxed">
+									Row {issue.rowNumber} ({issue.schoolId}): {issue.errors.join("; ")}
+								</li>
+							))}
+						</ul>
+					)}
+				</Alert>
+			)}
+
+			{successMessage && (
+				<Alert
+					color="success"
+					icon={CheckCircle2}
+					onDismiss={clearFeedback}
+					className="rounded-2xl shadow-sm"
+				>
+					<p className="text-sm font-black uppercase tracking-widest text-left">{successMessage}</p>
+				</Alert>
+			)}
 
 			{/* Import Methods */}
 			<div className="grid grid-cols-1 md:grid-cols-3 gap-6">

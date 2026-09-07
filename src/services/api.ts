@@ -151,6 +151,26 @@ export interface DataIntegrationHistoryItem {
   date: string;
 }
 
+export interface DataImportIssue {
+  /** 0-based position in the validRecords payload sent to execute-import */
+  index: number;
+  schoolId: string;
+  errors: string[];
+}
+
+/** Thrown when execute-import rejects rows via server-side re-validation (HTTP 400). */
+export class DataImportError extends Error {
+  invalidCount: number;
+  invalidRecords: DataImportIssue[];
+
+  constructor(message: string, invalidCount: number, invalidRecords: DataImportIssue[]) {
+    super(message);
+    this.name = 'DataImportError';
+    this.invalidCount = invalidCount;
+    this.invalidRecords = invalidRecords;
+  }
+}
+
 class ApiClient {
   private getHeaders(): HeadersInit {
     const token = localStorage.getItem(TOKEN_KEY);
@@ -325,10 +345,25 @@ class ApiClient {
     },
 
     executeImport: async (data: { validRecords: Array<Record<string, string>>; fileName?: string }): Promise<{ importedCount: number; message: string }> => {
-      return this.request<{ importedCount: number; message: string }>('/data-integration/execute-import', {
+      const response = await fetch(`${API_BASE_URL}/data-integration/execute-import`, {
         method: 'POST',
+        headers: this.getHeaders(),
         body: JSON.stringify(data),
       });
+
+      if (!response.ok) {
+        const body = (await response.json().catch(() => ({}))) as { error?: string; invalidCount?: number; invalidRecords?: DataImportIssue[] };
+        if (Array.isArray(body.invalidRecords)) {
+          throw new DataImportError(
+            body.error || `Import rejected by server-side validation`,
+            Number(body.invalidCount ?? body.invalidRecords.length),
+            body.invalidRecords
+          );
+        }
+        throw new Error(body.error || `HTTP ${response.status}: ${response.statusText}`);
+      }
+
+      return response.json() as Promise<{ importedCount: number; message: string }>;
     },
 
     getHistory: async (): Promise<DataIntegrationHistoryItem[]> => {
