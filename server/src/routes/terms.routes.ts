@@ -27,6 +27,12 @@ termsRouter.patch(
     try {
       const id = String(req.params.id);
 
+      const term = await prisma.academicTerm.findUnique({ where: { id } });
+      if (!term) {
+        res.status(404).json({ error: 'Academic term not found' });
+        return;
+      }
+
       // Transaction: deactivate all, activate targeted
       const result = await prisma.$transaction([
         prisma.academicTerm.updateMany({

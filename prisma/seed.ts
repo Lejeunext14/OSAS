@@ -92,6 +92,7 @@ async function main() {
     { loginId: 'ORG-OM', orgCode: 'OM', name: 'Operations Management Society', category: 'BSBA-OM', targetCourse: 'BSBA-OM' },
     { loginId: 'ORG-FM', orgCode: 'FM', name: 'Junior Financial Management Society', category: 'BSBA-FM', targetCourse: 'BSBA-FM' },
     { loginId: 'ORG-BEED', orgCode: 'BEEd', name: 'Young Mentors Organization', category: 'BEEd', targetCourse: 'BEEd' },
+    { loginId: 'ORG-BSOA', orgCode: 'BSOA', name: 'Office Administration Society', category: 'BSOA', targetCourse: 'BSOA' },
   ];
 
   for (const org of orgsData) {
@@ -173,6 +174,20 @@ async function main() {
       bio: 'Protecting the future of OMSC.',
       allCleared: false,
     },
+    {
+      loginId: '903111666',
+      schoolId: '903111666',
+      firstName: 'Rica',
+      lastName: 'Diaz',
+      course: 'BSOA',
+      department: 'College of Business and Accountancy',
+      yearLevel: '2nd Year',
+      section: 'A',
+      campus: 'San Jose',
+      status: StudentStatus.ACTIVE,
+      bio: 'Office administration student focused on organizational efficiency.',
+      allCleared: false,
+    },
   ];
 
   for (const st of studentsData) {
@@ -225,6 +240,7 @@ async function main() {
       'BSIT': ['req_padc', 'req_it_club'],
       'BEEd': ['req_ymo', 'req_edu_club'],
       'BSBA-OM': ['req_joes', 'req_biz_club'],
+      'BSOA': ['req_oeas'],
     };
 
     const targetReqs = [...adminReqCodes, ...(courseSpecificReqs[st.course] || [])];

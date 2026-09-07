@@ -2,12 +2,17 @@ import { Router, Request, Response } from 'express';
 import { prisma } from '../lib/prisma';
 import { authenticateToken, requireRoles } from '../middleware/auth.middleware';
 import { UserRole, ReqStatus, StudentStatus, Prisma } from '@prisma/client';
-import { RuleEngineService } from '../services/ruleEngine.service';
+import { RuleEngineService, KNOWN_COURSES } from '../services/ruleEngine.service';
+import { resolveOrganizationRequirementDef } from '../services/orgClearance.service';
 
 export const studentsRouter = Router();
 
 // GET /api/v1/students - List students with search, filters, pagination
-studentsRouter.get('/', authenticateToken, async (req: Request, res: Response) => {
+studentsRouter.get(
+  '/',
+  authenticateToken,
+  requireRoles(UserRole.ADMIN, UserRole.ORGANIZATION),
+  async (req: Request, res: Response) => {
   try {
     const { search, course, year, section, status, campus } = req.query;
 
@@ -110,6 +115,12 @@ studentsRouter.get('/:id', authenticateToken, async (req: Request, res: Response
       return;
     }
 
+    // Students may only view their own dossier; admin/org may view any.
+    if (req.user?.role === UserRole.STUDENT && student.id !== req.user?.userId) {
+      res.status(403).json({ error: 'Forbidden' });
+      return;
+    }
+
     const totalReqs = student.requirements.length;
     const clearedReqs = student.requirements.filter((r) => r.status === ReqStatus.CLEARED).length;
     const progress = totalReqs > 0 ? Math.round((clearedReqs / totalReqs) * 100) : 0;
@@ -163,8 +174,36 @@ studentsRouter.patch(
       const reqId = String(req.params.reqId);
       const { status, remarks } = req.body;
 
-      const updated = await prisma.studentRequirement.update({
+      const student = await prisma.user.findFirst({
+        where: { OR: [{ id }, { loginId: id }], role: UserRole.STUDENT },
+      });
+      if (!student) {
+        res.status(404).json({ error: 'Student record not found' });
+        return;
+      }
+
+      const existing = await prisma.studentRequirement.findUnique({
         where: { id: reqId },
+        include: { requirement: true },
+      });
+      if (!existing || existing.studentId !== student.id) {
+        res.status(404).json({ error: 'Requirement not found for this student' });
+        return;
+      }
+
+      // Organization accounts may only verify their own organization's clearance
+      // requirement (resolved via org -> requirement definition).
+      if (req.user?.role === UserRole.ORGANIZATION) {
+        const org = await prisma.organization.findUnique({ where: { userId: req.user?.userId } });
+        const def = org ? await resolveOrganizationRequirementDef(org) : null;
+        if (!org || !def || existing.requirementId !== def.id) {
+          res.status(403).json({ error: 'Organization can only verify its own clearance requirement' });
+          return;
+        }
+      }
+
+      const updated = await prisma.studentRequirement.update({
+        where: { id: existing.id },
         data: {
           status: (status as ReqStatus) || ReqStatus.CLEARED,
           remarks,
@@ -215,6 +254,11 @@ studentsRouter.post(
 
       if (!schoolId || !firstName || !lastName || !course) {
         res.status(400).json({ error: 'School ID, first name, last name, and course are required' });
+        return;
+      }
+
+      if (!RuleEngineService.isKnownCourse(course)) {
+        res.status(400).json({ error: `Invalid course '${course}'. Known courses: ${KNOWN_COURSES.join(', ')}` });
         return;
       }
 
@@ -311,6 +355,11 @@ studentsRouter.put(
 
       if (!current || !current.profile) {
         res.status(404).json({ error: 'Student record not found' });
+        return;
+      }
+
+      if (course !== undefined && course !== current.profile.course && !RuleEngineService.isKnownCourse(course)) {
+        res.status(400).json({ error: `Invalid course '${course}'. Known courses: ${KNOWN_COURSES.join(', ')}` });
         return;
       }
 

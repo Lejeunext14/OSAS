@@ -1,0 +1,691 @@
+import { describe, it, expect, beforeAll, afterAll } from 'vitest';
+import request from 'supertest';
+import { app } from '../app';
+import { prisma } from '../lib/prisma';
+
+// ---------------------------------------------------------------------------
+// Seed baseline (prisma/seed.ts):
+//   Admin ADM555SUPV/password789
+//   Orgs ORG-SSG/ssg123, ORG-PADC/padc123, ORG-OM/om123, ORG-FM/fm123, ORG-BEED/beed123
+//   Students 903111222 (BSIT, all cleared) ... 903111555 (BSIT, DROPPED), password123
+//   18 requirement definitions, active term 2025-2026 FIRST_SEMESTER, 3 events
+// ---------------------------------------------------------------------------
+
+const ADMIN_ID = 'ADM555SUPV';
+const ADMIN_PASS = 'password789';
+const SEED_STUDENT_1 = '903111222'; // BSIT 3rd Year A San Jose, all requirements CLEARED
+const ENROLLED_ID = '900100001';
+const UNKNOWN_COURSE_ID = '900100002';
+const ORG_SUBJECT_ID = '900100003';
+const DEACTIVATED_ID = '900009999';
+const PADC_ORG = 'PADC';
+
+let adminToken = '';
+let studentToken = '';
+let orgToken = '';
+let originalActiveTermId = '';
+
+async function loginAs(loginId: string, password: string): Promise<string> {
+  const res = await request(app).post('/api/v1/auth/login').send({ loginId, password });
+  expect(res.status).toBe(200);
+  return res.body.token as string;
+}
+
+afterAll(async () => {
+  await prisma.user.deleteMany({
+    where: { loginId: { in: [ENROLLED_ID, UNKNOWN_COURSE_ID, ORG_SUBJECT_ID, DEACTIVATED_ID, 'ORG-TESTORG'] } },
+  });
+  await prisma.organization.deleteMany({ where: { orgCode: 'TESTORG' } });
+  await prisma.auditLog.deleteMany({
+    where: {
+      action: {
+        in: ['STUDENT_MANUAL_ENROLLMENT', 'STUDENT_PROFILE_UPDATE', 'REQUIREMENT_STATUS_UPDATE', 'REQUIREMENTS_BULK_VERIFY', 'BULK_CLEARANCE_SIGN_OFF'],
+      },
+      OR: [
+        { payloadDelta: { path: ['schoolId'], equals: ENROLLED_ID } },
+        { payloadDelta: { path: ['schoolId'], equals: UNKNOWN_COURSE_ID } },
+        { payloadDelta: { path: ['schoolId'], equals: ORG_SUBJECT_ID } },
+        { payloadDelta: { path: ['studentId'], equals: ENROLLED_ID } },
+      ],
+    },
+  });
+  await prisma.$disconnect();
+});
+
+describe('Authentication', () => {
+  beforeAll(async () => {
+    adminToken = await loginAs(ADMIN_ID, ADMIN_PASS);
+    studentToken = await loginAs(SEED_STUDENT_1, 'password123');
+    orgToken = await loginAs('ORG-PADC', 'padc123');
+  });
+
+  it('logs in an admin and returns a PascalCase role + profile', async () => {
+    const res = await request(app).post('/api/v1/auth/login').send({ loginId: ADMIN_ID, password: ADMIN_PASS });
+    expect(res.status).toBe(200);
+    expect(typeof res.body.token).toBe('string');
+    expect(res.body.user.role).toBe('Admin');
+    expect(res.body.user.profile.firstName).toBe('SAS');
+  });
+
+  it('logs in a student with their seeded profile', async () => {
+    const res = await request(app).post('/api/v1/auth/login').send({ loginId: SEED_STUDENT_1, password: 'password123' });
+    expect(res.status).toBe(200);
+    expect(res.body.user.role).toBe('Student');
+    expect(res.body.user.profile.schoolId).toBe(SEED_STUDENT_1);
+    expect(res.body.user.profile.course).toBe('BSIT');
+  });
+
+  it('logs in an organization account and returns orgName', async () => {
+    const res = await request(app).post('/api/v1/auth/login').send({ loginId: 'ORG-PADC', password: 'padc123' });
+    expect(res.status).toBe(200);
+    expect(res.body.user.role).toBe('Organization');
+    expect(res.body.user.profile.orgName).toContain('Android');
+  });
+
+  it('rejects login without credentials (400)', async () => {
+    const res = await request(app).post('/api/v1/auth/login').send({});
+    expect(res.status).toBe(400);
+    expect(res.body.error).toMatch(/required/i);
+  });
+
+  it('rejects login with a wrong password (401)', async () => {
+    const res = await request(app).post('/api/v1/auth/login').send({ loginId: SEED_STUDENT_1, password: 'nope' });
+    expect(res.status).toBe(401);
+  });
+
+  it('rejects login for an unknown account (401)', async () => {
+    const res = await request(app).post('/api/v1/auth/login').send({ loginId: '999999999', password: 'x' });
+    expect(res.status).toBe(401);
+  });
+
+  it('rejects login for a deactivated account (401)', async () => {
+    await prisma.user.create({
+      data: { loginId: DEACTIVATED_ID, passwordHash: 'password123', role: 'STUDENT', isActive: false },
+    });
+    const res = await request(app).post('/api/v1/auth/login').send({ loginId: DEACTIVATED_ID, password: 'password123' });
+    expect(res.status).toBe(401);
+  });
+
+  it('returns the current user profile from /auth/me', async () => {
+    const res = await request(app).get('/api/v1/auth/me').set('Authorization', `Bearer ${studentToken}`);
+    expect(res.status).toBe(200);
+    expect(res.body.role).toBe('Student');
+    expect(res.body.profile.schoolId).toBe(SEED_STUDENT_1);
+  });
+
+  it('returns org metadata from /auth/me for an organization account', async () => {
+    const res = await request(app).get('/api/v1/auth/me').set('Authorization', `Bearer ${orgToken}`);
+    expect(res.status).toBe(200);
+    expect(res.body.role).toBe('Organization');
+    expect(res.body.profile.orgName).toContain('Android');
+  });
+
+  it('returns 401 from /auth/me without a token', async () => {
+    const res = await request(app).get('/api/v1/auth/me');
+    expect(res.status).toBe(401);
+  });
+
+  it('returns 403 from /auth/me with a garbage token', async () => {
+    const res = await request(app).get('/api/v1/auth/me').set('Authorization', 'Bearer not-a-real-token');
+    expect(res.status).toBe(403);
+  });
+});
+
+describe('Students API', () => {
+  it('lists students with progress for admin', async () => {
+    const res = await request(app).get('/api/v1/students').set('Authorization', `Bearer ${adminToken}`);
+    expect(res.status).toBe(200);
+    const body = res.body as Array<{ studentId: string; name: string; course: string; progress: number; overallStatus: string }>;
+    expect(body.length).toBeGreaterThanOrEqual(5);
+    const alex = body.find((s) => s.studentId === SEED_STUDENT_1);
+    expect(alex).toBeTruthy();
+    expect(alex!.course).toBe('BSIT');
+    expect(alex!.progress).toBe(100);
+    expect(alex!.overallStatus).toBe('Completed');
+  });
+
+  it('supports course + search filters', async () => {
+    const byCourse = await request(app)
+      .get('/api/v1/students')
+      .query({ course: 'BSIT' })
+      .set('Authorization', `Bearer ${adminToken}`);
+    expect(byCourse.status).toBe(200);
+    expect((byCourse.body as Array<{ course: string }>).every((s) => s.course === 'BSIT')).toBe(true);
+
+    const bySearch = await request(app)
+      .get('/api/v1/students')
+      .query({ search: 'burdell' })
+      .set('Authorization', `Bearer ${adminToken}`);
+    expect(bySearch.status).toBe(200);
+    expect(bySearch.body[0].name).toContain('Burdell');
+  });
+
+  it('returns a full student dossier by loginId with requirements and organizations', async () => {
+    const res = await request(app)
+      .get(`/api/v1/students/${SEED_STUDENT_1}`)
+      .set('Authorization', `Bearer ${adminToken}`);
+    expect(res.status).toBe(200);
+    expect(res.body.studentId).toBe(SEED_STUDENT_1);
+    expect(res.body.firstName).toBe('Alex');
+    expect(res.body.requirements.length).toBe(12);
+    expect(res.body.overallStatus).toBe('CLEARED');
+    expect(Array.isArray(res.body.organizations)).toBe(true);
+  });
+
+  it('returns 404 for an unknown student', async () => {
+    const res = await request(app).get('/api/v1/students/990000000').set('Authorization', `Bearer ${adminToken}`);
+    expect(res.status).toBe(404);
+  });
+
+  it('rejects unauthenticated access to the student list (401)', async () => {
+    const res = await request(app).get('/api/v1/students');
+    expect(res.status).toBe(401);
+  });
+
+  it('prevents a student from enumerating the roster (403) now that list is admin/org-only', async () => {
+    const res = await request(app).get('/api/v1/students').set('Authorization', `Bearer ${studentToken}`);
+    expect(res.status).toBe(403);
+  });
+
+  it('lets a student fetch their own dossier but not another student\u2019s', async () => {
+    const own = await request(app)
+      .get(`/api/v1/students/${SEED_STUDENT_1}`)
+      .set('Authorization', `Bearer ${studentToken}`);
+    expect(own.status).toBe(200);
+    expect(own.body.studentId).toBe(SEED_STUDENT_1);
+
+    const other = await request(app)
+      .get('/api/v1/students/903111333')
+      .set('Authorization', `Bearer ${studentToken}`);
+    expect(other.status).toBe(403);
+  });
+
+  // --- Account creation (manual enrollment) ---
+  it('enrolls a student and syncs requirement rows + audit log (201)', async () => {
+    const res = await request(app)
+      .post('/api/v1/students')
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({
+        schoolId: ENROLLED_ID,
+        firstName: 'Test',
+        lastName: 'Enrollee',
+        course: 'BSIT',
+        department: 'College of Computer Studies',
+        yearLevel: '1st Year',
+        section: 'A',
+        campus: 'San Jose',
+      });
+
+    expect(res.status).toBe(201);
+    expect(res.body.loginId).toBe(ENROLLED_ID);
+    expect(res.body.profile.course).toBe('BSIT');
+
+    const user = await prisma.user.findUnique({ where: { loginId: ENROLLED_ID } });
+    expect(user?.role).toBe('STUDENT');
+    const reqCount = await prisma.studentRequirement.count({ where: { studentId: user!.id } });
+    expect(reqCount).toBe(12); // 10 admin + req_padc + req_it_club
+
+    const login = await request(app).post('/api/v1/auth/login').send({ loginId: ENROLLED_ID, password: 'password123' });
+    expect(login.status).toBe(200);
+
+    const audit = await prisma.auditLog.findFirst({
+      where: { action: 'STUDENT_MANUAL_ENROLLMENT', payloadDelta: { path: ['schoolId'], equals: ENROLLED_ID } },
+    });
+    expect(audit).toBeTruthy();
+  });
+
+  it('rejects a duplicate enrollment (409)', async () => {
+    const res = await request(app)
+      .post('/api/v1/students')
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({ schoolId: ENROLLED_ID, firstName: 'Dup', lastName: 'Dup', course: 'BSIT' });
+    expect(res.status).toBe(409);
+    expect(res.body.error).toMatch(/already exists/);
+  });
+
+  it('rejects enrollment missing required fields (400)', async () => {
+    const res = await request(app)
+      .post('/api/v1/students')
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({ firstName: 'No', lastName: 'Id' });
+    expect(res.status).toBe(400);
+    expect(res.body.error).toMatch(/required/);
+  });
+
+  it('rejects enrollment by a student (403)', async () => {
+    const res = await request(app)
+      .post('/api/v1/students')
+      .set('Authorization', `Bearer ${studentToken}`)
+      .send({ schoolId: '900100099', firstName: 'A', lastName: 'B', course: 'BSIT' });
+    expect(res.status).toBe(403);
+  });
+
+  it('rejects enrollment with an unrecognized course (400)', async () => {
+    const res = await request(app)
+      .post('/api/v1/students')
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({
+        schoolId: UNKNOWN_COURSE_ID,
+        firstName: 'No',
+        lastName: 'Validation',
+        course: 'NOTACOURSE',
+      });
+
+    expect(res.status).toBe(400);
+    expect(res.body.error).toMatch(/Invalid course/);
+    expect(await prisma.user.findUnique({ where: { loginId: UNKNOWN_COURSE_ID } })).toBeNull();
+  });
+
+  it('updates a student profile and appends academic history', async () => {
+    const res = await request(app)
+      .put(`/api/v1/students/${ENROLLED_ID}`)
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({ course: 'BEEd', section: 'B' });
+
+    expect(res.status).toBe(200);
+    expect(res.body.course).toBe('BEEd');
+    expect(Array.isArray(res.body.academicHistory)).toBe(true);
+
+    // Course change re-syncs: BSIT's 12 + req_ymo/req_edu_club (BSIT leftovers stay)
+    const user = await prisma.user.findUnique({ where: { loginId: ENROLLED_ID }, include: { profile: true } });
+    const reqCount = await prisma.studentRequirement.count({ where: { studentId: user!.id } });
+    expect(reqCount).toBe(14);
+    const codes = await prisma.studentRequirement.findMany({
+      where: { studentId: user!.id },
+      select: { requirement: { select: { code: true } } },
+    });
+    expect(codes.map((c) => c.requirement.code)).toContain('req_ymo');
+  });
+
+  it('verifies a requirement via PATCH and records an audit entry', async () => {
+    const user = await prisma.user.findUnique({ where: { loginId: ENROLLED_ID } });
+    const pendingReq = await prisma.studentRequirement.findFirst({
+      where: { studentId: user!.id, status: 'PENDING' },
+    });
+    expect(pendingReq).toBeTruthy();
+
+    const res = await request(app)
+      .patch(`/api/v1/students/${ENROLLED_ID}/requirements/${pendingReq!.id}`)
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({ status: 'CLEARED', remarks: 'Verified in test' });
+
+    expect(res.status).toBe(200);
+    expect(res.body.status).toBe('CLEARED');
+    expect(res.body.verifiedById).toBe((await prisma.user.findUnique({ where: { loginId: ADMIN_ID } }))!.id);
+    expect(res.body.verifiedAt).toBeTruthy();
+
+    const audit = await prisma.auditLog.findFirst({
+      where: { action: 'REQUIREMENT_STATUS_UPDATE', payloadDelta: { path: ['requirementCode'], equals: res.body.requirement.code } },
+    });
+    expect(audit).toBeTruthy();
+  });
+
+  it('allows an organization role to verify its own clearance requirement only', async () => {
+    const user = await prisma.user.findUnique({ where: { loginId: ENROLLED_ID } });
+
+    // PADC may sign off its own req_padc row.
+    const padcReq = await prisma.studentRequirement.findFirst({
+      where: { studentId: user!.id, requirement: { code: 'req_padc' } },
+    });
+    if (padcReq?.status !== 'PENDING') {
+      await prisma.studentRequirement.update({ where: { id: padcReq!.id }, data: { status: 'PENDING' } });
+    }
+    const ok = await request(app)
+      .patch(`/api/v1/students/${ENROLLED_ID}/requirements/${padcReq!.id}`)
+      .set('Authorization', `Bearer ${orgToken}`)
+      .send({ status: 'CLEARED' });
+    expect(ok.status).toBe(200);
+    expect(ok.body.status).toBe('CLEARED');
+
+    // PADC may NOT verify a non-PADC requirement (e.g. req_edu_club).
+    const eduReq = await prisma.studentRequirement.findFirst({
+      where: { studentId: user!.id, requirement: { code: 'req_edu_club' } },
+    });
+    await prisma.studentRequirement.update({ where: { id: eduReq!.id }, data: { status: 'PENDING' } });
+    const denied = await request(app)
+      .patch(`/api/v1/students/${ENROLLED_ID}/requirements/${eduReq!.id}`)
+      .set('Authorization', `Bearer ${orgToken}`)
+      .send({ status: 'CLEARED' });
+    expect(denied.status).toBe(403);
+  });
+
+  it('returns 404 when patching a requirement that belongs to a different student', async () => {
+    const otherStudent = await prisma.user.findUnique({ where: { loginId: SEED_STUDENT_1 } });
+    const adminReq = await prisma.studentRequirement.findFirst({
+      where: { studentId: otherStudent!.id },
+      select: { id: true },
+    });
+
+    const res = await request(app)
+      .patch(`/api/v1/students/${ENROLLED_ID}/requirements/${adminReq!.id}`)
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({ status: 'CLEARED' });
+    expect(res.status).toBe(404);
+    expect(res.body.error).toMatch(/not found/);
+  });
+
+  it('bulk-verifies requirements as admin with audit logging', async () => {
+    const user = await prisma.user.findUnique({ where: { loginId: ENROLLED_ID } });
+    const pending = await prisma.studentRequirement.findMany({
+      where: { studentId: user!.id, status: 'PENDING' },
+      select: { id: true },
+    });
+    expect(pending.length).toBeGreaterThan(0);
+
+    const res = await request(app)
+      .post('/api/v1/students/requirements/bulk-verify')
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({ requirementIds: pending.map((r) => r.id), status: 'CLEARED' });
+
+    expect(res.status).toBe(200);
+    expect(res.body.count).toBe(pending.length);
+
+    const audit = await prisma.auditLog.findFirst({
+      where: { action: 'REQUIREMENTS_BULK_VERIFY', payloadDelta: { path: ['count'], equals: pending.length } },
+    });
+    expect(audit).toBeTruthy();
+  });
+
+  it('rejects bulk-verify without a requirementIds array (400)', async () => {
+    const res = await request(app)
+      .post('/api/v1/students/requirements/bulk-verify')
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({});
+    expect(res.status).toBe(400);
+  });
+});
+
+describe('Organizations API', () => {
+  beforeAll(async () => {
+    // A dedicated BSIT student for org checklist/sign-off coverage (ENROLLED_ID
+    // was re-coursed to BEEd by the profile-update test).
+    const existing = await prisma.user.findUnique({ where: { loginId: ORG_SUBJECT_ID } });
+    if (!existing) {
+      const enroll = await request(app)
+        .post('/api/v1/students')
+        .set('Authorization', `Bearer ${adminToken}`)
+        .send({
+          schoolId: ORG_SUBJECT_ID,
+          firstName: 'Org',
+          lastName: 'Subject',
+          course: 'BSIT',
+          department: 'College of Computer Studies',
+          yearLevel: '2nd Year',
+          section: 'A',
+          campus: 'San Jose',
+        });
+      expect(enroll.status).toBe(201);
+    }
+  });
+
+  it('lists organizations with member counts', async () => {
+    const res = await request(app).get('/api/v1/organizations').set('Authorization', `Bearer ${adminToken}`);
+    expect(res.status).toBe(200);
+    const body = res.body as Array<{ orgCode: string; memberCount: number }>;
+    const ssg = body.find((o) => o.orgCode === 'SSG');
+    expect(ssg).toBeTruthy();
+    expect(ssg!.memberCount).toBeGreaterThanOrEqual(0);
+  });
+
+  it('returns organization details by orgCode with members', async () => {
+    const res = await request(app)
+      .get(`/api/v1/organizations/${PADC_ORG}`)
+      .set('Authorization', `Bearer ${adminToken}`);
+    expect(res.status).toBe(200);
+    expect(res.body.orgCode).toBe(PADC_ORG);
+    expect(Array.isArray(res.body.members)).toBe(true);
+    // PADC targets BSIT
+    expect(res.body.members.every((m: { course: string }) => m.course === 'BSIT')).toBe(true);
+  });
+
+  it('returns 404 for an unknown organization', async () => {
+    const res = await request(app).get('/api/v1/organizations/NOPE').set('Authorization', `Bearer ${adminToken}`);
+    expect(res.status).toBe(404);
+  });
+
+  it('creates an organization with login user (admin only)', async () => {
+    const res = await request(app)
+      .post('/api/v1/organizations')
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({ orgCode: 'TESTORG', orgName: 'Test Org', category: 'Academic', targetCourse: 'BSIT' });
+
+    expect(res.status).toBe(201);
+    expect(res.body.orgCode).toBe('TESTORG');
+
+    const orgUser = await prisma.user.findUnique({ where: { loginId: 'ORG-TESTORG' } });
+    expect(orgUser?.role).toBe('ORGANIZATION');
+
+    const login = await request(app).post('/api/v1/auth/login').send({ loginId: 'ORG-TESTORG', password: 'testorg123' });
+    expect(login.status).toBe(200);
+  });
+
+  it('rejects organization creation by a student (403)', async () => {
+    const res = await request(app)
+      .post('/api/v1/organizations')
+      .set('Authorization', `Bearer ${studentToken}`)
+      .send({ orgCode: 'X1', orgName: 'X', category: 'X' });
+    expect(res.status).toBe(403);
+  });
+
+  it('returns the PADC clearance checklist filtered to BSIT students', async () => {
+    const res = await request(app)
+      .get(`/api/v1/organizations/${PADC_ORG}/clearance-checklist`)
+      .set('Authorization', `Bearer ${adminToken}`);
+    expect(res.status).toBe(200);
+    expect(res.body.orgCode).toBe(PADC_ORG);
+    expect(res.body.requirementName).toBe('PADC Clearance');
+    expect(res.body.checklist.length).toBeGreaterThanOrEqual(1);
+    expect(res.body.checklist.every((c: { course: string }) => c.course === 'BSIT')).toBe(true);
+    const alex = res.body.checklist.find((c: { schoolId: string }) => c.schoolId === SEED_STUDENT_1);
+    expect(alex).toBeTruthy();
+  });
+
+  it('returns 404 for a checklist of an unknown organization', async () => {
+    const res = await request(app)
+      .get('/api/v1/organizations/NOPE/clearance-checklist')
+      .set('Authorization', `Bearer ${adminToken}`);
+    expect(res.status).toBe(404);
+  });
+
+  it('bulk-signs-off the PADC requirement for a student (admin)', async () => {
+    const user = await prisma.user.findUnique({ where: { loginId: ORG_SUBJECT_ID } });
+
+    const res = await request(app)
+      .post(`/api/v1/organizations/${PADC_ORG}/clearance-checklist/bulk-update`)
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({ studentIds: [user!.id], status: 'CLEARED' });
+
+    expect(res.status).toBe(200);
+    expect(res.body.updatedCount).toBe(1);
+
+    const req = await prisma.studentRequirement.findFirst({
+      where: { studentId: user!.id, requirement: { code: 'req_padc' } },
+    });
+    expect(req?.status).toBe('CLEARED');
+    expect(req?.verifiedAt).toBeTruthy();
+
+    const audit = await prisma.auditLog.findFirst({
+      where: { action: 'BULK_CLEARANCE_SIGN_OFF', payloadDelta: { path: ['orgCode'], equals: PADC_ORG } },
+    });
+    expect(audit).toBeTruthy();
+  });
+
+  it('lets an organization account bulk-sign-off itself', async () => {
+    const user = await prisma.user.findUnique({ where: { loginId: ORG_SUBJECT_ID } });
+    const res = await request(app)
+      .post(`/api/v1/organizations/${PADC_ORG}/clearance-checklist/bulk-update`)
+      .set('Authorization', `Bearer ${orgToken}`)
+      .send({ studentIds: [user!.id], status: 'CLEARED' });
+    expect(res.status).toBe(200);
+  });
+
+  it('rejects bulk-update without studentIds (400)', async () => {
+    const res = await request(app)
+      .post(`/api/v1/organizations/${PADC_ORG}/clearance-checklist/bulk-update`)
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({});
+    expect(res.status).toBe(400);
+  });
+
+  // BEEd and BSOA previously 404'd because their org codes did not map to a
+  // requirement definition. The resolver now maps BEEd -> req_ymo and
+  // BSOA -> req_oeas so their clearances resolve like PADC's.
+  it('resolves the BEEd org clearance to req_ymo (YMO Clearance)', async () => {
+    const res = await request(app)
+      .get('/api/v1/organizations/BEEd/clearance-checklist')
+      .set('Authorization', `Bearer ${adminToken}`);
+    expect(res.status).toBe(200);
+    expect(res.body.requirementName).toBe('YMO Clearance');
+    expect(res.body.checklist.length).toBeGreaterThanOrEqual(1);
+    expect(res.body.checklist.every((c: { course: string }) => c.course === 'BEEd')).toBe(true);
+    expect(res.body.checklist.some((c: { schoolId: string }) => c.schoolId === '903111444')).toBe(true);
+  });
+
+  it('resolves the BSOA org clearance to req_oeas (OEAS Clearance)', async () => {
+    const res = await request(app)
+      .get('/api/v1/organizations/BSOA/clearance-checklist')
+      .set('Authorization', `Bearer ${adminToken}`);
+    expect(res.status).toBe(200);
+    expect(res.body.requirementName).toBe('OEAS Clearance');
+    expect(res.body.checklist.length).toBe(1);
+    expect(res.body.checklist[0].course).toBe('BSOA');
+  });
+
+  it('blocks an org account from reading another organization\u2019s checklist (403)', async () => {
+    const res = await request(app)
+      .get('/api/v1/organizations/BEEd/clearance-checklist')
+      .set('Authorization', `Bearer ${orgToken}`);
+    expect(res.status).toBe(403);
+  });
+
+  it('lets the BEEd org bulk-sign-off its own students (no more 404)', async () => {
+    const bedStudent = await prisma.user.findUnique({ where: { loginId: '903111444' } });
+
+    const res = await request(app)
+      .post('/api/v1/organizations/BEEd/clearance-checklist/bulk-update')
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({ studentIds: [bedStudent!.id], status: 'CLEARED' });
+
+    expect(res.status).toBe(200);
+    expect(res.body.updatedCount).toBe(1);
+
+    const req = await prisma.studentRequirement.findFirst({
+      where: { studentId: bedStudent!.id, requirement: { code: 'req_ymo' } },
+    });
+    expect(req?.status).toBe('CLEARED');
+  });
+
+  it('blocks an org account from bulk-updating another organization\u2019s students (403)', async () => {
+    const bedStudent = await prisma.user.findUnique({ where: { loginId: '903111444' } });
+    const res = await request(app)
+      .post('/api/v1/organizations/BEEd/clearance-checklist/bulk-update')
+      .set('Authorization', `Bearer ${orgToken}`)
+      .send({ studentIds: [bedStudent!.id], status: 'CLEARED' });
+    expect(res.status).toBe(403);
+  });
+});
+
+describe('Terms API', () => {
+  beforeAll(async () => {
+    const active = await prisma.academicTerm.findFirst({ where: { isActive: true } });
+    originalActiveTermId = active!.id;
+  });
+
+  it('lists terms with exactly one active term', async () => {
+    const res = await request(app).get('/api/v1/terms').set('Authorization', `Bearer ${adminToken}`);
+    expect(res.status).toBe(200);
+    const body = res.body as Array<{ isActive: boolean }>;
+    expect(body.length).toBeGreaterThanOrEqual(1);
+    expect(body.filter((t) => t.isActive).length).toBe(1);
+  });
+
+  it('activates a term exclusively as admin and restores the original', async () => {
+    const created = await prisma.academicTerm.create({
+      data: {
+        academicYear: '2099-2100',
+        term: 'SUMMER',
+        startDate: new Date('2099-05-01'),
+        endDate: new Date('2099-07-31'),
+      },
+    });
+
+    try {
+      const res = await request(app)
+        .patch(`/api/v1/terms/${created.id}/activate`)
+        .set('Authorization', `Bearer ${adminToken}`);
+      expect(res.status).toBe(200);
+      expect(res.body.isActive).toBe(true);
+
+      const after = await prisma.academicTerm.findMany({ select: { id: true, isActive: true } });
+      const activeIds = after.filter((t) => t.isActive).map((t) => t.id);
+      expect(activeIds).toEqual([created.id]);
+    } finally {
+      const restore = await request(app)
+        .patch(`/api/v1/terms/${originalActiveTermId}/activate`)
+        .set('Authorization', `Bearer ${adminToken}`);
+      expect(restore.status).toBe(200);
+      await prisma.academicTerm.delete({ where: { id: created.id } });
+    }
+  });
+
+  it('rejects term activation by a student (403)', async () => {
+    const res = await request(app)
+      .patch(`/api/v1/terms/${originalActiveTermId}/activate`)
+      .set('Authorization', `Bearer ${studentToken}`);
+    expect(res.status).toBe(403);
+  });
+
+  it('returns 404 when activating a nonexistent term', async () => {
+    const res = await request(app)
+      .patch('/api/v1/terms/00000000-0000-0000-0000-000000000000/activate')
+      .set('Authorization', `Bearer ${adminToken}`);
+    expect(res.status).toBe(404);
+    expect(res.body.error).toMatch(/not found/);
+  });
+});
+
+describe('Reports API', () => {
+  it('returns summary metrics for admin', async () => {
+    const res = await request(app).get('/api/v1/reports/summary').set('Authorization', `Bearer ${adminToken}`);
+    expect(res.status).toBe(200);
+    expect(res.body.totalStudents).toBeGreaterThanOrEqual(5);
+    expect(res.body.activeTerm).toContain('2025-2026');
+    expect(typeof res.body.completedCount).toBe('number');
+    expect(typeof res.body.needsAttentionCount).toBe('number');
+    expect(res.body.departmentStats).toBeTruthy();
+    // All four departments should be represented once the BSOA student is seeded.
+    expect(Object.keys(res.body.departmentStats)).toEqual(
+      expect.arrayContaining([
+        'College of Computer Studies',
+        'College of Education',
+        'College of Business Administration',
+        'College of Business and Accountancy',
+      ])
+    );
+  });
+
+  it('returns 403 for a student', async () => {
+    const res = await request(app).get('/api/v1/reports/summary').set('Authorization', `Bearer ${studentToken}`);
+    expect(res.status).toBe(403);
+  });
+
+  it('returns 401 without a token', async () => {
+    const res = await request(app).get('/api/v1/reports/summary');
+    expect(res.status).toBe(401);
+  });
+});
+
+describe('Calendar API', () => {
+  it('lists calendar events for an authenticated user', async () => {
+    const res = await request(app).get('/api/v1/calendar').set('Authorization', `Bearer ${studentToken}`);
+    expect(res.status).toBe(200);
+    const body = res.body as Array<{ title: string }>;
+    expect(body.length).toBe(3);
+    expect(body.some((e) => e.title === 'General Assembly')).toBe(true);
+  });
+
+  it('rejects unauthenticated access (401)', async () => {
+    const res = await request(app).get('/api/v1/calendar');
+    expect(res.status).toBe(401);
+  });
+});

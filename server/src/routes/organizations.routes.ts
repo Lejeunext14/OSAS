@@ -2,6 +2,7 @@ import { Router, Request, Response } from 'express';
 import { prisma } from '../lib/prisma';
 import { authenticateToken, requireRoles } from '../middleware/auth.middleware';
 import { UserRole, ReqStatus, OrgStatus, Prisma } from '@prisma/client';
+import { resolveOrganizationRequirementDef } from '../services/orgClearance.service';
 
 export const organizationsRouter = Router();
 
@@ -150,6 +151,12 @@ organizationsRouter.get(
         return;
       }
 
+      // Organization accounts may only inspect their own checklist.
+      if (req.user?.role === UserRole.ORGANIZATION && org.userId !== req.user?.userId) {
+        res.status(403).json({ error: 'Organizations can only manage their own clearance checklist' });
+        return;
+      }
+
       const activeTerm = await prisma.academicTerm.findFirst({ where: { isActive: true } });
       if (!activeTerm) {
         res.status(400).json({ error: 'No active academic term configured' });
@@ -157,12 +164,7 @@ organizationsRouter.get(
       }
 
       // Find the requirement definition for this organization
-      const reqCode = org.orgCode.toLowerCase() === 'ssg' ? 'req_ssg' : `req_${org.orgCode.toLowerCase()}`;
-      const reqDef = await prisma.requirementDefinition.findFirst({
-        where: {
-          OR: [{ code: reqCode }, { name: { contains: org.orgCode, mode: 'insensitive' } }],
-        },
-      });
+      const reqDef = await resolveOrganizationRequirementDef(org);
 
       // Filter students
       const profileWhere: Prisma.ProfileWhereInput = {};
@@ -246,18 +248,19 @@ organizationsRouter.post(
         return;
       }
 
+      // Organization accounts may only update their own checklist.
+      if (req.user?.role === UserRole.ORGANIZATION && org.userId !== req.user?.userId) {
+        res.status(403).json({ error: 'Organizations can only manage their own clearance checklist' });
+        return;
+      }
+
       const activeTerm = await prisma.academicTerm.findFirst({ where: { isActive: true } });
       if (!activeTerm) {
         res.status(400).json({ error: 'No active academic term configured' });
         return;
       }
 
-      const reqCode = org.orgCode.toLowerCase() === 'ssg' ? 'req_ssg' : `req_${org.orgCode.toLowerCase()}`;
-      const reqDef = await prisma.requirementDefinition.findFirst({
-        where: {
-          OR: [{ code: reqCode }, { name: { contains: org.orgCode, mode: 'insensitive' } }],
-        },
-      });
+      const reqDef = await resolveOrganizationRequirementDef(org);
 
       if (!reqDef) {
         res.status(404).json({ error: 'Requirement definition for organization not found' });

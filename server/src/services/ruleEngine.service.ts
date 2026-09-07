@@ -11,6 +11,16 @@ export interface ClearanceEvaluation {
   isFullyCleared: boolean;
 }
 
+const COURSE_REQUIREMENT_CODES: Record<string, string[]> = {
+  'BSIT': ['req_padc', 'req_it_club'],
+  'BEEd': ['req_ymo', 'req_edu_club'],
+  'BSBA-OM': ['req_joes', 'req_biz_club'],
+  'BSBA-FM': ['req_jfms', 'req_biz_club'],
+  'BSOA': ['req_oeas'],
+};
+
+export const KNOWN_COURSES = Object.keys(COURSE_REQUIREMENT_CODES);
+
 export class RuleEngineService {
   /**
    * Deterministically returns the required requirement codes for a given academic course.
@@ -29,15 +39,11 @@ export class RuleEngineService {
       'req_ssg',
     ];
 
-    const courseMap: Record<string, string[]> = {
-      'BSIT': ['req_padc', 'req_it_club'],
-      'BEEd': ['req_ymo', 'req_edu_club'],
-      'BSBA-OM': ['req_joes', 'req_biz_club'],
-      'BSBA-FM': ['req_jfms', 'req_biz_club'],
-      'BSOA': ['req_oeas'],
-    };
+    return [...adminCodes, ...(COURSE_REQUIREMENT_CODES[course] || [])];
+  }
 
-    return [...adminCodes, ...(courseMap[course] || [])];
+  static isKnownCourse(course: string): boolean {
+    return Object.prototype.hasOwnProperty.call(COURSE_REQUIREMENT_CODES, course);
   }
 
   /**
