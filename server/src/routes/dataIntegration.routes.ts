@@ -62,6 +62,26 @@ async function resolveRows(
   return { headers: [], rows: [] };
 }
 
+// Extracts a column mapping from either a parsed object body or a stringified
+// JSON value (which is how mapping arrives over multipart FormData).
+function parseMapping(raw: unknown): Record<string, string> | undefined {
+  if (!raw) return undefined;
+  if (typeof raw === 'object' && !Array.isArray(raw)) {
+    return raw as Record<string, string>;
+  }
+  if (typeof raw === 'string') {
+    try {
+      const parsed = JSON.parse(raw);
+      if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+        return parsed as Record<string, string>;
+      }
+    } catch {
+      /* fall through to undefined */
+    }
+  }
+  return undefined;
+}
+
 // POST /api/v1/data-integration/preview - Upload/parse spreadsheet and suggest mapping
 dataIntegrationRouter.post(
   '/preview',
@@ -118,14 +138,9 @@ dataIntegrationRouter.post(
         return;
       }
 
-      const mappingParam =
-        typeof req.body?.mapping === 'object' && req.body?.mapping !== null
-          ? req.body.mapping
-          : undefined;
-
       const validationResult = await DataIntegrationService.validateRecords(
         rows,
-        mappingParam || DataIntegrationService.suggestMapping(headers)
+        parseMapping(req.body?.mapping) || DataIntegrationService.suggestMapping(headers)
       );
 
       res.json({
