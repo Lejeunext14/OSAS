@@ -95,6 +95,7 @@ async function main() {
     { loginId: 'ORG-BSOA', orgCode: 'BSOA', name: 'Office Administration Society', category: 'BSOA', targetCourse: 'BSOA' },
   ];
 
+  const orgIds: Record<string, string> = {};
   for (const org of orgsData) {
     const user = await prisma.user.create({
       data: {
@@ -104,7 +105,7 @@ async function main() {
       },
     });
 
-    await prisma.organization.create({
+    const created = await prisma.organization.create({
       data: {
         userId: user.id,
         orgCode: org.orgCode,
@@ -113,6 +114,7 @@ async function main() {
         targetCourse: org.targetCourse,
       },
     });
+    orgIds[org.orgCode] = created.id;
   }
   console.log('✅ Seeded organizations');
 
@@ -286,6 +288,7 @@ async function main() {
         color: 'purple',
         date: new Date('2026-06-18T13:30:00Z'),
         termId: activeTerm.id,
+        orgId: orgIds['PADC'],
       },
       {
         title: 'Requirements Deadline',

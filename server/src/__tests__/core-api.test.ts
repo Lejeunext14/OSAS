@@ -65,6 +65,16 @@ afterAll(async () => {
       ],
     },
   });
+  await Promise.all([
+    prisma.calendarEvent.deleteMany({
+      where: {
+        title: { in: ['Org Sync Test Event', 'Admin Event Test', 'Admin Created Event', 'Audit Provenance Event'] },
+      },
+    }),
+    prisma.auditLog.deleteMany({
+      where: { action: { in: ['EVENT_CREATE', 'EVENT_UPDATE', 'EVENT_DELETE'] } },
+    }),
+  ]);
   await prisma.$disconnect();
 });
 
@@ -906,16 +916,239 @@ describe('Reports Export API', () => {
 });
 
 describe('Calendar API', () => {
-  it('lists calendar events for an authenticated user', async () => {
+  let padcOrgId = '';
+
+  beforeAll(async () => {
+    const padc = await prisma.organization.findFirst({ where: { orgCode: 'PADC' } });
+    padcOrgId = padc?.id || '';
+  });
+
+  it('lists calendar events for an authenticated user (role filtered)', async () => {
     const res = await request(app).get('/api/v1/calendar').set('Authorization', `Bearer ${studentToken}`);
+    expect(res.status).toBe(200);
+    const body = res.body as Array<{ title: string; type: string }>;
+    // Students only see campus-wide MANDATORY + ADMINISTRATIVE events
+    expect(body.length).toBe(2);
+    expect(body.some((e) => e.title === 'General Assembly')).toBe(true);
+    expect(body.some((e) => e.title === 'PADC Workshop')).toBe(false);
+    expect(body.every((e) => e.type !== 'ORGANIZATION')).toBe(true);
+  });
+
+  it('lets an organization see campus-wide events plus its own events', async () => {
+    const res = await request(app).get('/api/v1/calendar').set('Authorization', `Bearer ${orgToken}`);
+    expect(res.status).toBe(200);
+    const body = res.body as Array<{ title: string; type: string }>;
+    expect(body.length).toBe(3);
+    expect(body.some((e) => e.title === 'PADC Workshop')).toBe(true);
+    expect(body.some((e) => e.title === 'General Assembly')).toBe(true);
+  });
+
+  it('lets an admin see all events', async () => {
+    const res = await request(app).get('/api/v1/calendar').set('Authorization', `Bearer ${adminToken}`);
+    expect(res.status).toBe(200);
+    const body = res.body as Array<{ title: string; type: string }>;
+    expect(body.length).toBe(3);
+    expect(body.some((e) => e.title === 'PADC Workshop')).toBe(true);
+  });
+
+  it('filters by month and year', async () => {
+    const res = await request(app)
+      .get('/api/v1/calendar?month=6&year=2026')
+      .set('Authorization', `Bearer ${adminToken}`);
     expect(res.status).toBe(200);
     const body = res.body as Array<{ title: string }>;
     expect(body.length).toBe(3);
-    expect(body.some((e) => e.title === 'General Assembly')).toBe(true);
+
+    const outside = await request(app)
+      .get('/api/v1/calendar?month=1&year=2026')
+      .set('Authorization', `Bearer ${adminToken}`);
+    expect(outside.status).toBe(200);
+    expect((outside.body as unknown[]).length).toBe(0);
+  });
+
+  it('filters by event type', async () => {
+    const res = await request(app)
+      .get('/api/v1/calendar?type=ORGANIZATION')
+      .set('Authorization', `Bearer ${adminToken}`);
+    expect(res.status).toBe(200);
+    const body = res.body as Array<{ title: string }>;
+    expect(body.length).toBe(1);
+    expect(body[0].title).toBe('PADC Workshop');
+  });
+
+  it('validates filter inputs (400)', async () => {
+    const badType = await request(app)
+      .get('/api/v1/calendar?type=NOPE')
+      .set('Authorization', `Bearer ${adminToken}`);
+    expect(badType.status).toBe(400);
+
+    const monthNoYear = await request(app)
+      .get('/api/v1/calendar?month=13')
+      .set('Authorization', `Bearer ${adminToken}`);
+    expect(monthNoYear.status).toBe(400);
   });
 
   it('rejects unauthenticated access (401)', async () => {
     const res = await request(app).get('/api/v1/calendar');
     expect(res.status).toBe(401);
+  });
+
+  it('creates an ORGANIZATION event scoped to the own org (201)', async () => {
+    const res = await request(app)
+      .post('/api/v1/calendar/events')
+      .set('Authorization', `Bearer ${orgToken}`)
+      .send({
+        title: 'Org Sync Test Event',
+        time: '10:00 AM',
+        location: 'Lab 204',
+        date: '2026-07-02T10:00:00Z',
+        type: 'ORGANIZATION',
+      });
+    expect(res.status).toBe(201);
+    expect(res.body.type).toBe('ORGANIZATION');
+    expect(res.body.orgId).toBe(padcOrgId);
+    expect(res.body.color).toBe('purple');
+  });
+
+  it('rejects a cross-org orgId on create (403)', async () => {
+    const ssg = await prisma.organization.findFirst({ where: { orgCode: 'SSG' } });
+    const res = await request(app)
+      .post('/api/v1/calendar/events')
+      .set('Authorization', `Bearer ${orgToken}`)
+      .send({
+        title: 'Cross Org Attempt',
+        time: '10:00 AM',
+        location: 'Auditorium',
+        date: '2026-07-03T10:00:00Z',
+        type: 'ORGANIZATION',
+        orgId: ssg?.id,
+      });
+    expect(res.status).toBe(403);
+  });
+
+  it('rejects students from creating events (403)', async () => {
+    const res = await request(app)
+      .post('/api/v1/calendar/events')
+      .set('Authorization', `Bearer ${studentToken}`)
+      .send({ title: 'X', time: '1:00 PM', location: 'Y', date: '2026-07-05T10:00:00Z', type: 'MANDATORY' });
+    expect(res.status).toBe(403);
+  });
+
+  it('validates admin event creation (400/404)', async () => {
+    const missing = await request(app)
+      .post('/api/v1/calendar/events')
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({ time: '9:00 AM', location: 'Registrar', date: '2026-07-06T09:00:00Z', type: 'MANDATORY' });
+    expect(missing.status).toBe(400);
+
+    const noOrg = await request(app)
+      .post('/api/v1/calendar/events')
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({ title: 'Admin Org Event', time: '9:00 AM', location: 'Registrar', date: '2026-07-06T09:00:00Z', type: 'ORGANIZATION' });
+    expect(noOrg.status).toBe(400);
+
+    const badOrg = await request(app)
+      .post('/api/v1/calendar/events')
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({ title: 'Admin Org Event', time: '9:00 AM', location: 'Registrar', date: '2026-07-06T09:00:00Z', type: 'ORGANIZATION', orgId: 'does-not-exist' });
+    expect(badOrg.status).toBe(404);
+  });
+
+  it('allows an org to update its own event (200) and rejects campus-wide mutations', async () => {
+    const created = await request(app)
+      .post('/api/v1/calendar/events')
+      .set('Authorization', `Bearer ${orgToken}`)
+      .send({ title: 'Admin Event Test', time: '10:00 AM', location: 'Lab 204', date: '2026-07-02T10:00:00Z', type: 'ORGANIZATION' });
+    const id = (created.body as { id: string }).id;
+
+    const updated = await request(app)
+      .patch(`/api/v1/calendar/events/${id}`)
+      .set('Authorization', `Bearer ${orgToken}`)
+      .send({ title: 'Admin Event Test Renamed' });
+    expect(updated.status).toBe(200);
+    expect(updated.body.title).toBe('Admin Event Test Renamed');
+
+    const campus = await request(app)
+      .get('/api/v1/calendar?type=ADMINISTRATIVE')
+      .set('Authorization', `Bearer ${orgToken}`);
+    const campusId = (campus.body as Array<{ id: string }>)[0].id;
+    const crossUpdate = await request(app)
+      .patch(`/api/v1/calendar/events/${campusId}`)
+      .set('Authorization', `Bearer ${orgToken}`)
+      .send({ title: 'Nope' });
+    expect(crossUpdate.status).toBe(403);
+
+    const typeChange = await request(app)
+      .patch(`/api/v1/calendar/events/${id}`)
+      .set('Authorization', `Bearer ${orgToken}`)
+      .send({ type: 'MANDATORY' });
+    expect(typeChange.status).toBe(403);
+  });
+
+  it('lets an admin patch and delete any event; org scoping on delete', async () => {
+    const created = await request(app)
+      .post('/api/v1/calendar/events')
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({ title: 'Admin Created Event', time: '11:00 AM', location: 'Hall B', date: '2026-07-10T11:00:00Z', type: 'MANDATORY' });
+    const id = (created.body as { id: string }).id;
+
+    const patched = await request(app)
+      .patch(`/api/v1/calendar/events/${id}`)
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({ color: 'green' });
+    expect(patched.status).toBe(200);
+    expect(patched.body.color).toBe('green');
+
+    // Org cannot delete a campus-wide event
+    const adminEventId = (await request(app)
+      .get('/api/v1/calendar?type=ADMINISTRATIVE')
+      .set('Authorization', `Bearer ${orgToken}`)).body[0].id;
+    const denied = await request(app)
+      .delete(`/api/v1/calendar/events/${adminEventId}`)
+      .set('Authorization', `Bearer ${orgToken}`);
+    expect(denied.status).toBe(403);
+
+    const deleted = await request(app)
+      .delete(`/api/v1/calendar/events/${id}`)
+      .set('Authorization', `Bearer ${adminToken}`);
+    expect(deleted.status).toBe(204);
+
+    const gone = await prisma.calendarEvent.findUnique({ where: { id } });
+    expect(gone).toBeNull();
+  });
+
+  it('returns 404 when patching/deleting a nonexistent event', async () => {
+    const patchRes = await request(app)
+      .patch('/api/v1/calendar/events/does-not-exist')
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({ title: 'X' });
+    expect(patchRes.status).toBe(404);
+
+    const delRes = await request(app)
+      .delete('/api/v1/calendar/events/does-not-exist')
+      .set('Authorization', `Bearer ${adminToken}`);
+    expect(delRes.status).toBe(404);
+  });
+
+  it('audit-logs EVENT_CREATE and EVENT_DELETE', async () => {
+    const created = await request(app)
+      .post('/api/v1/calendar/events')
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({ title: 'Audit Provenance Event', time: '12:00 PM', location: 'Main', date: '2026-07-12T12:00:00Z', type: 'MANDATORY' });
+    const id = (created.body as { id: string }).id;
+
+    const audit = await prisma.auditLog.findFirst({
+      where: { action: 'EVENT_CREATE', targetEntity: 'CalendarEvent', targetId: id },
+    });
+    expect(audit).toBeTruthy();
+
+    await request(app)
+      .delete(`/api/v1/calendar/events/${id}`)
+      .set('Authorization', `Bearer ${adminToken}`);
+
+    const delAudit = await prisma.auditLog.findFirst({
+      where: { action: 'EVENT_DELETE', targetEntity: 'CalendarEvent', targetId: id },
+    });
+    expect(delAudit).toBeTruthy();
   });
 });
