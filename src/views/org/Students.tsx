@@ -1,10 +1,8 @@
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Card } from "flowbite-react";
-import { Search, Users, UserPlus, Filter, Edit, CheckCircle2 } from "lucide-react";
-import { USER_REGISTRY } from "../../services/mockRegistry";
-import { REQUIREMENTS_RECORDS } from "../../services/dataMocks";
-import type { User } from "../../types/auth";
+import { Search, Users, UserPlus, Filter, Edit, CheckCircle2, AlertTriangle } from "lucide-react";
+import { api, type StudentListItem } from "../../services/api";
 import { useAuth } from "../../context/AuthContext";
 import AddOrgMemberModal from "../../components/org/AddOrgMemberModal";
 import BulkRequirementChecklistModal from "../../components/org/BulkRequirementChecklistModal";
@@ -14,6 +12,12 @@ const complianceClass: Record<string, string> = {
 	"Missing Requirements": "bg-red-50 text-red-700 ring-red-600/20 dark:bg-red-900/20 dark:text-red-400 dark:ring-red-500/20",
 	"For Review": "bg-amber-50 text-amber-700 ring-amber-600/20 dark:bg-amber-900/20 dark:text-amber-400 dark:ring-amber-500/20",
 };
+
+interface OrgMemberRow {
+	student: StudentListItem;
+	// This org's own clearance row for the student (from the live checklist).
+	orgStatus: "CLEARED" | "PENDING" | "N/A";
+}
 
 const Students: React.FC = () => {
 	const navigate = useNavigate();
@@ -26,35 +30,65 @@ const Students: React.FC = () => {
 	]);
 	const [showAddModal, setShowAddModal] = useState(false);
 	const [showBulkModal, setShowBulkModal] = useState(false);
+	const [members, setMembers] = useState<OrgMemberRow[]>([]);
+	const [loadError, setLoadError] = useState<string | null>(null);
+	const [loading, setLoading] = useState(true);
 
+	const orgCode = currentUser?.profile.orgCode || "";
 
-	// Mocking compliance stages for the registry students
+	useEffect(() => {
+		let cancelled = false;
+		const load = async () => {
+			setLoading(true);
+			setLoadError(null);
+			try {
+				const [roster, checklist] = await Promise.all([
+					api.students.getAll(),
+					orgCode ? api.organizations.getClearanceChecklist(orgCode) : Promise.resolve(null),
+				]);
+				if (cancelled) return;
+				const checklistMap: Record<string, string> = {};
+				if (checklist) {
+					checklist.checklist.forEach((c) => {
+						checklistMap[c.studentId] = c.status;
+					});
+				}
+				const rows = roster.map((student) => ({
+					student,
+					orgStatus: (checklistMap[student.id] as "CLEARED" | "PENDING") || "N/A",
+				}));
+				setMembers(rows);
+			} catch (err) {
+				console.warn("Failed to load organization members:", err);
+				if (!cancelled) setLoadError("Could not load members. Check your connection and try again.");
+			} finally {
+				if (!cancelled) setLoading(false);
+			}
+		};
+		load();
+		return () => {
+			cancelled = true;
+		};
+	}, [orgCode]);
+
+	const stageFor = (row: OrgMemberRow): string => {
+		if (row.orgStatus === "CLEARED") return "Complete";
+		if (row.orgStatus === "PENDING") return "For Review";
+		return "Missing Requirements";
+	};
+
 	const students = useMemo(() => {
 		const normalizedSearch = searchTerm.toLowerCase();
-
-		return USER_REGISTRY.filter((user) => {
-			if (user.role !== "Student") return false;
-
-			const fullName = `${user.profile.firstName ?? ""} ${user.profile.lastName ?? ""}`.toLowerCase();
+		return members.filter((row) => {
+			const s = row.student;
+			const fullName = s.name.toLowerCase();
 			const matchesSearch =
 				fullName.includes(normalizedSearch) ||
-				(user.studentId?.toLowerCase().includes(normalizedSearch) ?? false) ||
-				(user.profile.schoolId ?? "").toLowerCase().includes(normalizedSearch);
-			
-			// For mock purposes, assign a stage based on ID
-			const mockStage = user.id.endsWith("1") ? "Complete" : user.id.endsWith("2") ? "Missing Requirements" : "For Review";
-			const matchesStage = selectedStages.includes(mockStage);
-
+				s.studentId.toLowerCase().includes(normalizedSearch);
+			const matchesStage = selectedStages.includes(stageFor(row));
 			return matchesSearch && matchesStage;
-		}).map(user => {
-			const reqRecord = REQUIREMENTS_RECORDS.find(r => r.userId === user.id);
-			return {
-				...user,
-				mockStage: user.id.endsWith("1") ? "Complete" : user.id.endsWith("2") ? "Missing Requirements" : "For Review",
-				progress: reqRecord?.progress ?? 0
-			};
 		});
-	}, [searchTerm, selectedStages]);
+	}, [members, searchTerm, selectedStages]);
 
 	const toggleStage = (stage: string) => {
 		setSelectedStages((current) =>
@@ -64,9 +98,9 @@ const Students: React.FC = () => {
 		);
 	};
 
-	const handleAddMember = (student: User) => {
-		console.log("Adding member:", student);
-		// In a real app, this would call an API
+	const handleAddMember = () => {
+		// Membership management endpoint does not exist yet — kept as a stub.
+		console.warn("Add Member is not wired to a backend membership endpoint yet.");
 		setShowAddModal(false);
 	};
 
@@ -163,20 +197,49 @@ const Students: React.FC = () => {
 							</tr>
 						</thead>
 						<tbody className="divide-y divide-gray-50 dark:divide-gray-800 bg-white dark:bg-gray-900">
-							{students.map((student) => (
+							{loading ? (
+								<tr>
+									<td colSpan={6} className="px-10 py-24 text-center">
+										<p className="text-sm font-bold text-gray-400 dark:text-gray-500 uppercase tracking-widest">Loading Members...</p>
+									</td>
+								</tr>
+							) : loadError ? (
+								<tr>
+									<td colSpan={6} className="px-10 py-12">
+										<div className="flex items-center gap-3 justify-center text-red-600 dark:text-red-400">
+											<AlertTriangle size={20} />
+											<p className="text-sm font-bold">{loadError}</p>
+										</div>
+									</td>
+								</tr>
+							) : students.length === 0 ? (
+								<tr>
+									<td colSpan={6} className="px-10 py-24 text-center">
+										<div className="flex flex-col items-center gap-4">
+											<div className="p-6 rounded-full bg-gray-50 dark:bg-gray-800 text-gray-300 dark:text-gray-600">
+												<Search size={40} />
+											</div>
+											<p className="text-base font-black text-gray-900 dark:text-gray-100 uppercase tracking-tight">No results found</p>
+											<p className="text-sm font-bold text-gray-400 dark:text-gray-500 uppercase tracking-widest">Adjust your filters and try again</p>
+										</div>
+									</td>
+								</tr>
+							) : students.map(({ student, orgStatus }) => {
+								const mockStage = stageFor({ student, orgStatus });
+								return (
 								<tr 
-									key={student.studentId} 
+									key={student.id} 
 									onClick={() => navigate(`/org/students/${student.id}`)}
 									className="group hover:bg-primary-50/30 dark:hover:bg-primary-900/5 transition-colors cursor-pointer"
 								>
 									<td className="whitespace-nowrap px-10 py-6">
 										<div className="flex items-center gap-6">
 											<div className="h-12 w-12 rounded-2xl bg-gray-100 dark:bg-gray-800 flex items-center justify-center text-gray-500 dark:text-gray-400 font-black text-sm group-hover:bg-primary-900 dark:group-hover:bg-primary-400 group-hover:text-white dark:group-hover:text-black transition-all duration-300 shadow-sm">
-												{student.profile.firstName?.[0]}{student.profile.lastName?.[0]}
+												{student.name.split(" ").map((n) => n[0]).slice(0, 2).join("")}
 											</div>
 											<div>
 												<p className="text-base font-black text-gray-900 dark:text-gray-100 uppercase tracking-tight">
-													{student.profile.firstName} {student.profile.lastName}
+													{student.name}
 												</p>
 												<p className="text-[10px] font-bold text-gray-400 dark:text-gray-500 uppercase tracking-widest mt-1">Organization Member</p>
 											</div>
@@ -184,7 +247,7 @@ const Students: React.FC = () => {
 									</td>
 									<td className="whitespace-nowrap px-10 py-6">
 										<span className="inline-flex items-center px-3 py-1.5 rounded-xl bg-gray-50 dark:bg-gray-800 text-[10px] font-bold text-gray-600 dark:text-gray-400 border border-gray-100 dark:border-gray-700">
-											{student.profile.course || "N/A"}
+											{student.course || "N/A"}
 										</span>
 									</td>
 									<td className="whitespace-nowrap px-10 py-6">
@@ -194,9 +257,9 @@ const Students: React.FC = () => {
 									</td>
 									<td className="whitespace-nowrap px-10 py-6">
 										<span className={`inline-flex rounded-2xl px-4 py-1.5 text-[10px] font-black uppercase tracking-widest ring-1 ring-inset ${
-											complianceClass[student.mockStage] || "bg-gray-50 text-gray-700 dark:text-gray-300 ring-gray-600/20"
+											complianceClass[mockStage] || "bg-gray-50 text-gray-700 dark:text-gray-300 ring-gray-600/20"
 										}`}>
-											{student.mockStage}
+											{mockStage}
 										</span>
 									</td>
 									<td className="whitespace-nowrap px-10 py-6">
@@ -222,20 +285,8 @@ const Students: React.FC = () => {
 										</div>
 									</td>
 								</tr>
-							))}
-							{students.length === 0 && (
-								<tr>
-									<td colSpan={5} className="px-10 py-24 text-center">
-										<div className="flex flex-col items-center gap-4">
-											<div className="p-6 rounded-full bg-gray-50 dark:bg-gray-800 text-gray-300 dark:text-gray-600">
-												<Search size={40} />
-											</div>
-											<p className="text-base font-black text-gray-900 dark:text-gray-100 uppercase tracking-tight">No results found</p>
-											<p className="text-sm font-bold text-gray-400 dark:text-gray-500 uppercase tracking-widest">Adjust your filters and try again</p>
-										</div>
-									</td>
-								</tr>
-							)}
+								);
+							})}
 						</tbody>
 					</table>
 				</div>
