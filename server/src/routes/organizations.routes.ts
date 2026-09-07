@@ -321,3 +321,93 @@ organizationsRouter.post(
     }
   }
 );
+
+// POST /api/v1/organizations/:id/members - Add a student member to the organization
+organizationsRouter.post(
+  '/:id/members',
+  authenticateToken,
+  requireRoles(UserRole.ADMIN, UserRole.ORGANIZATION),
+  async (req: Request, res: Response) => {
+    try {
+      const id = String(req.params.id);
+      const { userId } = req.body;
+
+      if (!userId) {
+        res.status(400).json({ error: 'userId is required' });
+        return;
+      }
+
+      const org = await prisma.organization.findFirst({
+        where: {
+          OR: [{ id }, { orgCode: id }],
+        },
+      });
+
+      if (!org) {
+        res.status(404).json({ error: 'Organization not found' });
+        return;
+      }
+
+      // Organization accounts may only add members to their own organization.
+      if (req.user?.role === UserRole.ORGANIZATION && org.userId !== req.user?.userId) {
+        res.status(403).json({ error: 'Organizations can only manage their own members' });
+        return;
+      }
+
+      const target = await prisma.user.findUnique({
+        where: { id: String(userId) },
+        include: { profile: true },
+      });
+
+      if (!target || target.role !== UserRole.STUDENT) {
+        res.status(404).json({ error: 'Student not found' });
+        return;
+      }
+
+      const existing = await prisma.orgMembership.findUnique({
+        where: { orgId_userId: { orgId: org.id, userId: target.id } },
+      });
+
+      if (existing) {
+        res.status(409).json({ error: 'Student is already a member of this organization' });
+        return;
+      }
+
+      const [membership] = await prisma.$transaction([
+        prisma.orgMembership.create({
+          data: {
+            orgId: org.id,
+            userId: target.id,
+            role: 'MEMBER',
+            status: 'ACTIVE',
+          },
+        }),
+        prisma.auditLog.create({
+          data: {
+            actorId: req.user?.userId,
+            action: 'MEMBER_ADD',
+            targetEntity: 'OrgMembership',
+            targetId: org.id,
+            payloadDelta: { orgCode: org.orgCode, userId: target.id },
+          },
+        }),
+      ]);
+
+      res.status(201).json({
+        id: membership.id,
+        userId: target.id,
+        studentId: target.profile?.schoolId || target.loginId,
+        name: `${target.profile?.firstName || ''} ${target.profile?.lastName || ''}`.trim(),
+        course: target.profile?.course,
+        year: target.profile?.yearLevel,
+        section: target.profile?.section,
+        role: 'MEMBER',
+        status: 'ACTIVE',
+        joinedAt: membership.joinedAt,
+      });
+    } catch (error) {
+      console.error('Add organization member error:', error);
+      res.status(500).json({ error: 'Failed to add organization member' });
+    }
+  }
+);

@@ -17,6 +17,7 @@ const SEED_STUDENT_1 = '903111222'; // BSIT 3rd Year A San Jose, all requirement
 const ENROLLED_ID = '900100001';
 const UNKNOWN_COURSE_ID = '900100002';
 const ORG_SUBJECT_ID = '900100003';
+const MEMBER_ADD_ID = '900100004';
 const DEACTIVATED_ID = '900009999';
 const PADC_ORG = 'PADC';
 
@@ -33,19 +34,21 @@ async function loginAs(loginId: string, password: string): Promise<string> {
 
 afterAll(async () => {
   await prisma.user.deleteMany({
-    where: { loginId: { in: [ENROLLED_ID, UNKNOWN_COURSE_ID, ORG_SUBJECT_ID, DEACTIVATED_ID, 'ORG-TESTORG'] } },
+    where: { loginId: { in: [ENROLLED_ID, UNKNOWN_COURSE_ID, ORG_SUBJECT_ID, MEMBER_ADD_ID, DEACTIVATED_ID, 'ORG-TESTORG'] } },
   });
   await prisma.organization.deleteMany({ where: { orgCode: 'TESTORG' } });
   await prisma.auditLog.deleteMany({
     where: {
       action: {
-        in: ['STUDENT_MANUAL_ENROLLMENT', 'STUDENT_PROFILE_UPDATE', 'REQUIREMENT_STATUS_UPDATE', 'REQUIREMENTS_BULK_VERIFY', 'BULK_CLEARANCE_SIGN_OFF'],
+        in: ['STUDENT_MANUAL_ENROLLMENT', 'STUDENT_PROFILE_UPDATE', 'REQUIREMENT_STATUS_UPDATE', 'REQUIREMENTS_BULK_VERIFY', 'BULK_CLEARANCE_SIGN_OFF', 'MEMBER_ADD'],
       },
       OR: [
         { payloadDelta: { path: ['schoolId'], equals: ENROLLED_ID } },
         { payloadDelta: { path: ['schoolId'], equals: UNKNOWN_COURSE_ID } },
         { payloadDelta: { path: ['schoolId'], equals: ORG_SUBJECT_ID } },
+        { payloadDelta: { path: ['schoolId'], equals: MEMBER_ADD_ID } },
         { payloadDelta: { path: ['studentId'], equals: ENROLLED_ID } },
+        { payloadDelta: { path: ['orgCode'], equals: PADC_ORG } },
       ],
     },
   });
@@ -422,6 +425,26 @@ describe('Organizations API', () => {
         });
       expect(enroll.status).toBe(201);
     }
+
+    // A second BSIT student used solely for the add-member self-add test so it
+    // doesn't collide with ORG_SUBJECT_ID (already a PADC member by then).
+    const second = await prisma.user.findUnique({ where: { loginId: MEMBER_ADD_ID } });
+    if (!second) {
+      const enroll = await request(app)
+        .post('/api/v1/students')
+        .set('Authorization', `Bearer ${adminToken}`)
+        .send({
+          schoolId: MEMBER_ADD_ID,
+          firstName: 'Addl',
+          lastName: 'Member',
+          course: 'BSIT',
+          department: 'College of Computer Studies',
+          yearLevel: '2nd Year',
+          section: 'A',
+          campus: 'San Jose',
+        });
+      expect(enroll.status).toBe(201);
+    }
   });
 
   it('lists organizations with member counts', async () => {
@@ -587,6 +610,84 @@ describe('Organizations API', () => {
       .post('/api/v1/organizations/BEEd/clearance-checklist/bulk-update')
       .set('Authorization', `Bearer ${orgToken}`)
       .send({ studentIds: [bedStudent!.id], status: 'CLEARED' });
+    expect(res.status).toBe(403);
+  });
+
+  it('adds a member to an organization (admin) with an audit entry', async () => {
+    const subject = await prisma.user.findUnique({ where: { loginId: ORG_SUBJECT_ID } });
+
+    const res = await request(app)
+      .post(`/api/v1/organizations/${PADC_ORG}/members`)
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({ userId: subject!.id });
+
+    expect(res.status).toBe(201);
+    expect(res.body.userId).toBe(subject!.id);
+    expect(res.body.studentId).toBe(ORG_SUBJECT_ID);
+    expect(res.body.course).toBe('BSIT');
+    expect(res.body.role).toBe('MEMBER');
+
+    const membership = await prisma.orgMembership.findUnique({
+      where: { orgId_userId: { orgId: (await prisma.organization.findUnique({ where: { orgCode: PADC_ORG } }))!.id, userId: subject!.id } },
+    });
+    expect(membership).toBeTruthy();
+
+    const audit = await prisma.auditLog.findFirst({
+      where: { action: 'MEMBER_ADD', payloadDelta: { path: ['orgCode'], equals: PADC_ORG } },
+    });
+    expect(audit).toBeTruthy();
+  });
+
+  it('lets an organization account add a member to its own org', async () => {
+    const subject = await prisma.user.findUnique({ where: { loginId: MEMBER_ADD_ID } });
+    const res = await request(app)
+      .post(`/api/v1/organizations/${PADC_ORG}/members`)
+      .set('Authorization', `Bearer ${orgToken}`)
+      .send({ userId: subject!.id });
+    expect(res.status).toBe(201);
+    expect(res.body.userId).toBe(subject!.id);
+  });
+
+  it('rejects a duplicate membership (409)', async () => {
+    const subject = await prisma.user.findUnique({ where: { loginId: ORG_SUBJECT_ID } });
+    const res = await request(app)
+      .post(`/api/v1/organizations/${PADC_ORG}/members`)
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({ userId: subject!.id });
+    expect(res.status).toBe(409);
+  });
+
+  it('rejects adding a nonexistent student (404)', async () => {
+    const res = await request(app)
+      .post(`/api/v1/organizations/${PADC_ORG}/members`)
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({ userId: '00000000-0000-0000-0000-000000000000' });
+    expect(res.status).toBe(404);
+  });
+
+  it('rejects add-member without userId (400)', async () => {
+    const res = await request(app)
+      .post(`/api/v1/organizations/${PADC_ORG}/members`)
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({});
+    expect(res.status).toBe(400);
+  });
+
+  it('rejects add-member by a student (403)', async () => {
+    const subject = await prisma.user.findUnique({ where: { loginId: ORG_SUBJECT_ID } });
+    const res = await request(app)
+      .post(`/api/v1/organizations/${PADC_ORG}/members`)
+      .set('Authorization', `Bearer ${studentToken}`)
+      .send({ userId: subject!.id });
+    expect(res.status).toBe(403);
+  });
+
+  it('blocks an org account from adding a member to another org (403)', async () => {
+    const subject = await prisma.user.findUnique({ where: { loginId: ORG_SUBJECT_ID } });
+    const res = await request(app)
+      .post('/api/v1/organizations/BEEd/members')
+      .set('Authorization', `Bearer ${orgToken}`)
+      .send({ userId: subject!.id });
     expect(res.status).toBe(403);
   });
 });

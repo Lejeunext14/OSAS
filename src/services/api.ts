@@ -90,6 +90,19 @@ export interface ClearanceChecklistResponse {
   }>;
 }
 
+export interface OrgMemberListItem {
+  id: string;
+  userId: string;
+  studentId: string;
+  name: string;
+  course: string | null;
+  year: string | null;
+  section: string | null;
+  role: string;
+  status: string;
+  joinedAt: string;
+}
+
 export interface ReportsSummaryResponse {
   totalStudents: number;
   completedCount: number;
@@ -310,6 +323,13 @@ class ApiClient {
       return this.request<{ message: string; updatedCount: number; status: string }>(`/organizations/${id}/clearance-checklist/bulk-update`, {
         method: 'POST',
         body: JSON.stringify({ studentIds, status, remarks }),
+      });
+    },
+
+    addMember: async (id: string, userId: string): Promise<OrgMemberListItem> => {
+      return this.request<OrgMemberListItem>(`/organizations/${id}/members`, {
+        method: 'POST',
+        body: JSON.stringify({ userId }),
       });
     },
   };

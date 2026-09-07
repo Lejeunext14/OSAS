@@ -33,6 +33,7 @@ const Students: React.FC = () => {
 	const [members, setMembers] = useState<OrgMemberRow[]>([]);
 	const [loadError, setLoadError] = useState<string | null>(null);
 	const [loading, setLoading] = useState(true);
+	const [refreshKey, setRefreshKey] = useState(0);
 
 	const orgCode = currentUser?.profile.orgCode || "";
 
@@ -69,7 +70,7 @@ const Students: React.FC = () => {
 		return () => {
 			cancelled = true;
 		};
-	}, [orgCode]);
+	}, [orgCode, refreshKey]);
 
 	const stageFor = (row: OrgMemberRow): string => {
 		if (row.orgStatus === "CLEARED") return "Complete";
@@ -99,9 +100,7 @@ const Students: React.FC = () => {
 	};
 
 	const handleAddMember = () => {
-		// Membership management endpoint does not exist yet — kept as a stub.
-		console.warn("Add Member is not wired to a backend membership endpoint yet.");
-		setShowAddModal(false);
+		setRefreshKey((k) => k + 1);
 	};
 
 	return (
@@ -296,7 +295,8 @@ const Students: React.FC = () => {
 			<AddOrgMemberModal
 				show={showAddModal}
 				onClose={() => setShowAddModal(false)}
-				onAdd={handleAddMember}
+				orgCode={orgCode}
+				onMemberAdded={handleAddMember}
 			/>
 
 			{/* Bulk Checklist Modal */}

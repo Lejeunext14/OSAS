@@ -1,43 +1,112 @@
-import React, { useState, useMemo } from "react";
-import { Button, Select } from "flowbite-react";
-import { UserPlus, Search, Plus } from "lucide-react";
+import React, { useState, useEffect, useMemo } from "react";
+import { Button } from "flowbite-react";
+import { UserPlus, Search, Plus, Loader2, AlertTriangle } from "lucide-react";
 import CustomModal from "../shared/CustomModal";
-import { USER_REGISTRY } from "../../services/mockRegistry";
-import type { User } from "../../types/auth";
+import { api, type StudentListItem } from "../../services/api";
 
 interface AddOrgMemberModalProps {
 	show: boolean;
 	onClose: () => void;
-	onAdd: (student: User) => void;
+	orgCode: string;
+	onMemberAdded: () => void;
 }
 
-const AddOrgMemberModal: React.FC<AddOrgMemberModalProps> = ({ show, onClose, onAdd }) => {
+const AddOrgMemberModal: React.FC<AddOrgMemberModalProps> = ({ show, onClose, orgCode, onMemberAdded }) => {
 	const [searchTerm, setSearchTerm] = useState("");
-	const [selectedCourse, setSelectedCourse] = useState("All Courses");
+	const [selectedCourse, setSelectedCourse] = useState("");
+	const [students, setStudents] = useState<StudentListItem[]>([]);
+	const [loading, setLoading] = useState(true);
+	const [targetCourse, setTargetCourse] = useState<string | null>(null);
+	const [addingUserId, setAddingUserId] = useState<string | null>(null);
+	const [error, setError] = useState<string | null>(null);
 
-	const students = useMemo(() => {
-		const normalizedSearch = searchTerm.toLowerCase();
-		return USER_REGISTRY.filter((user) => {
-			if (user.role !== "Student") return false;
+	// Fetch the org's targetCourse so the course filter can default to it.
+	useEffect(() => {
+		if (!show) return;
+		let cancelled = false;
+		const loadOrg = async () => {
+			try {
+				const org = (await api.organizations.getById(orgCode)) as { targetCourse?: string | null };
+				if (!cancelled) {
+					setTargetCourse(typeof org.targetCourse === "string" ? org.targetCourse : null);
+					if (typeof org.targetCourse === "string") setSelectedCourse(org.targetCourse);
+				}
+			} catch (err) {
+				console.warn("Failed to load org target course:", err);
+				if (!cancelled) setTargetCourse(null);
+			}
+		};
+		loadOrg();
+		return () => {
+			cancelled = true;
+		};
+	}, [show, orgCode]);
 
-			const fullName = `${user.profile.firstName ?? ""} ${user.profile.lastName ?? ""}`.toLowerCase();
-			const matchesSearch =
-				fullName.includes(normalizedSearch) ||
-				(user.studentId?.toLowerCase().includes(normalizedSearch) ?? false) ||
-				(user.profile.schoolId ?? "").toLowerCase().includes(normalizedSearch);
-			
-			const matchesCourse = selectedCourse === "All Courses" || user.profile.course === selectedCourse;
+	// Debounced live roster search.
+	useEffect(() => {
+		if (!show) return;
+		let cancelled = false;
+		const timer = setTimeout(async () => {
+			try {
+				const params: Record<string, string> = {};
+				if (searchTerm.trim()) params.search = searchTerm.trim();
+				if (selectedCourse) params.course = selectedCourse;
+				const res = await api.students.getAll(params);
+				if (cancelled) return;
+				setStudents(res);
+				setError(null);
+			} catch (err) {
+				console.warn("Member search failed:", err);
+				if (!cancelled) {
+					setStudents([]);
+					setError("Could not load students. Check your connection and try again.");
+				}
+			} finally {
+				if (!cancelled) setLoading(false);
+			}
+		}, 300);
+		return () => {
+			cancelled = true;
+			clearTimeout(timer);
+		};
+	}, [show, searchTerm, selectedCourse]);
 
-			return matchesSearch && matchesCourse;
+	const courseOptions = useMemo(() => {
+		const courses = new Set<string>();
+		students.forEach((s) => {
+			if (s.course) courses.add(s.course);
 		});
-	}, [searchTerm, selectedCourse]);
+		if (targetCourse) courses.add(targetCourse);
+		return ["All Courses", ...Array.from(courses).sort()];
+	}, [students, targetCourse]);
+
+	const handleCourseChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
+		const value = e.target.value;
+		setSelectedCourse(value === "All Courses" ? "" : value);
+	};
+
+	const handleAdd = async (student: StudentListItem) => {
+		if (addingUserId) return;
+		setAddingUserId(student.id);
+		setError(null);
+		try {
+			await api.organizations.addMember(orgCode, student.id);
+			onMemberAdded();
+			onClose();
+		} catch (err) {
+			console.warn("Add member failed:", err);
+			setError("Could not add member. They may already be a member.");
+		} finally {
+			setAddingUserId(null);
+		}
+	};
 
 	return (
 		<CustomModal
 			show={show}
 			onClose={onClose}
 			title="Add Organization Member"
-			subtitle="Search and register existing students"
+			subtitle="Search the student roster and register a member"
 			icon={UserPlus}
 		>
 			<div className="space-y-8">
@@ -56,53 +125,66 @@ const AddOrgMemberModal: React.FC<AddOrgMemberModalProps> = ({ show, onClose, on
 						/>
 					</div>
 					<div className="sm:w-48">
-						<Select
-							value={selectedCourse}
-							onChange={(e) => setSelectedCourse(e.target.value)}
-							className="[&>div>select]:rounded-2xl [&>div>select]:border-none [&>div>select]:bg-gray-50 [&>div>select]:p-3 [&>div>select]:text-sm [&>div>select]:font-bold dark:[&>div>select]:bg-gray-800 dark:[&>div>select]:text-gray-100"
+						<select
+							value={selectedCourse || "All Courses"}
+							onChange={handleCourseChange}
+							className="w-full py-3 px-3 rounded-2xl border-none bg-gray-50 dark:bg-gray-800 text-sm font-bold text-gray-900 dark:text-gray-100 cursor-pointer"
 						>
-							<option>All Courses</option>
-							<option>BSIT</option>
-							<option>BSBA-OM</option>
-							<option>BSBA-FM</option>
-							<option>BEeD</option>
-						</Select>
+							{courseOptions.map((course) => (
+								<option key={course}>{course}</option>
+							))}
+						</select>
 					</div>
 				</div>
 
 				{/* Student List */}
 				<div className="max-h-[400px] overflow-y-auto pr-2 space-y-3 custom-scrollbar">
-					{students.map((student) => (
-						<div 
-							key={student.id}
-							className="flex items-center justify-between p-4 rounded-2xl bg-gray-50 dark:bg-gray-800/50 border border-transparent hover:border-primary-900/20 transition-all group"
-						>
-							<div className="flex items-center gap-4">
-								<div className="h-10 w-10 rounded-xl bg-white dark:bg-gray-800 flex items-center justify-center text-gray-500 font-black text-xs shadow-sm">
-									{student.profile.firstName?.[0]}{student.profile.lastName?.[0]}
-								</div>
-								<div className="text-left">
-									<p className="text-sm font-black text-gray-900 dark:text-gray-100 uppercase tracking-tight">
-										{student.profile.firstName} {student.profile.lastName}
-									</p>
-									<p className="text-[10px] font-bold text-gray-400 uppercase tracking-widest">
-										{student.profile.course} • {student.studentId}
-									</p>
-								</div>
-							</div>
-							<button 
-								onClick={() => onAdd(student)}
-								className="p-2 rounded-xl bg-primary-900 text-white hover:bg-black transition-all shadow-lg shadow-primary-900/10"
-							>
-								<Plus size={16} />
-							</button>
+					{error && (
+						<div className="flex items-center gap-3 p-4 rounded-2xl bg-red-50 dark:bg-red-900/10 text-red-600 dark:text-red-400">
+							<AlertTriangle size={18} />
+							<p className="text-xs font-bold">{error}</p>
 						</div>
-					))}
-					{students.length === 0 && (
+					)}
+
+					{loading && students.length === 0 ? (
+						<div className="py-12 text-center text-gray-400">
+							<Loader2 size={32} className="mx-auto mb-3 animate-spin" />
+							<p className="text-xs font-bold uppercase tracking-widest">Searching roster...</p>
+						</div>
+					) : students.length === 0 ? (
 						<div className="py-12 text-center text-gray-400">
 							<Search size={32} className="mx-auto mb-3 opacity-20" />
 							<p className="text-xs font-bold uppercase tracking-widest">No matching students</p>
 						</div>
+					) : (
+						students.map((student) => (
+							<div
+								key={student.id}
+								className="flex items-center justify-between p-4 rounded-2xl bg-gray-50 dark:bg-gray-800/50 border border-transparent hover:border-primary-900/20 transition-all group"
+							>
+								<div className="flex items-center gap-4">
+									<div className="h-10 w-10 rounded-xl bg-white dark:bg-gray-800 flex items-center justify-center text-gray-500 font-black text-xs shadow-sm">
+										{student.name.split(" ").map((n) => n[0]).slice(0, 2).join("").toUpperCase()}
+									</div>
+									<div className="text-left">
+										<p className="text-sm font-black text-gray-900 dark:text-gray-100 uppercase tracking-tight">
+											{student.name}
+										</p>
+										<p className="text-[10px] font-bold text-gray-400 uppercase tracking-widest">
+											{student.course} • {student.studentId}
+										</p>
+									</div>
+								</div>
+								<button
+									onClick={() => handleAdd(student)}
+									disabled={addingUserId === student.id}
+									className="p-2 rounded-xl bg-primary-900 text-white hover:bg-black transition-all shadow-lg shadow-primary-900/10 disabled:opacity-50 disabled:cursor-wait"
+									aria-label={`Add ${student.name}`}
+								>
+									{addingUserId === student.id ? <Loader2 size={16} className="animate-spin" /> : <Plus size={16} />}
+								</button>
+							</div>
+						))
 					)}
 				</div>
 
