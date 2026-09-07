@@ -77,6 +77,65 @@ export class RuleEngineService {
   }
 
   /**
+   * Batch variant used for spreadsheet imports. Ensures all required
+   * requirement records exist for MANY students in a single term using only a
+   * handful of queries (one findMany + one findMany + one createMany) instead
+   * of a per-student, per-requirement upsert loop. `skipDuplicates` preserves
+   * the previous "ensure exists" semantics (existing rows are left untouched).
+   */
+  static async syncStudentRequirementsBatch(
+    students: Array<{ studentId: string; course: string }>,
+    termId: string,
+    db: Prisma.TransactionClient | typeof prisma = prisma
+  ) {
+    if (students.length === 0) return;
+
+    const codesByStudent = new Map<string, string[]>();
+    const allCodes = new Set<string>();
+    for (const s of students) {
+      const codes = this.getRequiredCodesForCourse(s.course);
+      codesByStudent.set(s.studentId, codes);
+      codes.forEach((c) => allCodes.add(c));
+    }
+
+    const definitions = await db.requirementDefinition.findMany({
+      where: { code: { in: [...allCodes] } },
+    });
+    if (definitions.length === 0) return;
+
+    const defByCode = new Map(definitions.map((d) => [d.code, d]));
+
+    const existing = await db.studentRequirement.findMany({
+      where: { studentId: { in: students.map((s) => s.studentId) }, termId },
+      select: { studentId: true, requirementId: true },
+    });
+    const existingKeys = new Set(existing.map((r) => `${r.studentId}:${r.requirementId}`));
+
+    const missing: Array<{
+      studentId: string;
+      requirementId: string;
+      termId: string;
+      status: ReqStatus;
+    }> = [];
+    for (const s of students) {
+      for (const code of codesByStudent.get(s.studentId) || []) {
+        const def = defByCode.get(code);
+        if (!def || existingKeys.has(`${s.studentId}:${def.id}`)) continue;
+        missing.push({
+          studentId: s.studentId,
+          requirementId: def.id,
+          termId,
+          status: ReqStatus.PENDING,
+        });
+      }
+    }
+
+    if (missing.length > 0) {
+      await db.studentRequirement.createMany({ data: missing, skipDuplicates: true });
+    }
+  }
+
+  /**
    * Evaluates the student's clearance status across all assigned requirements for the active term.
    */
   static async evaluateClearance(studentId: string, termId: string): Promise<ClearanceEvaluation> {

@@ -12,9 +12,15 @@ const upload = multer({
   storage: multer.memoryStorage(),
   limits: { fileSize: 10 * 1024 * 1024 }, // 10MB
   fileFilter: (_req, file, cb) => {
-    const allowed = /\.(csv|txt|xlsx|xls)$/i;
-    if (!allowed.test(file.originalname)) {
-      cb(new Error('Unsupported file type. Upload a .csv, .txt, .xlsx, or .xls file.'));
+    const name = file.originalname.toLowerCase();
+    if (name.endsWith('.xls')) {
+      // ExcelJS only reads OOXML (.xlsx). Legacy BIFF .xls is not supported.
+      cb(new Error('.xls files are not supported. Please convert to .xlsx or upload a .csv/.txt file.'));
+      return;
+    }
+    const allowed = /\.(csv|txt|xlsx)$/i;
+    if (!allowed.test(name)) {
+      cb(new Error('Unsupported file type. Upload a .csv, .txt, or .xlsx file.'));
       return;
     }
     cb(null, true);

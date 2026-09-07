@@ -94,7 +94,7 @@ const DataIntegration: React.FC = () => {
 	const importMethods = [
 		{
 			title: "Import Excel File",
-			description: "Upload .xlsx or .xls files",
+			description: "Upload .xlsx files",
 			icon: FileSpreadsheet,
 			color: "text-green-600",
 			bg: "bg-green-50",
@@ -182,7 +182,7 @@ const DataIntegration: React.FC = () => {
 				type="file"
 				ref={fileInputRef}
 				onChange={handleFileSelect}
-				accept=".csv,.txt,.xlsx,.xls"
+				accept=".csv,.txt,.xlsx"
 				className="hidden"
 			/>
 

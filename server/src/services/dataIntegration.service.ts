@@ -109,8 +109,9 @@ export class DataIntegrationService {
   }
 
   /**
-   * Dispatches spreadsheet parsing based on file type. Supports CSV/TXT (text)
-   * and XLSX/XLS (binary Excel workbooks via ExcelJS).
+   * Dispatches spreadsheet parsing based on file type. Supports XLSX (Excel
+   * OOXML via ExcelJS) and CSV/TXT (plain text). Legacy BIFF .xls is not
+   * readable by ExcelJS and is rejected upstream at the upload boundary.
    */
   static async parseSpreadsheet(
     buffer: Buffer,
@@ -129,7 +130,7 @@ export class DataIntegrationService {
   }
 
   /**
-   * Parses an Excel workbook buffer (XLSX/XLS) into header-keyed row objects.
+   * Parses an Excel workbook buffer (XLSX OOXML only) into header-keyed row objects.
    * Uses the first worksheet and treats its first row as the header row.
    */
   static async parseExcel(buffer: Buffer): Promise<Record<string, string>[]> {
@@ -322,7 +323,12 @@ export class DataIntegrationService {
   }
 
   /**
-   * Atomic Transactional Batch Import Execution
+   * Atomic Transactional Batch Import Execution.
+   *
+   * Uses bulk createMany statements (a handful of queries total regardless of
+   * batch size) so the transaction stays well under Prisma's default 5s
+   * interactive timeout. Bare Prisma.create uses a per-row round trip which
+   * exceeds the timeout on a slow/pooled connection.
    */
   static async executeBatchImport(
     validRecords: Array<{
@@ -339,65 +345,82 @@ export class DataIntegrationService {
   ): Promise<{ importedCount: number; message: string }> {
     const activeTerm = await prisma.academicTerm.findFirst({ where: { isActive: true } });
 
-    const createdUsers = await prisma.$transaction(async (tx) => {
-      const users = [];
-
-      for (const rec of validRecords) {
-        const user = await tx.user.create({
-          data: {
-            loginId: rec.schoolId,
+    const createdUsers = await prisma.$transaction(
+      async (tx) => {
+        // 1) Bulk insert users (one statement)
+        await tx.user.createMany({
+          data: validRecords.map((r) => ({
+            loginId: r.schoolId,
             passwordHash: 'password123',
             role: UserRole.STUDENT,
-            profile: {
-              create: {
-                schoolId: rec.schoolId,
-                firstName: rec.firstName,
-                lastName: rec.lastName,
-                course: rec.course,
-                yearLevel: rec.yearLevel,
-                section: rec.section,
-                department: rec.department,
-                campus: rec.campus,
-                status: StudentStatus.ACTIVE,
-                academicHistory: [
-                  {
-                    academicYear: '2025-2026',
-                    semester: '1st Semester',
-                    yearLevel: rec.yearLevel,
-                    section: rec.section,
-                    department: rec.department,
-                    course: rec.course,
-                  },
-                ],
-              },
+          })),
+        });
+
+        // 2) Fetch the created users to obtain their UUIDs
+        const users = await tx.user.findMany({
+          where: { loginId: { in: validRecords.map((r) => r.schoolId) } },
+        });
+
+        // 3) Bulk insert profiles (one statement)
+        await tx.profile.createMany({
+          data: users.map((u) => {
+            const rec = validRecords.find((r) => r.schoolId === u.loginId)!;
+            return {
+              userId: u.id,
+              schoolId: rec.schoolId,
+              firstName: rec.firstName,
+              lastName: rec.lastName,
+              course: rec.course,
+              yearLevel: rec.yearLevel,
+              section: rec.section,
+              department: rec.department,
+              campus: rec.campus,
+              status: StudentStatus.ACTIVE,
+              academicHistory: [
+                {
+                  academicYear: '2025-2026',
+                  semester: '1st Semester',
+                  yearLevel: rec.yearLevel,
+                  section: rec.section,
+                  department: rec.department,
+                  course: rec.course,
+                },
+              ],
+            };
+          }),
+        });
+
+        // 4) Synchronize requirement rules in the same transaction so a
+        // failure rolls back users, profiles, and requirements together.
+        if (activeTerm) {
+          await RuleEngineService.syncStudentRequirementsBatch(
+            users.map((u) => {
+              const rec = validRecords.find((r) => r.schoolId === u.loginId)!;
+              return { studentId: u.id, course: rec.course };
+            }),
+            activeTerm.id,
+            tx
+          );
+        }
+
+        // 5) Record Audit Log
+        await tx.auditLog.create({
+          data: {
+            actorId: metadata.actorId,
+            action: 'DATA_IMPORT_BATCH',
+            targetEntity: 'User',
+            payloadDelta: {
+              fileName: metadata.fileName,
+              importedCount: users.length,
+              term: activeTerm ? `${activeTerm.academicYear} ${activeTerm.term}` : 'N/A',
             },
           },
         });
-        users.push(user);
 
-        // Synchronize requirement rules within the same transaction so a
-        // failure rolls back both the user record and its requirements.
-        if (activeTerm) {
-          await RuleEngineService.syncStudentRequirements(user.id, rec.course, activeTerm.id, tx);
-        }
-      }
-
-      // Record Audit Log
-      await tx.auditLog.create({
-        data: {
-          actorId: metadata.actorId,
-          action: 'DATA_IMPORT_BATCH',
-          targetEntity: 'User',
-          payloadDelta: {
-            fileName: metadata.fileName,
-            importedCount: users.length,
-            term: activeTerm ? `${activeTerm.academicYear} ${activeTerm.term}` : 'N/A',
-          },
-        },
-      });
-
-      return users;
-    });
+        return users;
+      },
+      { timeout: 60_000 }
+    );
 
     return {
       importedCount: createdUsers.length,
