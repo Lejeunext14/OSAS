@@ -1,78 +1,98 @@
-import React, { useMemo } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { Card } from "flowbite-react";
 import { BadgeCheck, Clock3, Users, ShieldCheck } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
-import { USER_REGISTRY } from "../services/mockRegistry";
-import { REQUIREMENTS_RECORDS } from "../services/dataMocks";
+import { api, type ClearanceChecklistResponse, type StudentListItem } from "../services/api";
 import PieChart from "../components/shared/PieChart";
 
 const OrgDashboard: React.FC = () => {
 	const { user } = useAuth();
 	const profile = user?.profile;
+	const orgCode = profile?.orgCode || "";
 
-    // Aggregate statistics based on the data-driven model
-    const stats = useMemo(() => {
-        const members = USER_REGISTRY.filter(u => u.role === 'Student');
-        const totalCount = members.length;
-        
-        // Mocking: A member is "Cleared" if their progress in REQUIREMENTS_RECORDS is 100
-        const clearedMembers = members.filter(m => {
-            const record = REQUIREMENTS_RECORDS.find(r => r.studentId === m.studentId);
-            return record && record.progress === 100;
-        });
-        
-        const clearedCount = clearedMembers.length;
-        const pendingCount = totalCount - clearedCount;
-        const clearanceRate = totalCount > 0 ? Math.round((clearedCount / totalCount) * 100) : 0;
+	const [roster, setRoster] = useState<StudentListItem[]>([]);
+	const [checklist, setChecklist] = useState<ClearanceChecklistResponse | null>(null);
+	const [ready, setReady] = useState(false);
 
-        return [
-            {
-                label: "Total Members",
-                value: totalCount.toString(),
-                icon: Users,
-                color: "text-primary-900",
-                bg: "bg-primary-50",
-                trend: "Base Directory"
-            },
-            {
-                label: "Cleared Members",
-                value: clearedCount.toString(),
-                icon: ShieldCheck,
-                color: "text-green-600",
-                bg: "bg-green-50",
-                trend: "Requirement fulfillment"
-            },
-            {
-                label: "Pending Members",
-                value: pendingCount.toString(),
-                icon: Clock3,
-                color: "text-amber-600",
-                bg: "bg-amber-50",
-                trend: "Review required"
-            },
-            {
-                label: "Clearance Rate",
-                value: `${clearanceRate}%`,
-                icon: BadgeCheck,
-                color: "text-blue-600",
-                bg: "bg-blue-50",
-                trend: "Target: 100%"
-            },
-        ];
-    }, []);
+	useEffect(() => {
+		let cancelled = false;
+		const load = async () => {
+			try {
+				const [students, checklistRes] = await Promise.all([
+					api.students.getAll(),
+					orgCode ? api.organizations.getClearanceChecklist(orgCode) : Promise.resolve(null),
+				]);
+				if (cancelled) return;
+				setRoster(students);
+				setChecklist(checklistRes);
+			} catch (err) {
+				console.warn("Failed to load dashboard stats:", err);
+			} finally {
+				if (!cancelled) setReady(true);
+			}
+		};
+		load();
+		return () => {
+			cancelled = true;
+		};
+	}, [orgCode]);
 
-    // Aggregate requirements statistics for the pie chart
-    const requirementStats = useMemo(() => {
-        const completed = REQUIREMENTS_RECORDS.filter(r => r.status === 'Completed').length;
-        const inProgress = REQUIREMENTS_RECORDS.filter(r => r.status === 'In Progress').length;
-        const needsAttention = REQUIREMENTS_RECORDS.filter(r => r.status === 'Needs Attention').length;
+	const clearedCount = checklist?.checklist.filter((c) => c.status === "CLEARED").length ?? 0;
+	const pendingCount = checklist ? checklist.checklist.length - clearedCount : 0;
 
-        return [
-            { label: "Completed", value: completed, color: "#15803d" }, // green-700
-            { label: "In Progress", value: inProgress, color: "#2563eb" }, // blue-600
-            { label: "Needs Attention", value: needsAttention, color: "#d97706" }, // amber-600
-        ];
-    }, []);
+	// Aggregate statistics based on live roster + this org's clearance checklist
+	const stats = useMemo(() => {
+		const totalCount = roster.length;
+		const clearanceRate = checklist && checklist.checklist.length > 0
+			? Math.round((clearedCount / checklist.checklist.length) * 100)
+			: 0;
+
+		return [
+			{
+				label: "Total Members",
+				value: ready ? totalCount.toString() : "—",
+				icon: Users,
+				color: "text-primary-900",
+				bg: "bg-primary-50",
+				trend: "Base Directory"
+			},
+			{
+				label: "Cleared Members",
+				value: ready ? clearedCount.toString() : "—",
+				icon: ShieldCheck,
+				color: "text-green-600",
+				bg: "bg-green-50",
+				trend: "Signed off on your clearance"
+			},
+			{
+				label: "Pending Members",
+				value: ready ? pendingCount.toString() : "—",
+				icon: Clock3,
+				color: "text-amber-600",
+				bg: "bg-amber-50",
+				trend: "Review required"
+			},
+			{
+				label: "Clearance Rate",
+				value: ready ? `${clearanceRate}%` : "—",
+				icon: BadgeCheck,
+				color: "text-blue-600",
+				bg: "bg-blue-50",
+				trend: "Target: 100%"
+			},
+		];
+	}, [roster, checklist, clearedCount, pendingCount, ready]);
+
+	// Requirements distribution for the pie chart (this org's clearance records)
+	const requirementStats = useMemo(() => {
+		const needsAttention = roster.length - (checklist?.checklist.length ?? 0);
+
+		return [
+			{ label: "Cleared", value: clearedCount, color: "#15803d" }, // green-700
+			{ label: "Pending", value: pendingCount, color: "#2563eb" }, // blue-600
+			{ label: "No Record", value: Math.max(needsAttention, 0), color: "#d97706" }, // amber-600
+		];
+	}, [roster, checklist, clearedCount, pendingCount]);
 
 	return (
 		<div className="space-y-12 animate-in fade-in duration-500">
