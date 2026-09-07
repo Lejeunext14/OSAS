@@ -37,6 +37,37 @@ export interface ValidationResult {
   records: ValidationItem[];
 }
 
+export interface ImportValidationIssue {
+  /** 0-based position in the validRecords payload */
+  index: number;
+  schoolId: string;
+  errors: string[];
+}
+
+/** Thrown by executeBatchImport when client-sent records fail server-side re-validation. */
+export class ImportValidationError extends Error {
+  constructor(
+    public readonly invalidCount: number,
+    public readonly invalidRecords: ImportValidationIssue[]
+  ) {
+    super(`Import rejected: ${invalidCount} record(s) failed server-side validation`);
+    this.name = 'ImportValidationError';
+  }
+}
+
+// Maps every target schema field to itself so re-validation can run the same
+// per-row validation as /validate on already-mapped payload rows.
+const IDENTITY_MAPPING: Record<string, string> = {
+  schoolId: 'schoolId',
+  firstName: 'firstName',
+  lastName: 'lastName',
+  course: 'course',
+  yearLevel: 'yearLevel',
+  section: 'section',
+  department: 'department',
+  campus: 'campus',
+};
+
 export class DataIntegrationService {
   /**
    * Fast, zero-dependency RFC-compliant CSV parser
@@ -323,33 +354,83 @@ export class DataIntegrationService {
   }
 
   /**
+   * Server-side re-validation of client-sent payload rows before import.
+   *
+   * Runs the same per-row checks as `/validate` (missing fields, unrecognized
+   * course, within-payload duplicates, and rows whose loginId already exists in
+   * the DB) so stale or tampered payloads are rejected with a structured 400
+   * instead of aborting the transaction mid-way with a 500.
+   *
+   * Non-object / null items are tolerated and reported as missing-field errors
+   * rather than crashing the route.
+   */
+  static async revalidateRecords(records: unknown[]): Promise<{
+    allValid: boolean;
+    invalidCount: number;
+    invalidRecords: ImportValidationIssue[];
+    records: ValidationItem[];
+  }> {
+    const rows: Record<string, string>[] = records.map((r) => {
+      if (!r || typeof r !== 'object' || Array.isArray(r)) return {};
+      const clean: Record<string, string> = {};
+      for (const [k, v] of Object.entries(r as Record<string, unknown>)) {
+        clean[k] = typeof v === 'string' ? v : String(v ?? '');
+      }
+      return clean;
+    });
+
+    const result = await this.validateRecords(rows, IDENTITY_MAPPING);
+    const invalidRecords: ImportValidationIssue[] = [];
+    result.records.forEach((r, idx) => {
+      if (!r.isValid) invalidRecords.push({ index: idx, schoolId: r.schoolId, errors: r.errors });
+    });
+
+    return {
+      allValid: invalidRecords.length === 0,
+      invalidCount: invalidRecords.length,
+      invalidRecords,
+      records: result.records,
+    };
+  }
+
+  /**
    * Atomic Transactional Batch Import Execution.
    *
-   * Uses bulk createMany statements (a handful of queries total regardless of
-   * batch size) so the transaction stays well under Prisma's default 5s
-   * interactive timeout. Bare Prisma.create uses a per-row round trip which
-   * exceeds the timeout on a slow/pooled connection.
+   * Re-validates (and normalizes) the client-sent payload first; invalid rows
+   * raise ImportValidationError before any DB write. Write themselves use bulk
+   * createMany statements (a handful of queries total regardless of batch size)
+   * so the transaction stays well under Prisma's default 5s interactive
+   * timeout.
    */
   static async executeBatchImport(
-    validRecords: Array<{
-      schoolId: string;
-      firstName: string;
-      lastName: string;
-      course: string;
-      yearLevel: string;
-      section: string;
-      department: string;
-      campus: string;
-    }>,
+    validRecords: unknown[],
     metadata: { fileName: string; actorId?: string }
   ): Promise<{ importedCount: number; message: string }> {
+    const check = await this.revalidateRecords(validRecords);
+    if (!check.allValid) {
+      throw new ImportValidationError(check.invalidCount, check.invalidRecords);
+    }
+
+    // Only sanitized/normalized rows (canonical course codes, trimmed values,
+    // applied field defaults) reach the database.
+    const sanitized = check.records.map((r) => ({
+      schoolId: r.schoolId,
+      firstName: r.firstName,
+      lastName: r.lastName,
+      course: r.course,
+      yearLevel: r.yearLevel,
+      section: r.section,
+      department: r.department,
+      campus: r.campus,
+    }));
+
     const activeTerm = await prisma.academicTerm.findFirst({ where: { isActive: true } });
 
     const createdUsers = await prisma.$transaction(
       async (tx) => {
         // 1) Bulk insert users (one statement)
         await tx.user.createMany({
-          data: validRecords.map((r) => ({
+          data: sanitized.map((r) => ({
             loginId: r.schoolId,
             passwordHash: 'password123',
             role: UserRole.STUDENT,
@@ -358,13 +439,13 @@ export class DataIntegrationService {
 
         // 2) Fetch the created users to obtain their UUIDs
         const users = await tx.user.findMany({
-          where: { loginId: { in: validRecords.map((r) => r.schoolId) } },
+          where: { loginId: { in: sanitized.map((r) => r.schoolId) } },
         });
 
         // 3) Bulk insert profiles (one statement)
         await tx.profile.createMany({
           data: users.map((u) => {
-            const rec = validRecords.find((r) => r.schoolId === u.loginId)!;
+            const rec = sanitized.find((r) => r.schoolId === u.loginId)!;
             return {
               userId: u.id,
               schoolId: rec.schoolId,
@@ -395,7 +476,7 @@ export class DataIntegrationService {
         if (activeTerm) {
           await RuleEngineService.syncStudentRequirementsBatch(
             users.map((u) => {
-              const rec = validRecords.find((r) => r.schoolId === u.loginId)!;
+              const rec = sanitized.find((r) => r.schoolId === u.loginId)!;
               return { studentId: u.id, course: rec.course };
             }),
             activeTerm.id,

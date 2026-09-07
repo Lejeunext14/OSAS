@@ -9,7 +9,7 @@ const ADMIN_PASS = 'password789';
 const SEED_STUDENT_ID = '903111222'; // seeded by prisma/seed.ts
 const SEED_STUDENT_PASS = 'password123';
 
-const IMPORTED_IDS = ['912345001', '912345002', '912345003'];
+const IMPORTED_IDS = ['912345001', '912345002'];
 const IMPORT_LOG_FILE = 'integration_test_import.csv';
 
 const validCsv = [
@@ -248,26 +248,74 @@ describe('Data Integration API', () => {
       expect(hit!.importedCount).toBe(2);
     });
 
-    it('rolls back the whole batch when a row violates a unique constraint', async () => {
+    it('rejects rows that fail server-side re-validation with 400 and writes nothing', async () => {
       const records = [
-        // 912345001 already exists from the previous test -> unique violation
+        // 912345001 already imported by the first test -> caught at re-validation
         { schoolId: '912345001', firstName: 'Dup', lastName: 'Collision', course: 'BSIT', yearLevel: '1st Year', section: 'A', department: 'General Academic', campus: 'San Jose' },
-        { schoolId: '912345003', firstName: 'New', lastName: 'ShouldRollback', course: 'BSIT', yearLevel: '1st Year', section: 'A', department: 'General Academic', campus: 'San Jose' },
+        // unrecognized program
+        { schoolId: '912345005', firstName: 'New', lastName: 'NoCourse', course: 'NOTACOURSE', yearLevel: '1st Year', section: 'A', department: 'General Academic', campus: 'San Jose' },
+        // missing names
+        { schoolId: '912345006', firstName: '', lastName: '', course: 'BSIT', yearLevel: '1st Year', section: 'A', department: 'General Academic', campus: 'San Jose' },
+        // in-payload duplicate of the row above
+        { schoolId: '912345006', firstName: 'Again', lastName: 'Dup', course: 'BSIT', yearLevel: '1st Year', section: 'A', department: 'General Academic', campus: 'San Jose' },
+        // malformed row (null) -> missing-field errors instead of a 500
+        null,
       ];
 
       const res = await request(app)
         .post('/api/v1/data-integration/execute-import')
         .set('Authorization', `Bearer ${adminToken}`)
-        .send({ validRecords: records, fileName: 'rollback_test.csv' });
+        .send({ validRecords: records, fileName: 'revalidation_reject.csv' });
 
-      expect(res.status).toBe(500);
+      expect(res.status).toBe(400);
+      expect(res.body.invalidCount).toBe(5);
+      const schoolIds = (res.body.invalidRecords as Array<{ schoolId: string; errors: string[] }>).map((r) => r.schoolId);
+      expect(schoolIds).toContain('912345001');
+      expect(schoolIds).toContain('912345005');
+      expect(schoolIds).toContain('912345006');
 
-      const partial = await prisma.user.findUnique({ where: { loginId: '912345003' } });
-      expect(partial).toBeNull();
+      // Nothing was written
+      const created = await prisma.user.count({ where: { loginId: { in: ['912345005', '912345006'] } } });
+      expect(created).toBe(0);
       const noAudit = await prisma.auditLog.findFirst({
-        where: { action: 'DATA_IMPORT_BATCH', payloadDelta: { path: ['fileName'], equals: 'rollback_test.csv' } },
+        where: { action: 'DATA_IMPORT_BATCH', payloadDelta: { path: ['fileName'], equals: 'revalidation_reject.csv' } },
       });
       expect(noAudit).toBeNull();
+    });
+
+    it('rolls back the whole batch when the DB rejects a write mid-transaction', async () => {
+      // Legacy/inconsistent data: a user whose profile.schoolId differs from its
+      // loginId. Server-side re-validation only looks up users.loginId, so the
+      // collision is undetectable until the profile insert hits the unique
+      // constraint inside the transaction - proving atomic rollback.
+      const collidingSchoolId = '912399900';
+      const legacy = await prisma.user.create({
+        data: { loginId: '913700001', passwordHash: 'x', role: 'STUDENT' },
+      });
+      await prisma.profile.create({
+        data: { userId: legacy.id, schoolId: collidingSchoolId, firstName: 'Legacy', lastName: 'Row' },
+      });
+
+      try {
+        const res = await request(app)
+          .post('/api/v1/data-integration/execute-import')
+          .set('Authorization', `Bearer ${adminToken}`)
+          .send({
+            validRecords: [{ schoolId: collidingSchoolId, firstName: 'New', lastName: 'Collider', course: 'BSIT', yearLevel: '1st Year', section: 'A', department: 'General Academic', campus: 'San Jose' }],
+            fileName: 'mid_tx_rollback.csv',
+          });
+
+        expect(res.status).toBe(500);
+
+        const partial = await prisma.user.findUnique({ where: { loginId: collidingSchoolId } });
+        expect(partial).toBeNull();
+        const noAudit = await prisma.auditLog.findFirst({
+          where: { action: 'DATA_IMPORT_BATCH', payloadDelta: { path: ['fileName'], equals: 'mid_tx_rollback.csv' } },
+        });
+        expect(noAudit).toBeNull();
+      } finally {
+        await prisma.user.delete({ where: { id: legacy.id } });
+      }
     });
   });
 });

@@ -3,7 +3,7 @@ import multer from 'multer';
 import { prisma } from '../lib/prisma';
 import { authenticateToken, requireRoles } from '../middleware/auth.middleware';
 import { UserRole } from '@prisma/client';
-import { DataIntegrationService } from '../services/dataIntegration.service';
+import { DataIntegrationService, ImportValidationError } from '../services/dataIntegration.service';
 
 export const dataIntegrationRouter = Router();
 
@@ -176,6 +176,14 @@ dataIntegrationRouter.post(
 
       res.json(result);
     } catch (error) {
+      if (error instanceof ImportValidationError) {
+        res.status(400).json({
+          error: error.message,
+          invalidCount: error.invalidCount,
+          invalidRecords: error.invalidRecords,
+        });
+        return;
+      }
       console.error('Spreadsheet execution error:', error);
       res.status(500).json({ error: 'Batch import execution failed' });
     }
