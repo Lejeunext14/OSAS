@@ -1181,3 +1181,58 @@ describe('Calendar API', () => {
     expect(delAudit).toBeTruthy();
   });
 });
+
+describe('Clearance Slip API', () => {
+  it('downloads the own clearance slip as a PDF for a student', async () => {
+    const res = await request(app)
+      .get(`/api/v1/students/${SEED_STUDENT_1}/clearance-slip`)
+      .buffer(true)
+      .parse(binaryParser())
+      .set('Authorization', `Bearer ${studentToken}`);
+    expect(res.status).toBe(200);
+    expect(res.headers['content-type']).toContain('application/pdf');
+    expect(res.headers['content-disposition']).toMatch(/attachment; filename="clearance-slip-903111222\.pdf"/);
+    const buf = res.body as Buffer;
+    expect(buf.length).toBeGreaterThan(0);
+    expect(buf.toString('utf-8', 0, 4)).toBe('%PDF');
+  });
+
+  it('forbids a student from downloading another students slip (403)', async () => {
+    const res = await request(app)
+      .get('/api/v1/students/903111333/clearance-slip')
+      .set('Authorization', `Bearer ${studentToken}`);
+    expect(res.status).toBe(403);
+  });
+
+  it('lets an admin download any students slip', async () => {
+    const res = await request(app)
+      .get('/api/v1/students/903111333/clearance-slip')
+      .buffer(true)
+      .parse(binaryParser())
+      .set('Authorization', `Bearer ${adminToken}`);
+    expect(res.status).toBe(200);
+    expect((res.body as Buffer).toString('utf-8', 0, 4)).toBe('%PDF');
+  });
+
+  it('lets an organization download a students slip', async () => {
+    const res = await request(app)
+      .get(`/api/v1/students/${SEED_STUDENT_1}/clearance-slip`)
+      .buffer(true)
+      .parse(binaryParser())
+      .set('Authorization', `Bearer ${orgToken}`);
+    expect(res.status).toBe(200);
+    expect((res.body as Buffer).toString('utf-8', 0, 4)).toBe('%PDF');
+  });
+
+  it('rejects unauthenticated access (401)', async () => {
+    const res = await request(app).get(`/api/v1/students/${SEED_STUDENT_1}/clearance-slip`);
+    expect(res.status).toBe(401);
+  });
+
+  it('returns 404 for an unknown student', async () => {
+    const res = await request(app)
+      .get('/api/v1/students/000000000/clearance-slip')
+      .set('Authorization', `Bearer ${adminToken}`);
+    expect(res.status).toBe(404);
+  });
+});

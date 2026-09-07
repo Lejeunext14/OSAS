@@ -4,6 +4,7 @@ import { authenticateToken, requireRoles } from '../middleware/auth.middleware';
 import { UserRole, ReqStatus, StudentStatus, Prisma } from '@prisma/client';
 import { RuleEngineService, KNOWN_COURSES } from '../services/ruleEngine.service';
 import { resolveOrganizationRequirementDef } from '../services/orgClearance.service';
+import { buildClearanceSlipPdf } from '../services/clearanceSlip.service';
 
 export const studentsRouter = Router();
 
@@ -160,6 +161,73 @@ studentsRouter.get('/:id', authenticateToken, async (req: Request, res: Response
   } catch (error) {
     console.error('Fetch student detail error:', error);
     res.status(500).json({ error: 'Failed to retrieve student dossier' });
+  }
+});
+
+// GET /api/v1/students/:id/clearance-slip - Download the students clearance slip as a PDF
+studentsRouter.get('/:id/clearance-slip', authenticateToken, async (req: Request, res: Response) => {
+  try {
+    const id = String(req.params.id);
+    const activeTerm = await prisma.academicTerm.findFirst({ where: { isActive: true } });
+
+    const student = await prisma.user.findFirst({
+      where: {
+        OR: [{ id }, { loginId: id }],
+        role: UserRole.STUDENT,
+      },
+      include: {
+        profile: true,
+        requirements: {
+          where: activeTerm ? { termId: activeTerm.id } : undefined,
+          include: { requirement: true },
+          orderBy: { requirement: { orderIndex: 'asc' } },
+        },
+      },
+    });
+
+    if (!student) {
+      res.status(404).json({ error: 'Student record not found' });
+      return;
+    }
+
+    // Students may only fetch their own slip; admin/org may fetch any.
+    if (req.user?.role === UserRole.STUDENT && student.id !== req.user?.userId) {
+      res.status(403).json({ error: 'Forbidden' });
+      return;
+    }
+
+    const totalReqs = student.requirements.length;
+    const clearedReqs = student.requirements.filter((r) => r.status === ReqStatus.CLEARED).length;
+    const progress = totalReqs > 0 ? Math.round((clearedReqs / totalReqs) * 100) : 0;
+
+    const buffer = await buildClearanceSlipPdf({
+      schoolId: student.profile?.schoolId || student.loginId,
+      name: `${student.profile?.firstName || ''} ${student.profile?.lastName || ''}`.trim(),
+      course: student.profile?.course ?? null,
+      department: student.profile?.department ?? null,
+      year: student.profile?.yearLevel ?? null,
+      section: student.profile?.section ?? null,
+      campus: student.profile?.campus ?? null,
+      status: student.profile?.status ?? null,
+      activeTerm: activeTerm ? `${activeTerm.academicYear} ${activeTerm.term}` : '—',
+      progress,
+      overallStatus: totalReqs > 0 && clearedReqs === totalReqs ? 'CLEARED' : 'IN PROGRESS',
+      requirements: student.requirements.map((r) => ({
+        name: r.requirement.name,
+        category: r.requirement.category,
+        status: r.status,
+        verifiedAt: r.verifiedAt,
+        remarks: r.remarks,
+      })),
+    });
+
+    const schoolId = student.profile?.schoolId || student.loginId;
+    res.setHeader('Content-Type', 'application/pdf');
+    res.setHeader('Content-Disposition', `attachment; filename="clearance-slip-${schoolId}.pdf"`);
+    res.end(buffer);
+  } catch (error) {
+    console.error('Clearance slip error:', error);
+    res.status(500).json({ error: 'Failed to generate clearance slip' });
   }
 });
 
