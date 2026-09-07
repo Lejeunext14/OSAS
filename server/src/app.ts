@@ -8,6 +8,7 @@ import { reportsRouter } from './routes/reports.routes';
 import { calendarRouter } from './routes/calendar.routes';
 import { organizationsRouter } from './routes/organizations.routes';
 import { dataIntegrationRouter } from './routes/dataIntegration.routes';
+import { backupsRouter } from './routes/backups.routes';
 
 dotenv.config();
 
@@ -28,6 +29,7 @@ app.use('/api/v1/terms', termsRouter);
 app.use('/api/v1/reports', reportsRouter);
 app.use('/api/v1/calendar', calendarRouter);
 app.use('/api/v1/data-integration', dataIntegrationRouter);
+app.use('/api/v1/backups', backupsRouter);
 
 // Healthcheck
 app.get('/health', (req, res) => {

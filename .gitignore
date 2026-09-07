@@ -42,6 +42,8 @@ dist-ssr
 .rpiv
 .swarm
 .todos
+
+.backups
 conductor
 thoughts
 graphify-out

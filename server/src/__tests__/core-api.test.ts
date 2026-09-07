@@ -1,6 +1,8 @@
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import request from 'supertest';
 import ExcelJS from 'exceljs';
+import { promises as fs } from 'node:fs';
+import * as fspath from 'node:path';
 import { app } from '../app';
 import { prisma } from '../lib/prisma';
 
@@ -1234,5 +1236,107 @@ describe('Clearance Slip API', () => {
       .get('/api/v1/students/000000000/clearance-slip')
       .set('Authorization', `Bearer ${adminToken}`);
     expect(res.status).toBe(404);
+  });
+});
+
+describe('Backup API', () => {
+  let createdBackupId = '';
+  let createdFilename = '';
+  const scrapIds: string[] = [];
+  const scrapPaths: string[] = [];
+  const testDbUrl = process.env.DATABASE_URL_UNPOOLED || process.env.DATABASE_URL || '';
+
+  const skipDump = !testDbUrl || process.env.SKIP_PG_DUMP === '1';
+
+  afterAll(async () => {
+    for (const id of [...scrapIds, createdBackupId]) {
+      if (id) await prisma.backupRecord.deleteMany({ where: { id } });
+    }
+    for (const p of scrapPaths) await fs.rm(p, { force: true });
+    const dir = process.env.BACKUP_DIR || fspath.resolve(process.cwd(), '.backups');
+    if (createdFilename) await fs.rm(fspath.join(dir, createdFilename), { force: true });
+  });
+
+  it('rejects unauthenticated access (401)', async () => {
+    const res = await request(app).get('/api/v1/backups');
+    expect(res.status).toBe(401);
+  });
+
+  it('forbids non-admin roles (403)', async () => {
+    const res = await request(app).get('/api/v1/backups').set('Authorization', `Bearer ${studentToken}`);
+    expect(res.status).toBe(403);
+  });
+
+  it('creates a manual backup snapshot (admin, 201)', async () => {
+    if (skipDump) return;
+
+    const res = await request(app)
+      .post('/api/v1/backups/manual')
+      .set('Authorization', `Bearer ${adminToken}`);
+    expect(res.status).toBe(201);
+    expect(res.body.status).toBe('SUCCESS');
+    expect(res.body.type).toBe('MANUAL');
+    expect(res.body.checksum).toMatch(/^[0-9a-f]{64}$/);
+    expect(res.body.fileSize).toBeGreaterThan(0);
+
+    createdBackupId = res.body.id as string;
+    createdFilename = res.body.filename as string;
+
+    const dir = process.env.BACKUP_DIR || fspath.resolve(process.cwd(), '.backups');
+    const stat = await fs.stat(fspath.join(dir, createdFilename));
+    expect(stat.size).toBe(res.body.fileSize);
+  });
+
+  it('lists backup records including the manual snapshot', async () => {
+    if (!createdBackupId) return;
+
+    const res = await request(app).get('/api/v1/backups').set('Authorization', `Bearer ${adminToken}`);
+    expect(res.status).toBe(200);
+    const found = (res.body as Array<{ id: string; filename: string }>).find((b) => b.id === createdBackupId);
+    expect(found).toBeTruthy();
+    expect(found?.filename).toBe(createdFilename);
+  });
+
+  it('verifies a snapshot via dry-run restore', async () => {
+    if (!createdBackupId) return;
+
+    const res = await request(app)
+      .post(`/api/v1/backups/${createdBackupId}/restore?dryRun=true`)
+      .set('Authorization', `Bearer ${adminToken}`);
+    expect(res.status).toBe(200);
+    expect(res.body.dryRun).toBe(true);
+    expect(res.body.verified).toBe(true);
+    expect(res.body.filename).toBe(createdFilename);
+  });
+
+  it('returns 404 for an unknown backup on restore', async () => {
+    const res = await request(app)
+      .post('/api/v1/backups/does-not-exist/restore?dryRun=true')
+      .set('Authorization', `Bearer ${adminToken}`);
+    expect(res.status).toBe(404);
+  });
+
+  it('returns 400 when restoring a failed backup', async () => {
+    const failed = await prisma.backupRecord.create({
+      data: { filename: 'omsc-backup-failed.dump', checksum: '', fileSize: BigInt(0), type: 'MANUAL', status: 'FAILED' },
+    });
+    scrapIds.push(failed.id);
+
+    const res = await request(app)
+      .post(`/api/v1/backups/${failed.id}/restore?dryRun=true`)
+      .set('Authorization', `Bearer ${adminToken}`);
+    expect(res.status).toBe(400);
+  });
+
+  it('returns 400 when the backup file is missing', async () => {
+    const orphan = await prisma.backupRecord.create({
+      data: { filename: 'omsc-backup-missing.dump', checksum: 'a'.repeat(64), fileSize: BigInt(1), type: 'MANUAL', status: 'SUCCESS' },
+    });
+    scrapIds.push(orphan.id);
+
+    const res = await request(app)
+      .post(`/api/v1/backups/${orphan.id}/restore?dryRun=true`)
+      .set('Authorization', `Bearer ${adminToken}`);
+    expect(res.status).toBe(400);
   });
 });

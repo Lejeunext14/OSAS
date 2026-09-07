@@ -1,0 +1,40 @@
+import { Router, Request, Response } from 'express';
+import { authenticateToken, requireRoles } from '../middleware/auth.middleware';
+import { UserRole } from '@prisma/client';
+import { listBackups, createManualBackup, restoreBackup } from '../services/backup.service';
+
+export const backupsRouter = Router();
+
+// GET /api/v1/backups - List backup records (Admin)
+backupsRouter.get('/', authenticateToken, requireRoles(UserRole.ADMIN), async (_req: Request, res: Response) => {
+  try {
+    const result = await listBackups();
+    res.status(result.status).json(result.ok ? result.data : { error: result.error });
+  } catch (error) {
+    console.error('List backups error:', error);
+    res.status(500).json({ error: 'Failed to list backups' });
+  }
+});
+
+// POST /api/v1/backups/manual - Trigger an immediate database snapshot (Admin)
+backupsRouter.post('/manual', authenticateToken, requireRoles(UserRole.ADMIN), async (_req: Request, res: Response) => {
+  try {
+    const result = await createManualBackup();
+    res.status(result.status).json(result.ok ? result.data : { error: result.error });
+  } catch (error) {
+    console.error('Manual backup error:', error);
+    res.status(500).json({ error: 'Failed to create backup' });
+  }
+});
+
+// POST /api/v1/backups/:id/restore?dryRun=true - Restore from a snapshot (Admin); dryRun = pre-flight verify
+backupsRouter.post('/:id/restore', authenticateToken, requireRoles(UserRole.ADMIN), async (req: Request, res: Response) => {
+  try {
+    const dryRun = String(req.query.dryRun).toLowerCase() === 'true';
+    const result = await restoreBackup(String(req.params.id), dryRun);
+    res.status(result.status).json(result.ok ? (dryRun ? result.data : { message: result.message, ...(result.data as object) }) : { error: result.error });
+  } catch (error) {
+    console.error('Restore backup error:', error);
+    res.status(500).json({ error: 'Failed to restore backup' });
+  }
+});
