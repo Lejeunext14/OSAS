@@ -46,6 +46,7 @@ const Settings: React.FC = () => {
   const [termsError, setTermsError] = useState<string | null>(null);
   const [termsMessage, setTermsMessage] = useState<string | null>(null);
   const [activating, setActivating] = useState(false);
+  const [suggesting, setSuggesting] = useState(false);
 
   const activeTerm = terms.find((t) => t.isActive) ?? null;
 
@@ -103,6 +104,26 @@ const Settings: React.FC = () => {
 
   const formatTermLabel = (term: { academicYear: string; term: string }): string =>
     `${term.academicYear} — ${term.term.replaceAll('_', ' ').toLowerCase()}`;
+
+  const handleSuggestTerms = async () => {
+    setSuggesting(true);
+    setTermsError(null);
+    setTermsMessage(null);
+    try {
+      const res = await api.terms.suggest();
+      await refreshTerms();
+      if (res.created > 0) {
+        setTermsMessage(`Generated ${res.created} upcoming term(s) successfully`);
+        toast.success('Terms Generated', `${res.created} upcoming term(s) have been created`);
+      } else {
+        setTermsMessage('All upcoming terms already exist');
+      }
+    } catch (err) {
+      setTermsError(err instanceof Error ? err.message : 'Failed to suggest terms');
+    } finally {
+      setSuggesting(false);
+    }
+  };
 
   const CustomSwitch = ({ checked, onChange }: { checked: boolean; onChange: () => void }) => (
     <button
@@ -215,14 +236,27 @@ const Settings: React.FC = () => {
                     <div className="h-2.5 w-2.5 rounded-full bg-green-500 animate-pulse shadow-lg shadow-green-500/20" />
                     <p className="text-[10px] font-black uppercase tracking-[0.2em] text-gray-400">System is live with current configuration</p>
                   </div>
-                  <Button
-                    className="bg-primary-900 hover:bg-black rounded-2xl uppercase text-[10px] font-black tracking-widest h-14 px-12 shadow-xl shadow-primary-900/20 transition-all active:scale-95"
-                    onClick={handleUpdateGlobalTerm}
-                    disabled={activating || !selectedTermId}
-                  >
-                    {activating ? 'Updating...' : 'Update Global Term'}
-                  </Button>
+                  <div className="flex flex-col sm:flex-row gap-4">
+                    <Button
+                      color="gray"
+                      className="rounded-2xl uppercase text-[10px] font-black tracking-widest h-14 px-8 border-none bg-gray-50 hover:bg-gray-100 dark:bg-gray-800 dark:hover:bg-gray-700 transition-all active:scale-95"
+                      onClick={handleSuggestTerms}
+                      disabled={suggesting || terms.length === 0}
+                    >
+                      {suggesting ? 'Generating...' : 'Suggest Terms'}
+                    </Button>
+                    <Button
+                      className="bg-primary-900 hover:bg-black rounded-2xl uppercase text-[10px] font-black tracking-widest h-14 px-12 shadow-xl shadow-primary-900/20 transition-all active:scale-95"
+                      onClick={handleUpdateGlobalTerm}
+                      disabled={activating || !selectedTermId}
+                    >
+                      {activating ? 'Updating...' : 'Update Global Term'}
+                    </Button>
+                  </div>
                 </div>
+                <p className="mt-6 text-[10px] font-bold uppercase tracking-widest text-gray-400 dark:text-gray-500">
+                  Auto term sync runs on server startup — upcoming terms are generated when the server boots.
+                </p>
               </div>
             </Card>
 

@@ -508,6 +508,19 @@ class ApiClient {
         method: 'PATCH',
       });
     },
+
+    create: async (academicYear: string, term: string): Promise<{ id: string; academicYear: string; term: string; isActive: boolean }> => {
+      return this.request<{ id: string; academicYear: string; term: string; isActive: boolean }>('/terms', {
+        method: 'POST',
+        body: JSON.stringify({ academicYear, term }),
+      });
+    },
+
+    suggest: async (): Promise<{ created: number; terms: Array<{ id: string; academicYear: string; term: string; isActive: boolean }> }> => {
+      return this.request<{ created: number; terms: Array<{ id: string; academicYear: string; term: string; isActive: boolean }> }>('/terms/suggest', {
+        method: 'POST',
+      });
+    },
   };
 
   // Database Backups
