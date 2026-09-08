@@ -91,13 +91,19 @@ const StudentDetail: React.FC = () => {
     ]);
     const [organizations, setOrganizations] = useState<OrgMembership[]>([]);
     const [loadError, setLoadError] = useState<string | null>(null);
-    const [activeTermLabel, setActiveTermLabel] = useState<string>("");
+    const [activeYear, setActiveYear] = useState<string>("");
+    const [activeSemester, setActiveSemester] = useState<string>("");
+    const [termsList, setTermsList] = useState<Array<{ id: string; academicYear: string; term: string; isActive: boolean }>>([]);
 
     useEffect(() => {
         api.terms.getAll()
             .then((terms) => {
+                setTermsList(terms);
                 const active = terms.find((t) => t.isActive);
-                if (active) setActiveTermLabel(`${active.academicYear} ${formatTerm(active.term)}`);
+                if (active) {
+                    setActiveYear(active.academicYear);
+                    setActiveSemester(formatTerm(active.term));
+                }
             })
             .catch(() => { /* Active term is display-only; ignore failures. */ });
     }, []);
@@ -356,6 +362,28 @@ const StudentDetail: React.FC = () => {
                     <ChevronLeft size={20} />
                 </button>
                 <h1 className="text-2xl font-black text-gray-900 dark:text-gray-100 uppercase tracking-tight">Student Profile</h1>
+                <div className="flex items-center gap-3 ml-auto">
+                    <Select
+                        value={activeYear}
+                        onChange={(e) => setActiveYear(e.target.value)}
+                        className="w-40 [&>div>select]:rounded-2xl [&>div>select]:border-gray-100 [&>div>select]:bg-white dark:[&>div>select]:bg-gray-900 [&>div>select]:text-xs [&>div>select]:font-bold [&>div>select]:uppercase [&>div>select]:tracking-widest"
+                    >
+                        <option value="">-- Year --</option>
+                        {Array.from(new Set(termsList.map((t) => t.academicYear))).map((year) => (
+                            <option key={year} value={year}>{year}</option>
+                        ))}
+                    </Select>
+                    <Select
+                        value={activeSemester}
+                        onChange={(e) => setActiveSemester(e.target.value)}
+                        className="w-40 [&>div>select]:rounded-2xl [&>div>select]:border-gray-100 [&>div>select]:bg-white dark:[&>div>select]:bg-gray-900 [&>div>select]:text-xs [&>div>select]:font-bold [&>div>select]:uppercase [&>div>select]:tracking-widest"
+                    >
+                        <option value="">-- Sem --</option>
+                        <option value="1st Sem">1st Sem</option>
+                        <option value="2nd Sem">2nd Sem</option>
+                        <option value="Summer">Summer</option>
+                    </Select>
+                </div>
                 </div>
 
             {/* Profile Hero Section */}
@@ -429,7 +457,7 @@ const StudentDetail: React.FC = () => {
                         {[
                             { label: "Academic Program", value: formData.course, icon: BookOpen, name: "course", type: "select", options: COURSE_OPTIONS.map(c => c.code) },
                             { label: "Campus", value: formData.campus ? `${formData.campus}` : "—", icon: Activity, name: "campus", type: "select", options: ["San Jose", "Sablayan", "Mamburao", "Lubang", "Murtha"] },
-                            { label: "Academic Term", value: activeTermLabel || "—", icon: CalendarIcon, name: "academicTerm", readOnly: true },
+                            { label: "Semester", value: activeSemester || "—", icon: CalendarIcon, name: "semester", readOnly: true },
                             { label: "Department", value: formData.department || "—", icon: BookOpen, name: "department" },
                             { label: "Year Level", value: formData.yearLevel || "—", icon: User, name: "yearLevel", type: "select", options: ["1st Year", "2nd Year", "3rd Year", "4th Year"] },
                             { label: "Section", value: formData.section || "—", icon: User, name: "section" },
