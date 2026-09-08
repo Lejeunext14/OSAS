@@ -77,7 +77,7 @@ const StudentDashboard: React.FC = () => {
     const [error, setError] = useState<string | null>(null);
 
     useEffect(() => {
-        const loadStudentDossier = async () => {
+        const loadStudentRecord = async () => {
             setLoading(true);
             setError(null);
             if (!user) {
@@ -112,7 +112,7 @@ const StudentDashboard: React.FC = () => {
             }
         };
 
-        loadStudentDossier();
+        loadStudentRecord();
     }, [user]);
 
     const overallClearance = useMemo(() => {
@@ -138,19 +138,19 @@ const StudentDashboard: React.FC = () => {
                 >
                     <div className="flex flex-col md:flex-row md:items-center justify-between gap-8">
                         <div className="text-left">
-                            <h3 className="text-2xl font-black text-green-800 dark:text-green-300 uppercase tracking-tighter leading-none mb-2">Clearance Eligibility Achieved</h3>
+                            <h3 className="text-2xl font-black text-green-800 dark:text-green-300 uppercase tracking-tighter leading-none mb-2">Clearance Requirements Complete</h3>
                             <p className="text-sm font-bold text-green-700/70 dark:text-green-400/70 uppercase tracking-widest leading-relaxed">
-                                Your records are settled. You are now authorized to complete the official clearance process.
+                                All listed requirements have been cleared. You may download your clearance slip.
                             </p>
                         </div>
                         <button className="px-10 py-4 bg-green-600 hover:bg-green-700 text-white rounded-2xl text-xs font-black uppercase tracking-[0.2em] shadow-xl shadow-green-600/30 transition-all active:scale-95">
-                            Process Final Clearance
+                            Download Clearance Slip
                         </button>
                     </div>
                 </Alert>
             )}
 
-            {/* Profile Hero Section (Dossier Style) */}
+            {/* Profile hero section */}
             <div className="relative group overflow-hidden bg-white dark:bg-gray-900 rounded-4xl shadow-sm border border-gray-100 dark:border-gray-800 p-8 md:p-16">
                 <div className="absolute top-0 right-0 p-12 opacity-[0.03] dark:opacity-[0.05] pointer-events-none text-gray-900 dark:text-white">
                     <User size={240} />
@@ -252,12 +252,12 @@ const StudentDashboard: React.FC = () => {
 
                         <div className="grid grid-cols-1 md:grid-cols-3 gap-12">
                             {[
-                                { label: "Course / Program", value: profile?.course, icon: BookOpen },
-                                { label: "Campus Location", value: `${profile?.campus} Campus`, icon: Building2 },
+                                { label: "Academic Program", value: profile?.course, icon: BookOpen },
+                                { label: "Campus", value: `${profile?.campus} Campus`, icon: Building2 },
                                 { label: "Academic Term", value: "2025-2026 1st Sem", icon: CalendarIcon },
                                 { label: "Department", value: profile?.department, icon: GraduationCap },
-                                { label: "School ID", value: profile?.schoolId, icon: IdCard },
-                                { label: "Registration Date", value: "August 15, 2024", icon: Clock },
+                                { label: "Student Number", value: profile?.schoolId, icon: IdCard },
+                                { label: "Account Created", value: "August 15, 2024", icon: Clock },
                             ].map((field, idx) => (
                                 <div key={idx} className="space-y-3 text-left">
                                     <div className="flex items-center gap-2 text-[10px] font-black text-gray-400 dark:text-gray-500 uppercase tracking-widest">
@@ -423,7 +423,7 @@ const StudentDashboard: React.FC = () => {
                             <Download size={16} className="text-gray-300 group-hover:text-primary-900 transition-colors" />
                         </div>
                         <div className="space-y-1">
-                            <h3 className="text-lg font-black text-gray-900 dark:text-white uppercase tracking-tight">Student Rulebook</h3>
+                            <h3 className="text-lg font-black text-gray-900 dark:text-white uppercase tracking-tight">Student Handbook</h3>
                             <p className="text-[10px] font-bold text-gray-400 uppercase tracking-widest">Manuals & Guidelines</p>
                         </div>
                     </Card>
@@ -472,7 +472,7 @@ const StudentDashboard: React.FC = () => {
             <CustomModal 
                 show={showRulebookModal} 
                 onClose={() => setShowRulebookModal(false)} 
-                title="Student Rulebook"
+                title="Student Handbook"
                 subtitle="Academic Manuals & Guidelines"
                 icon={FileText}
             >
@@ -480,8 +480,8 @@ const StudentDashboard: React.FC = () => {
                     <div className="grid grid-cols-1 gap-4">
                         {[
                             { title: "Academic Integrity", size: "2.4MB", type: "PDF" },
-                            { title: "Campus Conduct", size: "1.8MB", type: "PDF" },
-                            { title: "Organization Handbook", size: "3.1MB", type: "PDF" },
+                            { title: "Student Code of Conduct", size: "1.8MB", type: "PDF" },
+                            { title: "Student Organization Handbook", size: "3.1MB", type: "PDF" },
                             { title: "Clearance Procedures", size: "0.9MB", type: "PDF" }
                         ].map(doc => (
                             <button key={doc.title} className="p-6 rounded-2xl bg-white dark:bg-gray-800 border border-gray-100 dark:border-gray-700 hover:border-primary-900 transition-all flex items-center justify-between group">

@@ -139,7 +139,7 @@ const StudentProfileEditor: React.FC<StudentProfileEditorProps> = ({ student, sh
 					</div>
 					<div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
 						<div className="space-y-3">
-							<Label className={labelClass} >School ID Number</Label>
+							<Label className={labelClass} >Student Number</Label>
 							<div className="relative">
 								<div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none z-10 text-gray-400">
 									<Hash size={14} />
@@ -256,4 +256,3 @@ const StudentProfileEditor: React.FC<StudentProfileEditorProps> = ({ student, sh
 };
 
 export default StudentProfileEditor;
-

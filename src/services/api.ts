@@ -46,6 +46,7 @@ export interface StudentDetailResponse {
   id: string;
   loginId: string;
   studentId?: string;
+  createdAt?: string;
   firstName?: string;
   lastName?: string;
   course?: string;

@@ -7,7 +7,7 @@ import SubmissionLogModal from "../../components/org/SubmissionLogModal";
 const OrgUploads: React.FC = () => {
 	const [uploads, setUploads] = useState<UploadType[]>([
 		{ id: "1", file: "Member list - May 2026.csv", destination: "SAS", status: "Submitted", timestamp: "2026-05-24 10:30 AM" },
-		{ id: "2", file: "Officer roster.pdf", destination: "SAS", status: "Received", timestamp: "2026-05-22 02:15 PM" },
+		{ id: "2", file: "List of Officers.pdf", destination: "Student Affairs and Services", status: "Received", timestamp: "2026-05-22 02:15 PM" },
 		{ id: "3", file: "Requirements endorsement.xlsx", destination: "SAS", status: "Draft", timestamp: "2026-05-26 09:00 AM" },
 	]);
 

@@ -21,6 +21,20 @@ const AuthLayout: React.FC = () => {
   const [showUserMenu, setShowUserMenu] = useState(false);
   const [showSearch, setShowSearch] = useState(false);
 
+  // The "Welcome back" greeting shows once per login session: on the first
+  // page the user lands on after signing in. A sessionStorage marker flips it
+  // off for the rest of the session (survives navigation & refresh) and is
+  // cleared on sign-out.
+  const [welcomed, setWelcomed] = useState<boolean>(() => !!sessionStorage.getItem("omscsync_welcomed"));
+
+  useEffect(() => {
+    if (user && !welcomed) {
+      sessionStorage.setItem("omscsync_welcomed", "1");
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      setWelcomed(true);
+    }
+  }, [user, welcomed]);
+
   const { logout } = useAuth();
 
   const rawTitle = location.pathname.split("/").filter(Boolean).pop() || "Dashboard";
@@ -28,11 +42,77 @@ const AuthLayout: React.FC = () => {
     ? "Dashboard, Org"
     : location.pathname === "/student"
       ? "Dashboard, Student"
-      : rawTitle
-        .replace(/[-_]/g, " ")
-        .replace(/\b\w/g, (c) => c.toUpperCase());
+      : /^\/(admin|org)\/students\/[^/]+$/.test(location.pathname)
+        ? "Student Profile Viewer"
+        : rawTitle
+          .replace(/[-_]/g, " ")
+          .replace(/\b\w/g, (c) => c.toUpperCase());
 
   const displayName = user?.profile.firstName || user?.profile.orgName || "User";
+
+  const renderSearchPanel = (position: string) => (
+    <div className={`${position} w-[calc(100vw-2rem)] sm:w-[480px] max-w-[480px] bg-white dark:bg-gray-900 rounded-3xl sm:rounded-4xl shadow-2xl border border-gray-100 dark:border-gray-800 p-4 z-50 animate-in fade-in zoom-in-95 duration-200`}>
+      <div className="relative">
+        <SearchIcon className="absolute left-4 sm:left-5 top-1/2 -translate-y-1/2 text-gray-400" size={18} />
+        <input
+          autoFocus
+          placeholder="Search for requirements, events, or files..."
+          className="w-full pl-11 sm:pl-14 pr-4 sm:pr-6 py-3 sm:py-4 bg-gray-50 dark:bg-gray-800 border-none rounded-xl sm:rounded-2xl text-sm font-bold text-gray-900 dark:text-gray-100 placeholder-gray-400 focus:ring-2 focus:ring-primary-900/10"
+        />
+      </div>
+    </div>
+  );
+
+  const renderNotificationsPanel = (position: string) => (
+    <div className={`${position} w-[calc(100vw-2rem)] sm:w-80 max-w-sm bg-white dark:bg-gray-900 rounded-3xl sm:rounded-[2.5rem] shadow-2xl border border-gray-100 dark:border-gray-800 overflow-hidden z-50 animate-in fade-in slide-in-from-top-4 duration-200`}>
+      <div className="p-6 border-b border-gray-50 dark:border-gray-800 flex items-center justify-between text-left">
+        <h3 className="text-sm font-black text-gray-900 dark:text-gray-100 uppercase tracking-tight">Notifications</h3>
+        <button className="text-[10px] font-black text-primary-900 dark:text-primary-400 uppercase tracking-widest hover:underline">Mark all read</button>
+      </div>
+      <div className="max-h-96 overflow-y-auto">
+        {MOCK_NOTIFICATIONS.map((n) => (
+          <div key={n.id} className="p-6 hover:bg-gray-50 dark:hover:bg-gray-800 transition-colors cursor-pointer border-b border-gray-50 dark:border-gray-800 last:border-0 text-left">
+            <div className="flex gap-4">
+              <div className={`mt-1 p-2 rounded-lg bg-gray-50 dark:bg-gray-900 ${n.color}`}>
+                <n.icon size={16} />
+              </div>
+              <div className="space-y-1">
+                <p className="text-xs font-black text-gray-900 dark:text-gray-100 uppercase tracking-tight">{n.title}</p>
+                <p className="text-xs text-gray-500 dark:text-gray-400 leading-relaxed">{n.desc}</p>
+                <p className="text-[9px] font-bold text-gray-400 uppercase tracking-widest pt-1">{n.time}</p>
+              </div>
+            </div>
+          </div>
+        ))}
+      </div>
+      <button className="w-full p-4 bg-gray-50 dark:bg-gray-800/50 text-[10px] font-black text-gray-400 uppercase tracking-widest hover:text-primary-900 transition-colors">
+        View All Activity
+      </button>
+    </div>
+  );
+
+  const renderUserMenuPanel = (position: string) => (
+    <div className={`${position} w-64 bg-white dark:bg-gray-900 rounded-3xl sm:rounded-[2.5rem] shadow-2xl border border-gray-100 dark:border-gray-800 p-4 z-50 animate-in fade-in slide-in-from-top-4 duration-200 text-left`}>
+      <div className="p-4 mb-2">
+        <p className="text-sm font-black text-gray-900 dark:text-gray-100 uppercase tracking-tight">{displayName}</p>
+        <p className="text-[10px] font-bold text-gray-400 uppercase tracking-widest mt-1">{user?.role}</p>
+      </div>
+      <div className="space-y-1">
+        <button
+          onClick={() => { navigate('/settings'); setShowUserMenu(false); }}
+          className="w-full flex items-center gap-3 px-4 py-3 rounded-2xl text-[10px] font-black uppercase tracking-widest text-gray-500 hover:text-primary-900 hover:bg-primary-50 dark:hover:bg-primary-900/10 transition-all cursor-pointer"
+        >
+          <Settings size={14} /> Settings
+        </button>
+        <button
+          onClick={() => { sessionStorage.removeItem("omscsync_welcomed"); logout(); navigate('/login'); }}
+          className="w-full flex items-center gap-3 px-4 py-3 rounded-2xl text-[10px] font-black uppercase tracking-widest text-red-500 hover:bg-red-50 dark:hover:bg-red-900/10 transition-all cursor-pointer"
+        >
+          <X size={14} /> Sign Out
+        </button>
+      </div>
+    </div>
+  );
 
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect
@@ -87,7 +167,7 @@ const AuthLayout: React.FC = () => {
       {/* Main Content Area */}
       <div className="flex-1 flex flex-col min-w-0 h-screen overflow-y-auto relative">
         {/* Mobile Header Bar */}
-        <header className="sticky top-0 z-30 flex items-center justify-between px-4 py-3 bg-white/95 dark:bg-gray-900/95 backdrop-blur-md border-b border-gray-200 dark:border-gray-800 sm:hidden">
+        <header className="sticky top-0 z-50 flex items-center justify-between px-4 py-3 bg-white/95 dark:bg-gray-900/95 backdrop-blur-md border-b border-gray-200 dark:border-gray-800 sm:hidden">
           <div className="flex items-center gap-3">
             <button
               type="button"
@@ -144,83 +224,27 @@ const AuthLayout: React.FC = () => {
           </div>
         </header>
 
-        {/* Floating Dropdowns for Search, Notifications, User Menu (Mobile & Desktop) */}
-        {showSearch && (
-          <div className="fixed sm:absolute top-16 right-4 sm:top-20 sm:right-10 w-[calc(100vw-2rem)] sm:w-[480px] max-w-[480px] bg-white dark:bg-gray-900 rounded-3xl sm:rounded-4xl shadow-2xl border border-gray-100 dark:border-gray-800 p-4 z-40 animate-in fade-in zoom-in-95 duration-200">
-            <div className="relative">
-              <SearchIcon className="absolute left-4 sm:left-5 top-1/2 -translate-y-1/2 text-gray-400" size={18} />
-              <input 
-                autoFocus
-                placeholder="Search for requirements, events, or files..."
-                className="w-full pl-11 sm:pl-14 pr-4 sm:pr-6 py-3 sm:py-4 bg-gray-50 dark:bg-gray-800 border-none rounded-xl sm:rounded-2xl text-sm font-bold text-gray-900 dark:text-gray-100 placeholder-gray-400 focus:ring-2 focus:ring-primary-900/10"
-              />
-            </div>
-          </div>
-        )}
-
-        {showNotifications && (
-          <div className="fixed sm:absolute top-16 right-4 sm:top-20 sm:right-10 w-[calc(100vw-2rem)] sm:w-80 max-w-sm bg-white dark:bg-gray-900 rounded-3xl sm:rounded-[2.5rem] shadow-2xl border border-gray-100 dark:border-gray-800 overflow-hidden z-40 animate-in fade-in slide-in-from-top-4 duration-200">
-            <div className="p-6 border-b border-gray-50 dark:border-gray-800 flex items-center justify-between text-left">
-              <h3 className="text-sm font-black text-gray-900 dark:text-gray-100 uppercase tracking-tight">Notifications</h3>
-              <button className="text-[10px] font-black text-primary-900 dark:text-primary-400 uppercase tracking-widest hover:underline">Mark all read</button>
-            </div>
-            <div className="max-h-96 overflow-y-auto">
-              {MOCK_NOTIFICATIONS.map((n) => (
-                <div key={n.id} className="p-6 hover:bg-gray-50 dark:hover:bg-gray-800 transition-colors cursor-pointer border-b border-gray-50 dark:border-gray-800 last:border-0 text-left">
-                  <div className="flex gap-4">
-                    <div className={`mt-1 p-2 rounded-lg bg-gray-50 dark:bg-gray-900 ${n.color}`}>
-                      <n.icon size={16} />
-                    </div>
-                    <div className="space-y-1">
-                      <p className="text-xs font-black text-gray-900 dark:text-gray-100 uppercase tracking-tight">{n.title}</p>
-                      <p className="text-xs text-gray-500 dark:text-gray-400 leading-relaxed">{n.desc}</p>
-                      <p className="text-[9px] font-bold text-gray-400 uppercase tracking-widest pt-1">{n.time}</p>
-                    </div>
-                  </div>
-                </div>
-              ))}
-            </div>
-            <button className="w-full p-4 bg-gray-50 dark:bg-gray-800/50 text-[10px] font-black text-gray-400 uppercase tracking-widest hover:text-primary-900 transition-colors">
-              View All Activity
-            </button>
-          </div>
-        )}
-
-        {showUserMenu && (
-          <div className="fixed sm:absolute top-16 right-4 sm:top-20 sm:right-10 w-64 bg-white dark:bg-gray-900 rounded-3xl sm:rounded-[2.5rem] shadow-2xl border border-gray-100 dark:border-gray-800 p-4 z-40 animate-in fade-in slide-in-from-top-4 duration-200 text-left">
-            <div className="p-4 mb-2">
-              <p className="text-sm font-black text-gray-900 dark:text-gray-100 uppercase tracking-tight">{displayName}</p>
-              <p className="text-[10px] font-bold text-gray-400 uppercase tracking-widest mt-1">{user.role}</p>
-            </div>
-            <div className="space-y-1">
-              <button 
-                onClick={() => { navigate('/settings'); setShowUserMenu(false); }}
-                className="w-full flex items-center gap-3 px-4 py-3 rounded-2xl text-[10px] font-black uppercase tracking-widest text-gray-500 hover:text-primary-900 hover:bg-primary-50 dark:hover:bg-primary-900/10 transition-all cursor-pointer"
-              >
-                <Settings size={14} /> Settings
-              </button>
-              <button 
-                onClick={() => { logout(); navigate('/login'); }}
-                className="w-full flex items-center gap-3 px-4 py-3 rounded-2xl text-[10px] font-black uppercase tracking-widest text-red-500 hover:bg-red-50 dark:hover:bg-red-900/10 transition-all cursor-pointer"
-              >
-                <X size={14} /> Sign Out
-              </button>
-            </div>
-          </div>
-        )}
+        {/* Mobile Dropdowns (anchor below the mobile header) */}
+        <div className="sm:hidden">
+          {showSearch && renderSearchPanel("fixed top-16 right-4 z-40")}
+          {showNotifications && renderNotificationsPanel("fixed top-16 right-4 z-40")}
+          {showUserMenu && renderUserMenuPanel("fixed top-16 right-4 z-40")}
+        </div>
 
         <main className="flex-1 p-4 sm:p-6 md:p-10 lg:p-16">
           <div className="max-w-7xl mx-auto">
             <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 md:gap-6 mb-6 sm:mb-8 lg:mb-12">
               <div className="text-left">
                 <h1 className="text-2xl md:text-3xl lg:text-4xl font-extrabold text-gray-900 dark:text-gray-100 tracking-tight">{pageTitle}</h1>
-                <p className="mt-2 sm:mt-3 text-sm sm:text-base md:text-lg text-gray-500 dark:text-gray-400">
-                  Welcome back, <span className="font-semibold text-primary-900 dark:text-primary-400">{displayName}</span>
-                </p>
+                {!welcomed && (
+                  <p className="mt-2 sm:mt-3 text-sm sm:text-base md:text-lg text-gray-500 dark:text-gray-400">
+                    Welcome back, <span className="font-semibold text-primary-900 dark:text-primary-400">{displayName}</span>
+                  </p>
+                )}
               </div>
 
               {/* Desktop Header Actions: Search & Notifications */}
-              <div className="hidden sm:flex items-center gap-4 self-end md:self-auto relative">
+              <div className="hidden sm:flex items-center gap-4 self-end md:self-auto relative z-50">
                 {/* Search Action */}
                 <div className="relative">
                   <button 
@@ -233,6 +257,7 @@ const AuthLayout: React.FC = () => {
                   >
                     <SearchIcon size={20} className="group-hover:scale-110 transition-transform" />
                   </button>
+                  {showSearch && renderSearchPanel("absolute right-0 top-[calc(100%+0.75rem)]")}
                 </div>
 
                 {/* Notifications Action */}
@@ -248,6 +273,7 @@ const AuthLayout: React.FC = () => {
                     <Bell size={20} className="group-hover:scale-110 transition-transform" />
                     <span className="absolute top-2 right-2 h-2.5 w-2.5 bg-red-500 border-2 border-white dark:border-gray-900 rounded-full animate-pulse" />
                   </button>
+                  {showNotifications && renderNotificationsPanel("absolute right-0 top-[calc(100%+0.75rem)]")}
                 </div>
 
                 <div className="h-10 w-px bg-gray-200 dark:bg-gray-800 mx-2 hidden md:block" />
@@ -262,6 +288,7 @@ const AuthLayout: React.FC = () => {
                       {displayName[0]}
                     </div>
                   </button>
+                  {showUserMenu && renderUserMenuPanel("absolute right-0 top-[calc(100%+0.75rem)]")}
                 </div>
               </div>
             </div>

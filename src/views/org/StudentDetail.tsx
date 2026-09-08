@@ -54,7 +54,7 @@ const OrgStudentDetail: React.FC = () => {
                     setError(null);
                 }
             } catch (err) {
-                console.warn("Failed to load member dossier:", err);
+                console.warn("Failed to load member record:", err);
                 if (!cancelled) setError("Could not load this member's profile. It may not exist.");
             } finally {
                 if (!cancelled) setLoading(false);
@@ -211,7 +211,7 @@ const OrgStudentDetail: React.FC = () => {
                     <div className="grid grid-cols-1 md:grid-cols-3 gap-10">
                         {[
                             { label: "College / Department", value: studentInfo.department, icon: Building2 },
-                            { label: "Course / Program", value: studentInfo.course, icon: BookOpen },
+                            { label: "Academic Program", value: studentInfo.course, icon: BookOpen },
                             { label: "Year Level", value: studentInfo.year, icon: CalendarIcon },
                             { label: "Section", value: studentInfo.section, icon: Users },
                             { label: "Campus", value: studentInfo.campus, icon: Building2 },

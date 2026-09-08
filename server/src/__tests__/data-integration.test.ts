@@ -128,7 +128,7 @@ describe('Data Integration API', () => {
       expect(badCourse.errors).toContain('Unrecognized academic program: NOTACOURSE');
 
       const missingId = res.body.records.find((r: { schoolId: string }) => r.schoolId === '');
-      expect(missingId.errors).toContain('Missing School ID Number');
+      expect(missingId.errors).toContain('Missing Student Number');
     });
 
     it('parses a real .xlsx workbook', async () => {

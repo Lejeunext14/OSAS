@@ -146,4 +146,3 @@ export const DEPARTMENT_ORGANIZATION_MAP: Record<string, { ssg: string; local: s
     "BSBA-FM": { ssg: "SSG", local: "JFMS", club: "Business Club" },
     "BSBA-OM": { ssg: "SSG", local: "JOES", club: "Business Club" }
 } as const;
-

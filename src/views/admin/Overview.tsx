@@ -253,7 +253,7 @@ const AdminOverview: React.FC = () => {
 									</div>
 									<div>
 										<p className="text-lg font-black text-gray-900 dark:text-gray-100 uppercase tracking-tight">Add Student</p>
-										<p className="text-xs font-bold text-gray-400 dark:text-gray-500 uppercase tracking-widest mt-1">Manual enrollment</p>
+										<p className="text-xs font-bold text-gray-400 dark:text-gray-500 uppercase tracking-widest mt-1">Create student record</p>
 									</div>
 								</div>
 								<div className="p-3 rounded-xl bg-gray-50 dark:bg-gray-800 group-hover:bg-primary-900 dark:group-hover:bg-primary-400 group-hover:text-white dark:group-hover:text-black transition-colors">
@@ -436,28 +436,28 @@ const AdminOverview: React.FC = () => {
 				</CustomModal>
 			)}
 
-			{/* SAS Validation Modal */}
+			{/* Student Affairs and Services status modal */}
 			<CustomModal 
 				show={showValidationModal} 
 				onClose={() => setShowValidationModal(false)} 
-				title="SAS Validation"
-				subtitle="System Verification"
+				title="Student Affairs and Services"
+				subtitle="System Status"
 				icon={CheckCircle2}
 			>
 				<div className="space-y-8 text-left">
 					<div className="p-6 rounded-2xl bg-blue-50 dark:bg-blue-900/20 border border-blue-100 dark:border-blue-900/30">
 						<p className="text-sm font-bold text-blue-900 dark:text-blue-300 leading-relaxed">
-							The SAS Validation system is currently synchronized with the central registrar database. 
+							The Student Affairs and Services system is currently synchronized with the central registrar database.
 							All automated checks are running optimally.
 						</p>
 					</div>
 					<div className="space-y-4">
 						<h4 className="text-[10px] font-black uppercase tracking-widest text-gray-400">System Checklist</h4>
 						{[
-							"Identity Verification Service",
+							"Student Identity Verification",
 							"Academic Record Linkage",
 							"Financial Clear-through",
-							"Cross-department Sync"
+							"Office Data Sync"
 						].map(item => (
 							<div key={item} className="flex items-center gap-3">
 								<div className="h-2 w-2 rounded-full bg-green-500" />
@@ -475,11 +475,11 @@ const AdminOverview: React.FC = () => {
 				</div>
 			</CustomModal>
 
-			{/* Student Rulebook Modal */}
+			{/* Student handbook modal */}
 			<CustomModal 
 				show={showRulebookModal} 
 				onClose={() => setShowRulebookModal(false)} 
-				title="Student Rulebook"
+				title="Student Handbook"
 				subtitle="Manuals & Guidelines"
 				icon={FileText}
 			>
@@ -487,8 +487,8 @@ const AdminOverview: React.FC = () => {
 					<div className="grid grid-cols-1 gap-4">
 						{[
 							{ title: "Academic Integrity", size: "2.4MB", type: "PDF" },
-							{ title: "Campus Conduct", size: "1.8MB", type: "PDF" },
-							{ title: "Organization Handbook", size: "3.1MB", type: "PDF" },
+							{ title: "Student Code of Conduct", size: "1.8MB", type: "PDF" },
+							{ title: "Student Organization Handbook", size: "3.1MB", type: "PDF" },
 							{ title: "Clearance Procedures", size: "0.9MB", type: "PDF" }
 						].map(doc => (
 							<button key={doc.title} className="p-6 rounded-2xl bg-white dark:bg-gray-800 border border-gray-100 dark:border-gray-700 hover:border-primary-900 transition-all flex items-center justify-between group">

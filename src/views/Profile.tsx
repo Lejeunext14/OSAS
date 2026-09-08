@@ -24,7 +24,7 @@ const Profile: React.FC = () => {
     { icon: User, label: 'First Name', value: profile?.firstName },
     { icon: User, label: 'Last Name', value: profile?.lastName },
     { icon: Building, label: 'Department', value: profile?.department },
-    { icon: Mail, label: 'School ID', value: profile?.schoolId },
+    { icon: Mail, label: 'Student Number', value: profile?.schoolId },
   ];
 
   return (

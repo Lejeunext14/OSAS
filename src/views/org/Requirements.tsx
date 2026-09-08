@@ -5,10 +5,10 @@ import AddRequirementModal, { type Requirement } from "../../components/org/AddR
 
 const Requirements: React.FC = () => {
 	const [reqs, setReqs] = useState<Requirement[]>([
-		{ id: "1", name: "Membership form", type: "Document", description: "Required for student compliance review" },
-		{ id: "2", name: "Proof of payment", type: "Payment Receipt", description: "Required for student compliance review" },
-		{ id: "3", name: "Student ID copy", type: "Digital ID", description: "Required for student compliance review" },
-		{ id: "4", name: "Event attendance confirmation", type: "Document", description: "Required for student compliance review" },
+		{ id: "1", name: "Membership form", type: "Document", description: "Required for clearance review" },
+		{ id: "2", name: "Proof of payment", type: "Payment Receipt", description: "Required for clearance review" },
+		{ id: "3", name: "Student ID copy", type: "Digital ID", description: "Required for clearance review" },
+		{ id: "4", name: "Event attendance confirmation", type: "Document", description: "Required for clearance review" },
 	]);
 
 	const [showAddModal, setShowAddModal] = useState(false);

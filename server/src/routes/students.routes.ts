@@ -87,7 +87,7 @@ studentsRouter.get(
   }
 });
 
-// GET /api/v1/students/:id - Get full student dossier
+// GET /api/v1/students/:id - Get full student record
 studentsRouter.get('/:id', authenticateToken, async (req: Request, res: Response) => {
   try {
     const id = String(req.params.id);
@@ -116,7 +116,7 @@ studentsRouter.get('/:id', authenticateToken, async (req: Request, res: Response
       return;
     }
 
-    // Students may only view their own dossier; admin/org may view any.
+    // Students may only view their own record; admin/org may view any.
     if (req.user?.role === UserRole.STUDENT && student.id !== req.user?.userId) {
       res.status(403).json({ error: 'Forbidden' });
       return;
@@ -130,6 +130,7 @@ studentsRouter.get('/:id', authenticateToken, async (req: Request, res: Response
       id: student.id,
       loginId: student.loginId,
       studentId: student.profile?.schoolId,
+      createdAt: student.createdAt.toISOString(),
       firstName: student.profile?.firstName,
       lastName: student.profile?.lastName,
       course: student.profile?.course,
@@ -160,7 +161,7 @@ studentsRouter.get('/:id', authenticateToken, async (req: Request, res: Response
     });
   } catch (error) {
     console.error('Fetch student detail error:', error);
-    res.status(500).json({ error: 'Failed to retrieve student dossier' });
+    res.status(500).json({ error: 'Failed to retrieve student record' });
   }
 });
 
@@ -321,7 +322,7 @@ studentsRouter.post(
       } = req.body;
 
       if (!schoolId || !firstName || !lastName || !course) {
-        res.status(400).json({ error: 'School ID, first name, last name, and course are required' });
+        res.status(400).json({ error: 'Student number, first name, last name, and academic program are required' });
         return;
       }
 
@@ -335,7 +336,7 @@ studentsRouter.post(
       });
 
       if (existingUser) {
-        res.status(409).json({ error: `Student with School ID ${schoolId} already exists` });
+        res.status(409).json({ error: `Student with number ${schoolId} already exists` });
         return;
       }
 

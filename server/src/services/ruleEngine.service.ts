@@ -48,6 +48,8 @@ export class RuleEngineService {
 
   /**
    * Ensures all required requirement records exist for a student for the specified active term.
+   * Uses the batch createMany approach (three queries instead of a per-requirement upsert loop)
+   * to avoid many sequential round trips on high-latency serverless Postgres connections.
    * Optionally run within an existing transaction client; otherwise uses the default prisma client.
    */
   static async syncStudentRequirements(
@@ -61,25 +63,17 @@ export class RuleEngineService {
     const definitions = await db.requirementDefinition.findMany({
       where: { code: { in: requiredCodes } },
     });
+    if (definitions.length === 0) return;
 
-    for (const def of definitions) {
-      await db.studentRequirement.upsert({
-        where: {
-          studentId_requirementId_termId: {
-            studentId,
-            requirementId: def.id,
-            termId,
-          },
-        },
-        update: {},
-        create: {
-          studentId,
-          requirementId: def.id,
-          termId,
-          status: ReqStatus.PENDING,
-        },
-      });
-    }
+    await db.studentRequirement.createMany({
+      data: definitions.map((def) => ({
+        studentId,
+        requirementId: def.id,
+        termId,
+        status: ReqStatus.PENDING,
+      })),
+      skipDuplicates: true,
+    });
   }
 
   /**

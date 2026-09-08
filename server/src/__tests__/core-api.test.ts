@@ -861,7 +861,7 @@ describe('Reports Export API', () => {
 
     const wb = new ExcelJS.Workbook();
     const workbook = await wb.xlsx.load(buf as never);
-    expect(workbook.worksheets.map((s) => s.name)).toEqual(['Summary', 'Department Compliance', 'Roster']);
+    expect(workbook.worksheets.map((s) => s.name)).toEqual(['Summary', 'Department Clearance Status', 'Student List']);
 
     const summarySheet = workbook.getWorksheet('Summary');
     const totalRow = summarySheet?.getRow(6);
@@ -869,11 +869,11 @@ describe('Reports Export API', () => {
     expect(Number(totalRow?.getCell(2).value)).toBeGreaterThanOrEqual(5);
     expect(summarySheet?.getCell('B2').value).toContain('2025-2026');
 
-    const deptSheet = workbook.getWorksheet('Department Compliance');
+    const deptSheet = workbook.getWorksheet('Department Clearance Status');
     const deptRows = deptSheet?.actualRowCount ?? 0;
     expect(deptRows).toBeGreaterThanOrEqual(5);
 
-    const rosterSheet = workbook.getWorksheet('Roster');
+    const rosterSheet = workbook.getWorksheet('Student List');
     const rosterRows = rosterSheet?.actualRowCount ?? 0;
     expect(rosterRows).toBeGreaterThanOrEqual(6);
   });
@@ -886,7 +886,7 @@ describe('Reports Export API', () => {
       .set('Authorization', `Bearer ${adminToken}`);
     const wb = new ExcelJS.Workbook();
     const workbook = await wb.xlsx.load(res.body as never);
-    const roster = workbook.getWorksheet('Roster');
+    const roster = workbook.getWorksheet('Student List');
     let found = false;
     roster?.eachRow((row) => {
       if (row.getCell(1).text === SEED_STUDENT_1 && row.getCell(8).text === 'Cleared') found = true;

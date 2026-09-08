@@ -311,7 +311,7 @@ export class DataIntegrationService {
       let isExistingInDb = false;
 
       if (!item.schoolId) {
-        errors.push('Missing School ID Number');
+        errors.push('Missing Student Number');
       } else if (seenIdsInFile.has(item.schoolId)) {
         isDuplicateInFile = true;
         duplicateCount++;

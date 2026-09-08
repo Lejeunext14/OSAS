@@ -15,8 +15,8 @@ const Reports: React.FC = () => {
 
 	const reportCategories = [
 		{ id: "missing", label: "Deficiency Ledger", desc: "List students with incomplete documentation", icon: Activity },
-		{ id: "compliance", label: "Requirements Audit", desc: "Overall organization requirements analytics", icon: ShieldCheck },
-		{ id: "history", label: "Upload History", desc: "Full log of institutional data uploads", icon: FileBarChart },
+		{ id: "compliance", label: "Clearance Requirements", desc: "Summary of organization clearance requirements", icon: ShieldCheck },
+		{ id: "history", label: "Upload History", desc: "Full log of organization data uploads", icon: FileBarChart },
 		{ id: "members", label: "Member Register", desc: "Detailed register of all associated students", icon: Users2 },
 	];
 

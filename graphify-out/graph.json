@@ -9,7 +9,7 @@
       "source_file": "eslint.config.js",
       "source_location": "L1",
       "id": "eslint_config_js",
-      "community": 25,
+      "community": 46,
       "norm_label": "eslint.config.js"
     },
     {
@@ -18,8 +18,44 @@
       "source_file": "vite.config.ts",
       "source_location": "L1",
       "id": "vite_config_ts",
-      "community": 26,
+      "community": 47,
       "norm_label": "vite.config.ts"
+    },
+    {
+      "label": "vitest.config.ts",
+      "file_type": "code",
+      "source_file": "vitest.config.ts",
+      "source_location": "L1",
+      "id": "vitest_config_ts",
+      "community": 48,
+      "norm_label": "vitest.config.ts"
+    },
+    {
+      "label": "neon.ts",
+      "file_type": "code",
+      "source_file": "neon.ts",
+      "source_location": "L1",
+      "id": "neon_ts",
+      "community": 49,
+      "norm_label": "neon.ts"
+    },
+    {
+      "label": "seed.ts",
+      "file_type": "code",
+      "source_file": "prisma/seed.ts",
+      "source_location": "L1",
+      "id": "prisma_seed_ts",
+      "community": 33,
+      "norm_label": "seed.ts"
+    },
+    {
+      "label": "main()",
+      "file_type": "code",
+      "source_file": "prisma/seed.ts",
+      "source_location": "L13",
+      "id": "prisma_seed_main",
+      "community": 33,
+      "norm_label": "main()"
     },
     {
       "label": "App.tsx",
@@ -27,16 +63,16 @@
       "source_file": "src/App.tsx",
       "source_location": "L1",
       "id": "src_app_tsx",
-      "community": 5,
+      "community": 23,
       "norm_label": "app.tsx"
     },
     {
       "label": "App()",
       "file_type": "code",
       "source_file": "src/App.tsx",
-      "source_location": "L32",
+      "source_location": "L35",
       "id": "src_app_app",
-      "community": 5,
+      "community": 23,
       "norm_label": "app()"
     },
     {
@@ -45,8 +81,44 @@
       "source_file": "src/main.tsx",
       "source_location": "L1",
       "id": "src_main_tsx",
-      "community": 5,
+      "community": 23,
       "norm_label": "main.tsx"
+    },
+    {
+      "label": "courses.ts",
+      "file_type": "code",
+      "source_file": "src/constants/courses.ts",
+      "source_location": "L1",
+      "id": "src_constants_courses_ts",
+      "community": 50,
+      "norm_label": "courses.ts"
+    },
+    {
+      "label": "apiErrorBus.ts",
+      "file_type": "code",
+      "source_file": "src/services/apiErrorBus.ts",
+      "source_location": "L1",
+      "id": "src_services_apierrorbus_ts",
+      "community": 0,
+      "norm_label": "apierrorbus.ts"
+    },
+    {
+      "label": "onApiRequestError()",
+      "file_type": "code",
+      "source_file": "src/services/apiErrorBus.ts",
+      "source_location": "L5",
+      "id": "services_apierrorbus_onapirequesterror",
+      "community": 0,
+      "norm_label": "onapirequesterror()"
+    },
+    {
+      "label": "emitApiRequestError()",
+      "file_type": "code",
+      "source_file": "src/services/apiErrorBus.ts",
+      "source_location": "L12",
+      "id": "services_apierrorbus_emitapirequesterror",
+      "community": 0,
+      "norm_label": "emitapirequesterror()"
     },
     {
       "label": "dataMocks.ts",
@@ -54,8 +126,98 @@
       "source_file": "src/services/dataMocks.ts",
       "source_location": "L1",
       "id": "src_services_datamocks_ts",
-      "community": 27,
+      "community": 51,
       "norm_label": "datamocks.ts"
+    },
+    {
+      "label": "api.ts",
+      "file_type": "code",
+      "source_file": "src/services/api.ts",
+      "source_location": "L1",
+      "id": "src_services_api_ts",
+      "community": 0,
+      "norm_label": "api.ts"
+    },
+    {
+      "label": "buildRequestError()",
+      "file_type": "code",
+      "source_file": "src/services/api.ts",
+      "source_location": "L8",
+      "id": "services_api_buildrequesterror",
+      "community": 0,
+      "norm_label": "buildrequesterror()"
+    },
+    {
+      "label": "statusTextFor()",
+      "file_type": "code",
+      "source_file": "src/services/api.ts",
+      "source_location": "L14",
+      "id": "services_api_statustextfor",
+      "community": 0,
+      "norm_label": "statustextfor()"
+    },
+    {
+      "label": "DataImportError",
+      "file_type": "code",
+      "source_file": "src/services/api.ts",
+      "source_location": "L231",
+      "id": "services_api_dataimporterror",
+      "community": 0,
+      "norm_label": "dataimporterror"
+    },
+    {
+      "label": ".constructor()",
+      "file_type": "code",
+      "source_file": "src/services/api.ts",
+      "source_location": "L235",
+      "id": "services_api_dataimporterror_constructor",
+      "community": 0,
+      "norm_label": ".constructor()"
+    },
+    {
+      "label": "ApiClient",
+      "file_type": "code",
+      "source_file": "src/services/api.ts",
+      "source_location": "L243",
+      "id": "services_api_apiclient",
+      "community": 0,
+      "norm_label": "apiclient"
+    },
+    {
+      "label": ".getHeaders()",
+      "file_type": "code",
+      "source_file": "src/services/api.ts",
+      "source_location": "L244",
+      "id": "services_api_apiclient_getheaders",
+      "community": 0,
+      "norm_label": ".getheaders()"
+    },
+    {
+      "label": ".request()",
+      "file_type": "code",
+      "source_file": "src/services/api.ts",
+      "source_location": "L255",
+      "id": "services_api_apiclient_request",
+      "community": 0,
+      "norm_label": ".request()"
+    },
+    {
+      "label": ".downloadBinary()",
+      "file_type": "code",
+      "source_file": "src/services/api.ts",
+      "source_location": "L275",
+      "id": "services_api_apiclient_downloadbinary",
+      "community": 0,
+      "norm_label": ".downloadbinary()"
+    },
+    {
+      "label": ".requestMultipart()",
+      "file_type": "code",
+      "source_file": "src/services/api.ts",
+      "source_location": "L304",
+      "id": "services_api_apiclient_requestmultipart",
+      "community": 0,
+      "norm_label": ".requestmultipart()"
     },
     {
       "label": "mockRegistry.ts",
@@ -63,7 +225,7 @@
       "source_file": "src/services/mockRegistry.ts",
       "source_location": "L1",
       "id": "src_services_mockregistry_ts",
-      "community": 28,
+      "community": 52,
       "norm_label": "mockregistry.ts"
     },
     {
@@ -72,7 +234,7 @@
       "source_file": "src/services/authService.ts",
       "source_location": "L1",
       "id": "src_services_authservice_ts",
-      "community": 0,
+      "community": 5,
       "norm_label": "authservice.ts"
     },
     {
@@ -81,7 +243,7 @@
       "source_file": "src/services/authService.ts",
       "source_location": "L4",
       "id": "services_authservice_authservice",
-      "community": 0,
+      "community": 5,
       "norm_label": "authservice"
     },
     {
@@ -90,7 +252,7 @@
       "source_file": "src/services/authService.ts",
       "source_location": "L8",
       "id": "services_authservice_authservice_constructor",
-      "community": 0,
+      "community": 5,
       "norm_label": ".constructor()"
     },
     {
@@ -99,7 +261,7 @@
       "source_file": "src/services/authService.ts",
       "source_location": "L10",
       "id": "services_authservice_authservice_getinstance",
-      "community": 0,
+      "community": 5,
       "norm_label": ".getinstance()"
     },
     {
@@ -108,7 +270,7 @@
       "source_file": "src/services/authService.ts",
       "source_location": "L17",
       "id": "services_authservice_authservice_login",
-      "community": 0,
+      "community": 5,
       "norm_label": ".login()"
     },
     {
@@ -117,7 +279,7 @@
       "source_file": "src/services/authService.ts",
       "source_location": "L30",
       "id": "services_authservice_authservice_getcurrentuser",
-      "community": 0,
+      "community": 5,
       "norm_label": ".getcurrentuser()"
     },
     {
@@ -126,8 +288,17 @@
       "source_file": "src/services/authService.ts",
       "source_location": "L58",
       "id": "services_authservice_authservice_logout",
-      "community": 0,
+      "community": 5,
       "norm_label": ".logout()"
+    },
+    {
+      "label": "ToastContext.tsx",
+      "file_type": "code",
+      "source_file": "src/context/ToastContext.tsx",
+      "source_location": "L1",
+      "id": "src_context_toastcontext_tsx",
+      "community": 53,
+      "norm_label": "toastcontext.tsx"
     },
     {
       "label": "ThemeContext.tsx",
@@ -135,16 +306,16 @@
       "source_file": "src/context/ThemeContext.tsx",
       "source_location": "L1",
       "id": "src_context_themecontext_tsx",
-      "community": 12,
+      "community": 34,
       "norm_label": "themecontext.tsx"
     },
     {
       "label": "useTheme()",
       "file_type": "code",
       "source_file": "src/context/ThemeContext.tsx",
-      "source_location": "L54",
+      "source_location": "L64",
       "id": "context_themecontext_usetheme",
-      "community": 12,
+      "community": 34,
       "norm_label": "usetheme()"
     },
     {
@@ -153,16 +324,16 @@
       "source_file": "src/context/AuthContext.tsx",
       "source_location": "L1",
       "id": "src_context_authcontext_tsx",
-      "community": 2,
+      "community": 17,
       "norm_label": "authcontext.tsx"
     },
     {
       "label": "useAuth()",
       "file_type": "code",
       "source_file": "src/context/AuthContext.tsx",
-      "source_location": "L47",
+      "source_location": "L74",
       "id": "context_authcontext_useauth",
-      "community": 2,
+      "community": 17,
       "norm_label": "useauth()"
     },
     {
@@ -171,8 +342,17 @@
       "source_file": "src/views/OrgDashboard.tsx",
       "source_location": "L1",
       "id": "src_views_orgdashboard_tsx",
-      "community": 29,
+      "community": 35,
       "norm_label": "orgdashboard.tsx"
+    },
+    {
+      "label": "load()",
+      "file_type": "code",
+      "source_file": "src/views/OrgDashboard.tsx",
+      "source_location": "L19",
+      "id": "views_orgdashboard_load",
+      "community": 35,
+      "norm_label": "load()"
     },
     {
       "label": "Login.tsx",
@@ -180,16 +360,16 @@
       "source_file": "src/views/Login.tsx",
       "source_location": "L1",
       "id": "src_views_login_tsx",
-      "community": 0,
+      "community": 5,
       "norm_label": "login.tsx"
     },
     {
       "label": "handleSubmit()",
       "file_type": "code",
       "source_file": "src/views/Login.tsx",
-      "source_location": "L29",
+      "source_location": "L31",
       "id": "views_login_handlesubmit",
-      "community": 0,
+      "community": 5,
       "norm_label": "handlesubmit()"
     },
     {
@@ -198,17 +378,26 @@
       "source_file": "src/views/StudentDashboard.tsx",
       "source_location": "L1",
       "id": "src_views_studentdashboard_tsx",
-      "community": 13,
+      "community": 24,
       "norm_label": "studentdashboard.tsx"
     },
     {
-      "label": "profile()",
+      "label": "loadStudentRecord()",
       "file_type": "code",
       "source_file": "src/views/StudentDashboard.tsx",
-      "source_location": "L90",
-      "id": "views_studentdashboard_profile",
-      "community": 13,
-      "norm_label": "profile()"
+      "source_location": "L80",
+      "id": "views_studentdashboard_loadstudentrecord",
+      "community": 24,
+      "norm_label": "loadstudentrecord()"
+    },
+    {
+      "label": "async()",
+      "file_type": "code",
+      "source_file": "src/views/StudentDashboard.tsx",
+      "source_location": "L458",
+      "id": "views_studentdashboard_async",
+      "community": 24,
+      "norm_label": "async()"
     },
     {
       "label": "Settings.tsx",
@@ -216,16 +405,52 @@
       "source_file": "src/views/Settings.tsx",
       "source_location": "L1",
       "id": "src_views_settings_tsx",
-      "community": 14,
+      "community": 10,
       "norm_label": "settings.tsx"
+    },
+    {
+      "label": "load()",
+      "file_type": "code",
+      "source_file": "src/views/Settings.tsx",
+      "source_location": "L54",
+      "id": "views_settings_load",
+      "community": 10,
+      "norm_label": "load()"
+    },
+    {
+      "label": "refreshTerms()",
+      "file_type": "code",
+      "source_file": "src/views/Settings.tsx",
+      "source_location": "L71",
+      "id": "views_settings_refreshterms",
+      "community": 10,
+      "norm_label": "refreshterms()"
+    },
+    {
+      "label": "handleUpdateGlobalTerm()",
+      "file_type": "code",
+      "source_file": "src/views/Settings.tsx",
+      "source_location": "L82",
+      "id": "views_settings_handleupdateglobalterm",
+      "community": 10,
+      "norm_label": "handleupdateglobalterm()"
+    },
+    {
+      "label": "formatTermLabel()",
+      "file_type": "code",
+      "source_file": "src/views/Settings.tsx",
+      "source_location": "L104",
+      "id": "views_settings_formattermlabel",
+      "community": 10,
+      "norm_label": "formattermlabel()"
     },
     {
       "label": "CustomSwitch()",
       "file_type": "code",
       "source_file": "src/views/Settings.tsx",
-      "source_location": "L36",
+      "source_location": "L107",
       "id": "views_settings_customswitch",
-      "community": 14,
+      "community": 10,
       "norm_label": "customswitch()"
     },
     {
@@ -234,7 +459,7 @@
       "source_file": "src/views/Profile.tsx",
       "source_location": "L1",
       "id": "src_views_profile_tsx",
-      "community": 30,
+      "community": 54,
       "norm_label": "profile.tsx"
     },
     {
@@ -243,7 +468,7 @@
       "source_file": "src/views/Contact.tsx",
       "source_location": "L1",
       "id": "src_views_contact_tsx",
-      "community": 15,
+      "community": 36,
       "norm_label": "contact.tsx"
     },
     {
@@ -252,7 +477,7 @@
       "source_file": "src/views/Contact.tsx",
       "source_location": "L6",
       "id": "views_contact_handlesubmit",
-      "community": 15,
+      "community": 36,
       "norm_label": "handlesubmit()"
     },
     {
@@ -261,8 +486,26 @@
       "source_file": "src/views/admin/Overview.tsx",
       "source_location": "L1",
       "id": "src_views_admin_overview_tsx",
-      "community": 31,
+      "community": 25,
       "norm_label": "overview.tsx"
+    },
+    {
+      "label": "handleSasExport()",
+      "file_type": "code",
+      "source_file": "src/views/admin/Overview.tsx",
+      "source_location": "L25",
+      "id": "admin_overview_handlesasexport",
+      "community": 25,
+      "norm_label": "handlesasexport()"
+    },
+    {
+      "label": "loadReport()",
+      "file_type": "code",
+      "source_file": "src/views/admin/Overview.tsx",
+      "source_location": "L39",
+      "id": "admin_overview_loadreport",
+      "community": 25,
+      "norm_label": "loadreport()"
     },
     {
       "label": "Report.tsx",
@@ -270,7 +513,7 @@
       "source_file": "src/views/admin/Report.tsx",
       "source_location": "L1",
       "id": "src_views_admin_report_tsx",
-      "community": 32,
+      "community": 55,
       "norm_label": "report.tsx"
     },
     {
@@ -279,17 +522,80 @@
       "source_file": "src/views/admin/StudentManagement.tsx",
       "source_location": "L1",
       "id": "src_views_admin_studentmanagement_tsx",
-      "community": 16,
+      "community": 11,
       "norm_label": "studentmanagement.tsx"
+    },
+    {
+      "label": "normalizeStatus()",
+      "file_type": "code",
+      "source_file": "src/views/admin/StudentManagement.tsx",
+      "source_location": "L17",
+      "id": "admin_studentmanagement_normalizestatus",
+      "community": 11,
+      "norm_label": "normalizestatus()"
+    },
+    {
+      "label": "fetchStudents()",
+      "file_type": "code",
+      "source_file": "src/views/admin/StudentManagement.tsx",
+      "source_location": "L40",
+      "id": "admin_studentmanagement_fetchstudents",
+      "community": 11,
+      "norm_label": "fetchstudents()"
     },
     {
       "label": "toggleStatus()",
       "file_type": "code",
       "source_file": "src/views/admin/StudentManagement.tsx",
-      "source_location": "L43",
+      "source_location": "L93",
       "id": "admin_studentmanagement_togglestatus",
-      "community": 16,
+      "community": 11,
       "norm_label": "togglestatus()"
+    },
+    {
+      "label": "handleFilterChange()",
+      "file_type": "code",
+      "source_file": "src/views/admin/StudentManagement.tsx",
+      "source_location": "L101",
+      "id": "admin_studentmanagement_handlefilterchange",
+      "community": 11,
+      "norm_label": "handlefilterchange()"
+    },
+    {
+      "label": "handleDelete()",
+      "file_type": "code",
+      "source_file": "src/views/admin/StudentManagement.tsx",
+      "source_location": "L106",
+      "id": "admin_studentmanagement_handledelete",
+      "community": 11,
+      "norm_label": "handledelete()"
+    },
+    {
+      "label": "Analytics.tsx",
+      "file_type": "code",
+      "source_file": "src/views/admin/Analytics.tsx",
+      "source_location": "L1",
+      "id": "src_views_admin_analytics_tsx",
+      "community": 26,
+      "norm_label": "analytics.tsx"
+    },
+    {
+      "label": "load()",
+      "file_type": "code",
+      "source_file": "src/views/admin/Analytics.tsx",
+      "source_location": "L14",
+      "id": "admin_analytics_load",
+      "community": 26,
+      "norm_label": "load()"
+    },
+    {
+      "label": "refresh()",
+      "file_type": "code",
+      "source_file": "src/views/admin/Analytics.tsx",
+      "source_location": "L29",
+      "id": "admin_analytics_refresh",
+      "community": 26,
+      "norm_label": "refresh()"
     },
     {
       "label": "DatabaseBackup.tsx",
@@ -297,17 +603,80 @@
       "source_file": "src/views/admin/DatabaseBackup.tsx",
       "source_location": "L1",
       "id": "src_views_admin_databasebackup_tsx",
-      "community": 17,
+      "community": 6,
       "norm_label": "databasebackup.tsx"
+    },
+    {
+      "label": "formatSize()",
+      "file_type": "code",
+      "source_file": "src/views/admin/DatabaseBackup.tsx",
+      "source_location": "L19",
+      "id": "admin_databasebackup_formatsize",
+      "community": 6,
+      "norm_label": "formatsize()"
+    },
+    {
+      "label": "formatDate()",
+      "file_type": "code",
+      "source_file": "src/views/admin/DatabaseBackup.tsx",
+      "source_location": "L24",
+      "id": "admin_databasebackup_formatdate",
+      "community": 6,
+      "norm_label": "formatdate()"
+    },
+    {
+      "label": "shortChecksum()",
+      "file_type": "code",
+      "source_file": "src/views/admin/DatabaseBackup.tsx",
+      "source_location": "L35",
+      "id": "admin_databasebackup_shortchecksum",
+      "community": 6,
+      "norm_label": "shortchecksum()"
+    },
+    {
+      "label": "loadRecords()",
+      "file_type": "code",
+      "source_file": "src/views/admin/DatabaseBackup.tsx",
+      "source_location": "L54",
+      "id": "admin_databasebackup_loadrecords",
+      "community": 6,
+      "norm_label": "loadrecords()"
+    },
+    {
+      "label": "refreshRecords()",
+      "file_type": "code",
+      "source_file": "src/views/admin/DatabaseBackup.tsx",
+      "source_location": "L69",
+      "id": "admin_databasebackup_refreshrecords",
+      "community": 6,
+      "norm_label": "refreshrecords()"
     },
     {
       "label": "handleStartBackup()",
       "file_type": "code",
       "source_file": "src/views/admin/DatabaseBackup.tsx",
-      "source_location": "L34",
+      "source_location": "L78",
       "id": "admin_databasebackup_handlestartbackup",
-      "community": 17,
+      "community": 6,
       "norm_label": "handlestartbackup()"
+    },
+    {
+      "label": "openRestoreModal()",
+      "file_type": "code",
+      "source_file": "src/views/admin/DatabaseBackup.tsx",
+      "source_location": "L93",
+      "id": "admin_databasebackup_openrestoremodal",
+      "community": 6,
+      "norm_label": "openrestoremodal()"
+    },
+    {
+      "label": "handleRestore()",
+      "file_type": "code",
+      "source_file": "src/views/admin/DatabaseBackup.tsx",
+      "source_location": "L100",
+      "id": "admin_databasebackup_handlerestore",
+      "community": 6,
+      "norm_label": "handlerestore()"
     },
     {
       "label": "OrgManagement.tsx",
@@ -315,8 +684,116 @@
       "source_file": "src/views/admin/OrgManagement.tsx",
       "source_location": "L1",
       "id": "src_views_admin_orgmanagement_tsx",
-      "community": 33,
+      "community": 27,
       "norm_label": "orgmanagement.tsx"
+    },
+    {
+      "label": "fetchOrgs()",
+      "file_type": "code",
+      "source_file": "src/views/admin/OrgManagement.tsx",
+      "source_location": "L18",
+      "id": "admin_orgmanagement_fetchorgs",
+      "community": 27,
+      "norm_label": "fetchorgs()"
+    },
+    {
+      "label": "handleSaveOrg()",
+      "file_type": "code",
+      "source_file": "src/views/admin/OrgManagement.tsx",
+      "source_location": "L36",
+      "id": "admin_orgmanagement_handlesaveorg",
+      "community": 27,
+      "norm_label": "handlesaveorg()"
+    },
+    {
+      "label": "StudentDetail.tsx",
+      "file_type": "code",
+      "source_file": "src/views/admin/StudentDetail.tsx",
+      "source_location": "L1",
+      "id": "src_views_admin_studentdetail_tsx",
+      "community": 4,
+      "norm_label": "studentdetail.tsx"
+    },
+    {
+      "label": "formatTerm()",
+      "file_type": "code",
+      "source_file": "src/views/admin/StudentDetail.tsx",
+      "source_location": "L51",
+      "id": "admin_studentdetail_formatterm",
+      "community": 4,
+      "norm_label": "formatterm()"
+    },
+    {
+      "label": "statusLabel()",
+      "file_type": "code",
+      "source_file": "src/views/admin/StudentDetail.tsx",
+      "source_location": "L60",
+      "id": "admin_studentdetail_statuslabel",
+      "community": 4,
+      "norm_label": "statuslabel()"
+    },
+    {
+      "label": "loadStudentData()",
+      "file_type": "code",
+      "source_file": "src/views/admin/StudentDetail.tsx",
+      "source_location": "L110",
+      "id": "admin_studentdetail_loadstudentdata",
+      "community": 4,
+      "norm_label": "loadstudentdata()"
+    },
+    {
+      "label": "handleInputChange()",
+      "file_type": "code",
+      "source_file": "src/views/admin/StudentDetail.tsx",
+      "source_location": "L175",
+      "id": "admin_studentdetail_handleinputchange",
+      "community": 4,
+      "norm_label": "handleinputchange()"
+    },
+    {
+      "label": "toggleRequirement()",
+      "file_type": "code",
+      "source_file": "src/views/admin/StudentDetail.tsx",
+      "source_location": "L181",
+      "id": "admin_studentdetail_togglerequirement",
+      "community": 4,
+      "norm_label": "togglerequirement()"
+    },
+    {
+      "label": "handleSave()",
+      "file_type": "code",
+      "source_file": "src/views/admin/StudentDetail.tsx",
+      "source_location": "L209",
+      "id": "admin_studentdetail_handlesave",
+      "community": 4,
+      "norm_label": "handlesave()"
+    },
+    {
+      "label": "handleDownloadSlip()",
+      "file_type": "code",
+      "source_file": "src/views/admin/StudentDetail.tsx",
+      "source_location": "L249",
+      "id": "admin_studentdetail_handledownloadslip",
+      "community": 4,
+      "norm_label": "handledownloadslip()"
+    },
+    {
+      "label": "handleCancel()",
+      "file_type": "code",
+      "source_file": "src/views/admin/StudentDetail.tsx",
+      "source_location": "L263",
+      "id": "admin_studentdetail_handlecancel",
+      "community": 4,
+      "norm_label": "handlecancel()"
+    },
+    {
+      "label": "CustomSwitch()",
+      "file_type": "code",
+      "source_file": "src/views/admin/StudentDetail.tsx",
+      "source_location": "L334",
+      "id": "admin_studentdetail_customswitch",
+      "community": 4,
+      "norm_label": "customswitch()"
     },
     {
       "label": "Calendar.tsx",
@@ -328,10 +805,55 @@
       "norm_label": "calendar.tsx"
     },
     {
+      "label": "toDateKey()",
+      "file_type": "code",
+      "source_file": "src/views/admin/Calendar.tsx",
+      "source_location": "L33",
+      "id": "admin_calendar_todatekey",
+      "community": 1,
+      "norm_label": "todatekey()"
+    },
+    {
+      "label": "eventDateKey()",
+      "file_type": "code",
+      "source_file": "src/views/admin/Calendar.tsx",
+      "source_location": "L35",
+      "id": "admin_calendar_eventdatekey",
+      "community": 1,
+      "norm_label": "eventdatekey()"
+    },
+    {
+      "label": "emptyForm()",
+      "file_type": "code",
+      "source_file": "src/views/admin/Calendar.tsx",
+      "source_location": "L48",
+      "id": "admin_calendar_emptyform",
+      "community": 1,
+      "norm_label": "emptyform()"
+    },
+    {
+      "label": "formFromEvent()",
+      "file_type": "code",
+      "source_file": "src/views/admin/Calendar.tsx",
+      "source_location": "L54",
+      "id": "admin_calendar_formfromevent",
+      "community": 1,
+      "norm_label": "formfromevent()"
+    },
+    {
+      "label": "load()",
+      "file_type": "code",
+      "source_file": "src/views/admin/Calendar.tsx",
+      "source_location": "L82",
+      "id": "admin_calendar_load",
+      "community": 1,
+      "norm_label": "load()"
+    },
+    {
       "label": "daysInMonth()",
       "file_type": "code",
       "source_file": "src/views/admin/Calendar.tsx",
-      "source_location": "L18",
+      "source_location": "L97",
       "id": "admin_calendar_daysinmonth",
       "community": 1,
       "norm_label": "daysinmonth()"
@@ -340,7 +862,7 @@
       "label": "firstDayOfMonth()",
       "file_type": "code",
       "source_file": "src/views/admin/Calendar.tsx",
-      "source_location": "L19",
+      "source_location": "L98",
       "id": "admin_calendar_firstdayofmonth",
       "community": 1,
       "norm_label": "firstdayofmonth()"
@@ -349,7 +871,7 @@
       "label": "prevMonth()",
       "file_type": "code",
       "source_file": "src/views/admin/Calendar.tsx",
-      "source_location": "L24",
+      "source_location": "L102",
       "id": "admin_calendar_prevmonth",
       "community": 1,
       "norm_label": "prevmonth()"
@@ -358,64 +880,100 @@
       "label": "nextMonth()",
       "file_type": "code",
       "source_file": "src/views/admin/Calendar.tsx",
-      "source_location": "L25",
+      "source_location": "L104",
       "id": "admin_calendar_nextmonth",
       "community": 1,
       "norm_label": "nextmonth()"
     },
     {
-      "label": "goToday()",
+      "label": "openAddModal()",
       "file_type": "code",
       "source_file": "src/views/admin/Calendar.tsx",
-      "source_location": "L26",
-      "id": "admin_calendar_gotoday",
+      "source_location": "L115",
+      "id": "admin_calendar_openaddmodal",
       "community": 1,
-      "norm_label": "gotoday()"
+      "norm_label": "openaddmodal()"
     },
     {
-      "label": "handleAddEvent()",
+      "label": "openEditModal()",
       "file_type": "code",
       "source_file": "src/views/admin/Calendar.tsx",
-      "source_location": "L28",
-      "id": "admin_calendar_handleaddevent",
+      "source_location": "L122",
+      "id": "admin_calendar_openeditmodal",
       "community": 1,
-      "norm_label": "handleaddevent()"
+      "norm_label": "openeditmodal()"
     },
     {
-      "label": "RequirementsMonitoring.tsx",
+      "label": "handleSubmit()",
       "file_type": "code",
-      "source_file": "src/views/admin/RequirementsMonitoring.tsx",
+      "source_file": "src/views/admin/Calendar.tsx",
+      "source_location": "L130",
+      "id": "admin_calendar_handlesubmit",
+      "community": 1,
+      "norm_label": "handlesubmit()"
+    },
+    {
+      "label": "handleDelete()",
+      "file_type": "code",
+      "source_file": "src/views/admin/Calendar.tsx",
+      "source_location": "L158",
+      "id": "admin_calendar_handledelete",
+      "community": 1,
+      "norm_label": "handledelete()"
+    },
+    {
+      "label": "closeModals()",
+      "file_type": "code",
+      "source_file": "src/views/admin/Calendar.tsx",
+      "source_location": "L170",
+      "id": "admin_calendar_closemodals",
+      "community": 1,
+      "norm_label": "closemodals()"
+    },
+    {
+      "label": "DataIntegration.tsx",
+      "file_type": "code",
+      "source_file": "src/views/admin/DataIntegration.tsx",
       "source_location": "L1",
-      "id": "src_views_admin_requirementsmonitoring_tsx",
-      "community": 3,
-      "norm_label": "requirementsmonitoring.tsx"
+      "id": "src_views_admin_dataintegration_tsx",
+      "community": 13,
+      "norm_label": "dataintegration.tsx"
     },
     {
-      "label": "toggleStatus()",
+      "label": "clearFeedback()",
       "file_type": "code",
-      "source_file": "src/views/admin/RequirementsMonitoring.tsx",
-      "source_location": "L28",
-      "id": "admin_requirementsmonitoring_togglestatus",
-      "community": 3,
-      "norm_label": "togglestatus()"
+      "source_file": "src/views/admin/DataIntegration.tsx",
+      "source_location": "L37",
+      "id": "admin_dataintegration_clearfeedback",
+      "community": 13,
+      "norm_label": "clearfeedback()"
     },
     {
-      "label": "handleUpdateProgress()",
+      "label": "loadHistory()",
       "file_type": "code",
-      "source_file": "src/views/admin/RequirementsMonitoring.tsx",
-      "source_location": "L34",
-      "id": "admin_requirementsmonitoring_handleupdateprogress",
-      "community": 3,
-      "norm_label": "handleupdateprogress()"
+      "source_file": "src/views/admin/DataIntegration.tsx",
+      "source_location": "L43",
+      "id": "admin_dataintegration_loadhistory",
+      "community": 13,
+      "norm_label": "loadhistory()"
     },
     {
-      "label": "handleStudentClick()",
+      "label": "handleFileSelect()",
       "file_type": "code",
-      "source_file": "src/views/admin/RequirementsMonitoring.tsx",
-      "source_location": "L45",
-      "id": "admin_requirementsmonitoring_handlestudentclick",
-      "community": 3,
-      "norm_label": "handlestudentclick()"
+      "source_file": "src/views/admin/DataIntegration.tsx",
+      "source_location": "L61",
+      "id": "admin_dataintegration_handlefileselect",
+      "community": 13,
+      "norm_label": "handlefileselect()"
+    },
+    {
+      "label": "handleExecuteImport()",
+      "file_type": "code",
+      "source_file": "src/views/admin/DataIntegration.tsx",
+      "source_location": "L78",
+      "id": "admin_dataintegration_handleexecuteimport",
+      "community": 13,
+      "norm_label": "handleexecuteimport()"
     },
     {
       "label": "Requirements.tsx",
@@ -423,7 +981,7 @@
       "source_file": "src/views/org/Requirements.tsx",
       "source_location": "L1",
       "id": "src_views_org_requirements_tsx",
-      "community": 4,
+      "community": 16,
       "norm_label": "requirements.tsx"
     },
     {
@@ -432,7 +990,7 @@
       "source_file": "src/views/org/Requirements.tsx",
       "source_location": "L17",
       "id": "org_requirements_handleaddorupdate",
-      "community": 4,
+      "community": 16,
       "norm_label": "handleaddorupdate()"
     },
     {
@@ -441,7 +999,7 @@
       "source_file": "src/views/org/Requirements.tsx",
       "source_location": "L30",
       "id": "org_requirements_handledelete",
-      "community": 4,
+      "community": 16,
       "norm_label": "handledelete()"
     },
     {
@@ -450,34 +1008,34 @@
       "source_file": "src/views/org/Requirements.tsx",
       "source_location": "L34",
       "id": "org_requirements_openedit",
-      "community": 4,
+      "community": 16,
       "norm_label": "openedit()"
     },
     {
-      "label": "UploadsSubmissions.tsx",
+      "label": "Uploads.tsx",
       "file_type": "code",
-      "source_file": "src/views/org/UploadsSubmissions.tsx",
+      "source_file": "src/views/org/Uploads.tsx",
       "source_location": "L1",
-      "id": "src_views_org_uploadssubmissions_tsx",
-      "community": 6,
-      "norm_label": "uploadssubmissions.tsx"
+      "id": "src_views_org_uploads_tsx",
+      "community": 28,
+      "norm_label": "uploads.tsx"
     },
     {
       "label": "handleUpload()",
       "file_type": "code",
-      "source_file": "src/views/org/UploadsSubmissions.tsx",
+      "source_file": "src/views/org/Uploads.tsx",
       "source_location": "L17",
-      "id": "org_uploadssubmissions_handleupload",
-      "community": 6,
+      "id": "org_uploads_handleupload",
+      "community": 28,
       "norm_label": "handleupload()"
     },
     {
       "label": "handleDelete()",
       "file_type": "code",
-      "source_file": "src/views/org/UploadsSubmissions.tsx",
+      "source_file": "src/views/org/Uploads.tsx",
       "source_location": "L28",
-      "id": "org_uploadssubmissions_handledelete",
-      "community": 6,
+      "id": "org_uploads_handledelete",
+      "community": 28,
       "norm_label": "handledelete()"
     },
     {
@@ -486,26 +1044,53 @@
       "source_file": "src/views/org/Students.tsx",
       "source_location": "L1",
       "id": "src_views_org_students_tsx",
-      "community": 7,
+      "community": 12,
       "norm_label": "students.tsx"
+    },
+    {
+      "label": "load()",
+      "file_type": "code",
+      "source_file": "src/views/org/Students.tsx",
+      "source_location": "L44",
+      "id": "org_students_load",
+      "community": 12,
+      "norm_label": "load()"
+    },
+    {
+      "label": "stageFor()",
+      "file_type": "code",
+      "source_file": "src/views/org/Students.tsx",
+      "source_location": "L77",
+      "id": "org_students_stagefor",
+      "community": 12,
+      "norm_label": "stagefor()"
     },
     {
       "label": "toggleStage()",
       "file_type": "code",
       "source_file": "src/views/org/Students.tsx",
-      "source_location": "L49",
+      "source_location": "L96",
       "id": "org_students_togglestage",
-      "community": 7,
+      "community": 12,
       "norm_label": "togglestage()"
     },
     {
       "label": "handleAddMember()",
       "file_type": "code",
       "source_file": "src/views/org/Students.tsx",
-      "source_location": "L57",
+      "source_location": "L104",
       "id": "org_students_handleaddmember",
-      "community": 7,
+      "community": 12,
       "norm_label": "handleaddmember()"
+    },
+    {
+      "label": "handleExportExcel()",
+      "file_type": "code",
+      "source_file": "src/views/org/Students.tsx",
+      "source_location": "L108",
+      "id": "org_students_handleexportexcel",
+      "community": 12,
+      "norm_label": "handleexportexcel()"
     },
     {
       "label": "Reports.tsx",
@@ -513,17 +1098,26 @@
       "source_file": "src/views/org/Reports.tsx",
       "source_location": "L1",
       "id": "src_views_org_reports_tsx",
-      "community": 34,
+      "community": 56,
       "norm_label": "reports.tsx"
     },
     {
-      "label": "Requirements.tsx",
+      "label": "StudentDetail.tsx",
       "file_type": "code",
-      "source_file": "src/views/student/Requirements.tsx",
+      "source_file": "src/views/org/StudentDetail.tsx",
       "source_location": "L1",
-      "id": "src_views_student_requirements_tsx",
-      "community": 35,
-      "norm_label": "requirements.tsx"
+      "id": "src_views_org_studentdetail_tsx",
+      "community": 37,
+      "norm_label": "studentdetail.tsx"
+    },
+    {
+      "label": "load()",
+      "file_type": "code",
+      "source_file": "src/views/org/StudentDetail.tsx",
+      "source_location": "L48",
+      "id": "org_studentdetail_load",
+      "community": 37,
+      "norm_label": "load()"
     },
     {
       "label": "Sidebar.tsx",
@@ -531,16 +1125,16 @@
       "source_file": "src/components/Sidebar.tsx",
       "source_location": "L1",
       "id": "src_components_sidebar_tsx",
-      "community": 18,
+      "community": 38,
       "norm_label": "sidebar.tsx"
     },
     {
       "label": "getInitials()",
       "file_type": "code",
       "source_file": "src/components/Sidebar.tsx",
-      "source_location": "L62",
+      "source_location": "L69",
       "id": "components_sidebar_getinitials",
-      "community": 18,
+      "community": 38,
       "norm_label": "getinitials()"
     },
     {
@@ -549,7 +1143,7 @@
       "source_file": "src/components/ProtectedRoute.tsx",
       "source_location": "L1",
       "id": "src_components_protectedroute_tsx",
-      "community": 2,
+      "community": 17,
       "norm_label": "protectedroute.tsx"
     },
     {
@@ -558,7 +1152,7 @@
       "source_file": "src/components/ProtectedRoute.tsx",
       "source_location": "L10",
       "id": "components_protectedroute_protectedroute",
-      "community": 2,
+      "community": 17,
       "norm_label": "protectedroute()"
     },
     {
@@ -567,25 +1161,34 @@
       "source_file": "src/components/admin/ManualEnrollmentWizard.tsx",
       "source_location": "L1",
       "id": "src_components_admin_manualenrollmentwizard_tsx",
-      "community": 8,
+      "community": 18,
       "norm_label": "manualenrollmentwizard.tsx"
+    },
+    {
+      "label": "handleChange()",
+      "file_type": "code",
+      "source_file": "src/components/admin/ManualEnrollmentWizard.tsx",
+      "source_location": "L29",
+      "id": "admin_manualenrollmentwizard_handlechange",
+      "community": 18,
+      "norm_label": "handlechange()"
     },
     {
       "label": "handleClose()",
       "file_type": "code",
       "source_file": "src/components/admin/ManualEnrollmentWizard.tsx",
-      "source_location": "L15",
+      "source_location": "L33",
       "id": "admin_manualenrollmentwizard_handleclose",
-      "community": 8,
+      "community": 18,
       "norm_label": "handleclose()"
     },
     {
       "label": "handleComplete()",
       "file_type": "code",
       "source_file": "src/components/admin/ManualEnrollmentWizard.tsx",
-      "source_location": "L20",
+      "source_location": "L39",
       "id": "admin_manualenrollmentwizard_handlecomplete",
-      "community": 8,
+      "community": 18,
       "norm_label": "handlecomplete()"
     },
     {
@@ -594,16 +1197,16 @@
       "source_file": "src/components/admin/OrgProfileEditor.tsx",
       "source_location": "L1",
       "id": "src_components_admin_orgprofileeditor_tsx",
-      "community": 19,
+      "community": 39,
       "norm_label": "orgprofileeditor.tsx"
     },
     {
       "label": "handleSave()",
       "file_type": "code",
       "source_file": "src/components/admin/OrgProfileEditor.tsx",
-      "source_location": "L26",
+      "source_location": "L34",
       "id": "admin_orgprofileeditor_handlesave",
-      "community": 19,
+      "community": 39,
       "norm_label": "handlesave()"
     },
     {
@@ -612,25 +1215,34 @@
       "source_file": "src/components/admin/AddOrganizationWizard.tsx",
       "source_location": "L1",
       "id": "src_components_admin_addorganizationwizard_tsx",
-      "community": 9,
+      "community": 19,
       "norm_label": "addorganizationwizard.tsx"
     },
     {
       "label": "handleClose()",
       "file_type": "code",
       "source_file": "src/components/admin/AddOrganizationWizard.tsx",
-      "source_location": "L15",
+      "source_location": "L24",
       "id": "admin_addorganizationwizard_handleclose",
-      "community": 9,
+      "community": 19,
       "norm_label": "handleclose()"
+    },
+    {
+      "label": "nextStep()",
+      "file_type": "code",
+      "source_file": "src/components/admin/AddOrganizationWizard.tsx",
+      "source_location": "L34",
+      "id": "admin_addorganizationwizard_nextstep",
+      "community": 19,
+      "norm_label": "nextstep()"
     },
     {
       "label": "handleComplete()",
       "file_type": "code",
       "source_file": "src/components/admin/AddOrganizationWizard.tsx",
-      "source_location": "L20",
+      "source_location": "L43",
       "id": "admin_addorganizationwizard_handlecomplete",
-      "community": 9,
+      "community": 19,
       "norm_label": "handlecomplete()"
     },
     {
@@ -639,25 +1251,25 @@
       "source_file": "src/components/admin/StudentProfileEditor.tsx",
       "source_location": "L1",
       "id": "src_components_admin_studentprofileeditor_tsx",
-      "community": 10,
+      "community": 29,
       "norm_label": "studentprofileeditor.tsx"
     },
     {
       "label": "handleSave()",
       "file_type": "code",
       "source_file": "src/components/admin/StudentProfileEditor.tsx",
-      "source_location": "L31",
+      "source_location": "L32",
       "id": "admin_studentprofileeditor_handlesave",
-      "community": 10,
+      "community": 29,
       "norm_label": "handlesave()"
     },
     {
       "label": "toggleOrg()",
       "file_type": "code",
       "source_file": "src/components/admin/StudentProfileEditor.tsx",
-      "source_location": "L46",
+      "source_location": "L55",
       "id": "admin_studentprofileeditor_toggleorg",
-      "community": 10,
+      "community": 29,
       "norm_label": "toggleorg()"
     },
     {
@@ -666,26 +1278,8 @@
       "source_file": "src/components/admin/ReportViewerModal.tsx",
       "source_location": "L1",
       "id": "src_components_admin_reportviewermodal_tsx",
-      "community": 36,
+      "community": 57,
       "norm_label": "reportviewermodal.tsx"
-    },
-    {
-      "label": "StudentRequirementsChecklist.tsx",
-      "file_type": "code",
-      "source_file": "src/components/admin/StudentRequirementsChecklist.tsx",
-      "source_location": "L1",
-      "id": "src_components_admin_studentrequirementschecklist_tsx",
-      "community": 20,
-      "norm_label": "studentrequirementschecklist.tsx"
-    },
-    {
-      "label": "StudentRequirementsChecklist()",
-      "file_type": "code",
-      "source_file": "src/components/admin/StudentRequirementsChecklist.tsx",
-      "source_location": "L19",
-      "id": "admin_studentrequirementschecklist_studentrequirementschecklist",
-      "community": 20,
-      "norm_label": "studentrequirementschecklist()"
     },
     {
       "label": "InitiateUploadModal.tsx",
@@ -693,7 +1287,7 @@
       "source_file": "src/components/org/InitiateUploadModal.tsx",
       "source_location": "L1",
       "id": "src_components_org_initiateuploadmodal_tsx",
-      "community": 11,
+      "community": 30,
       "norm_label": "initiateuploadmodal.tsx"
     },
     {
@@ -702,7 +1296,7 @@
       "source_file": "src/components/org/InitiateUploadModal.tsx",
       "source_location": "L27",
       "id": "org_initiateuploadmodal_handlesubmit",
-      "community": 11,
+      "community": 30,
       "norm_label": "handlesubmit()"
     },
     {
@@ -711,7 +1305,7 @@
       "source_file": "src/components/org/InitiateUploadModal.tsx",
       "source_location": "L34",
       "id": "org_initiateuploadmodal_handlefilechange",
-      "community": 11,
+      "community": 30,
       "norm_label": "handlefilechange()"
     },
     {
@@ -720,7 +1314,7 @@
       "source_file": "src/components/org/AddRequirementModal.tsx",
       "source_location": "L1",
       "id": "src_components_org_addrequirementmodal_tsx",
-      "community": 21,
+      "community": 40,
       "norm_label": "addrequirementmodal.tsx"
     },
     {
@@ -729,8 +1323,53 @@
       "source_file": "src/components/org/AddRequirementModal.tsx",
       "source_location": "L20",
       "id": "org_addrequirementmodal_addrequirementmodal",
-      "community": 21,
+      "community": 40,
       "norm_label": "addrequirementmodal()"
+    },
+    {
+      "label": "BulkRequirementChecklistModal.tsx",
+      "file_type": "code",
+      "source_file": "src/components/org/BulkRequirementChecklistModal.tsx",
+      "source_location": "L1",
+      "id": "src_components_org_bulkrequirementchecklistmodal_tsx",
+      "community": 14,
+      "norm_label": "bulkrequirementchecklistmodal.tsx"
+    },
+    {
+      "label": "loadChecklist()",
+      "file_type": "code",
+      "source_file": "src/components/org/BulkRequirementChecklistModal.tsx",
+      "source_location": "L34",
+      "id": "org_bulkrequirementchecklistmodal_loadchecklist",
+      "community": 14,
+      "norm_label": "loadchecklist()"
+    },
+    {
+      "label": "handleFilterChange()",
+      "file_type": "code",
+      "source_file": "src/components/org/BulkRequirementChecklistModal.tsx",
+      "source_location": "L69",
+      "id": "org_bulkrequirementchecklistmodal_handlefilterchange",
+      "community": 14,
+      "norm_label": "handlefilterchange()"
+    },
+    {
+      "label": "handleCheckboxChange()",
+      "file_type": "code",
+      "source_file": "src/components/org/BulkRequirementChecklistModal.tsx",
+      "source_location": "L74",
+      "id": "org_bulkrequirementchecklistmodal_handlecheckboxchange",
+      "community": 14,
+      "norm_label": "handlecheckboxchange()"
+    },
+    {
+      "label": "async()",
+      "file_type": "code",
+      "source_file": "src/components/org/BulkRequirementChecklistModal.tsx",
+      "source_location": "L207",
+      "id": "org_bulkrequirementchecklistmodal_async",
+      "community": 14,
+      "norm_label": "async()"
     },
     {
       "label": "ExportConfigModal.tsx",
@@ -738,7 +1377,7 @@
       "source_file": "src/components/org/ExportConfigModal.tsx",
       "source_location": "L1",
       "id": "src_components_org_exportconfigmodal_tsx",
-      "community": 22,
+      "community": 41,
       "norm_label": "exportconfigmodal.tsx"
     },
     {
@@ -747,7 +1386,7 @@
       "source_file": "src/components/org/ExportConfigModal.tsx",
       "source_location": "L12",
       "id": "org_exportconfigmodal_exportconfigmodal",
-      "community": 22,
+      "community": 41,
       "norm_label": "exportconfigmodal()"
     },
     {
@@ -756,7 +1395,7 @@
       "source_file": "src/components/org/SubmissionLogModal.tsx",
       "source_location": "L1",
       "id": "src_components_org_submissionlogmodal_tsx",
-      "community": 23,
+      "community": 42,
       "norm_label": "submissionlogmodal.tsx"
     },
     {
@@ -765,7 +1404,7 @@
       "source_file": "src/components/org/SubmissionLogModal.tsx",
       "source_location": "L16",
       "id": "org_submissionlogmodal_getstatuscolor",
-      "community": 23,
+      "community": 42,
       "norm_label": "getstatuscolor()"
     },
     {
@@ -774,8 +1413,35 @@
       "source_file": "src/components/org/AddOrgMemberModal.tsx",
       "source_location": "L1",
       "id": "src_components_org_addorgmembermodal_tsx",
-      "community": 37,
+      "community": 20,
       "norm_label": "addorgmembermodal.tsx"
+    },
+    {
+      "label": "loadOrg()",
+      "file_type": "code",
+      "source_file": "src/components/org/AddOrgMemberModal.tsx",
+      "source_location": "L29",
+      "id": "org_addorgmembermodal_loadorg",
+      "community": 20,
+      "norm_label": "loadorg()"
+    },
+    {
+      "label": "handleCourseChange()",
+      "file_type": "code",
+      "source_file": "src/components/org/AddOrgMemberModal.tsx",
+      "source_location": "L85",
+      "id": "org_addorgmembermodal_handlecoursechange",
+      "community": 20,
+      "norm_label": "handlecoursechange()"
+    },
+    {
+      "label": "handleAdd()",
+      "file_type": "code",
+      "source_file": "src/components/org/AddOrgMemberModal.tsx",
+      "source_location": "L90",
+      "id": "org_addorgmembermodal_handleadd",
+      "community": 20,
+      "norm_label": "handleadd()"
     },
     {
       "label": "PieChart.tsx",
@@ -783,7 +1449,7 @@
       "source_file": "src/components/shared/PieChart.tsx",
       "source_location": "L1",
       "id": "src_components_shared_piechart_tsx",
-      "community": 24,
+      "community": 43,
       "norm_label": "piechart.tsx"
     },
     {
@@ -792,7 +1458,7 @@
       "source_file": "src/components/shared/PieChart.tsx",
       "source_location": "L18",
       "id": "shared_piechart_getcoordinatesforpercent",
-      "community": 24,
+      "community": 43,
       "norm_label": "getcoordinatesforpercent()"
     },
     {
@@ -801,7 +1467,7 @@
       "source_file": "src/components/shared/LegalModal.tsx",
       "source_location": "L1",
       "id": "src_components_shared_legalmodal_tsx",
-      "community": 38,
+      "community": 58,
       "norm_label": "legalmodal.tsx"
     },
     {
@@ -810,7 +1476,7 @@
       "source_file": "src/components/shared/CustomModal.tsx",
       "source_location": "L1",
       "id": "src_components_shared_custommodal_tsx",
-      "community": 39,
+      "community": 59,
       "norm_label": "custommodal.tsx"
     },
     {
@@ -819,17 +1485,17 @@
       "source_file": "src/layouts/authlayout.tsx",
       "source_location": "L1",
       "id": "src_layouts_authlayout_tsx",
-      "community": 2,
+      "community": 44,
       "norm_label": "authlayout.tsx"
     },
     {
-      "label": "AuthLayout()",
+      "label": "renderSearchPanel()",
       "file_type": "code",
       "source_file": "src/layouts/authlayout.tsx",
-      "source_location": "L10",
-      "id": "layouts_authlayout_authlayout",
-      "community": 2,
-      "norm_label": "authlayout()"
+      "source_location": "L53",
+      "id": "layouts_authlayout_rendersearchpanel",
+      "community": 44,
+      "norm_label": "rendersearchpanel()"
     },
     {
       "label": "auth.ts",
@@ -837,16 +1503,766 @@
       "source_file": "src/types/auth.ts",
       "source_location": "L1",
       "id": "src_types_auth_ts",
-      "community": 40,
+      "community": 60,
       "norm_label": "auth.ts"
+    },
+    {
+      "label": "global-setup.ts",
+      "file_type": "code",
+      "source_file": "server/test/global-setup.ts",
+      "source_location": "L1",
+      "id": "server_test_global_setup_ts",
+      "community": 45,
+      "norm_label": "global-setup.ts"
+    },
+    {
+      "label": "globalSetup()",
+      "file_type": "code",
+      "source_file": "server/test/global-setup.ts",
+      "source_location": "L14",
+      "id": "test_global_setup_globalsetup",
+      "community": 45,
+      "norm_label": "globalsetup()"
+    },
+    {
+      "label": "index.ts",
+      "file_type": "code",
+      "source_file": "server/src/index.ts",
+      "source_location": "L1",
+      "id": "server_src_index_ts",
+      "community": 61,
+      "norm_label": "index.ts"
+    },
+    {
+      "label": "app.ts",
+      "file_type": "code",
+      "source_file": "server/src/app.ts",
+      "source_location": "L1",
+      "id": "server_src_app_ts",
+      "community": 8,
+      "norm_label": "app.ts"
+    },
+    {
+      "label": "resolveCorsOptions()",
+      "file_type": "code",
+      "source_file": "server/src/app.ts",
+      "source_location": "L16",
+      "id": "src_app_resolvecorsoptions",
+      "community": 8,
+      "norm_label": "resolvecorsoptions()"
+    },
+    {
+      "label": "orgClearance.service.ts",
+      "file_type": "code",
+      "source_file": "server/src/services/orgClearance.service.ts",
+      "source_location": "L1",
+      "id": "server_src_services_orgclearance_service_ts",
+      "community": 31,
+      "norm_label": "orgclearance.service.ts"
+    },
+    {
+      "label": "resolveOrganizationRequirementDef()",
+      "file_type": "code",
+      "source_file": "server/src/services/orgClearance.service.ts",
+      "source_location": "L27",
+      "id": "services_orgclearance_service_resolveorganizationrequirementdef",
+      "community": 31,
+      "norm_label": "resolveorganizationrequirementdef()"
+    },
+    {
+      "label": "getOrgClearanceChecklist()",
+      "file_type": "code",
+      "source_file": "server/src/services/orgClearance.service.ts",
+      "source_location": "L73",
+      "id": "services_orgclearance_service_getorgclearancechecklist",
+      "community": 31,
+      "norm_label": "getorgclearancechecklist()"
+    },
+    {
+      "label": "clearanceSlip.service.ts",
+      "file_type": "code",
+      "source_file": "server/src/services/clearanceSlip.service.ts",
+      "source_location": "L1",
+      "id": "server_src_services_clearanceslip_service_ts",
+      "community": 21,
+      "norm_label": "clearanceslip.service.ts"
+    },
+    {
+      "label": "truncate()",
+      "file_type": "code",
+      "source_file": "server/src/services/clearanceSlip.service.ts",
+      "source_location": "L34",
+      "id": "services_clearanceslip_service_truncate",
+      "community": 21,
+      "norm_label": "truncate()"
+    },
+    {
+      "label": "dateOnly()",
+      "file_type": "code",
+      "source_file": "server/src/services/clearanceSlip.service.ts",
+      "source_location": "L39",
+      "id": "services_clearanceslip_service_dateonly",
+      "community": 21,
+      "norm_label": "dateonly()"
+    },
+    {
+      "label": "buildClearanceSlipPdf()",
+      "file_type": "code",
+      "source_file": "server/src/services/clearanceSlip.service.ts",
+      "source_location": "L43",
+      "id": "services_clearanceslip_service_buildclearanceslippdf",
+      "community": 21,
+      "norm_label": "buildclearanceslippdf()"
+    },
+    {
+      "label": "ruleEngine.service.ts",
+      "file_type": "code",
+      "source_file": "server/src/services/ruleEngine.service.ts",
+      "source_location": "L1",
+      "id": "server_src_services_ruleengine_service_ts",
+      "community": 9,
+      "norm_label": "ruleengine.service.ts"
+    },
+    {
+      "label": "RuleEngineService",
+      "file_type": "code",
+      "source_file": "server/src/services/ruleEngine.service.ts",
+      "source_location": "L24",
+      "id": "services_ruleengine_service_ruleengineservice",
+      "community": 9,
+      "norm_label": "ruleengineservice"
+    },
+    {
+      "label": ".getRequiredCodesForCourse()",
+      "file_type": "code",
+      "source_file": "server/src/services/ruleEngine.service.ts",
+      "source_location": "L28",
+      "id": "services_ruleengine_service_ruleengineservice_getrequiredcodesforcourse",
+      "community": 9,
+      "norm_label": ".getrequiredcodesforcourse()"
+    },
+    {
+      "label": ".isKnownCourse()",
+      "file_type": "code",
+      "source_file": "server/src/services/ruleEngine.service.ts",
+      "source_location": "L45",
+      "id": "services_ruleengine_service_ruleengineservice_isknowncourse",
+      "community": 9,
+      "norm_label": ".isknowncourse()"
+    },
+    {
+      "label": ".syncStudentRequirements()",
+      "file_type": "code",
+      "source_file": "server/src/services/ruleEngine.service.ts",
+      "source_location": "L55",
+      "id": "services_ruleengine_service_ruleengineservice_syncstudentrequirements",
+      "community": 9,
+      "norm_label": ".syncstudentrequirements()"
+    },
+    {
+      "label": ".syncStudentRequirementsBatch()",
+      "file_type": "code",
+      "source_file": "server/src/services/ruleEngine.service.ts",
+      "source_location": "L86",
+      "id": "services_ruleengine_service_ruleengineservice_syncstudentrequirementsbatch",
+      "community": 9,
+      "norm_label": ".syncstudentrequirementsbatch()"
+    },
+    {
+      "label": ".evaluateClearance()",
+      "file_type": "code",
+      "source_file": "server/src/services/ruleEngine.service.ts",
+      "source_location": "L141",
+      "id": "services_ruleengine_service_ruleengineservice_evaluateclearance",
+      "community": 9,
+      "norm_label": ".evaluateclearance()"
+    },
+    {
+      "label": "backup.service.ts",
+      "file_type": "code",
+      "source_file": "server/src/services/backup.service.ts",
+      "source_location": "L1",
+      "id": "server_src_services_backup_service_ts",
+      "community": 2,
+      "norm_label": "backup.service.ts"
+    },
+    {
+      "label": "dbUrl()",
+      "file_type": "code",
+      "source_file": "server/src/services/backup.service.ts",
+      "source_location": "L15",
+      "id": "services_backup_service_dburl",
+      "community": 2,
+      "norm_label": "dburl()"
+    },
+    {
+      "label": "backupDir()",
+      "file_type": "code",
+      "source_file": "server/src/services/backup.service.ts",
+      "source_location": "L19",
+      "id": "services_backup_service_backupdir",
+      "community": 2,
+      "norm_label": "backupdir()"
+    },
+    {
+      "label": "run()",
+      "file_type": "code",
+      "source_file": "server/src/services/backup.service.ts",
+      "source_location": "L23",
+      "id": "services_backup_service_run",
+      "community": 2,
+      "norm_label": "run()"
+    },
+    {
+      "label": "sha256()",
+      "file_type": "code",
+      "source_file": "server/src/services/backup.service.ts",
+      "source_location": "L35",
+      "id": "services_backup_service_sha256",
+      "community": 2,
+      "norm_label": "sha256()"
+    },
+    {
+      "label": "toJson()",
+      "file_type": "code",
+      "source_file": "server/src/services/backup.service.ts",
+      "source_location": "L39",
+      "id": "services_backup_service_tojson",
+      "community": 2,
+      "norm_label": "tojson()"
+    },
+    {
+      "label": "storageKey()",
+      "file_type": "code",
+      "source_file": "server/src/services/backup.service.ts",
+      "source_location": "L52",
+      "id": "services_backup_service_storagekey",
+      "community": 2,
+      "norm_label": "storagekey()"
+    },
+    {
+      "label": "isObjectStorageConfigured()",
+      "file_type": "code",
+      "source_file": "server/src/services/backup.service.ts",
+      "source_location": "L56",
+      "id": "services_backup_service_isobjectstorageconfigured",
+      "community": 2,
+      "norm_label": "isobjectstorageconfigured()"
+    },
+    {
+      "label": "createNeonStorage()",
+      "file_type": "code",
+      "source_file": "server/src/services/backup.service.ts",
+      "source_location": "L60",
+      "id": "services_backup_service_createneonstorage",
+      "community": 2,
+      "norm_label": "createneonstorage()"
+    },
+    {
+      "label": "__setStorageForTests()",
+      "file_type": "code",
+      "source_file": "server/src/services/backup.service.ts",
+      "source_location": "L77",
+      "id": "services_backup_service_setstoragefortests",
+      "community": 2,
+      "norm_label": "__setstoragefortests()"
+    },
+    {
+      "label": "resolveStorage()",
+      "file_type": "code",
+      "source_file": "server/src/services/backup.service.ts",
+      "source_location": "L81",
+      "id": "services_backup_service_resolvestorage",
+      "community": 2,
+      "norm_label": "resolvestorage()"
+    },
+    {
+      "label": "listBackups()",
+      "file_type": "code",
+      "source_file": "server/src/services/backup.service.ts",
+      "source_location": "L87",
+      "id": "services_backup_service_listbackups",
+      "community": 2,
+      "norm_label": "listbackups()"
+    },
+    {
+      "label": "createManualBackup()",
+      "file_type": "code",
+      "source_file": "server/src/services/backup.service.ts",
+      "source_location": "L92",
+      "id": "services_backup_service_createmanualbackup",
+      "community": 2,
+      "norm_label": "createmanualbackup()"
+    },
+    {
+      "label": "restoreBackup()",
+      "file_type": "code",
+      "source_file": "server/src/services/backup.service.ts",
+      "source_location": "L159",
+      "id": "services_backup_service_restorebackup",
+      "community": 2,
+      "norm_label": "restorebackup()"
+    },
+    {
+      "label": "dataIntegration.service.ts",
+      "file_type": "code",
+      "source_file": "server/src/services/dataIntegration.service.ts",
+      "source_location": "L1",
+      "id": "server_src_services_dataintegration_service_ts",
+      "community": 3,
+      "norm_label": "dataintegration.service.ts"
+    },
+    {
+      "label": "ImportValidationError",
+      "file_type": "code",
+      "source_file": "server/src/services/dataIntegration.service.ts",
+      "source_location": "L48",
+      "id": "services_dataintegration_service_importvalidationerror",
+      "community": 3,
+      "norm_label": "importvalidationerror"
+    },
+    {
+      "label": ".constructor()",
+      "file_type": "code",
+      "source_file": "server/src/services/dataIntegration.service.ts",
+      "source_location": "L49",
+      "id": "services_dataintegration_service_importvalidationerror_constructor",
+      "community": 3,
+      "norm_label": ".constructor()"
+    },
+    {
+      "label": "DataIntegrationService",
+      "file_type": "code",
+      "source_file": "server/src/services/dataIntegration.service.ts",
+      "source_location": "L71",
+      "id": "services_dataintegration_service_dataintegrationservice",
+      "community": 3,
+      "norm_label": "dataintegrationservice"
+    },
+    {
+      "label": ".parseCsv()",
+      "file_type": "code",
+      "source_file": "server/src/services/dataIntegration.service.ts",
+      "source_location": "L75",
+      "id": "services_dataintegration_service_dataintegrationservice_parsecsv",
+      "community": 3,
+      "norm_label": ".parsecsv()"
+    },
+    {
+      "label": ".parseSpreadsheet()",
+      "file_type": "code",
+      "source_file": "server/src/services/dataIntegration.service.ts",
+      "source_location": "L147",
+      "id": "services_dataintegration_service_dataintegrationservice_parsespreadsheet",
+      "community": 3,
+      "norm_label": ".parsespreadsheet()"
+    },
+    {
+      "label": ".parseExcel()",
+      "file_type": "code",
+      "source_file": "server/src/services/dataIntegration.service.ts",
+      "source_location": "L167",
+      "id": "services_dataintegration_service_dataintegrationservice_parseexcel",
+      "community": 3,
+      "norm_label": ".parseexcel()"
+    },
+    {
+      "label": ".suggestMapping()",
+      "file_type": "code",
+      "source_file": "server/src/services/dataIntegration.service.ts",
+      "source_location": "L204",
+      "id": "services_dataintegration_service_dataintegrationservice_suggestmapping",
+      "community": 3,
+      "norm_label": ".suggestmapping()"
+    },
+    {
+      "label": ".normalizeCourse()",
+      "file_type": "code",
+      "source_file": "server/src/services/dataIntegration.service.ts",
+      "source_location": "L235",
+      "id": "services_dataintegration_service_dataintegrationservice_normalizecourse",
+      "community": 3,
+      "norm_label": ".normalizecourse()"
+    },
+    {
+      "label": ".isKnownCourse()",
+      "file_type": "code",
+      "source_file": "server/src/services/dataIntegration.service.ts",
+      "source_location": "L248",
+      "id": "services_dataintegration_service_dataintegrationservice_isknowncourse",
+      "community": 3,
+      "norm_label": ".isknowncourse()"
+    },
+    {
+      "label": ".validateRecords()",
+      "file_type": "code",
+      "source_file": "server/src/services/dataIntegration.service.ts",
+      "source_location": "L256",
+      "id": "services_dataintegration_service_dataintegrationservice_validaterecords",
+      "community": 3,
+      "norm_label": ".validaterecords()"
+    },
+    {
+      "label": ".revalidateRecords()",
+      "file_type": "code",
+      "source_file": "server/src/services/dataIntegration.service.ts",
+      "source_location": "L367",
+      "id": "services_dataintegration_service_dataintegrationservice_revalidaterecords",
+      "community": 3,
+      "norm_label": ".revalidaterecords()"
+    },
+    {
+      "label": ".executeBatchImport()",
+      "file_type": "code",
+      "source_file": "server/src/services/dataIntegration.service.ts",
+      "source_location": "L405",
+      "id": "services_dataintegration_service_dataintegrationservice_executebatchimport",
+      "community": 3,
+      "norm_label": ".executebatchimport()"
+    },
+    {
+      "label": "reports.service.ts",
+      "file_type": "code",
+      "source_file": "server/src/services/reports.service.ts",
+      "source_location": "L1",
+      "id": "server_src_services_reports_service_ts",
+      "community": 7,
+      "norm_label": "reports.service.ts"
+    },
+    {
+      "label": "toOverallStatus()",
+      "file_type": "code",
+      "source_file": "server/src/services/reports.service.ts",
+      "source_location": "L29",
+      "id": "services_reports_service_tooverallstatus",
+      "community": 7,
+      "norm_label": "tooverallstatus()"
+    },
+    {
+      "label": "computeComplianceSummary()",
+      "file_type": "code",
+      "source_file": "server/src/services/reports.service.ts",
+      "source_location": "L35",
+      "id": "services_reports_service_computecompliancesummary",
+      "community": 7,
+      "norm_label": "computecompliancesummary()"
+    },
+    {
+      "label": "toDateString()",
+      "file_type": "code",
+      "source_file": "server/src/services/reports.service.ts",
+      "source_location": "L101",
+      "id": "services_reports_service_todatestring",
+      "community": 7,
+      "norm_label": "todatestring()"
+    },
+    {
+      "label": "styleHeader()",
+      "file_type": "code",
+      "source_file": "server/src/services/reports.service.ts",
+      "source_location": "L105",
+      "id": "services_reports_service_styleheader",
+      "community": 7,
+      "norm_label": "styleheader()"
+    },
+    {
+      "label": "buildSasWorkbook()",
+      "file_type": "code",
+      "source_file": "server/src/services/reports.service.ts",
+      "source_location": "L119",
+      "id": "services_reports_service_buildsasworkbook",
+      "community": 7,
+      "norm_label": "buildsasworkbook()"
+    },
+    {
+      "label": "buildOrgChecklistWorkbook()",
+      "file_type": "code",
+      "source_file": "server/src/services/reports.service.ts",
+      "source_location": "L187",
+      "id": "services_reports_service_buildorgchecklistworkbook",
+      "community": 7,
+      "norm_label": "buildorgchecklistworkbook()"
+    },
+    {
+      "label": "startOfWeekUtc()",
+      "file_type": "code",
+      "source_file": "server/src/services/reports.service.ts",
+      "source_location": "L231",
+      "id": "services_reports_service_startofweekutc",
+      "community": 7,
+      "norm_label": "startofweekutc()"
+    },
+    {
+      "label": "computeClearanceAnalytics()",
+      "file_type": "code",
+      "source_file": "server/src/services/reports.service.ts",
+      "source_location": "L239",
+      "id": "services_reports_service_computeclearanceanalytics",
+      "community": 7,
+      "norm_label": "computeclearanceanalytics()"
+    },
+    {
+      "label": "auth.middleware.ts",
+      "file_type": "code",
+      "source_file": "server/src/middleware/auth.middleware.ts",
+      "source_location": "L1",
+      "id": "server_src_middleware_auth_middleware_ts",
+      "community": 32,
+      "norm_label": "auth.middleware.ts"
+    },
+    {
+      "label": "authenticateToken()",
+      "file_type": "code",
+      "source_file": "server/src/middleware/auth.middleware.ts",
+      "source_location": "L22",
+      "id": "middleware_auth_middleware_authenticatetoken",
+      "community": 32,
+      "norm_label": "authenticatetoken()"
+    },
+    {
+      "label": "requireRoles()",
+      "file_type": "code",
+      "source_file": "server/src/middleware/auth.middleware.ts",
+      "source_location": "L41",
+      "id": "middleware_auth_middleware_requireroles",
+      "community": 32,
+      "norm_label": "requireroles()"
+    },
+    {
+      "label": "prisma.ts",
+      "file_type": "code",
+      "source_file": "server/src/lib/prisma.ts",
+      "source_location": "L1",
+      "id": "server_src_lib_prisma_ts",
+      "community": 62,
+      "norm_label": "prisma.ts"
+    },
+    {
+      "label": "data-integration.test.ts",
+      "file_type": "code",
+      "source_file": "server/src/__tests__/data-integration.test.ts",
+      "source_location": "L1",
+      "id": "server_src_tests_data_integration_test_ts",
+      "community": 0,
+      "norm_label": "data-integration.test.ts"
+    },
+    {
+      "label": "loginAs()",
+      "file_type": "code",
+      "source_file": "server/src/__tests__/data-integration.test.ts",
+      "source_location": "L32",
+      "id": "tests_data_integration_test_loginas",
+      "community": 0,
+      "norm_label": "loginas()"
+    },
+    {
+      "label": "requirementCodesFor()",
+      "file_type": "code",
+      "source_file": "server/src/__tests__/data-integration.test.ts",
+      "source_location": "L323",
+      "id": "tests_data_integration_test_requirementcodesfor",
+      "community": 0,
+      "norm_label": "requirementcodesfor()"
+    },
+    {
+      "label": "core-api.test.ts",
+      "file_type": "code",
+      "source_file": "server/src/__tests__/core-api.test.ts",
+      "source_location": "L1",
+      "id": "server_src_tests_core_api_test_ts",
+      "community": 8,
+      "norm_label": "core-api.test.ts"
+    },
+    {
+      "label": "loginAs()",
+      "file_type": "code",
+      "source_file": "server/src/__tests__/core-api.test.ts",
+      "source_location": "L35",
+      "id": "tests_core_api_test_loginas",
+      "community": 8,
+      "norm_label": "loginas()"
+    },
+    {
+      "label": "binaryParser()",
+      "file_type": "code",
+      "source_file": "server/src/__tests__/core-api.test.ts",
+      "source_location": "L45",
+      "id": "tests_core_api_test_binaryparser",
+      "community": 8,
+      "norm_label": "binaryparser()"
+    },
+    {
+      "label": "backupDir()",
+      "file_type": "code",
+      "source_file": "server/src/__tests__/core-api.test.ts",
+      "source_location": "L1253",
+      "id": "tests_core_api_test_backupdir",
+      "community": 8,
+      "norm_label": "backupdir()"
+    },
+    {
+      "label": "mk()",
+      "file_type": "code",
+      "source_file": "server/src/__tests__/core-api.test.ts",
+      "source_location": "L1406",
+      "id": "tests_core_api_test_mk",
+      "community": 8,
+      "norm_label": "mk()"
+    },
+    {
+      "label": "auth.routes.ts",
+      "file_type": "code",
+      "source_file": "server/src/routes/auth.routes.ts",
+      "source_location": "L1",
+      "id": "server_src_routes_auth_routes_ts",
+      "community": 63,
+      "norm_label": "auth.routes.ts"
+    },
+    {
+      "label": "students.routes.ts",
+      "file_type": "code",
+      "source_file": "server/src/routes/students.routes.ts",
+      "source_location": "L1",
+      "id": "server_src_routes_students_routes_ts",
+      "community": 64,
+      "norm_label": "students.routes.ts"
+    },
+    {
+      "label": "terms.routes.ts",
+      "file_type": "code",
+      "source_file": "server/src/routes/terms.routes.ts",
+      "source_location": "L1",
+      "id": "server_src_routes_terms_routes_ts",
+      "community": 65,
+      "norm_label": "terms.routes.ts"
+    },
+    {
+      "label": "dataIntegration.routes.ts",
+      "file_type": "code",
+      "source_file": "server/src/routes/dataIntegration.routes.ts",
+      "source_location": "L1",
+      "id": "server_src_routes_dataintegration_routes_ts",
+      "community": 22,
+      "norm_label": "dataintegration.routes.ts"
+    },
+    {
+      "label": "uploadFile()",
+      "file_type": "code",
+      "source_file": "server/src/routes/dataIntegration.routes.ts",
+      "source_location": "L32",
+      "id": "routes_dataintegration_routes_uploadfile",
+      "community": 22,
+      "norm_label": "uploadfile()"
+    },
+    {
+      "label": "resolveRows()",
+      "file_type": "code",
+      "source_file": "server/src/routes/dataIntegration.routes.ts",
+      "source_location": "L43",
+      "id": "routes_dataintegration_routes_resolverows",
+      "community": 22,
+      "norm_label": "resolverows()"
+    },
+    {
+      "label": "parseMapping()",
+      "file_type": "code",
+      "source_file": "server/src/routes/dataIntegration.routes.ts",
+      "source_location": "L67",
+      "id": "routes_dataintegration_routes_parsemapping",
+      "community": 22,
+      "norm_label": "parsemapping()"
+    },
+    {
+      "label": "calendar.routes.ts",
+      "file_type": "code",
+      "source_file": "server/src/routes/calendar.routes.ts",
+      "source_location": "L1",
+      "id": "server_src_routes_calendar_routes_ts",
+      "community": 15,
+      "norm_label": "calendar.routes.ts"
+    },
+    {
+      "label": "isValidType()",
+      "file_type": "code",
+      "source_file": "server/src/routes/calendar.routes.ts",
+      "source_location": "L18",
+      "id": "routes_calendar_routes_isvalidtype",
+      "community": 15,
+      "norm_label": "isvalidtype()"
+    },
+    {
+      "label": "parseDate()",
+      "file_type": "code",
+      "source_file": "server/src/routes/calendar.routes.ts",
+      "source_location": "L22",
+      "id": "routes_calendar_routes_parsedate",
+      "community": 15,
+      "norm_label": "parsedate()"
+    },
+    {
+      "label": "resolveOwnOrg()",
+      "file_type": "code",
+      "source_file": "server/src/routes/calendar.routes.ts",
+      "source_location": "L28",
+      "id": "routes_calendar_routes_resolveownorg",
+      "community": 15,
+      "norm_label": "resolveownorg()"
+    },
+    {
+      "label": "canManageEvent()",
+      "file_type": "code",
+      "source_file": "server/src/routes/calendar.routes.ts",
+      "source_location": "L32",
+      "id": "routes_calendar_routes_canmanageevent",
+      "community": 15,
+      "norm_label": "canmanageevent()"
+    },
+    {
+      "label": "reports.routes.ts",
+      "file_type": "code",
+      "source_file": "server/src/routes/reports.routes.ts",
+      "source_location": "L1",
+      "id": "server_src_routes_reports_routes_ts",
+      "community": 66,
+      "norm_label": "reports.routes.ts"
+    },
+    {
+      "label": "backups.routes.ts",
+      "file_type": "code",
+      "source_file": "server/src/routes/backups.routes.ts",
+      "source_location": "L1",
+      "id": "server_src_routes_backups_routes_ts",
+      "community": 67,
+      "norm_label": "backups.routes.ts"
+    },
+    {
+      "label": "organizations.routes.ts",
+      "file_type": "code",
+      "source_file": "server/src/routes/organizations.routes.ts",
+      "source_location": "L1",
+      "id": "server_src_routes_organizations_routes_ts",
+      "community": 68,
+      "norm_label": "organizations.routes.ts"
     }
   ],
   "links": [
     {
       "relation": "contains",
       "confidence": "EXTRACTED",
+      "source_file": "prisma/seed.ts",
+      "source_location": "L13",
+      "weight": 1.0,
+      "_src": "prisma_seed_ts",
+      "_tgt": "prisma_seed_main",
+      "source": "prisma_seed_ts",
+      "target": "prisma_seed_main",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
       "source_file": "src/App.tsx",
-      "source_location": "L32",
+      "source_location": "L35",
       "weight": 1.0,
       "_src": "src_app_tsx",
       "_tgt": "src_app_app",
@@ -865,6 +2281,234 @@
       "source": "src_app_tsx",
       "target": "src_main_tsx",
       "confidence_score": 1.0
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "src/services/apiErrorBus.ts",
+      "source_location": "L5",
+      "weight": 1.0,
+      "_src": "src_services_apierrorbus_ts",
+      "_tgt": "services_apierrorbus_onapirequesterror",
+      "source": "src_services_apierrorbus_ts",
+      "target": "services_apierrorbus_onapirequesterror",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "src/services/apiErrorBus.ts",
+      "source_location": "L12",
+      "weight": 1.0,
+      "_src": "src_services_apierrorbus_ts",
+      "_tgt": "services_apierrorbus_emitapirequesterror",
+      "source": "src_services_apierrorbus_ts",
+      "target": "services_apierrorbus_emitapirequesterror",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "calls",
+      "confidence": "INFERRED",
+      "confidence_score": 0.8,
+      "source_file": "src/services/api.ts",
+      "source_location": "L10",
+      "weight": 1.0,
+      "_src": "services_apierrorbus_emitapirequesterror",
+      "_tgt": "services_api_buildrequesterror",
+      "source": "services_apierrorbus_emitapirequesterror",
+      "target": "services_api_buildrequesterror"
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "src/services/api.ts",
+      "source_location": "L8",
+      "weight": 1.0,
+      "_src": "src_services_api_ts",
+      "_tgt": "services_api_buildrequesterror",
+      "source": "src_services_api_ts",
+      "target": "services_api_buildrequesterror",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "src/services/api.ts",
+      "source_location": "L14",
+      "weight": 1.0,
+      "_src": "src_services_api_ts",
+      "_tgt": "services_api_statustextfor",
+      "source": "src_services_api_ts",
+      "target": "services_api_statustextfor",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "src/services/api.ts",
+      "source_location": "L231",
+      "weight": 1.0,
+      "_src": "src_services_api_ts",
+      "_tgt": "services_api_dataimporterror",
+      "source": "src_services_api_ts",
+      "target": "services_api_dataimporterror",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "src/services/api.ts",
+      "source_location": "L243",
+      "weight": 1.0,
+      "_src": "src_services_api_ts",
+      "_tgt": "services_api_apiclient",
+      "source": "src_services_api_ts",
+      "target": "services_api_apiclient",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "src/services/api.ts",
+      "source_location": "L9",
+      "weight": 1.0,
+      "_src": "services_api_buildrequesterror",
+      "_tgt": "services_api_statustextfor",
+      "source": "services_api_buildrequesterror",
+      "target": "services_api_statustextfor",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "src/services/api.ts",
+      "source_location": "L267",
+      "weight": 1.0,
+      "_src": "services_api_apiclient_request",
+      "_tgt": "services_api_buildrequesterror",
+      "source": "services_api_buildrequesterror",
+      "target": "services_api_apiclient_request",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "src/services/api.ts",
+      "source_location": "L284",
+      "weight": 1.0,
+      "_src": "services_api_apiclient_downloadbinary",
+      "_tgt": "services_api_buildrequesterror",
+      "source": "services_api_buildrequesterror",
+      "target": "services_api_apiclient_downloadbinary",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "src/services/api.ts",
+      "source_location": "L318",
+      "weight": 1.0,
+      "_src": "services_api_apiclient_requestmultipart",
+      "_tgt": "services_api_buildrequesterror",
+      "source": "services_api_buildrequesterror",
+      "target": "services_api_apiclient_requestmultipart",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "src/services/api.ts",
+      "source_location": "L235",
+      "weight": 1.0,
+      "_src": "services_api_dataimporterror",
+      "_tgt": "services_api_dataimporterror_constructor",
+      "source": "services_api_dataimporterror",
+      "target": "services_api_dataimporterror_constructor",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "src/services/api.ts",
+      "source_location": "L244",
+      "weight": 1.0,
+      "_src": "services_api_apiclient",
+      "_tgt": "services_api_apiclient_getheaders",
+      "source": "services_api_apiclient",
+      "target": "services_api_apiclient_getheaders",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "src/services/api.ts",
+      "source_location": "L255",
+      "weight": 1.0,
+      "_src": "services_api_apiclient",
+      "_tgt": "services_api_apiclient_request",
+      "source": "services_api_apiclient",
+      "target": "services_api_apiclient_request",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "src/services/api.ts",
+      "source_location": "L275",
+      "weight": 1.0,
+      "_src": "services_api_apiclient",
+      "_tgt": "services_api_apiclient_downloadbinary",
+      "source": "services_api_apiclient",
+      "target": "services_api_apiclient_downloadbinary",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "src/services/api.ts",
+      "source_location": "L304",
+      "weight": 1.0,
+      "_src": "services_api_apiclient",
+      "_tgt": "services_api_apiclient_requestmultipart",
+      "source": "services_api_apiclient",
+      "target": "services_api_apiclient_requestmultipart",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "src/services/api.ts",
+      "source_location": "L260",
+      "weight": 1.0,
+      "_src": "services_api_apiclient_request",
+      "_tgt": "services_api_apiclient_getheaders",
+      "source": "services_api_apiclient_getheaders",
+      "target": "services_api_apiclient_request",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "calls",
+      "confidence": "INFERRED",
+      "confidence_score": 0.8,
+      "source_file": "server/src/__tests__/data-integration.test.ts",
+      "source_location": "L33",
+      "weight": 1.0,
+      "_src": "services_api_apiclient_request",
+      "_tgt": "tests_data_integration_test_loginas",
+      "source": "services_api_apiclient_request",
+      "target": "tests_data_integration_test_loginas"
+    },
+    {
+      "relation": "calls",
+      "confidence": "INFERRED",
+      "confidence_score": 0.8,
+      "source_file": "server/src/__tests__/core-api.test.ts",
+      "source_location": "L36",
+      "weight": 1.0,
+      "_src": "services_api_apiclient_request",
+      "_tgt": "tests_core_api_test_loginas",
+      "source": "services_api_apiclient_request",
+      "target": "tests_core_api_test_loginas"
     },
     {
       "relation": "contains",
@@ -954,7 +2598,7 @@
       "relation": "contains",
       "confidence": "EXTRACTED",
       "source_file": "src/context/ThemeContext.tsx",
-      "source_location": "L54",
+      "source_location": "L64",
       "weight": 1.0,
       "_src": "src_context_themecontext_tsx",
       "_tgt": "context_themecontext_usetheme",
@@ -966,7 +2610,7 @@
       "relation": "contains",
       "confidence": "EXTRACTED",
       "source_file": "src/context/AuthContext.tsx",
-      "source_location": "L47",
+      "source_location": "L74",
       "weight": 1.0,
       "_src": "src_context_authcontext_tsx",
       "_tgt": "context_authcontext_useauth",
@@ -987,22 +2631,22 @@
       "target": "components_protectedroute_protectedroute"
     },
     {
-      "relation": "calls",
-      "confidence": "INFERRED",
-      "confidence_score": 0.8,
-      "source_file": "src/layouts/authlayout.tsx",
-      "source_location": "L11",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "src/views/OrgDashboard.tsx",
+      "source_location": "L19",
       "weight": 1.0,
-      "_src": "layouts_authlayout_authlayout",
-      "_tgt": "context_authcontext_useauth",
-      "source": "context_authcontext_useauth",
-      "target": "layouts_authlayout_authlayout"
+      "_src": "src_views_orgdashboard_tsx",
+      "_tgt": "views_orgdashboard_load",
+      "source": "src_views_orgdashboard_tsx",
+      "target": "views_orgdashboard_load",
+      "confidence_score": 1.0
     },
     {
       "relation": "contains",
       "confidence": "EXTRACTED",
       "source_file": "src/views/Login.tsx",
-      "source_location": "L29",
+      "source_location": "L31",
       "weight": 1.0,
       "_src": "src_views_login_tsx",
       "_tgt": "views_login_handlesubmit",
@@ -1014,24 +2658,96 @@
       "relation": "contains",
       "confidence": "EXTRACTED",
       "source_file": "src/views/StudentDashboard.tsx",
-      "source_location": "L90",
+      "source_location": "L80",
       "weight": 1.0,
       "_src": "src_views_studentdashboard_tsx",
-      "_tgt": "views_studentdashboard_profile",
+      "_tgt": "views_studentdashboard_loadstudentrecord",
       "source": "src_views_studentdashboard_tsx",
-      "target": "views_studentdashboard_profile",
+      "target": "views_studentdashboard_loadstudentrecord",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "src/views/StudentDashboard.tsx",
+      "source_location": "L458",
+      "weight": 1.0,
+      "_src": "src_views_studentdashboard_tsx",
+      "_tgt": "views_studentdashboard_async",
+      "source": "src_views_studentdashboard_tsx",
+      "target": "views_studentdashboard_async",
       "confidence_score": 1.0
     },
     {
       "relation": "contains",
       "confidence": "EXTRACTED",
       "source_file": "src/views/Settings.tsx",
-      "source_location": "L36",
+      "source_location": "L54",
+      "weight": 1.0,
+      "_src": "src_views_settings_tsx",
+      "_tgt": "views_settings_load",
+      "source": "src_views_settings_tsx",
+      "target": "views_settings_load",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "src/views/Settings.tsx",
+      "source_location": "L71",
+      "weight": 1.0,
+      "_src": "src_views_settings_tsx",
+      "_tgt": "views_settings_refreshterms",
+      "source": "src_views_settings_tsx",
+      "target": "views_settings_refreshterms",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "src/views/Settings.tsx",
+      "source_location": "L82",
+      "weight": 1.0,
+      "_src": "src_views_settings_tsx",
+      "_tgt": "views_settings_handleupdateglobalterm",
+      "source": "src_views_settings_tsx",
+      "target": "views_settings_handleupdateglobalterm",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "src/views/Settings.tsx",
+      "source_location": "L175",
+      "weight": 1.0,
+      "_src": "src_views_settings_tsx",
+      "_tgt": "views_settings_formattermlabel",
+      "source": "src_views_settings_tsx",
+      "target": "views_settings_formattermlabel",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "src/views/Settings.tsx",
+      "source_location": "L107",
       "weight": 1.0,
       "_src": "src_views_settings_tsx",
       "_tgt": "views_settings_customswitch",
       "source": "src_views_settings_tsx",
       "target": "views_settings_customswitch",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "src/views/Settings.tsx",
+      "source_location": "L94",
+      "weight": 1.0,
+      "_src": "views_settings_handleupdateglobalterm",
+      "_tgt": "views_settings_refreshterms",
+      "source": "views_settings_refreshterms",
+      "target": "views_settings_handleupdateglobalterm",
       "confidence_score": 1.0
     },
     {
@@ -1049,8 +2765,56 @@
     {
       "relation": "contains",
       "confidence": "EXTRACTED",
+      "source_file": "src/views/admin/Overview.tsx",
+      "source_location": "L25",
+      "weight": 1.0,
+      "_src": "src_views_admin_overview_tsx",
+      "_tgt": "admin_overview_handlesasexport",
+      "source": "src_views_admin_overview_tsx",
+      "target": "admin_overview_handlesasexport",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "src/views/admin/Overview.tsx",
+      "source_location": "L39",
+      "weight": 1.0,
+      "_src": "src_views_admin_overview_tsx",
+      "_tgt": "admin_overview_loadreport",
+      "source": "src_views_admin_overview_tsx",
+      "target": "admin_overview_loadreport",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
       "source_file": "src/views/admin/StudentManagement.tsx",
-      "source_location": "L43",
+      "source_location": "L17",
+      "weight": 1.0,
+      "_src": "src_views_admin_studentmanagement_tsx",
+      "_tgt": "admin_studentmanagement_normalizestatus",
+      "source": "src_views_admin_studentmanagement_tsx",
+      "target": "admin_studentmanagement_normalizestatus",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "src/views/admin/StudentManagement.tsx",
+      "source_location": "L40",
+      "weight": 1.0,
+      "_src": "src_views_admin_studentmanagement_tsx",
+      "_tgt": "admin_studentmanagement_fetchstudents",
+      "source": "src_views_admin_studentmanagement_tsx",
+      "target": "admin_studentmanagement_fetchstudents",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "src/views/admin/StudentManagement.tsx",
+      "source_location": "L93",
       "weight": 1.0,
       "_src": "src_views_admin_studentmanagement_tsx",
       "_tgt": "admin_studentmanagement_togglestatus",
@@ -1061,8 +2825,128 @@
     {
       "relation": "contains",
       "confidence": "EXTRACTED",
+      "source_file": "src/views/admin/StudentManagement.tsx",
+      "source_location": "L101",
+      "weight": 1.0,
+      "_src": "src_views_admin_studentmanagement_tsx",
+      "_tgt": "admin_studentmanagement_handlefilterchange",
+      "source": "src_views_admin_studentmanagement_tsx",
+      "target": "admin_studentmanagement_handlefilterchange",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "src/views/admin/StudentManagement.tsx",
+      "source_location": "L106",
+      "weight": 1.0,
+      "_src": "src_views_admin_studentmanagement_tsx",
+      "_tgt": "admin_studentmanagement_handledelete",
+      "source": "src_views_admin_studentmanagement_tsx",
+      "target": "admin_studentmanagement_handledelete",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "src/views/admin/StudentManagement.tsx",
+      "source_location": "L113",
+      "weight": 1.0,
+      "_src": "admin_studentmanagement_handledelete",
+      "_tgt": "admin_studentmanagement_fetchstudents",
+      "source": "admin_studentmanagement_fetchstudents",
+      "target": "admin_studentmanagement_handledelete",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "src/views/admin/Analytics.tsx",
+      "source_location": "L14",
+      "weight": 1.0,
+      "_src": "src_views_admin_analytics_tsx",
+      "_tgt": "admin_analytics_load",
+      "source": "src_views_admin_analytics_tsx",
+      "target": "admin_analytics_load",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "src/views/admin/Analytics.tsx",
+      "source_location": "L29",
+      "weight": 1.0,
+      "_src": "src_views_admin_analytics_tsx",
+      "_tgt": "admin_analytics_refresh",
+      "source": "src_views_admin_analytics_tsx",
+      "target": "admin_analytics_refresh",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
       "source_file": "src/views/admin/DatabaseBackup.tsx",
-      "source_location": "L34",
+      "source_location": "L19",
+      "weight": 1.0,
+      "_src": "src_views_admin_databasebackup_tsx",
+      "_tgt": "admin_databasebackup_formatsize",
+      "source": "src_views_admin_databasebackup_tsx",
+      "target": "admin_databasebackup_formatsize",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "src/views/admin/DatabaseBackup.tsx",
+      "source_location": "L403",
+      "weight": 1.0,
+      "_src": "src_views_admin_databasebackup_tsx",
+      "_tgt": "admin_databasebackup_formatdate",
+      "source": "src_views_admin_databasebackup_tsx",
+      "target": "admin_databasebackup_formatdate",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "src/views/admin/DatabaseBackup.tsx",
+      "source_location": "L35",
+      "weight": 1.0,
+      "_src": "src_views_admin_databasebackup_tsx",
+      "_tgt": "admin_databasebackup_shortchecksum",
+      "source": "src_views_admin_databasebackup_tsx",
+      "target": "admin_databasebackup_shortchecksum",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "src/views/admin/DatabaseBackup.tsx",
+      "source_location": "L54",
+      "weight": 1.0,
+      "_src": "src_views_admin_databasebackup_tsx",
+      "_tgt": "admin_databasebackup_loadrecords",
+      "source": "src_views_admin_databasebackup_tsx",
+      "target": "admin_databasebackup_loadrecords",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "src/views/admin/DatabaseBackup.tsx",
+      "source_location": "L69",
+      "weight": 1.0,
+      "_src": "src_views_admin_databasebackup_tsx",
+      "_tgt": "admin_databasebackup_refreshrecords",
+      "source": "src_views_admin_databasebackup_tsx",
+      "target": "admin_databasebackup_refreshrecords",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "src/views/admin/DatabaseBackup.tsx",
+      "source_location": "L78",
       "weight": 1.0,
       "_src": "src_views_admin_databasebackup_tsx",
       "_tgt": "admin_databasebackup_handlestartbackup",
@@ -1073,8 +2957,272 @@
     {
       "relation": "contains",
       "confidence": "EXTRACTED",
-      "source_file": "src/views/admin/Calendar.tsx",
+      "source_file": "src/views/admin/DatabaseBackup.tsx",
+      "source_location": "L93",
+      "weight": 1.0,
+      "_src": "src_views_admin_databasebackup_tsx",
+      "_tgt": "admin_databasebackup_openrestoremodal",
+      "source": "src_views_admin_databasebackup_tsx",
+      "target": "admin_databasebackup_openrestoremodal",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "src/views/admin/DatabaseBackup.tsx",
+      "source_location": "L100",
+      "weight": 1.0,
+      "_src": "src_views_admin_databasebackup_tsx",
+      "_tgt": "admin_databasebackup_handlerestore",
+      "source": "src_views_admin_databasebackup_tsx",
+      "target": "admin_databasebackup_handlerestore",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "src/views/admin/DatabaseBackup.tsx",
+      "source_location": "L403",
+      "weight": 1.0,
+      "_src": "admin_databasebackup_formatdate",
+      "_tgt": "admin_databasebackup_formatsize",
+      "source": "admin_databasebackup_formatsize",
+      "target": "admin_databasebackup_formatdate",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "src/views/admin/DatabaseBackup.tsx",
+      "source_location": "L83",
+      "weight": 1.0,
+      "_src": "admin_databasebackup_handlestartbackup",
+      "_tgt": "admin_databasebackup_refreshrecords",
+      "source": "admin_databasebackup_refreshrecords",
+      "target": "admin_databasebackup_handlestartbackup",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "src/views/admin/DatabaseBackup.tsx",
+      "source_location": "L114",
+      "weight": 1.0,
+      "_src": "admin_databasebackup_handlerestore",
+      "_tgt": "admin_databasebackup_refreshrecords",
+      "source": "admin_databasebackup_refreshrecords",
+      "target": "admin_databasebackup_handlerestore",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "src/views/admin/OrgManagement.tsx",
       "source_location": "L18",
+      "weight": 1.0,
+      "_src": "src_views_admin_orgmanagement_tsx",
+      "_tgt": "admin_orgmanagement_fetchorgs",
+      "source": "src_views_admin_orgmanagement_tsx",
+      "target": "admin_orgmanagement_fetchorgs",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "src/views/admin/OrgManagement.tsx",
+      "source_location": "L36",
+      "weight": 1.0,
+      "_src": "src_views_admin_orgmanagement_tsx",
+      "_tgt": "admin_orgmanagement_handlesaveorg",
+      "source": "src_views_admin_orgmanagement_tsx",
+      "target": "admin_orgmanagement_handlesaveorg",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "src/views/admin/OrgManagement.tsx",
+      "source_location": "L43",
+      "weight": 1.0,
+      "_src": "admin_orgmanagement_handlesaveorg",
+      "_tgt": "admin_orgmanagement_fetchorgs",
+      "source": "admin_orgmanagement_fetchorgs",
+      "target": "admin_orgmanagement_handlesaveorg",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "src/views/admin/StudentDetail.tsx",
+      "source_location": "L51",
+      "weight": 1.0,
+      "_src": "src_views_admin_studentdetail_tsx",
+      "_tgt": "admin_studentdetail_formatterm",
+      "source": "src_views_admin_studentdetail_tsx",
+      "target": "admin_studentdetail_formatterm",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "src/views/admin/StudentDetail.tsx",
+      "source_location": "L60",
+      "weight": 1.0,
+      "_src": "src_views_admin_studentdetail_tsx",
+      "_tgt": "admin_studentdetail_statuslabel",
+      "source": "src_views_admin_studentdetail_tsx",
+      "target": "admin_studentdetail_statuslabel",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "src/views/admin/StudentDetail.tsx",
+      "source_location": "L110",
+      "weight": 1.0,
+      "_src": "src_views_admin_studentdetail_tsx",
+      "_tgt": "admin_studentdetail_loadstudentdata",
+      "source": "src_views_admin_studentdetail_tsx",
+      "target": "admin_studentdetail_loadstudentdata",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "src/views/admin/StudentDetail.tsx",
+      "source_location": "L175",
+      "weight": 1.0,
+      "_src": "src_views_admin_studentdetail_tsx",
+      "_tgt": "admin_studentdetail_handleinputchange",
+      "source": "src_views_admin_studentdetail_tsx",
+      "target": "admin_studentdetail_handleinputchange",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "src/views/admin/StudentDetail.tsx",
+      "source_location": "L181",
+      "weight": 1.0,
+      "_src": "src_views_admin_studentdetail_tsx",
+      "_tgt": "admin_studentdetail_togglerequirement",
+      "source": "src_views_admin_studentdetail_tsx",
+      "target": "admin_studentdetail_togglerequirement",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "src/views/admin/StudentDetail.tsx",
+      "source_location": "L209",
+      "weight": 1.0,
+      "_src": "src_views_admin_studentdetail_tsx",
+      "_tgt": "admin_studentdetail_handlesave",
+      "source": "src_views_admin_studentdetail_tsx",
+      "target": "admin_studentdetail_handlesave",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "src/views/admin/StudentDetail.tsx",
+      "source_location": "L249",
+      "weight": 1.0,
+      "_src": "src_views_admin_studentdetail_tsx",
+      "_tgt": "admin_studentdetail_handledownloadslip",
+      "source": "src_views_admin_studentdetail_tsx",
+      "target": "admin_studentdetail_handledownloadslip",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "src/views/admin/StudentDetail.tsx",
+      "source_location": "L263",
+      "weight": 1.0,
+      "_src": "src_views_admin_studentdetail_tsx",
+      "_tgt": "admin_studentdetail_handlecancel",
+      "source": "src_views_admin_studentdetail_tsx",
+      "target": "admin_studentdetail_handlecancel",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "src/views/admin/StudentDetail.tsx",
+      "source_location": "L334",
+      "weight": 1.0,
+      "_src": "src_views_admin_studentdetail_tsx",
+      "_tgt": "admin_studentdetail_customswitch",
+      "source": "src_views_admin_studentdetail_tsx",
+      "target": "admin_studentdetail_customswitch",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "src/views/admin/Calendar.tsx",
+      "source_location": "L33",
+      "weight": 1.0,
+      "_src": "src_views_admin_calendar_tsx",
+      "_tgt": "admin_calendar_todatekey",
+      "source": "src_views_admin_calendar_tsx",
+      "target": "admin_calendar_todatekey",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "src/views/admin/Calendar.tsx",
+      "source_location": "L35",
+      "weight": 1.0,
+      "_src": "src_views_admin_calendar_tsx",
+      "_tgt": "admin_calendar_eventdatekey",
+      "source": "src_views_admin_calendar_tsx",
+      "target": "admin_calendar_eventdatekey",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "src/views/admin/Calendar.tsx",
+      "source_location": "L48",
+      "weight": 1.0,
+      "_src": "src_views_admin_calendar_tsx",
+      "_tgt": "admin_calendar_emptyform",
+      "source": "src_views_admin_calendar_tsx",
+      "target": "admin_calendar_emptyform",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "src/views/admin/Calendar.tsx",
+      "source_location": "L54",
+      "weight": 1.0,
+      "_src": "src_views_admin_calendar_tsx",
+      "_tgt": "admin_calendar_formfromevent",
+      "source": "src_views_admin_calendar_tsx",
+      "target": "admin_calendar_formfromevent",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "src/views/admin/Calendar.tsx",
+      "source_location": "L82",
+      "weight": 1.0,
+      "_src": "src_views_admin_calendar_tsx",
+      "_tgt": "admin_calendar_load",
+      "source": "src_views_admin_calendar_tsx",
+      "target": "admin_calendar_load",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "src/views/admin/Calendar.tsx",
+      "source_location": "L97",
       "weight": 1.0,
       "_src": "src_views_admin_calendar_tsx",
       "_tgt": "admin_calendar_daysinmonth",
@@ -1086,7 +3234,7 @@
       "relation": "contains",
       "confidence": "EXTRACTED",
       "source_file": "src/views/admin/Calendar.tsx",
-      "source_location": "L19",
+      "source_location": "L98",
       "weight": 1.0,
       "_src": "src_views_admin_calendar_tsx",
       "_tgt": "admin_calendar_firstdayofmonth",
@@ -1098,7 +3246,7 @@
       "relation": "contains",
       "confidence": "EXTRACTED",
       "source_file": "src/views/admin/Calendar.tsx",
-      "source_location": "L24",
+      "source_location": "L102",
       "weight": 1.0,
       "_src": "src_views_admin_calendar_tsx",
       "_tgt": "admin_calendar_prevmonth",
@@ -1110,7 +3258,7 @@
       "relation": "contains",
       "confidence": "EXTRACTED",
       "source_file": "src/views/admin/Calendar.tsx",
-      "source_location": "L25",
+      "source_location": "L104",
       "weight": 1.0,
       "_src": "src_views_admin_calendar_tsx",
       "_tgt": "admin_calendar_nextmonth",
@@ -1122,60 +3270,168 @@
       "relation": "contains",
       "confidence": "EXTRACTED",
       "source_file": "src/views/admin/Calendar.tsx",
-      "source_location": "L26",
+      "source_location": "L115",
       "weight": 1.0,
       "_src": "src_views_admin_calendar_tsx",
-      "_tgt": "admin_calendar_gotoday",
+      "_tgt": "admin_calendar_openaddmodal",
       "source": "src_views_admin_calendar_tsx",
-      "target": "admin_calendar_gotoday",
+      "target": "admin_calendar_openaddmodal",
       "confidence_score": 1.0
     },
     {
       "relation": "contains",
       "confidence": "EXTRACTED",
       "source_file": "src/views/admin/Calendar.tsx",
-      "source_location": "L28",
+      "source_location": "L122",
       "weight": 1.0,
       "_src": "src_views_admin_calendar_tsx",
-      "_tgt": "admin_calendar_handleaddevent",
+      "_tgt": "admin_calendar_openeditmodal",
       "source": "src_views_admin_calendar_tsx",
-      "target": "admin_calendar_handleaddevent",
+      "target": "admin_calendar_openeditmodal",
       "confidence_score": 1.0
     },
     {
       "relation": "contains",
       "confidence": "EXTRACTED",
-      "source_file": "src/views/admin/RequirementsMonitoring.tsx",
-      "source_location": "L28",
+      "source_file": "src/views/admin/Calendar.tsx",
+      "source_location": "L130",
       "weight": 1.0,
-      "_src": "src_views_admin_requirementsmonitoring_tsx",
-      "_tgt": "admin_requirementsmonitoring_togglestatus",
-      "source": "src_views_admin_requirementsmonitoring_tsx",
-      "target": "admin_requirementsmonitoring_togglestatus",
+      "_src": "src_views_admin_calendar_tsx",
+      "_tgt": "admin_calendar_handlesubmit",
+      "source": "src_views_admin_calendar_tsx",
+      "target": "admin_calendar_handlesubmit",
       "confidence_score": 1.0
     },
     {
       "relation": "contains",
       "confidence": "EXTRACTED",
-      "source_file": "src/views/admin/RequirementsMonitoring.tsx",
-      "source_location": "L34",
+      "source_file": "src/views/admin/Calendar.tsx",
+      "source_location": "L158",
       "weight": 1.0,
-      "_src": "src_views_admin_requirementsmonitoring_tsx",
-      "_tgt": "admin_requirementsmonitoring_handleupdateprogress",
-      "source": "src_views_admin_requirementsmonitoring_tsx",
-      "target": "admin_requirementsmonitoring_handleupdateprogress",
+      "_src": "src_views_admin_calendar_tsx",
+      "_tgt": "admin_calendar_handledelete",
+      "source": "src_views_admin_calendar_tsx",
+      "target": "admin_calendar_handledelete",
       "confidence_score": 1.0
     },
     {
       "relation": "contains",
       "confidence": "EXTRACTED",
-      "source_file": "src/views/admin/RequirementsMonitoring.tsx",
-      "source_location": "L45",
+      "source_file": "src/views/admin/Calendar.tsx",
+      "source_location": "L170",
       "weight": 1.0,
-      "_src": "src_views_admin_requirementsmonitoring_tsx",
-      "_tgt": "admin_requirementsmonitoring_handlestudentclick",
-      "source": "src_views_admin_requirementsmonitoring_tsx",
-      "target": "admin_requirementsmonitoring_handlestudentclick",
+      "_src": "src_views_admin_calendar_tsx",
+      "_tgt": "admin_calendar_closemodals",
+      "source": "src_views_admin_calendar_tsx",
+      "target": "admin_calendar_closemodals",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "src/views/admin/Calendar.tsx",
+      "source_location": "L116",
+      "weight": 1.0,
+      "_src": "admin_calendar_openaddmodal",
+      "_tgt": "admin_calendar_emptyform",
+      "source": "admin_calendar_emptyform",
+      "target": "admin_calendar_openaddmodal",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "src/views/admin/Calendar.tsx",
+      "source_location": "L124",
+      "weight": 1.0,
+      "_src": "admin_calendar_openeditmodal",
+      "_tgt": "admin_calendar_formfromevent",
+      "source": "admin_calendar_formfromevent",
+      "target": "admin_calendar_openeditmodal",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "src/views/admin/DataIntegration.tsx",
+      "source_location": "L37",
+      "weight": 1.0,
+      "_src": "src_views_admin_dataintegration_tsx",
+      "_tgt": "admin_dataintegration_clearfeedback",
+      "source": "src_views_admin_dataintegration_tsx",
+      "target": "admin_dataintegration_clearfeedback",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "src/views/admin/DataIntegration.tsx",
+      "source_location": "L43",
+      "weight": 1.0,
+      "_src": "src_views_admin_dataintegration_tsx",
+      "_tgt": "admin_dataintegration_loadhistory",
+      "source": "src_views_admin_dataintegration_tsx",
+      "target": "admin_dataintegration_loadhistory",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "src/views/admin/DataIntegration.tsx",
+      "source_location": "L61",
+      "weight": 1.0,
+      "_src": "src_views_admin_dataintegration_tsx",
+      "_tgt": "admin_dataintegration_handlefileselect",
+      "source": "src_views_admin_dataintegration_tsx",
+      "target": "admin_dataintegration_handlefileselect",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "src/views/admin/DataIntegration.tsx",
+      "source_location": "L78",
+      "weight": 1.0,
+      "_src": "src_views_admin_dataintegration_tsx",
+      "_tgt": "admin_dataintegration_handleexecuteimport",
+      "source": "src_views_admin_dataintegration_tsx",
+      "target": "admin_dataintegration_handleexecuteimport",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "src/views/admin/DataIntegration.tsx",
+      "source_location": "L67",
+      "weight": 1.0,
+      "_src": "admin_dataintegration_handlefileselect",
+      "_tgt": "admin_dataintegration_clearfeedback",
+      "source": "admin_dataintegration_clearfeedback",
+      "target": "admin_dataintegration_handlefileselect",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "src/views/admin/DataIntegration.tsx",
+      "source_location": "L81",
+      "weight": 1.0,
+      "_src": "admin_dataintegration_handleexecuteimport",
+      "_tgt": "admin_dataintegration_clearfeedback",
+      "source": "admin_dataintegration_clearfeedback",
+      "target": "admin_dataintegration_handleexecuteimport",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "src/views/admin/DataIntegration.tsx",
+      "source_location": "L114",
+      "weight": 1.0,
+      "_src": "admin_dataintegration_handleexecuteimport",
+      "_tgt": "admin_dataintegration_loadhistory",
+      "source": "admin_dataintegration_loadhistory",
+      "target": "admin_dataintegration_handleexecuteimport",
       "confidence_score": 1.0
     },
     {
@@ -1217,32 +3473,56 @@
     {
       "relation": "contains",
       "confidence": "EXTRACTED",
-      "source_file": "src/views/org/UploadsSubmissions.tsx",
+      "source_file": "src/views/org/Uploads.tsx",
       "source_location": "L17",
       "weight": 1.0,
-      "_src": "src_views_org_uploadssubmissions_tsx",
-      "_tgt": "org_uploadssubmissions_handleupload",
-      "source": "src_views_org_uploadssubmissions_tsx",
-      "target": "org_uploadssubmissions_handleupload",
+      "_src": "src_views_org_uploads_tsx",
+      "_tgt": "org_uploads_handleupload",
+      "source": "src_views_org_uploads_tsx",
+      "target": "org_uploads_handleupload",
       "confidence_score": 1.0
     },
     {
       "relation": "contains",
       "confidence": "EXTRACTED",
-      "source_file": "src/views/org/UploadsSubmissions.tsx",
+      "source_file": "src/views/org/Uploads.tsx",
       "source_location": "L28",
       "weight": 1.0,
-      "_src": "src_views_org_uploadssubmissions_tsx",
-      "_tgt": "org_uploadssubmissions_handledelete",
-      "source": "src_views_org_uploadssubmissions_tsx",
-      "target": "org_uploadssubmissions_handledelete",
+      "_src": "src_views_org_uploads_tsx",
+      "_tgt": "org_uploads_handledelete",
+      "source": "src_views_org_uploads_tsx",
+      "target": "org_uploads_handledelete",
       "confidence_score": 1.0
     },
     {
       "relation": "contains",
       "confidence": "EXTRACTED",
       "source_file": "src/views/org/Students.tsx",
-      "source_location": "L49",
+      "source_location": "L44",
+      "weight": 1.0,
+      "_src": "src_views_org_students_tsx",
+      "_tgt": "org_students_load",
+      "source": "src_views_org_students_tsx",
+      "target": "org_students_load",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "src/views/org/Students.tsx",
+      "source_location": "L77",
+      "weight": 1.0,
+      "_src": "src_views_org_students_tsx",
+      "_tgt": "org_students_stagefor",
+      "source": "src_views_org_students_tsx",
+      "target": "org_students_stagefor",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "src/views/org/Students.tsx",
+      "source_location": "L96",
       "weight": 1.0,
       "_src": "src_views_org_students_tsx",
       "_tgt": "org_students_togglestage",
@@ -1254,7 +3534,7 @@
       "relation": "contains",
       "confidence": "EXTRACTED",
       "source_file": "src/views/org/Students.tsx",
-      "source_location": "L57",
+      "source_location": "L104",
       "weight": 1.0,
       "_src": "src_views_org_students_tsx",
       "_tgt": "org_students_handleaddmember",
@@ -1265,8 +3545,32 @@
     {
       "relation": "contains",
       "confidence": "EXTRACTED",
+      "source_file": "src/views/org/Students.tsx",
+      "source_location": "L108",
+      "weight": 1.0,
+      "_src": "src_views_org_students_tsx",
+      "_tgt": "org_students_handleexportexcel",
+      "source": "src_views_org_students_tsx",
+      "target": "org_students_handleexportexcel",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "src/views/org/StudentDetail.tsx",
+      "source_location": "L48",
+      "weight": 1.0,
+      "_src": "src_views_org_studentdetail_tsx",
+      "_tgt": "org_studentdetail_load",
+      "source": "src_views_org_studentdetail_tsx",
+      "target": "org_studentdetail_load",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
       "source_file": "src/components/Sidebar.tsx",
-      "source_location": "L62",
+      "source_location": "L69",
       "weight": 1.0,
       "_src": "src_components_sidebar_tsx",
       "_tgt": "components_sidebar_getinitials",
@@ -1290,7 +3594,19 @@
       "relation": "contains",
       "confidence": "EXTRACTED",
       "source_file": "src/components/admin/ManualEnrollmentWizard.tsx",
-      "source_location": "L15",
+      "source_location": "L29",
+      "weight": 1.0,
+      "_src": "src_components_admin_manualenrollmentwizard_tsx",
+      "_tgt": "admin_manualenrollmentwizard_handlechange",
+      "source": "src_components_admin_manualenrollmentwizard_tsx",
+      "target": "admin_manualenrollmentwizard_handlechange",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "src/components/admin/ManualEnrollmentWizard.tsx",
+      "source_location": "L33",
       "weight": 1.0,
       "_src": "src_components_admin_manualenrollmentwizard_tsx",
       "_tgt": "admin_manualenrollmentwizard_handleclose",
@@ -1302,7 +3618,7 @@
       "relation": "contains",
       "confidence": "EXTRACTED",
       "source_file": "src/components/admin/ManualEnrollmentWizard.tsx",
-      "source_location": "L20",
+      "source_location": "L39",
       "weight": 1.0,
       "_src": "src_components_admin_manualenrollmentwizard_tsx",
       "_tgt": "admin_manualenrollmentwizard_handlecomplete",
@@ -1311,10 +3627,22 @@
       "confidence_score": 1.0
     },
     {
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "src/components/admin/ManualEnrollmentWizard.tsx",
+      "source_location": "L55",
+      "weight": 1.0,
+      "_src": "admin_manualenrollmentwizard_handlecomplete",
+      "_tgt": "admin_manualenrollmentwizard_handleclose",
+      "source": "admin_manualenrollmentwizard_handleclose",
+      "target": "admin_manualenrollmentwizard_handlecomplete",
+      "confidence_score": 1.0
+    },
+    {
       "relation": "contains",
       "confidence": "EXTRACTED",
       "source_file": "src/components/admin/OrgProfileEditor.tsx",
-      "source_location": "L26",
+      "source_location": "L34",
       "weight": 1.0,
       "_src": "src_components_admin_orgprofileeditor_tsx",
       "_tgt": "admin_orgprofileeditor_handlesave",
@@ -1326,7 +3654,7 @@
       "relation": "contains",
       "confidence": "EXTRACTED",
       "source_file": "src/components/admin/AddOrganizationWizard.tsx",
-      "source_location": "L15",
+      "source_location": "L24",
       "weight": 1.0,
       "_src": "src_components_admin_addorganizationwizard_tsx",
       "_tgt": "admin_addorganizationwizard_handleclose",
@@ -1338,7 +3666,19 @@
       "relation": "contains",
       "confidence": "EXTRACTED",
       "source_file": "src/components/admin/AddOrganizationWizard.tsx",
-      "source_location": "L20",
+      "source_location": "L34",
+      "weight": 1.0,
+      "_src": "src_components_admin_addorganizationwizard_tsx",
+      "_tgt": "admin_addorganizationwizard_nextstep",
+      "source": "src_components_admin_addorganizationwizard_tsx",
+      "target": "admin_addorganizationwizard_nextstep",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "src/components/admin/AddOrganizationWizard.tsx",
+      "source_location": "L43",
       "weight": 1.0,
       "_src": "src_components_admin_addorganizationwizard_tsx",
       "_tgt": "admin_addorganizationwizard_handlecomplete",
@@ -1347,10 +3687,22 @@
       "confidence_score": 1.0
     },
     {
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "src/components/admin/AddOrganizationWizard.tsx",
+      "source_location": "L53",
+      "weight": 1.0,
+      "_src": "admin_addorganizationwizard_handlecomplete",
+      "_tgt": "admin_addorganizationwizard_handleclose",
+      "source": "admin_addorganizationwizard_handleclose",
+      "target": "admin_addorganizationwizard_handlecomplete",
+      "confidence_score": 1.0
+    },
+    {
       "relation": "contains",
       "confidence": "EXTRACTED",
       "source_file": "src/components/admin/StudentProfileEditor.tsx",
-      "source_location": "L31",
+      "source_location": "L32",
       "weight": 1.0,
       "_src": "src_components_admin_studentprofileeditor_tsx",
       "_tgt": "admin_studentprofileeditor_handlesave",
@@ -1362,24 +3714,12 @@
       "relation": "contains",
       "confidence": "EXTRACTED",
       "source_file": "src/components/admin/StudentProfileEditor.tsx",
-      "source_location": "L46",
+      "source_location": "L55",
       "weight": 1.0,
       "_src": "src_components_admin_studentprofileeditor_tsx",
       "_tgt": "admin_studentprofileeditor_toggleorg",
       "source": "src_components_admin_studentprofileeditor_tsx",
       "target": "admin_studentprofileeditor_toggleorg",
-      "confidence_score": 1.0
-    },
-    {
-      "relation": "contains",
-      "confidence": "EXTRACTED",
-      "source_file": "src/components/admin/StudentRequirementsChecklist.tsx",
-      "source_location": "L19",
-      "weight": 1.0,
-      "_src": "src_components_admin_studentrequirementschecklist_tsx",
-      "_tgt": "admin_studentrequirementschecklist_studentrequirementschecklist",
-      "source": "src_components_admin_studentrequirementschecklist_tsx",
-      "target": "admin_studentrequirementschecklist_studentrequirementschecklist",
       "confidence_score": 1.0
     },
     {
@@ -1421,6 +3761,54 @@
     {
       "relation": "contains",
       "confidence": "EXTRACTED",
+      "source_file": "src/components/org/BulkRequirementChecklistModal.tsx",
+      "source_location": "L34",
+      "weight": 1.0,
+      "_src": "src_components_org_bulkrequirementchecklistmodal_tsx",
+      "_tgt": "org_bulkrequirementchecklistmodal_loadchecklist",
+      "source": "src_components_org_bulkrequirementchecklistmodal_tsx",
+      "target": "org_bulkrequirementchecklistmodal_loadchecklist",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "src/components/org/BulkRequirementChecklistModal.tsx",
+      "source_location": "L69",
+      "weight": 1.0,
+      "_src": "src_components_org_bulkrequirementchecklistmodal_tsx",
+      "_tgt": "org_bulkrequirementchecklistmodal_handlefilterchange",
+      "source": "src_components_org_bulkrequirementchecklistmodal_tsx",
+      "target": "org_bulkrequirementchecklistmodal_handlefilterchange",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "src/components/org/BulkRequirementChecklistModal.tsx",
+      "source_location": "L74",
+      "weight": 1.0,
+      "_src": "src_components_org_bulkrequirementchecklistmodal_tsx",
+      "_tgt": "org_bulkrequirementchecklistmodal_handlecheckboxchange",
+      "source": "src_components_org_bulkrequirementchecklistmodal_tsx",
+      "target": "org_bulkrequirementchecklistmodal_handlecheckboxchange",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "src/components/org/BulkRequirementChecklistModal.tsx",
+      "source_location": "L207",
+      "weight": 1.0,
+      "_src": "src_components_org_bulkrequirementchecklistmodal_tsx",
+      "_tgt": "org_bulkrequirementchecklistmodal_async",
+      "source": "src_components_org_bulkrequirementchecklistmodal_tsx",
+      "target": "org_bulkrequirementchecklistmodal_async",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
       "source_file": "src/components/org/ExportConfigModal.tsx",
       "source_location": "L12",
       "weight": 1.0,
@@ -1445,6 +3833,42 @@
     {
       "relation": "contains",
       "confidence": "EXTRACTED",
+      "source_file": "src/components/org/AddOrgMemberModal.tsx",
+      "source_location": "L29",
+      "weight": 1.0,
+      "_src": "src_components_org_addorgmembermodal_tsx",
+      "_tgt": "org_addorgmembermodal_loadorg",
+      "source": "src_components_org_addorgmembermodal_tsx",
+      "target": "org_addorgmembermodal_loadorg",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "src/components/org/AddOrgMemberModal.tsx",
+      "source_location": "L85",
+      "weight": 1.0,
+      "_src": "src_components_org_addorgmembermodal_tsx",
+      "_tgt": "org_addorgmembermodal_handlecoursechange",
+      "source": "src_components_org_addorgmembermodal_tsx",
+      "target": "org_addorgmembermodal_handlecoursechange",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "src/components/org/AddOrgMemberModal.tsx",
+      "source_location": "L90",
+      "weight": 1.0,
+      "_src": "src_components_org_addorgmembermodal_tsx",
+      "_tgt": "org_addorgmembermodal_handleadd",
+      "source": "src_components_org_addorgmembermodal_tsx",
+      "target": "org_addorgmembermodal_handleadd",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
       "source_file": "src/components/shared/PieChart.tsx",
       "source_location": "L18",
       "weight": 1.0,
@@ -1458,12 +3882,1116 @@
       "relation": "contains",
       "confidence": "EXTRACTED",
       "source_file": "src/layouts/authlayout.tsx",
-      "source_location": "L10",
+      "source_location": "L53",
       "weight": 1.0,
       "_src": "src_layouts_authlayout_tsx",
-      "_tgt": "layouts_authlayout_authlayout",
+      "_tgt": "layouts_authlayout_rendersearchpanel",
       "source": "src_layouts_authlayout_tsx",
-      "target": "layouts_authlayout_authlayout",
+      "target": "layouts_authlayout_rendersearchpanel",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "server/test/global-setup.ts",
+      "source_location": "L14",
+      "weight": 1.0,
+      "_src": "server_test_global_setup_ts",
+      "_tgt": "test_global_setup_globalsetup",
+      "source": "server_test_global_setup_ts",
+      "target": "test_global_setup_globalsetup",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "server/src/app.ts",
+      "source_location": "L16",
+      "weight": 1.0,
+      "_src": "server_src_app_ts",
+      "_tgt": "src_app_resolvecorsoptions",
+      "source": "server_src_app_ts",
+      "target": "src_app_resolvecorsoptions",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "calls",
+      "confidence": "INFERRED",
+      "confidence_score": 0.8,
+      "source_file": "server/src/__tests__/core-api.test.ts",
+      "source_location": "L1408",
+      "weight": 1.0,
+      "_src": "src_app_resolvecorsoptions",
+      "_tgt": "tests_core_api_test_mk",
+      "source": "src_app_resolvecorsoptions",
+      "target": "tests_core_api_test_mk"
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "server/src/services/orgClearance.service.ts",
+      "source_location": "L27",
+      "weight": 1.0,
+      "_src": "server_src_services_orgclearance_service_ts",
+      "_tgt": "services_orgclearance_service_resolveorganizationrequirementdef",
+      "source": "server_src_services_orgclearance_service_ts",
+      "target": "services_orgclearance_service_resolveorganizationrequirementdef",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "server/src/services/orgClearance.service.ts",
+      "source_location": "L73",
+      "weight": 1.0,
+      "_src": "server_src_services_orgclearance_service_ts",
+      "_tgt": "services_orgclearance_service_getorgclearancechecklist",
+      "source": "server_src_services_orgclearance_service_ts",
+      "target": "services_orgclearance_service_getorgclearancechecklist",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "server/src/services/orgClearance.service.ts",
+      "source_location": "L80",
+      "weight": 1.0,
+      "_src": "services_orgclearance_service_getorgclearancechecklist",
+      "_tgt": "services_orgclearance_service_resolveorganizationrequirementdef",
+      "source": "services_orgclearance_service_resolveorganizationrequirementdef",
+      "target": "services_orgclearance_service_getorgclearancechecklist",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "server/src/services/clearanceSlip.service.ts",
+      "source_location": "L34",
+      "weight": 1.0,
+      "_src": "server_src_services_clearanceslip_service_ts",
+      "_tgt": "services_clearanceslip_service_truncate",
+      "source": "server_src_services_clearanceslip_service_ts",
+      "target": "services_clearanceslip_service_truncate",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "server/src/services/clearanceSlip.service.ts",
+      "source_location": "L39",
+      "weight": 1.0,
+      "_src": "server_src_services_clearanceslip_service_ts",
+      "_tgt": "services_clearanceslip_service_dateonly",
+      "source": "server_src_services_clearanceslip_service_ts",
+      "target": "services_clearanceslip_service_dateonly",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "server/src/services/clearanceSlip.service.ts",
+      "source_location": "L43",
+      "weight": 1.0,
+      "_src": "server_src_services_clearanceslip_service_ts",
+      "_tgt": "services_clearanceslip_service_buildclearanceslippdf",
+      "source": "server_src_services_clearanceslip_service_ts",
+      "target": "services_clearanceslip_service_buildclearanceslippdf",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "server/src/services/ruleEngine.service.ts",
+      "source_location": "L24",
+      "weight": 1.0,
+      "_src": "server_src_services_ruleengine_service_ts",
+      "_tgt": "services_ruleengine_service_ruleengineservice",
+      "source": "server_src_services_ruleengine_service_ts",
+      "target": "services_ruleengine_service_ruleengineservice",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "server/src/services/ruleEngine.service.ts",
+      "source_location": "L28",
+      "weight": 1.0,
+      "_src": "services_ruleengine_service_ruleengineservice",
+      "_tgt": "services_ruleengine_service_ruleengineservice_getrequiredcodesforcourse",
+      "source": "services_ruleengine_service_ruleengineservice",
+      "target": "services_ruleengine_service_ruleengineservice_getrequiredcodesforcourse",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "server/src/services/ruleEngine.service.ts",
+      "source_location": "L45",
+      "weight": 1.0,
+      "_src": "services_ruleengine_service_ruleengineservice",
+      "_tgt": "services_ruleengine_service_ruleengineservice_isknowncourse",
+      "source": "services_ruleengine_service_ruleengineservice",
+      "target": "services_ruleengine_service_ruleengineservice_isknowncourse",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "server/src/services/ruleEngine.service.ts",
+      "source_location": "L55",
+      "weight": 1.0,
+      "_src": "services_ruleengine_service_ruleengineservice",
+      "_tgt": "services_ruleengine_service_ruleengineservice_syncstudentrequirements",
+      "source": "services_ruleengine_service_ruleengineservice",
+      "target": "services_ruleengine_service_ruleengineservice_syncstudentrequirements",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "server/src/services/ruleEngine.service.ts",
+      "source_location": "L86",
+      "weight": 1.0,
+      "_src": "services_ruleengine_service_ruleengineservice",
+      "_tgt": "services_ruleengine_service_ruleengineservice_syncstudentrequirementsbatch",
+      "source": "services_ruleengine_service_ruleengineservice",
+      "target": "services_ruleengine_service_ruleengineservice_syncstudentrequirementsbatch",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "server/src/services/ruleEngine.service.ts",
+      "source_location": "L141",
+      "weight": 1.0,
+      "_src": "services_ruleengine_service_ruleengineservice",
+      "_tgt": "services_ruleengine_service_ruleengineservice_evaluateclearance",
+      "source": "services_ruleengine_service_ruleengineservice",
+      "target": "services_ruleengine_service_ruleengineservice_evaluateclearance",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "server/src/services/ruleEngine.service.ts",
+      "source_location": "L61",
+      "weight": 1.0,
+      "_src": "services_ruleengine_service_ruleengineservice_syncstudentrequirements",
+      "_tgt": "services_ruleengine_service_ruleengineservice_getrequiredcodesforcourse",
+      "source": "services_ruleengine_service_ruleengineservice_getrequiredcodesforcourse",
+      "target": "services_ruleengine_service_ruleengineservice_syncstudentrequirements",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "server/src/services/ruleEngine.service.ts",
+      "source_location": "L96",
+      "weight": 1.0,
+      "_src": "services_ruleengine_service_ruleengineservice_syncstudentrequirementsbatch",
+      "_tgt": "services_ruleengine_service_ruleengineservice_getrequiredcodesforcourse",
+      "source": "services_ruleengine_service_ruleengineservice_getrequiredcodesforcourse",
+      "target": "services_ruleengine_service_ruleengineservice_syncstudentrequirementsbatch",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "server/src/services/backup.service.ts",
+      "source_location": "L15",
+      "weight": 1.0,
+      "_src": "server_src_services_backup_service_ts",
+      "_tgt": "services_backup_service_dburl",
+      "source": "server_src_services_backup_service_ts",
+      "target": "services_backup_service_dburl",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "server/src/services/backup.service.ts",
+      "source_location": "L19",
+      "weight": 1.0,
+      "_src": "server_src_services_backup_service_ts",
+      "_tgt": "services_backup_service_backupdir",
+      "source": "server_src_services_backup_service_ts",
+      "target": "services_backup_service_backupdir",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "server/src/services/backup.service.ts",
+      "source_location": "L23",
+      "weight": 1.0,
+      "_src": "server_src_services_backup_service_ts",
+      "_tgt": "services_backup_service_run",
+      "source": "server_src_services_backup_service_ts",
+      "target": "services_backup_service_run",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "server/src/services/backup.service.ts",
+      "source_location": "L35",
+      "weight": 1.0,
+      "_src": "server_src_services_backup_service_ts",
+      "_tgt": "services_backup_service_sha256",
+      "source": "server_src_services_backup_service_ts",
+      "target": "services_backup_service_sha256",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "server/src/services/backup.service.ts",
+      "source_location": "L39",
+      "weight": 1.0,
+      "_src": "server_src_services_backup_service_ts",
+      "_tgt": "services_backup_service_tojson",
+      "source": "server_src_services_backup_service_ts",
+      "target": "services_backup_service_tojson",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "server/src/services/backup.service.ts",
+      "source_location": "L52",
+      "weight": 1.0,
+      "_src": "server_src_services_backup_service_ts",
+      "_tgt": "services_backup_service_storagekey",
+      "source": "server_src_services_backup_service_ts",
+      "target": "services_backup_service_storagekey",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "server/src/services/backup.service.ts",
+      "source_location": "L56",
+      "weight": 1.0,
+      "_src": "server_src_services_backup_service_ts",
+      "_tgt": "services_backup_service_isobjectstorageconfigured",
+      "source": "server_src_services_backup_service_ts",
+      "target": "services_backup_service_isobjectstorageconfigured",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "server/src/services/backup.service.ts",
+      "source_location": "L60",
+      "weight": 1.0,
+      "_src": "server_src_services_backup_service_ts",
+      "_tgt": "services_backup_service_createneonstorage",
+      "source": "server_src_services_backup_service_ts",
+      "target": "services_backup_service_createneonstorage",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "server/src/services/backup.service.ts",
+      "source_location": "L77",
+      "weight": 1.0,
+      "_src": "server_src_services_backup_service_ts",
+      "_tgt": "services_backup_service_setstoragefortests",
+      "source": "server_src_services_backup_service_ts",
+      "target": "services_backup_service_setstoragefortests",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "server/src/services/backup.service.ts",
+      "source_location": "L81",
+      "weight": 1.0,
+      "_src": "server_src_services_backup_service_ts",
+      "_tgt": "services_backup_service_resolvestorage",
+      "source": "server_src_services_backup_service_ts",
+      "target": "services_backup_service_resolvestorage",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "server/src/services/backup.service.ts",
+      "source_location": "L87",
+      "weight": 1.0,
+      "_src": "server_src_services_backup_service_ts",
+      "_tgt": "services_backup_service_listbackups",
+      "source": "server_src_services_backup_service_ts",
+      "target": "services_backup_service_listbackups",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "server/src/services/backup.service.ts",
+      "source_location": "L92",
+      "weight": 1.0,
+      "_src": "server_src_services_backup_service_ts",
+      "_tgt": "services_backup_service_createmanualbackup",
+      "source": "server_src_services_backup_service_ts",
+      "target": "services_backup_service_createmanualbackup",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "server/src/services/backup.service.ts",
+      "source_location": "L159",
+      "weight": 1.0,
+      "_src": "server_src_services_backup_service_ts",
+      "_tgt": "services_backup_service_restorebackup",
+      "source": "server_src_services_backup_service_ts",
+      "target": "services_backup_service_restorebackup",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "server/src/services/backup.service.ts",
+      "source_location": "L96",
+      "weight": 1.0,
+      "_src": "services_backup_service_createmanualbackup",
+      "_tgt": "services_backup_service_dburl",
+      "source": "services_backup_service_dburl",
+      "target": "services_backup_service_createmanualbackup",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "server/src/services/backup.service.ts",
+      "source_location": "L208",
+      "weight": 1.0,
+      "_src": "services_backup_service_restorebackup",
+      "_tgt": "services_backup_service_dburl",
+      "source": "services_backup_service_dburl",
+      "target": "services_backup_service_restorebackup",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "server/src/services/backup.service.ts",
+      "source_location": "L93",
+      "weight": 1.0,
+      "_src": "services_backup_service_createmanualbackup",
+      "_tgt": "services_backup_service_backupdir",
+      "source": "services_backup_service_backupdir",
+      "target": "services_backup_service_createmanualbackup",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "server/src/services/backup.service.ts",
+      "source_location": "L168",
+      "weight": 1.0,
+      "_src": "services_backup_service_restorebackup",
+      "_tgt": "services_backup_service_backupdir",
+      "source": "services_backup_service_backupdir",
+      "target": "services_backup_service_restorebackup",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "server/src/services/backup.service.ts",
+      "source_location": "L109",
+      "weight": 1.0,
+      "_src": "services_backup_service_createmanualbackup",
+      "_tgt": "services_backup_service_run",
+      "source": "services_backup_service_run",
+      "target": "services_backup_service_createmanualbackup",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "server/src/services/backup.service.ts",
+      "source_location": "L215",
+      "weight": 1.0,
+      "_src": "services_backup_service_restorebackup",
+      "_tgt": "services_backup_service_run",
+      "source": "services_backup_service_run",
+      "target": "services_backup_service_restorebackup",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "server/src/services/backup.service.ts",
+      "source_location": "L111",
+      "weight": 1.0,
+      "_src": "services_backup_service_createmanualbackup",
+      "_tgt": "services_backup_service_sha256",
+      "source": "services_backup_service_sha256",
+      "target": "services_backup_service_createmanualbackup",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "server/src/services/backup.service.ts",
+      "source_location": "L191",
+      "weight": 1.0,
+      "_src": "services_backup_service_restorebackup",
+      "_tgt": "services_backup_service_sha256",
+      "source": "services_backup_service_sha256",
+      "target": "services_backup_service_restorebackup",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "server/src/services/backup.service.ts",
+      "source_location": "L89",
+      "weight": 1.0,
+      "_src": "services_backup_service_listbackups",
+      "_tgt": "services_backup_service_tojson",
+      "source": "services_backup_service_tojson",
+      "target": "services_backup_service_listbackups",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "server/src/services/backup.service.ts",
+      "source_location": "L115",
+      "weight": 1.0,
+      "_src": "services_backup_service_createmanualbackup",
+      "_tgt": "services_backup_service_storagekey",
+      "source": "services_backup_service_storagekey",
+      "target": "services_backup_service_createmanualbackup",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "server/src/services/backup.service.ts",
+      "source_location": "L183",
+      "weight": 1.0,
+      "_src": "services_backup_service_restorebackup",
+      "_tgt": "services_backup_service_storagekey",
+      "source": "services_backup_service_storagekey",
+      "target": "services_backup_service_restorebackup",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "server/src/services/backup.service.ts",
+      "source_location": "L83",
+      "weight": 1.0,
+      "_src": "services_backup_service_resolvestorage",
+      "_tgt": "services_backup_service_isobjectstorageconfigured",
+      "source": "services_backup_service_isobjectstorageconfigured",
+      "target": "services_backup_service_resolvestorage",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "server/src/services/backup.service.ts",
+      "source_location": "L84",
+      "weight": 1.0,
+      "_src": "services_backup_service_resolvestorage",
+      "_tgt": "services_backup_service_createneonstorage",
+      "source": "services_backup_service_createneonstorage",
+      "target": "services_backup_service_resolvestorage",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "server/src/services/backup.service.ts",
+      "source_location": "L113",
+      "weight": 1.0,
+      "_src": "services_backup_service_createmanualbackup",
+      "_tgt": "services_backup_service_resolvestorage",
+      "source": "services_backup_service_resolvestorage",
+      "target": "services_backup_service_createmanualbackup",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "server/src/services/backup.service.ts",
+      "source_location": "L178",
+      "weight": 1.0,
+      "_src": "services_backup_service_restorebackup",
+      "_tgt": "services_backup_service_resolvestorage",
+      "source": "services_backup_service_resolvestorage",
+      "target": "services_backup_service_restorebackup",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "server/src/services/dataIntegration.service.ts",
+      "source_location": "L48",
+      "weight": 1.0,
+      "_src": "server_src_services_dataintegration_service_ts",
+      "_tgt": "services_dataintegration_service_importvalidationerror",
+      "source": "server_src_services_dataintegration_service_ts",
+      "target": "services_dataintegration_service_importvalidationerror",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "server/src/services/dataIntegration.service.ts",
+      "source_location": "L71",
+      "weight": 1.0,
+      "_src": "server_src_services_dataintegration_service_ts",
+      "_tgt": "services_dataintegration_service_dataintegrationservice",
+      "source": "server_src_services_dataintegration_service_ts",
+      "target": "services_dataintegration_service_dataintegrationservice",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "server/src/services/dataIntegration.service.ts",
+      "source_location": "L49",
+      "weight": 1.0,
+      "_src": "services_dataintegration_service_importvalidationerror",
+      "_tgt": "services_dataintegration_service_importvalidationerror_constructor",
+      "source": "services_dataintegration_service_importvalidationerror",
+      "target": "services_dataintegration_service_importvalidationerror_constructor",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "server/src/services/dataIntegration.service.ts",
+      "source_location": "L75",
+      "weight": 1.0,
+      "_src": "services_dataintegration_service_dataintegrationservice",
+      "_tgt": "services_dataintegration_service_dataintegrationservice_parsecsv",
+      "source": "services_dataintegration_service_dataintegrationservice",
+      "target": "services_dataintegration_service_dataintegrationservice_parsecsv",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "server/src/services/dataIntegration.service.ts",
+      "source_location": "L147",
+      "weight": 1.0,
+      "_src": "services_dataintegration_service_dataintegrationservice",
+      "_tgt": "services_dataintegration_service_dataintegrationservice_parsespreadsheet",
+      "source": "services_dataintegration_service_dataintegrationservice",
+      "target": "services_dataintegration_service_dataintegrationservice_parsespreadsheet",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "server/src/services/dataIntegration.service.ts",
+      "source_location": "L167",
+      "weight": 1.0,
+      "_src": "services_dataintegration_service_dataintegrationservice",
+      "_tgt": "services_dataintegration_service_dataintegrationservice_parseexcel",
+      "source": "services_dataintegration_service_dataintegrationservice",
+      "target": "services_dataintegration_service_dataintegrationservice_parseexcel",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "server/src/services/dataIntegration.service.ts",
+      "source_location": "L204",
+      "weight": 1.0,
+      "_src": "services_dataintegration_service_dataintegrationservice",
+      "_tgt": "services_dataintegration_service_dataintegrationservice_suggestmapping",
+      "source": "services_dataintegration_service_dataintegrationservice",
+      "target": "services_dataintegration_service_dataintegrationservice_suggestmapping",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "server/src/services/dataIntegration.service.ts",
+      "source_location": "L235",
+      "weight": 1.0,
+      "_src": "services_dataintegration_service_dataintegrationservice",
+      "_tgt": "services_dataintegration_service_dataintegrationservice_normalizecourse",
+      "source": "services_dataintegration_service_dataintegrationservice",
+      "target": "services_dataintegration_service_dataintegrationservice_normalizecourse",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "server/src/services/dataIntegration.service.ts",
+      "source_location": "L248",
+      "weight": 1.0,
+      "_src": "services_dataintegration_service_dataintegrationservice",
+      "_tgt": "services_dataintegration_service_dataintegrationservice_isknowncourse",
+      "source": "services_dataintegration_service_dataintegrationservice",
+      "target": "services_dataintegration_service_dataintegrationservice_isknowncourse",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "server/src/services/dataIntegration.service.ts",
+      "source_location": "L256",
+      "weight": 1.0,
+      "_src": "services_dataintegration_service_dataintegrationservice",
+      "_tgt": "services_dataintegration_service_dataintegrationservice_validaterecords",
+      "source": "services_dataintegration_service_dataintegrationservice",
+      "target": "services_dataintegration_service_dataintegrationservice_validaterecords",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "server/src/services/dataIntegration.service.ts",
+      "source_location": "L367",
+      "weight": 1.0,
+      "_src": "services_dataintegration_service_dataintegrationservice",
+      "_tgt": "services_dataintegration_service_dataintegrationservice_revalidaterecords",
+      "source": "services_dataintegration_service_dataintegrationservice",
+      "target": "services_dataintegration_service_dataintegrationservice_revalidaterecords",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "server/src/services/dataIntegration.service.ts",
+      "source_location": "L405",
+      "weight": 1.0,
+      "_src": "services_dataintegration_service_dataintegrationservice",
+      "_tgt": "services_dataintegration_service_dataintegrationservice_executebatchimport",
+      "source": "services_dataintegration_service_dataintegrationservice",
+      "target": "services_dataintegration_service_dataintegrationservice_executebatchimport",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "server/src/services/dataIntegration.service.ts",
+      "source_location": "L159",
+      "weight": 1.0,
+      "_src": "services_dataintegration_service_dataintegrationservice_parsespreadsheet",
+      "_tgt": "services_dataintegration_service_dataintegrationservice_parsecsv",
+      "source": "services_dataintegration_service_dataintegrationservice_parsecsv",
+      "target": "services_dataintegration_service_dataintegrationservice_parsespreadsheet",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "server/src/services/dataIntegration.service.ts",
+      "source_location": "L153",
+      "weight": 1.0,
+      "_src": "services_dataintegration_service_dataintegrationservice_parsespreadsheet",
+      "_tgt": "services_dataintegration_service_dataintegrationservice_parseexcel",
+      "source": "services_dataintegration_service_dataintegrationservice_parsespreadsheet",
+      "target": "services_dataintegration_service_dataintegrationservice_parseexcel",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "server/src/services/dataIntegration.service.ts",
+      "source_location": "L249",
+      "weight": 1.0,
+      "_src": "services_dataintegration_service_dataintegrationservice_isknowncourse",
+      "_tgt": "services_dataintegration_service_dataintegrationservice_normalizecourse",
+      "source": "services_dataintegration_service_dataintegrationservice_normalizecourse",
+      "target": "services_dataintegration_service_dataintegrationservice_isknowncourse",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "server/src/services/dataIntegration.service.ts",
+      "source_location": "L332",
+      "weight": 1.0,
+      "_src": "services_dataintegration_service_dataintegrationservice_validaterecords",
+      "_tgt": "services_dataintegration_service_dataintegrationservice_isknowncourse",
+      "source": "services_dataintegration_service_dataintegrationservice_isknowncourse",
+      "target": "services_dataintegration_service_dataintegrationservice_validaterecords",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "server/src/services/dataIntegration.service.ts",
+      "source_location": "L382",
+      "weight": 1.0,
+      "_src": "services_dataintegration_service_dataintegrationservice_revalidaterecords",
+      "_tgt": "services_dataintegration_service_dataintegrationservice_validaterecords",
+      "source": "services_dataintegration_service_dataintegrationservice_validaterecords",
+      "target": "services_dataintegration_service_dataintegrationservice_revalidaterecords",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "server/src/services/dataIntegration.service.ts",
+      "source_location": "L409",
+      "weight": 1.0,
+      "_src": "services_dataintegration_service_dataintegrationservice_executebatchimport",
+      "_tgt": "services_dataintegration_service_dataintegrationservice_revalidaterecords",
+      "source": "services_dataintegration_service_dataintegrationservice_revalidaterecords",
+      "target": "services_dataintegration_service_dataintegrationservice_executebatchimport",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "server/src/services/reports.service.ts",
+      "source_location": "L29",
+      "weight": 1.0,
+      "_src": "server_src_services_reports_service_ts",
+      "_tgt": "services_reports_service_tooverallstatus",
+      "source": "server_src_services_reports_service_ts",
+      "target": "services_reports_service_tooverallstatus",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "server/src/services/reports.service.ts",
+      "source_location": "L35",
+      "weight": 1.0,
+      "_src": "server_src_services_reports_service_ts",
+      "_tgt": "services_reports_service_computecompliancesummary",
+      "source": "server_src_services_reports_service_ts",
+      "target": "services_reports_service_computecompliancesummary",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "server/src/services/reports.service.ts",
+      "source_location": "L101",
+      "weight": 1.0,
+      "_src": "server_src_services_reports_service_ts",
+      "_tgt": "services_reports_service_todatestring",
+      "source": "server_src_services_reports_service_ts",
+      "target": "services_reports_service_todatestring",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "server/src/services/reports.service.ts",
+      "source_location": "L105",
+      "weight": 1.0,
+      "_src": "server_src_services_reports_service_ts",
+      "_tgt": "services_reports_service_styleheader",
+      "source": "server_src_services_reports_service_ts",
+      "target": "services_reports_service_styleheader",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "server/src/services/reports.service.ts",
+      "source_location": "L119",
+      "weight": 1.0,
+      "_src": "server_src_services_reports_service_ts",
+      "_tgt": "services_reports_service_buildsasworkbook",
+      "source": "server_src_services_reports_service_ts",
+      "target": "services_reports_service_buildsasworkbook",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "server/src/services/reports.service.ts",
+      "source_location": "L187",
+      "weight": 1.0,
+      "_src": "server_src_services_reports_service_ts",
+      "_tgt": "services_reports_service_buildorgchecklistworkbook",
+      "source": "server_src_services_reports_service_ts",
+      "target": "services_reports_service_buildorgchecklistworkbook",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "server/src/services/reports.service.ts",
+      "source_location": "L231",
+      "weight": 1.0,
+      "_src": "server_src_services_reports_service_ts",
+      "_tgt": "services_reports_service_startofweekutc",
+      "source": "server_src_services_reports_service_ts",
+      "target": "services_reports_service_startofweekutc",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "server/src/services/reports.service.ts",
+      "source_location": "L239",
+      "weight": 1.0,
+      "_src": "server_src_services_reports_service_ts",
+      "_tgt": "services_reports_service_computeclearanceanalytics",
+      "source": "server_src_services_reports_service_ts",
+      "target": "services_reports_service_computeclearanceanalytics",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "server/src/services/reports.service.ts",
+      "source_location": "L67",
+      "weight": 1.0,
+      "_src": "services_reports_service_computecompliancesummary",
+      "_tgt": "services_reports_service_tooverallstatus",
+      "source": "services_reports_service_tooverallstatus",
+      "target": "services_reports_service_computecompliancesummary",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "server/src/services/reports.service.ts",
+      "source_location": "L208",
+      "weight": 1.0,
+      "_src": "services_reports_service_buildorgchecklistworkbook",
+      "_tgt": "services_reports_service_todatestring",
+      "source": "services_reports_service_todatestring",
+      "target": "services_reports_service_buildorgchecklistworkbook",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "server/src/services/reports.service.ts",
+      "source_location": "L136",
+      "weight": 1.0,
+      "_src": "services_reports_service_buildsasworkbook",
+      "_tgt": "services_reports_service_styleheader",
+      "source": "services_reports_service_styleheader",
+      "target": "services_reports_service_buildsasworkbook",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "server/src/services/reports.service.ts",
+      "source_location": "L212",
+      "weight": 1.0,
+      "_src": "services_reports_service_buildorgchecklistworkbook",
+      "_tgt": "services_reports_service_styleheader",
+      "source": "services_reports_service_styleheader",
+      "target": "services_reports_service_buildorgchecklistworkbook",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "server/src/services/reports.service.ts",
+      "source_location": "L255",
+      "weight": 1.0,
+      "_src": "services_reports_service_computeclearanceanalytics",
+      "_tgt": "services_reports_service_startofweekutc",
+      "source": "services_reports_service_startofweekutc",
+      "target": "services_reports_service_computeclearanceanalytics",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "server/src/middleware/auth.middleware.ts",
+      "source_location": "L22",
+      "weight": 1.0,
+      "_src": "server_src_middleware_auth_middleware_ts",
+      "_tgt": "middleware_auth_middleware_authenticatetoken",
+      "source": "server_src_middleware_auth_middleware_ts",
+      "target": "middleware_auth_middleware_authenticatetoken",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "server/src/middleware/auth.middleware.ts",
+      "source_location": "L41",
+      "weight": 1.0,
+      "_src": "server_src_middleware_auth_middleware_ts",
+      "_tgt": "middleware_auth_middleware_requireroles",
+      "source": "server_src_middleware_auth_middleware_ts",
+      "target": "middleware_auth_middleware_requireroles",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "server/src/__tests__/data-integration.test.ts",
+      "source_location": "L32",
+      "weight": 1.0,
+      "_src": "server_src_tests_data_integration_test_ts",
+      "_tgt": "tests_data_integration_test_loginas",
+      "source": "server_src_tests_data_integration_test_ts",
+      "target": "tests_data_integration_test_loginas",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "server/src/__tests__/data-integration.test.ts",
+      "source_location": "L323",
+      "weight": 1.0,
+      "_src": "server_src_tests_data_integration_test_ts",
+      "_tgt": "tests_data_integration_test_requirementcodesfor",
+      "source": "server_src_tests_data_integration_test_ts",
+      "target": "tests_data_integration_test_requirementcodesfor",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "server/src/__tests__/core-api.test.ts",
+      "source_location": "L35",
+      "weight": 1.0,
+      "_src": "server_src_tests_core_api_test_ts",
+      "_tgt": "tests_core_api_test_loginas",
+      "source": "server_src_tests_core_api_test_ts",
+      "target": "tests_core_api_test_loginas",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "server/src/__tests__/core-api.test.ts",
+      "source_location": "L45",
+      "weight": 1.0,
+      "_src": "server_src_tests_core_api_test_ts",
+      "_tgt": "tests_core_api_test_binaryparser",
+      "source": "server_src_tests_core_api_test_ts",
+      "target": "tests_core_api_test_binaryparser",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "server/src/__tests__/core-api.test.ts",
+      "source_location": "L1253",
+      "weight": 1.0,
+      "_src": "server_src_tests_core_api_test_ts",
+      "_tgt": "tests_core_api_test_backupdir",
+      "source": "server_src_tests_core_api_test_ts",
+      "target": "tests_core_api_test_backupdir",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "server/src/__tests__/core-api.test.ts",
+      "source_location": "L1406",
+      "weight": 1.0,
+      "_src": "server_src_tests_core_api_test_ts",
+      "_tgt": "tests_core_api_test_mk",
+      "source": "server_src_tests_core_api_test_ts",
+      "target": "tests_core_api_test_mk",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "server/src/routes/dataIntegration.routes.ts",
+      "source_location": "L32",
+      "weight": 1.0,
+      "_src": "server_src_routes_dataintegration_routes_ts",
+      "_tgt": "routes_dataintegration_routes_uploadfile",
+      "source": "server_src_routes_dataintegration_routes_ts",
+      "target": "routes_dataintegration_routes_uploadfile",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "server/src/routes/dataIntegration.routes.ts",
+      "source_location": "L43",
+      "weight": 1.0,
+      "_src": "server_src_routes_dataintegration_routes_ts",
+      "_tgt": "routes_dataintegration_routes_resolverows",
+      "source": "server_src_routes_dataintegration_routes_ts",
+      "target": "routes_dataintegration_routes_resolverows",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "server/src/routes/dataIntegration.routes.ts",
+      "source_location": "L67",
+      "weight": 1.0,
+      "_src": "server_src_routes_dataintegration_routes_ts",
+      "_tgt": "routes_dataintegration_routes_parsemapping",
+      "source": "server_src_routes_dataintegration_routes_ts",
+      "target": "routes_dataintegration_routes_parsemapping",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "server/src/routes/calendar.routes.ts",
+      "source_location": "L18",
+      "weight": 1.0,
+      "_src": "server_src_routes_calendar_routes_ts",
+      "_tgt": "routes_calendar_routes_isvalidtype",
+      "source": "server_src_routes_calendar_routes_ts",
+      "target": "routes_calendar_routes_isvalidtype",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "server/src/routes/calendar.routes.ts",
+      "source_location": "L22",
+      "weight": 1.0,
+      "_src": "server_src_routes_calendar_routes_ts",
+      "_tgt": "routes_calendar_routes_parsedate",
+      "source": "server_src_routes_calendar_routes_ts",
+      "target": "routes_calendar_routes_parsedate",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "server/src/routes/calendar.routes.ts",
+      "source_location": "L28",
+      "weight": 1.0,
+      "_src": "server_src_routes_calendar_routes_ts",
+      "_tgt": "routes_calendar_routes_resolveownorg",
+      "source": "server_src_routes_calendar_routes_ts",
+      "target": "routes_calendar_routes_resolveownorg",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "server/src/routes/calendar.routes.ts",
+      "source_location": "L32",
+      "weight": 1.0,
+      "_src": "server_src_routes_calendar_routes_ts",
+      "_tgt": "routes_calendar_routes_canmanageevent",
+      "source": "server_src_routes_calendar_routes_ts",
+      "target": "routes_calendar_routes_canmanageevent",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "server/src/routes/calendar.routes.ts",
+      "source_location": "L39",
+      "weight": 1.0,
+      "_src": "routes_calendar_routes_canmanageevent",
+      "_tgt": "routes_calendar_routes_resolveownorg",
+      "source": "routes_calendar_routes_resolveownorg",
+      "target": "routes_calendar_routes_canmanageevent",
       "confidence_score": 1.0
     }
   ],

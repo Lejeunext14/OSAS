@@ -2,8 +2,6 @@ import React, { useState, useEffect, useMemo } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { 
     ChevronLeft, 
-    Mail, 
-    Phone, 
     User, 
     BookOpen, 
     Calendar as CalendarIcon, 
@@ -50,6 +48,25 @@ interface OrgMembership {
     role: string;
 }
 
+function formatTerm(term: string): string {
+    const map: Record<string, string> = {
+        FIRST_SEMESTER: "1st Sem",
+        SECOND_SEMESTER: "2nd Sem",
+        SUMMER: "Summer",
+    };
+    return map[term] || term;
+}
+
+function statusLabel(status: string): string {
+    const map: Record<string, string> = {
+        ACTIVE: "Active",
+        DROPPED: "Dropped",
+        GRADUATED: "Graduated",
+        ON_LEAVE: "On Leave",
+    };
+    return map[status] || status;
+}
+
 const StudentDetail: React.FC = () => {
     const { id } = useParams();
     const navigate = useNavigate();
@@ -74,6 +91,20 @@ const StudentDetail: React.FC = () => {
     ]);
     const [organizations, setOrganizations] = useState<OrgMembership[]>([]);
     const [loadError, setLoadError] = useState<string | null>(null);
+    const [activeTermLabel, setActiveTermLabel] = useState<string>("");
+
+    useEffect(() => {
+        api.terms.getAll()
+            .then((terms) => {
+                const active = terms.find((t) => t.isActive);
+                if (active) setActiveTermLabel(`${active.academicYear} ${formatTerm(active.term)}`);
+            })
+            .catch(() => { /* Active term is display-only; ignore failures. */ });
+    }, []);
+
+    useEffect(() => {
+        document.title = `${formData.firstName || "Student"} ${formData.lastName || ""} · Student Profile Viewer`;
+    }, [formData.firstName, formData.lastName]);
 
     useEffect(() => {
         const loadStudentData = async () => {
@@ -94,6 +125,7 @@ const StudentDetail: React.FC = () => {
                         firstName: liveData.firstName || "",
                         lastName: liveData.lastName || "",
                         schoolId: liveData.studentId || liveData.loginId,
+                        createdAt: liveData.createdAt,
                         course: liveData.course || "BSIT",
                         department: liveData.department || "General Academic",
                         year: liveData.year || "1st Year",
@@ -107,12 +139,14 @@ const StudentDetail: React.FC = () => {
                 setFormData({
                     firstName: liveData.firstName || "",
                     lastName: liveData.lastName || "",
-                    email: `${liveData.firstName?.toLowerCase() || 'student'}.${liveData.lastName?.toLowerCase() || 'user'}@omsc.edu.ph`,
-                    phone: "0912 345 6789",
                     schoolId: liveData.studentId || liveData.loginId,
                     course: liveData.course || "BSIT",
-                    status: liveData.status || "Active",
-                    enrollmentDate: "August 15, 2024"
+                    status: liveData.status || "ACTIVE",
+                    campus: liveData.campus || "",
+                    department: liveData.department || "",
+                    yearLevel: liveData.year || "",
+                    section: liveData.section || "",
+                    bio: liveData.bio || "",
                 });
 
                 setRequirements(
@@ -180,6 +214,11 @@ const StudentDetail: React.FC = () => {
                     lastName: formData.lastName,
                     course: formData.course,
                     status: formData.status,
+                    campus: formData.campus || undefined,
+                    department: formData.department || undefined,
+                    yearLevel: formData.yearLevel || undefined,
+                    section: formData.section || undefined,
+                    bio: formData.bio || undefined,
                 });
                 toast.success("Student Updated", `${formData.firstName} ${formData.lastName}`);
             } catch (err) {
@@ -196,7 +235,12 @@ const StudentDetail: React.FC = () => {
                 lastName: formData.lastName,
                 course: formData.course,
                 status: formData.status,
-                schoolId: formData.schoolId
+                schoolId: formData.schoolId,
+                campus: formData.campus,
+                department: formData.department,
+                year: formData.yearLevel,
+                section: formData.section,
+                bio: formData.bio,
             }
         });
         setIsEditing(false);
@@ -220,12 +264,14 @@ const StudentDetail: React.FC = () => {
         setFormData({
             firstName: student.profile.firstName || "",
             lastName: student.profile.lastName || "",
-            email: `${student.profile.firstName?.toLowerCase()}.${student.profile.lastName?.toLowerCase()}@omsc.edu.ph`,
-            phone: "0912 345 6789",
-            schoolId: student.profile.schoolId || "",
+            schoolId: student.profile.schoolId || student.loginId || "",
             course: student.profile.course || "",
-            status: student.profile.status || "Active",
-            enrollmentDate: "August 15, 2024"
+            status: student.profile.status || "ACTIVE",
+            campus: student.profile.campus || "",
+            department: student.profile.department || "",
+            yearLevel: student.profile.year || "",
+            section: student.profile.section || "",
+            bio: student.profile.bio || "",
         });
         
         setRequirements([]);
@@ -279,25 +325,23 @@ const StudentDetail: React.FC = () => {
     if (!student) {
         return (
             <div className="flex items-center justify-center min-h-[400px]">
-                <p className="text-gray-500 font-bold uppercase tracking-widest text-sm">Loading Dossier...</p>
+                <p className="text-gray-500 font-bold uppercase tracking-widest text-sm">Loading Student Record...</p>
             </div>
         );
     }
 
-    // Custom Switch for edit mode
-    const CustomSwitch = ({ checked, onChange }: { checked: boolean; onChange: () => void }) => (
+    // Custom circular checkbox for edit mode
+    const CustomCheck = ({ checked, onChange }: { checked: boolean; onChange: () => void }) => (
         <button
+            type="button"
             onClick={onChange}
             disabled={!isEditing}
-            className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none focus:ring-2 focus:ring-primary-900 focus:ring-offset-2 ${
-                checked ? 'bg-primary-900' : 'bg-gray-200 dark:bg-gray-700'
+            aria-pressed={checked}
+            className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full border-2 transition-all duration-200 ease-in-out focus:outline-none focus:ring-2 focus:ring-primary-900 focus:ring-offset-2 cursor-pointer ${
+                checked ? 'border-primary-900 bg-primary-900 text-white' : 'border-gray-300 dark:border-gray-600 bg-transparent text-transparent'
             } ${!isEditing ? 'opacity-50 cursor-not-allowed' : ''}`}
         >
-            <span
-                className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow ring-0 transition duration-200 ease-in-out ${
-                    checked ? 'translate-x-5' : 'translate-x-0'
-                }`}
-            />
+            <CheckCircle2 size={14} />
         </button>
     );
 
@@ -355,8 +399,8 @@ const StudentDetail: React.FC = () => {
                             )}
                             
                             <div className="flex flex-wrap items-center justify-center md:justify-start gap-3 pt-2">
-                                <Badge color={formData.status === 'Active' ? 'success' : 'failure'} className="rounded-full px-4 py-1.5 text-[10px] font-black uppercase tracking-widest">
-                                    {formData.status}
+                                <Badge color={formData.status === 'ACTIVE' ? 'success' : 'failure'} className="rounded-full px-4 py-1.5 text-[10px] font-black uppercase tracking-widest">
+                                    {statusLabel(formData.status)}
                                 </Badge>
                                 <Badge color={overallClearance === 'CLEARED' ? 'success' : 'warning'} className="rounded-full px-4 py-1.5 text-[10px] font-black uppercase tracking-widest border border-current">
                                     Overall: {overallClearance}
@@ -383,12 +427,15 @@ const StudentDetail: React.FC = () => {
 
                     <div className="grid grid-cols-1 md:grid-cols-3 gap-10">
                         {[
-                            { label: "Email Address", value: formData.email, icon: Mail, name: "email" },
-                            { label: "Phone Number", value: formData.phone, icon: Phone, name: "phone" },
-                            { label: "Course / Program", value: formData.course, icon: BookOpen, name: "course", type: "select", options: COURSE_OPTIONS.map(c => c.code) },
-                            { label: "School ID", value: formData.schoolId, icon: IdCard, name: "schoolId" },
-                            { label: "Enrollment Date", value: formData.enrollmentDate, icon: CalendarIcon, name: "enrollmentDate", readOnly: true },
-                            { label: "Status", value: formData.status, icon: Activity, name: "status", type: "select", options: ["Active", "Suspended", "Dropped", "Pending"] },
+                            { label: "Academic Program", value: formData.course, icon: BookOpen, name: "course", type: "select", options: COURSE_OPTIONS.map(c => c.code) },
+                            { label: "Campus", value: formData.campus ? `${formData.campus}` : "—", icon: Activity, name: "campus", type: "select", options: ["San Jose", "Sablayan", "Mamburao", "Lubang", "Murtha"] },
+                            { label: "Academic Term", value: activeTermLabel || "—", icon: CalendarIcon, name: "academicTerm", readOnly: true },
+                            { label: "Department", value: formData.department || "—", icon: BookOpen, name: "department" },
+                            { label: "Year Level", value: formData.yearLevel || "—", icon: User, name: "yearLevel", type: "select", options: ["1st Year", "2nd Year", "3rd Year", "4th Year"] },
+                            { label: "Section", value: formData.section || "—", icon: User, name: "section" },
+                            { label: "Student Number", value: formData.schoolId || "—", icon: IdCard, name: "schoolId", readOnly: true },
+                            { label: "Account Created", value: student?.profile?.createdAt ? new Date(student.profile.createdAt).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' }) : "—", icon: CalendarIcon, name: "registrationDate", readOnly: true },
+                            { label: "Status", value: statusLabel(formData.status), icon: Activity, name: "status", type: "select", options: ["ACTIVE", "DROPPED", "GRADUATED", "ON_LEAVE"] },
                         ].map((field, idx) => (
                             <div key={idx} className="space-y-3 text-left">
                                 <div className="flex items-center gap-2 text-[10px] font-black text-gray-400 dark:text-gray-500 uppercase tracking-widest">
@@ -398,7 +445,11 @@ const StudentDetail: React.FC = () => {
                                 {isEditing && !field.readOnly ? (
                                     field.type === "select" ? (
                                         <Select name={field.name} value={field.value} onChange={handleInputChange}>
-                                            {field.options?.map(opt => <option key={opt} value={opt}>{COURSE_NAMES[opt] ? `${COURSE_NAMES[opt]} (${opt})` : opt}</option>)}
+                                            {field.options?.map(opt => (
+                                                <option key={opt} value={opt}>
+                                                    {field.name === "course" && COURSE_NAMES[opt] ? `${COURSE_NAMES[opt]} (${opt})` : field.name === "status" ? statusLabel(opt) : opt}
+                                                </option>
+                                            ))}
                                         </Select>
                                     ) : (
                                         <TextInput 
@@ -427,7 +478,7 @@ const StudentDetail: React.FC = () => {
                         <h3 className="text-lg font-black text-gray-900 dark:text-white uppercase tracking-tight">Academic Profile</h3>
                     </div>
                     <p className="text-gray-600 dark:text-gray-400 leading-relaxed font-medium text-left">
-                        {student.profile.bio || "No biological information provided for this student. Academic performance and requirements tracking are the primary focus of this dossier."}
+                        {student.profile.bio || "No profile information has been provided for this student. This record focuses on academic requirements and clearance tracking."}
                     </p>
                 </Card> */}
 
@@ -459,7 +510,7 @@ const StudentDetail: React.FC = () => {
                                     </span>
                                 </div>
                                 {isEditing ? (
-                                    <CustomSwitch 
+                                    <CustomCheck 
                                         checked={req.status === 'Checked'} 
                                         onChange={() => toggleRequirement(req.id)} 
                                     />

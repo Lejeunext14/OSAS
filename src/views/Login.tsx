@@ -111,7 +111,7 @@ const Login: React.FC = () => {
 								htmlFor="student-id"
 								className="block text-[11px] font-bold uppercase tracking-wider text-gray-500 dark:text-gray-400 mb-2"
 							>
-								Account ID / School ID
+                                Account ID / Student Number
 							</label>
 							<input
 								type="text"
@@ -230,7 +230,7 @@ const Login: React.FC = () => {
 
 				{/* Footer text */}
 				<p className="text-center mt-6 text-[11px] font-medium text-gray-400 dark:text-gray-600">
-					Protected by enterprise-grade security
+                    Your account is protected
 				</p>
 			</div>
 		</div>

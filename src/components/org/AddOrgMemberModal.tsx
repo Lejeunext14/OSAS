@@ -109,7 +109,7 @@ const AddOrgMemberModal: React.FC<AddOrgMemberModalProps> = ({ show, onClose, or
 			show={show}
 			onClose={onClose}
 			title="Add Organization Member"
-			subtitle="Search the student roster and register a member"
+			subtitle="Search the student list and add a member"
 			icon={UserPlus}
 		>
 			<div className="space-y-8">
@@ -152,7 +152,7 @@ const AddOrgMemberModal: React.FC<AddOrgMemberModalProps> = ({ show, onClose, or
 					{loading && students.length === 0 ? (
 						<div className="py-12 text-center text-gray-400">
 							<Loader2 size={32} className="mx-auto mb-3 animate-spin" />
-							<p className="text-xs font-bold uppercase tracking-widest">Searching roster...</p>
+							<p className="text-xs font-bold uppercase tracking-widest">Searching student list...</p>
 						</div>
 					) : students.length === 0 ? (
 						<div className="py-12 text-center text-gray-400">

@@ -120,7 +120,7 @@ export async function buildSasWorkbook(summary: ComplianceSummary): Promise<Buff
   const wb = new ExcelJS.Workbook();
 
   const summarySheet = wb.addWorksheet('Summary');
-  summarySheet.addRow(['OMSC Sync SAS Compliance Report']);
+  summarySheet.addRow(['OMSC Student Clearance Report']);
   summarySheet.addRow(['Active Term', summary.activeTerm]);
   summarySheet.addRow(['Generated At', new Date().toISOString()]);
   summarySheet.addRow([]);
@@ -135,7 +135,7 @@ export async function buildSasWorkbook(summary: ComplianceSummary): Promise<Buff
   ]);
   styleHeader(summarySheet, 2);
 
-  const deptSheet = wb.addWorksheet('Department Compliance');
+  const deptSheet = wb.addWorksheet('Department Clearance Status');
   deptSheet.addRow(['Department', 'Total', 'Cleared', 'Clearance Rate']);
   for (const [dept, stats] of Object.entries(summary.departmentStats)) {
     deptSheet.addRow([
@@ -147,8 +147,8 @@ export async function buildSasWorkbook(summary: ComplianceSummary): Promise<Buff
   }
   styleHeader(deptSheet, 4);
 
-  const rosterSheet = wb.addWorksheet('Roster');
-  rosterSheet.addRow(['School ID', 'Name', 'Course', 'Department', 'Year', 'Section', 'Progress', 'Overall Status']);
+  const rosterSheet = wb.addWorksheet('Student List');
+  rosterSheet.addRow(['Student Number', 'Name', 'Academic Program', 'Department', 'Year Level', 'Section', 'Progress', 'Clearance Status']);
   for (const row of summary.roster) {
     rosterSheet.addRow([
       row.schoolId,
@@ -196,7 +196,7 @@ export async function buildOrgChecklistWorkbook(
   sheet.addRow(['Active Term', meta.activeTerm]);
   sheet.addRow(['Generated At', new Date().toISOString()]);
   sheet.addRow([]);
-  sheet.addRow(['School ID', 'Name', 'Course', 'Year', 'Section', 'Status', 'Verified At', 'Remarks']);
+  sheet.addRow(['Student Number', 'Name', 'Academic Program', 'Year Level', 'Section', 'Status', 'Verified At', 'Remarks']);
   for (const row of rows) {
     sheet.addRow([
       row.schoolId,

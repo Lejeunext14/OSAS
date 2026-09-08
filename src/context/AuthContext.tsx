@@ -57,6 +57,7 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
     };
 
     const logout = () => {
+        sessionStorage.removeItem('omscsync_welcomed');
         api.auth.logout();
         authService.logout();
         setUser(null);

@@ -43,7 +43,7 @@ reportsRouter.get(
   }
 );
 
-// GET /api/v1/reports/export - Download the SAS compliance report as XLSX
+// GET /api/v1/reports/export - Download the clearance report as XLSX
 reportsRouter.get('/export', authenticateToken, requireRoles(UserRole.ADMIN), async (req: Request, res: Response) => {
   try {
     const summary = await computeComplianceSummary();

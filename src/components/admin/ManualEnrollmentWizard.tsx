@@ -23,7 +23,7 @@ const ManualEnrollmentWizard: React.FC<ManualEnrollmentWizardProps> = ({ show, o
 		studentId: "",
 		program: "BSIT",
 		yearLevel: "1st Year",
-		campus: "San Jose",
+		campus: "Mamburao",
 	});
 
 	const handleChange = (field: string, value: string) => {
@@ -38,7 +38,7 @@ const ManualEnrollmentWizard: React.FC<ManualEnrollmentWizardProps> = ({ show, o
 
 	const handleComplete = async () => {
 		if (!formData.studentId.trim() || !formData.firstName.trim() || !formData.lastName.trim()) {
-			setError("First name, last name, and school ID are required.");
+			setError("First name, last name, and student number are required.");
 			return;
 		}
 		setIsSubmitting(true);
@@ -116,7 +116,7 @@ const ManualEnrollmentWizard: React.FC<ManualEnrollmentWizardProps> = ({ show, o
 						</div>
 						<div className="space-y-3 text-left">
 							<Label htmlFor="studentId" className="text-[10px] font-black uppercase tracking-widest text-gray-400 dark:text-gray-500 ml-1">
-								School ID Number
+								Student Number
 							</Label>
 							<TextInput
 								id="studentId"
@@ -128,7 +128,7 @@ const ManualEnrollmentWizard: React.FC<ManualEnrollmentWizardProps> = ({ show, o
 							/>
 						</div>
 						<p className="text-[9px] font-medium text-gray-400 uppercase tracking-tight ml-1 text-left">
-							Note: This School ID will serve as the student's unique Login ID.
+							Note: This student number will serve as the student's unique login ID.
 						</p>
 					</div>
 				) : (
@@ -179,9 +179,9 @@ const ManualEnrollmentWizard: React.FC<ManualEnrollmentWizardProps> = ({ show, o
 								required
 								className="[&>div>select]:rounded-2xl [&>div>select]:border-gray-100 [&>div>select]:bg-gray-50/50 [&>div>select]:p-4 [&>div>select]:text-sm [&>div>select]:font-bold dark:[&>div>select]:bg-gray-800/50 dark:[&>div>select]:border-gray-700 dark:[&>div>select]:text-gray-100"
 							>
+								<option className="dark:bg-gray-900">Mamburao</option>
 								<option className="dark:bg-gray-900">San Jose</option>
 								<option className="dark:bg-gray-900">Sablayan</option>
-								<option className="dark:bg-gray-900">Mamburao</option>
 								<option className="dark:bg-gray-900">Lubang</option>
 								<option className="dark:bg-gray-900">Murtha</option>
 							</Select>
@@ -221,7 +221,7 @@ const ManualEnrollmentWizard: React.FC<ManualEnrollmentWizardProps> = ({ show, o
 								className="bg-primary-900 hover:bg-black rounded-2xl uppercase text-[10px] font-black tracking-widest px-8 shadow-lg shadow-primary-900/20"
 								onClick={handleComplete}
 							>
-								{isSubmitting ? "Enrolling..." : "Complete Enrollment"}
+								{isSubmitting ? "Creating record..." : "Create Student Record"}
 							</Button>
 						)}
 					</div>

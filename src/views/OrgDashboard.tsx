@@ -54,7 +54,7 @@ const OrgDashboard: React.FC = () => {
 				icon: Users,
 				color: "text-primary-900",
 				bg: "bg-primary-50",
-				trend: "Base Directory"
+                trend: "Organization Directory"
 			},
 			{
 				label: "Cleared Members",
@@ -113,7 +113,7 @@ const OrgDashboard: React.FC = () => {
 							<div className="flex flex-wrap gap-3">
 								<span className="px-3 py-1 rounded-xl bg-green-50 dark:bg-green-900/20 text-[10px] font-black uppercase tracking-widest text-green-700 dark:text-green-400 border border-green-600/10 flex items-center gap-1.5">
 									<BadgeCheck size={12} />
-									Partner Organization
+                                    Recognized Student Organization
 								</span>
 								<span className="px-3 py-1 rounded-xl bg-gray-50 dark:bg-gray-800 text-[10px] font-black uppercase tracking-widest text-gray-500 dark:text-gray-400 border border-gray-100 dark:border-gray-700">
 									Q2 2026 Active
@@ -168,7 +168,7 @@ const OrgDashboard: React.FC = () => {
 					<div className="relative z-10 space-y-6">
 						<h3 className="text-3xl font-black uppercase tracking-tighter leading-none">Security & <br/>Compliance</h3>
 						<p className="text-sm font-bold text-primary-100 uppercase tracking-widest leading-relaxed max-w-sm">
-							Our multi-layered validation protocol ensures that every member meets institutional standards before granting final clearance.
+                            Review each member's listed requirements before recording their clearance status.
 						</p>
 						<div className="pt-4">
 							<div className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-white/10 backdrop-blur-md border border-white/10">
