@@ -5,7 +5,7 @@ import { prisma } from '../lib/prisma';
 import {
   deriveNextTerm,
   computeTermDates,
-  suggestTerms,
+  generateFullYear,
   autoAdvanceActiveTerm,
 } from '../services/termScheduler.service';
 import { SemesterTerm, ReqStatus } from '@prisma/client';
@@ -73,6 +73,7 @@ beforeEach(async () => {
         { academicYear: { startsWith: 'future' } },
         { academicYear: TMP_YEAR },
         { academicYear: '2088-2089' },
+        { academicYear: '2098-2099' },
       ],
     },
   });
@@ -86,6 +87,7 @@ afterAll(async () => {
         { academicYear: { startsWith: 'future' } },
         { academicYear: TMP_YEAR },
         { academicYear: '2088-2089' },
+        { academicYear: '2098-2099' },
       ],
     },
   });
@@ -138,40 +140,40 @@ describe('Term scheduler — computeTermDates', () => {
   });
 });
 
-describe('Term scheduler — suggestTerms', () => {
-  it('inserts the missing chain, leaves existing untouched, is idempotent', async () => {
-    const created = await suggestTerms(3);
-    expect(created).toBeGreaterThanOrEqual(0);
+describe('Term scheduler — generateFullYear', () => {
+  it('creates all 3 terms for a year, leaves existing untouched, is idempotent', async () => {
+    const created = await generateFullYear('2088-2089');
+    expect(created).toBe(3);
 
     const first = await prisma.academicTerm.findUnique({
-      where: { academicYear_term: { academicYear: '2025-2026', term: SemesterTerm.FIRST_SEMESTER } },
+      where: { academicYear_term: { academicYear: '2088-2089', term: SemesterTerm.FIRST_SEMESTER } },
     });
     const second = await prisma.academicTerm.findUnique({
-      where: { academicYear_term: { academicYear: '2025-2026', term: SemesterTerm.SECOND_SEMESTER } },
+      where: { academicYear_term: { academicYear: '2088-2089', term: SemesterTerm.SECOND_SEMESTER } },
     });
-    const third = await prisma.academicTerm.findMany({
-      where: { academicYear: { in: ['2025-2026', '2026-2027'] } },
+    const summer = await prisma.academicTerm.findUnique({
+      where: { academicYear_term: { academicYear: '2088-2089', term: SemesterTerm.SUMMER } },
     });
 
+    expect(first).not.toBeNull();
     expect(second).not.toBeNull();
-    expect(third.length).toBeGreaterThanOrEqual(2);
+    expect(summer).not.toBeNull();
+    expect(first?.isActive).toBe(false);
+    expect(second?.isActive).toBe(false);
+    expect(summer?.isActive).toBe(false);
 
-    // existing (seed) term untouched + not reactivated
-    expect(first?.isActive).toBe(true);
-    const secondState = await prisma.academicTerm.findUnique({
-      where: { academicYear_term: { academicYear: '2025-2026', term: SemesterTerm.SECOND_SEMESTER } },
-    });
-    expect(secondState?.isActive).toBe(false);
+    // idempotent re-run → 0 new rows, and the seed term is untouched
+    const rerun = await generateFullYear('2088-2089');
+    expect(rerun).toBe(0);
 
-    // Idempotent re-run: may extend the horizon by up to 3 more terms, but must
-    // never violate the (academicYear, term) unique constraint or duplicate rows.
-    await suggestTerms(3);
-    await suggestTerms(3);
     const all = await prisma.academicTerm.findMany({
+      where: { academicYear: '2088-2089' },
       select: { academicYear: true, term: true },
     });
-    const keys = new Set(all.map((t) => `${t.academicYear}|${t.term}`));
-    expect(keys.size).toBe(all.length);
+    expect(all.length).toBe(3);
+
+    const seedActive = await prisma.academicTerm.findMany({ where: { isActive: true } });
+    expect(seedActive.length).toBe(1);
   });
 });
 
@@ -235,16 +237,34 @@ describe('Term scheduler — autoAdvanceActiveTerm', () => {
   });
 });
 
-describe('Terms API — POST /terms + suggest + activation', () => {
-  it('creates a term as admin (201)', async () => {
+describe('Terms API — POST /terms + edit + generate + activation', () => {
+  it('creates a term as admin with explicit months (201)', async () => {
     adminToken = adminToken || (await loginAs('ADM555SUPV', 'password789'));
     const res = await request(app)
       .post('/api/v1/terms')
       .set('Authorization', `Bearer ${adminToken}`)
-      .send({ academicYear: TMP_YEAR, term: 'SECOND_SEMESTER' });
+      .send({
+        academicYear: TMP_YEAR,
+        term: 'SECOND_SEMESTER',
+        startDate: '2099-01-01T00:00:00.000Z',
+        endDate: '2099-05-31T00:00:00.000Z',
+      });
     expect(res.status).toBe(201);
     expect(res.body.academicYear).toBe(TMP_YEAR);
     expect(res.body.isActive).toBe(false);
+    expect(res.body.startDate).toMatch(/^2099-01-01/);
+    expect(res.body.endDate).toMatch(/^2099-05-31/);
+    await prisma.academicTerm.deleteMany({ where: { academicYear: TMP_YEAR } });
+  });
+
+  it('backs up defaults from the PH calendar when dates are omitted', async () => {
+    const res = await request(app)
+      .post('/api/v1/terms')
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({ academicYear: TMP_YEAR, term: 'FIRST_SEMESTER' });
+    expect(res.status).toBe(201);
+    expect(res.body.startDate).toMatch(/^2099-08-01/);
+    expect(res.body.endDate).toMatch(/^2099-12-31/);
     await prisma.academicTerm.deleteMany({ where: { academicYear: TMP_YEAR } });
   });
 
@@ -266,13 +286,74 @@ describe('Terms API — POST /terms + suggest + activation', () => {
     expect(res.status).toBe(409);
   });
 
-  it('suggest endpoint generates missing terms as admin', async () => {
+  it('generate-year creates all 3 terms as admin', async () => {
     const res = await request(app)
-      .post('/api/v1/terms/suggest')
-      .set('Authorization', `Bearer ${adminToken}`);
+      .post('/api/v1/terms/generate-year')
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({ academicYear: '2088-2089' });
     expect(res.status).toBe(200);
-    expect(res.body).toHaveProperty('created');
+    expect(res.body.created).toBe(3);
     expect(Array.isArray(res.body.terms)).toBe(true);
+
+    const count = await prisma.academicTerm.count({ where: { academicYear: '2088-2089' } });
+    expect(count).toBe(3);
+    await prisma.academicTerm.deleteMany({ where: { academicYear: '2088-2089' } });
+  });
+
+  it('edits an existing term via PATCH', async () => {
+    const created = await prisma.academicTerm.create({
+      data: {
+        academicYear: TMP_YEAR,
+        term: 'SUMMER',
+        startDate: new Date('2099-05-01'),
+        endDate: new Date('2099-07-31'),
+      },
+    });
+    try {
+      const res = await request(app)
+        .patch(`/api/v1/terms/${created.id}`)
+        .set('Authorization', `Bearer ${adminToken}`)
+        .send({
+          academicYear: '2098-2099',
+          term: 'SECOND_SEMESTER',
+          endDate: '2099-06-15T00:00:00.000Z',
+        });
+      expect(res.status).toBe(200);
+      expect(res.body.academicYear).toBe('2098-2099');
+      expect(res.body.term).toBe('SECOND_SEMESTER');
+      expect(res.body.endDate).toMatch(/^2099-06-15/);
+    } finally {
+      await prisma.academicTerm.deleteMany({ where: { academicYear: '2098-2099' } });
+    }
+  });
+
+  it('returns 409 when PATCHing to an existing (academicYear, term)', async () => {
+    const existing = await prisma.academicTerm.findFirst();
+    const target = await prisma.academicTerm.create({
+      data: {
+        academicYear: TMP_YEAR,
+        term: 'SUMMER',
+        startDate: new Date('2099-05-01'),
+        endDate: new Date('2099-07-31'),
+      },
+    });
+    try {
+      const res = await request(app)
+        .patch(`/api/v1/terms/${target.id}`)
+        .set('Authorization', `Bearer ${adminToken}`)
+        .send({ academicYear: existing!.academicYear, term: existing!.term });
+      expect(res.status).toBe(409);
+    } finally {
+      await prisma.academicTerm.deleteMany({ where: { academicYear: TMP_YEAR } });
+    }
+  });
+
+  it('returns 404 when PATCHing a nonexistent term', async () => {
+    const res = await request(app)
+      .patch('/api/v1/terms/00000000-0000-0000-0000-000000000000')
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({ endDate: '2099-12-31T00:00:00.000Z' });
+    expect(res.status).toBe(404);
   });
 
   it('keeps existing exclusive-activation behavior', async () => {

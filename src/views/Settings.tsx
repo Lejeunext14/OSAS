@@ -18,7 +18,7 @@ import {
 import { useTheme, type Theme } from '../context/ThemeContext';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
-import { api } from '../services/api';
+import { api, type AcademicTermRecord } from '../services/api';
 
 const Settings: React.FC = () => {
   const { theme, setTheme } = useTheme();
@@ -40,13 +40,26 @@ const Settings: React.FC = () => {
   });
 
   // Academic Term State (Admin / System Management)
-  const [terms, setTerms] = useState<Array<{ id: string; academicYear: string; term: string; isActive: boolean }>>([]);
+  const [terms, setTerms] = useState<AcademicTermRecord[]>([]);
   const [selectedTermId, setSelectedTermId] = useState<string | null>(null);
   const [termsLoading, setTermsLoading] = useState(false);
   const [termsError, setTermsError] = useState<string | null>(null);
   const [termsMessage, setTermsMessage] = useState<string | null>(null);
   const [activating, setActivating] = useState(false);
-  const [suggesting, setSuggesting] = useState(false);
+
+  // Term create/edit form
+  const [editTerm, setEditTerm] = useState<{
+    id: string | null;
+    academicYear: string;
+    term: string;
+    startDate: string;
+    endDate: string;
+  }>({ id: null, academicYear: '', term: '', startDate: '', endDate: '' });
+  const [savingTerm, setSavingTerm] = useState(false);
+
+  // Generate full year
+  const [generateYear, setGenerateYear] = useState('');
+  const [generatingYear, setGeneratingYear] = useState(false);
 
   const activeTerm = terms.find((t) => t.isActive) ?? null;
 
@@ -105,23 +118,79 @@ const Settings: React.FC = () => {
   const formatTermLabel = (term: { academicYear: string; term: string }): string =>
     `${term.academicYear} — ${term.term.replaceAll('_', ' ').toLowerCase()}`;
 
-  const handleSuggestTerms = async () => {
-    setSuggesting(true);
+  const termLabel = (t: string): string => t.replaceAll('_', ' ').toLowerCase();
+
+  const startEditingTerm = (term: AcademicTermRecord) => {
+    setEditTerm({
+      id: term.id,
+      academicYear: term.academicYear,
+      term: term.term,
+      startDate: term.startDate.slice(0, 7),
+      endDate: term.endDate.slice(0, 7),
+    });
+  };
+
+  const resetTermForm = () => {
+    setEditTerm({ id: null, academicYear: '', term: '', startDate: '', endDate: '' });
+  };
+
+  const handleSaveTerm = async () => {
+    if (!editTerm.academicYear || !editTerm.term) {
+      setTermsError('Academic year and semester are required.');
+      return;
+    }
+    const startDate = editTerm.startDate ? new Date(`${editTerm.startDate}-01T00:00:00.000Z`) : undefined;
+    const endDate = editTerm.endDate ? new Date(`${editTerm.endDate}-01T00:00:00.000Z`) : undefined;
+    setSavingTerm(true);
     setTermsError(null);
     setTermsMessage(null);
     try {
-      const res = await api.terms.suggest();
-      await refreshTerms();
-      if (res.created > 0) {
-        setTermsMessage(`Generated ${res.created} upcoming term(s) successfully`);
-        toast.success('Terms Generated', `${res.created} upcoming term(s) have been created`);
+      if (editTerm.id) {
+        const updated = await api.terms.update(editTerm.id, {
+          academicYear: editTerm.academicYear,
+          term: editTerm.term,
+          startDate,
+          endDate,
+        });
+        setTermsMessage(`Term updated: ${updated.academicYear} ${termLabel(updated.term)}`);
+        toast.success('Term Updated', `${updated.academicYear} ${termLabel(updated.term)}`);
       } else {
-        setTermsMessage('All upcoming terms already exist');
+        const created = await api.terms.create({
+          academicYear: editTerm.academicYear,
+          term: editTerm.term,
+          startDate,
+          endDate,
+        });
+        setTermsMessage(`Term added: ${created.academicYear} ${termLabel(created.term)}`);
+        toast.success('Term Added', `${created.academicYear} ${termLabel(created.term)}`);
       }
+      resetTermForm();
+      await refreshTerms();
     } catch (err) {
-      setTermsError(err instanceof Error ? err.message : 'Failed to suggest terms');
+      setTermsError(err instanceof Error ? err.message : 'Failed to save academic term');
     } finally {
-      setSuggesting(false);
+      setSavingTerm(false);
+    }
+  };
+
+  const handleGenerateYear = async () => {
+    if (!/^\d{4}-\d{4}$/.test(generateYear)) {
+      setTermsError('Academic year must be formatted like 2026-2027');
+      return;
+    }
+    setGeneratingYear(true);
+    setTermsError(null);
+    setTermsMessage(null);
+    try {
+      const res = await api.terms.generateYear(generateYear);
+      setTermsMessage(`Generated ${res.created} term(s) for ${generateYear}`);
+      toast.success('Year Generated', `${res.created} term(s) created for ${generateYear}`);
+      setGenerateYear('');
+      await refreshTerms();
+    } catch (err) {
+      setTermsError(err instanceof Error ? err.message : 'Failed to generate academic year');
+    } finally {
+      setGeneratingYear(false);
     }
   };
 
@@ -236,28 +305,121 @@ const Settings: React.FC = () => {
                     <div className="h-2.5 w-2.5 rounded-full bg-green-500 animate-pulse shadow-lg shadow-green-500/20" />
                     <p className="text-[10px] font-black uppercase tracking-[0.2em] text-gray-400">System is live with current configuration</p>
                   </div>
-                  <div className="flex flex-col sm:flex-row gap-4">
-                    <Button
-                      color="gray"
-                      className="rounded-2xl uppercase text-[10px] font-black tracking-widest h-14 px-8 border-none bg-gray-50 hover:bg-gray-100 dark:bg-gray-800 dark:hover:bg-gray-700 transition-all active:scale-95"
-                      onClick={handleSuggestTerms}
-                      disabled={suggesting || terms.length === 0}
-                    >
-                      {suggesting ? 'Generating...' : 'Suggest Terms'}
-                    </Button>
-                    <Button
-                      className="bg-primary-900 hover:bg-black rounded-2xl uppercase text-[10px] font-black tracking-widest h-14 px-12 shadow-xl shadow-primary-900/20 transition-all active:scale-95"
-                      onClick={handleUpdateGlobalTerm}
-                      disabled={activating || !selectedTermId}
-                    >
-                      {activating ? 'Updating...' : 'Update Global Term'}
-                    </Button>
-                  </div>
+                  <Button
+                    className="bg-primary-900 hover:bg-black rounded-2xl uppercase text-[10px] font-black tracking-widest h-14 px-12 shadow-xl shadow-primary-900/20 transition-all active:scale-95"
+                    onClick={handleUpdateGlobalTerm}
+                    disabled={activating || !selectedTermId}
+                  >
+                    {activating ? 'Updating...' : 'Update Global Term'}
+                  </Button>
                 </div>
                 <p className="mt-6 text-[10px] font-bold uppercase tracking-widest text-gray-400 dark:text-gray-500">
-                  Auto term sync runs on server startup — upcoming terms are generated when the server boots.
+                  Auto term sync runs on server startup — the active term advances automatically when its end date passes.
                 </p>
               </div>
+            </Card>
+
+            <Card className="border-none shadow-sm p-8 bg-white dark:bg-gray-900">
+              <div className="flex items-center gap-3 mb-10">
+                <div className="p-3 rounded-2xl bg-primary-50 dark:bg-primary-900/20 text-primary-900 dark:text-primary-400">
+                  <CalendarDays size={24} />
+                </div>
+                <h2 className="text-lg font-black text-gray-900 dark:text-gray-100 tracking-tight uppercase">
+                  {editTerm.id ? 'Edit Academic Term' : 'Add Academic Term'}
+                </h2>
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div className="space-y-3">
+                  <Label className={labelClass}>Academic Year</Label>
+                  <input
+                    type="text"
+                    placeholder="e.g. 2026-2027"
+                    value={editTerm.academicYear}
+                    onChange={(e) => setEditTerm({ ...editTerm, academicYear: e.target.value })}
+                    className="w-full rounded-2xl border-gray-100 bg-gray-50/50 p-4 text-sm font-bold dark:border-gray-700 dark:bg-gray-800/50 dark:text-gray-100 focus:ring-2 focus:ring-primary-900/10"
+                  />
+                </div>
+                <div className="space-y-3">
+                  <Label className={labelClass}>Semester</Label>
+                  <select
+                    value={editTerm.term}
+                    onChange={(e) => setEditTerm({ ...editTerm, term: e.target.value })}
+                    className="w-full rounded-2xl border-none bg-gray-50/50 p-4 text-sm font-bold dark:bg-gray-800/50 dark:text-gray-100 focus:ring-2 focus:ring-primary-900/10 transition-all cursor-pointer"
+                  >
+                    <option value="">Select semester</option>
+                    <option value="FIRST_SEMESTER">1st Semester</option>
+                    <option value="SECOND_SEMESTER">2nd Semester</option>
+                    <option value="SUMMER">Summer</option>
+                  </select>
+                </div>
+                <div className="space-y-3">
+                  <Label className={labelClass}>Start Month</Label>
+                  <input
+                    type="month"
+                    value={editTerm.startDate}
+                    onChange={(e) => setEditTerm({ ...editTerm, startDate: e.target.value })}
+                    className="w-full rounded-2xl border-gray-100 bg-gray-50/50 p-4 text-sm font-bold dark:border-gray-700 dark:bg-gray-800/50 dark:text-gray-100 focus:ring-2 focus:ring-primary-900/10"
+                  />
+                </div>
+                <div className="space-y-3">
+                  <Label className={labelClass}>End Month</Label>
+                  <input
+                    type="month"
+                    value={editTerm.endDate}
+                    onChange={(e) => setEditTerm({ ...editTerm, endDate: e.target.value })}
+                    className="w-full rounded-2xl border-gray-100 bg-gray-50/50 p-4 text-sm font-bold dark:border-gray-700 dark:bg-gray-800/50 dark:text-gray-100 focus:ring-2 focus:ring-primary-900/10"
+                  />
+                </div>
+              </div>
+
+              <div className="mt-8 flex flex-col sm:flex-row gap-4">
+                <Button
+                  className="bg-primary-900 hover:bg-black rounded-2xl uppercase text-[10px] font-black tracking-widest h-12 px-8 shadow-xl shadow-primary-900/20 transition-all active:scale-95"
+                  onClick={handleSaveTerm}
+                  disabled={savingTerm}
+                >
+                  {savingTerm ? 'Saving...' : editTerm.id ? 'Save Changes' : 'Add Term'}
+                </Button>
+                {editTerm.id ? (
+                  <Button
+                    color="gray"
+                    className="rounded-2xl uppercase text-[10px] font-black tracking-widest h-12 px-8 border-none bg-gray-50 hover:bg-gray-100 dark:bg-gray-800 dark:hover:bg-gray-700 transition-all active:scale-95"
+                    onClick={resetTermForm}
+                  >
+                    Cancel Edit
+                  </Button>
+                ) : null}
+              </div>
+            </Card>
+
+            <Card className="border-none shadow-sm p-8 bg-white dark:bg-gray-900">
+              <div className="flex items-center gap-3 mb-8">
+                <CalendarDays className="h-5 w-5 text-primary-900 dark:text-primary-400" />
+                <h2 className="text-lg font-black text-gray-900 dark:text-gray-100 tracking-tight uppercase">Generate Full Year</h2>
+              </div>
+              <div className="flex flex-col sm:flex-row gap-6 sm:items-end">
+                <div className="space-y-3 flex-1">
+                  <Label className={labelClass}>Academic Year</Label>
+                  <input
+                    type="text"
+                    placeholder="e.g. 2026-2027"
+                    value={generateYear}
+                    onChange={(e) => setGenerateYear(e.target.value)}
+                    className="w-full rounded-2xl border-gray-100 bg-gray-50/50 p-4 text-sm font-bold dark:border-gray-700 dark:bg-gray-800/50 dark:text-gray-100 focus:ring-2 focus:ring-primary-900/10"
+                  />
+                </div>
+                <Button
+                  className="bg-primary-900 hover:bg-black rounded-2xl uppercase text-[10px] font-black tracking-widest h-12 px-8 shadow-xl shadow-primary-900/20 transition-all active:scale-95"
+                  onClick={handleGenerateYear}
+                  disabled={generatingYear}
+                >
+                  {generatingYear ? 'Generating...' : 'Generate All 3 Terms'}
+                </Button>
+              </div>
+              <p className="mt-4 text-[10px] font-bold uppercase tracking-widest text-gray-400 dark:text-gray-500">
+                Creates 1st Semester, 2nd Semester, and Summer for the given year using the default calendar. Then edit each term's months above.
+              </p>
             </Card>
 
             <Card className="border-none shadow-sm p-8 bg-primary-900 dark:bg-primary-950 text-left relative overflow-hidden">
@@ -283,19 +445,26 @@ const Settings: React.FC = () => {
               <div className="divide-y divide-gray-50 dark:divide-gray-800">
                 {termsLoading ? (
                   <p className="py-6 text-xs font-bold text-gray-400 uppercase tracking-widest">Loading…</p>
-                ) : terms.filter((t) => !t.isActive).length === 0 ? (
-                  <p className="py-6 text-xs font-bold text-gray-400 uppercase tracking-widest">No archived terms yet.</p>
+                ) : terms.length === 0 ? (
+                  <p className="py-6 text-xs font-bold text-gray-400 uppercase tracking-widest">No terms yet. Add one above or generate a full year.</p>
                 ) : (
-                  terms.filter((t) => !t.isActive).map((sem) => (
+                  terms.map((sem) => (
                     <div key={sem.id} className="py-6 flex items-center justify-between first:pt-0 last:pb-0 group">
                       <div>
                         <p className="text-sm font-black text-gray-900 dark:text-gray-100 uppercase tracking-tight group-hover:text-primary-900 transition-colors">
-                          {sem.academicYear} {sem.term.replaceAll('_', ' ').toLowerCase()}
+                          {sem.academicYear} {termLabel(sem.term)}{sem.isActive ? '  ✓ Active' : ''}
                         </p>
-                        <p className="text-[10px] font-bold text-gray-400 uppercase tracking-widest">Inactive archive</p>
+                        <p className="text-[10px] font-bold text-gray-400 uppercase tracking-widest">
+                          {new Date(sem.startDate).toLocaleDateString('en-US', { month: 'long', year: 'numeric' })} — {new Date(sem.endDate).toLocaleDateString('en-US', { month: 'long', year: 'numeric' })}
+                        </p>
                       </div>
-                      <Button size="xs" color="gray" disabled className="rounded-xl uppercase text-[10px] font-black tracking-widest border-none bg-gray-50 hover:bg-gray-100 dark:bg-gray-800 dark:hover:bg-gray-700 transition-all">
-                        Archived
+                      <Button
+                        size="xs"
+                        color="gray"
+                        onClick={() => startEditingTerm(sem)}
+                        className="rounded-xl uppercase text-[10px] font-black tracking-widest border-none bg-gray-50 hover:bg-gray-100 dark:bg-gray-800 dark:hover:bg-gray-700 transition-all"
+                      >
+                        Edit
                       </Button>
                     </div>
                   ))

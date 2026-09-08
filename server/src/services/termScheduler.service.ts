@@ -53,30 +53,25 @@ export function computeTermDates(academicYear: string, term: SemesterTerm): { st
 }
 
 /**
- * Ensures the N upcoming terms after the latest existing term exist in the DB.
- * Idempotent: existing (academicYear, term) rows are never duplicated or altered.
+ * Creates the full set of term rows for a given academic year if missing
+ * (1st Sem, 2nd Sem, Summer) using the default PH calendar. Idempotent:
+ * existing (academicYear, term) rows are never duplicated or altered.
+ * Returns the number of terms created.
  */
-export async function suggestTerms(count = 3): Promise<number> {
-  const latest = await prisma.academicTerm.findFirst({
-    orderBy: [{ academicYear: 'desc' }, { term: 'asc' }],
-  });
-  if (!latest) return 0;
-
-  let cursor = { academicYear: latest.academicYear, term: latest.term };
-  const missing = [];
-  for (let i = 0; i < count; i++) {
-    cursor = deriveNextTerm(cursor.academicYear, cursor.term);
+export async function generateFullYear(academicYear: string): Promise<number> {
+  let created = 0;
+  for (const term of ORDER) {
     const exists = await prisma.academicTerm.findUnique({
-      where: { academicYear_term: { academicYear: cursor.academicYear, term: cursor.term } },
+      where: { academicYear_term: { academicYear, term } },
     });
     if (exists) continue;
-    const { startDate, endDate } = computeTermDates(cursor.academicYear, cursor.term);
-    missing.push({ academicYear: cursor.academicYear, term: cursor.term, startDate, endDate });
+    const { startDate, endDate } = computeTermDates(academicYear, term);
+    await prisma.academicTerm.create({
+      data: { academicYear, term, startDate, endDate },
+    });
+    created += 1;
   }
-
-  if (missing.length === 0) return 0;
-  await prisma.academicTerm.createMany({ data: missing });
-  return missing.length;
+  return created;
 }
 
 interface AdvanceResult {
@@ -134,21 +129,15 @@ export async function autoAdvanceActiveTerm(): Promise<AdvanceResult> {
 }
 
 /**
- * Startup sync: ensure upcoming terms exist, then advance if the active term
- * has ended. Failures are logged and swallowed so the API still boots.
+ * Startup sync: if the active term has ended, advance to its successor.
+ * Failures are logged and swallowed so the API still boots.
  */
-export async function syncTermsOnStartup(): Promise<{ suggested: number; advanced: AdvanceResult }> {
-  let suggested = 0;
+export async function syncTermsOnStartup(): Promise<{ advanced: AdvanceResult }> {
   let advanced: AdvanceResult = { advanced: false };
-  try {
-    suggested = await suggestTerms(3);
-  } catch (err) {
-    console.error('Term scheduler: suggestTerms failed', err);
-  }
   try {
     advanced = await autoAdvanceActiveTerm();
   } catch (err) {
     console.error('Term scheduler: autoAdvanceActiveTerm failed', err);
   }
-  return { suggested, advanced };
+  return { advanced };
 }

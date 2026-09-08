@@ -1,24 +1,25 @@
-# Automated Academic Year + Semester — Specification
+# Academic Term Management — Specification
 
 > Feature scope (confirmed with user):
-> - **Manual + auto-suggest**: admin keeps the existing manual "Update Global Term" picker; the system auto-generates upcoming terms so they appear in the picker without manual seed edits.
-> - **On app/API startup**: a startup hook checks the term schedule and advances the active term if the current one has ended.
+> - **Manual add/edit**: the admin fully controls academic terms — add a term with an explicit academic year + semester + start/end months, or edit an existing term's year/semester/months.
+> - **Generate full year**: a button creates all 3 terms (1st Sem, 2nd Sem, Summer) for a chosen academic year at once; the admin then edits each term's months.
+> - **On app/API startup**: a startup hook advances the active term only when the current one's end date has passed (no auto-creation).
 
 ---
 
-## Feature: Academic term auto-generation & startup advancement
+## Feature: Manual academic term management
 
 ### Rule of semester progression
 
 The academic calendar cycles in a fixed order within an academic year:
 
-| SemesterTerm | Display | Typical PH schedule |
+| SemesterTerm | Display | Default PH schedule |
 |---|---|---|
 | `FIRST_SEMESTER` | 1st Semester | Aug – Dec |
-| `SECOND_SEMESTER` | 2nd Semester | Jan – May |
-| `SUMMER` | Summer | May – Jul |
+| `SECOND_SEMESTER` | 2nd Semester | Jan – May (next calendar year) |
+| `SUMMER` | Summer | May – Jul (next calendar year) |
 
-The academic year label `"YYYY-YYYY"` (e.g. `2025-2026`) stays constant for FIRST and SECOND semester, and rolls over when advancing **out of** `SUMMER` (i.e. into the next year's `FIRST_SEMESTER`).
+The academic year label `"YYYY-YYYY"` (e.g. `2025-2026`) stays constant for FIRST and SECOND semester, and rolls over when advancing **out of** `SUMMER` (i.e. into the next year's `FIRST_SEMESTER`). The 3-term chain drives both auto-advance and the "Generate Full Year" action.
 
 ### Scenario: server computes the next semester in the cycle
 
@@ -36,28 +37,60 @@ When the next semester is derived
 Then the next term is "2026-2027" FIRST_SEMESTER
 ```
 
-### Scenario: autocomplete generates the upcoming chain of terms
+### Scenario: default calendar dates per term (used when months are omitted)
 
 ```gherkin
-Given only one term exists: "2025-2026" FIRST_SEMESTER (active)
-When "suggest <N>" missing terms are generated from the latest existing term
-Then the server inserts
-  | academicYear | term             | isActive |
-  | 2025-2026    | SECOND_SEMESTER  | false    |
-  | 2025-2026    | SUMMER           | false    |
-  | 2026-2027    | FIRST_SEMESTER   | false    |
-And existing terms are left untouched
-And each generated term has a startDate and endDate
-And the unique constraint (academicYear, term) is not violated by re-running the same suggest
+Given an academic year "2025-2026"
+Then FIRST_SEMESTER defaults to 2025-08-01 .. 2025-12-31
+And SECOND_SEMESTER defaults to 2026-01-01 .. 2026-05-31
+And SUMMER defaults to 2026-05-01 .. 2026-07-31
 ```
 
-### Scenario: generating terms is idempotent
+### Scenario: admin adds a term manually (POST /terms)
 
 ```gherkin
-Given terms 2025-2026 FIRST_SEMESTER .. 2025-2026 SUMMER already exist
-When suggest generation runs again
-Then no duplicate term rows are created
-And no existing term is re-activated
+Given an admin is authenticated
+When the admin POSTs { academicYear: "2026-2027", term: "SECOND_SEMESTER",
+                        startDate: "2027-01-01", endDate: "2027-05-31" }
+Then the term is created with isActive false and those exact dates
+
+When the admin POSTs { academicYear: "2026-2027", term: "FIRST_SEMESTER" } (no dates)
+Then the term is created using the default PH calendar dates
+
+Given a non-admin user (student/org) is authenticated
+When the same POST is attempted
+Then the server responds 403
+
+Given an existing (academicYear, term) pair
+When the same pair is POSTed again
+Then the server responds 409
+```
+
+### Scenario: admin edits an existing term (PATCH /terms/:id)
+
+```gherkin
+Given a term exists
+When the admin PATCHes { academicYear, term, startDate, endDate }
+Then the term is updated with the new values
+
+When the PATCH changes the (academicYear, term) to one that already exists
+Then the server responds 409
+
+Given no term with that id exists
+When the admin PATCHes it
+Then the server responds 404
+```
+
+### Scenario: admin generates a full year (POST /terms/generate-year)
+
+```gherkin
+Given an academic year "2026-2027" has no terms
+When the admin POSTs /terms/generate-year { academicYear: "2026-2027" }
+Then 1st, 2nd, and Summer terms are created (3 total) with default dates, all inactive
+
+When the same year is generated again
+Then 0 additional terms are created (idempotent)
+And the unique constraint (academicYear, term) is not violated
 ```
 
 ### Scenario: startup auto-advances when the active term has ended
@@ -89,19 +122,6 @@ Then a PENDING StudentRequirement row exists for student 903111222
   for every requirementDefinition in the new active term
 ```
 
-### Scenario: admin can create a term manually (POST /terms)
-
-```gherkin
-Given an admin is authenticated
-When the admin POSTs a new term { academicYear: "2026-2027", term: "SECOND_SEMESTER" }
-Then the term is created with isActive false
-And the response returns the created term
-
-Given a non-admin user (student/org) is authenticated
-When the same POST is attempted
-Then the server responds 403
-```
-
 ### Scenario: admin can activate any existing term (existing behavior preserved)
 
 ```gherkin
@@ -111,23 +131,21 @@ Then SECOND_SEMESTER becomes active
 And FIRST_SEMESTER becomes inactive
 ```
 
-### Scenario: System Management tab shows generated (suggested) terms
-
-```gherkin
-Given the System Management tab is open with seed terms 2025-2026 FIRST_SEMESTER only
-When startup has suggested missing terms
-Then "2025-2026 2nd semester", "2025-2026 summer", "2026-2027 1st semester" appear in the Academic Period dropdown
-And the currently active label shows "2025-2026 1st semester"
-```
-
-### Scenario: System Management tab provides a "Suggest Next Terms" action
+### Scenario: System Management tab manages terms
 
 ```gherkin
 Given the admin is on the System Management tab
-When the admin clicks "Suggest Terms"
-Then the server generates missing upcoming terms
-And the Academic Period dropdown refreshes to include the new terms
-And a success message is shown
+When the admin fills the "Add Academic Term" form (academic year, semester, start month, end month)
+Then the term appears in the term list
+
+When the admin enters an academic year in "Generate Full Year" and clicks "Generate All 3 Terms"
+Then 1st, 2nd, and Summer terms appear in the term list
+
+When the admin clicks "Edit" on a term row
+Then the form is pre-filled with that term's values and the button reads "Save Changes"
+
+When the admin changes the months and clicks "Save Changes"
+Then the stored start/end dates are updated
 ```
 
 ---
@@ -136,7 +154,7 @@ And a success message is shown
 
 - `npm run build` (tsc) passes.
 - `npm run lint` (eslint) passes.
-- `npm test` passes, including the new term-scheduler scenarios below.
+- `npm test` passes, including the term-scheduler scenarios below.
 - Startup hook failure does not crash the server: if the DB is unreachable or the check throws, the API still boots and logs an error.
 
 ## Test mapping
@@ -146,10 +164,11 @@ Each Gherkin `Scenario` maps to a vitest suite in `server/src/__tests__/term-sch
 | Scenario | Test |
 |---|---|
 | next semester in cycle | `deriveNextTerm chain: FIRST→SECOND→SUMMER→next-year FIRST` |
-| autocomplete generaates chain | `suggestTerms inserts missing chain, leaves existing untouched` |
-| generating is idempotent | `suggestTerms is idempotent` |
-| startup advances ended term | `startup auto-advances when active term ended` |
-| startup does not advance ongoing | `startup leaves ongoing term active` |
-| startup provisions requirements | `startup provisions student requirements on advance` |
-| admin creates term | `POST /terms (admin ok, non-admin 403)` |
+| default calendar dates | `computeTermDates assigns PH-calendar start/end per term` |
+| add term manually | `POST /terms` (explicit dates — 201), (default dates — 201), (non-admin 403), (duplicate 409) |
+| edit existing term | `PATCH /terms/:id` (update ok, 409 conflict, 404 missing) |
+| generate full year | `generateFullYear creates all 3 terms, idempotent` + `POST /terms/generate-year (admin, creates 3)` |
+| startup advances ended term | `autoAdvanceActiveTerm advances when active term ended` |
+| startup does not advance ongoing | `autoAdvanceActiveTerm leaves ongoing term active` |
+| startup provisions requirements | `autoAdvanceActiveTerm provisions student requirements on advance` |
 | existing activation preserved | `PATCH /terms/:id/activate still works` |

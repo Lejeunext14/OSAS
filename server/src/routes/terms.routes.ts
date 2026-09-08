@@ -2,7 +2,7 @@ import { Router, Request, Response } from 'express';
 import { prisma } from '../lib/prisma';
 import { authenticateToken, requireRoles } from '../middleware/auth.middleware';
 import { UserRole, SemesterTerm } from '@prisma/client';
-import { suggestTerms, computeTermDates } from '../services/termScheduler.service';
+import { computeTermDates, generateFullYear } from '../services/termScheduler.service';
 
 export const termsRouter = Router();
 
@@ -19,16 +19,26 @@ termsRouter.get('/', authenticateToken, async (req: Request, res: Response) => {
   }
 });
 
-// POST /api/v1/terms - Admin creates a term explicitly (auto-suggested creation path)
+/**
+ * Accepts `{ academicYear, term, startDate?, endDate? }`. When startDate/endDate
+ * are omitted, the default PH calendar schedule is applied for that term.
+ */
 termsRouter.post(
   '/',
   authenticateToken,
   requireRoles(UserRole.ADMIN),
   async (req: Request, res: Response) => {
     try {
-      const { academicYear, term } = req.body as { academicYear?: string; term?: string };
+      const { academicYear, term, startDate, endDate } = req.body as {
+        academicYear?: string;
+        term?: string;
+        startDate?: string;
+        endDate?: string;
+      };
       if (!academicYear || !term || !Object.values(SemesterTerm).includes(term as SemesterTerm)) {
-        res.status(400).json({ error: 'academicYear (e.g. 2026-2027) and term (FIRST_SEMESTER, SECOND_SEMESTER, SUMMER) are required' });
+        res.status(400).json({
+          error: 'academicYear (e.g. 2026-2027) and term (FIRST_SEMESTER, SECOND_SEMESTER, SUMMER) are required',
+        });
         return;
       }
 
@@ -41,7 +51,12 @@ termsRouter.post(
       }
 
       const created = await prisma.academicTerm.create({
-        data: { academicYear, term: term as SemesterTerm, ...computeTermDates(academicYear, term as SemesterTerm) },
+        data: {
+          academicYear,
+          term: term as SemesterTerm,
+          startDate: startDate ? new Date(startDate) : computeTermDates(academicYear, term as SemesterTerm).startDate,
+          endDate: endDate ? new Date(endDate) : computeTermDates(academicYear, term as SemesterTerm).endDate,
+        },
       });
       res.status(201).json(created);
     } catch (error) {
@@ -51,21 +66,83 @@ termsRouter.post(
   }
 );
 
-// POST /api/v1/terms/suggest - Admin triggers generation of missing upcoming terms
+// POST /api/v1/terms/generate-year - Admin creates all 3 terms for an academic year
 termsRouter.post(
-  '/suggest',
+  '/generate-year',
   authenticateToken,
   requireRoles(UserRole.ADMIN),
   async (req: Request, res: Response) => {
     try {
-      const count = await suggestTerms(3);
+      const { academicYear } = req.body as { academicYear?: string };
+      if (!academicYear || !/^\d{4}-\d{4}$/.test(academicYear)) {
+        res.status(400).json({ error: 'academicYear must be in the format YYYY-YYYY (e.g. 2026-2027)' });
+        return;
+      }
+      const created = await generateFullYear(academicYear);
       const terms = await prisma.academicTerm.findMany({
         orderBy: [{ academicYear: 'desc' }, { term: 'asc' }],
       });
-      res.json({ created: count, terms });
+      res.json({ created, terms });
     } catch (error) {
-      console.error('Suggest terms error:', error);
-      res.status(500).json({ error: 'Failed to suggest academic terms' });
+      console.error('Generate year terms error:', error);
+      res.status(500).json({ error: 'Failed to generate academic year terms' });
+    }
+  }
+);
+
+// PATCH /api/v1/terms/:id - Admin edits an existing term (dates and/or identity)
+termsRouter.patch(
+  '/:id',
+  authenticateToken,
+  requireRoles(UserRole.ADMIN),
+  async (req: Request, res: Response) => {
+    try {
+      const id = String(req.params.id);
+      const { academicYear, term, startDate, endDate, isActive } = req.body as {
+        academicYear?: string;
+        term?: string;
+        startDate?: string;
+        endDate?: string;
+        isActive?: boolean;
+      };
+
+      const existing = await prisma.academicTerm.findUnique({ where: { id } });
+      if (!existing) {
+        res.status(404).json({ error: 'Academic term not found' });
+        return;
+      }
+
+      if (term && !Object.values(SemesterTerm).includes(term as SemesterTerm)) {
+        res.status(400).json({ error: 'Invalid term value' });
+        return;
+      }
+
+      const newYear = academicYear ?? existing.academicYear;
+      const newTerm = term ? (term as SemesterTerm) : existing.term;
+      if (newYear !== existing.academicYear || newTerm !== existing.term) {
+        const conflict = await prisma.academicTerm.findUnique({
+          where: { academicYear_term: { academicYear: newYear, term: newTerm } },
+        });
+        if (conflict && conflict.id !== id) {
+          res.status(409).json({ error: `Term ${newYear} ${newTerm} already exists` });
+          return;
+        }
+      }
+
+      const updated = await prisma.academicTerm.update({
+        where: { id },
+        data: {
+          ...(academicYear ? { academicYear } : {}),
+          ...(term ? { term: term as SemesterTerm } : {}),
+          ...(startDate ? { startDate: new Date(startDate) } : {}),
+          ...(endDate ? { endDate: new Date(endDate) } : {}),
+          ...(isActive !== undefined ? { isActive } : {}),
+        },
+      });
+      res.json(updated);
+    } catch (error) {
+      console.error('Update term error:', error);
+      res.status(500).json({ error: 'Failed to update academic term' });
     }
   }
 );

@@ -80,6 +80,28 @@ export interface StudentDetailResponse {
     orgName: string;
     role: string;
   }>;
+  violations?: Array<{
+    id: string;
+    caseNumber: string;
+    offenseTitle: string;
+    description: string;
+    severity: 'MINOR' | 'MODERATE' | 'MAJOR' | 'GRAVE';
+    status: 'UNDER_INVESTIGATION' | 'ACTIVE_RECORD' | 'RESOLVED' | 'DISMISSED' | 'EXPUNGED';
+    incidentDate: string;
+    sanctionDetails?: string | null;
+    resolutionNotes?: string | null;
+    isResolved: boolean;
+    resolvedAt?: string | null;
+  }>;
+  goodMoralEvaluation?: {
+    status: 'ELIGIBLE' | 'REQUIRES_INTERVIEW' | 'DISQUALIFIED' | 'IN_SETTLEMENT';
+    isEligible: boolean;
+    activeViolationsCount: number;
+    resolvedViolationsCount: number;
+    flags: string[];
+    recommendedAction: string;
+    evaluatedAt: string;
+  };
 }
 
 export interface OrganizationListItem {
@@ -156,6 +178,15 @@ export interface BackupRecordItem {
   type: 'AUTO' | 'MANUAL';
   status: 'SUCCESS' | 'FAILED';
   createdAt: string;
+}
+
+export interface AcademicTermRecord {
+  id: string;
+  academicYear: string;
+  term: string;
+  startDate: string;
+  endDate: string;
+  isActive: boolean;
 }
 
 export interface BackupRestoreResponse {
@@ -390,6 +421,18 @@ class ApiClient {
     downloadClearanceSlip: async (studentId: string): Promise<void> => {
       return this.downloadBinary(`/students/${studentId}/clearance-slip`, 'clearance-slip.pdf');
     },
+
+    getGoodMoralEvaluation: async (studentId: string): Promise<{
+      status: 'ELIGIBLE' | 'REQUIRES_INTERVIEW' | 'DISQUALIFIED' | 'IN_SETTLEMENT';
+      isEligible: boolean;
+      activeViolationsCount: number;
+      resolvedViolationsCount: number;
+      flags: string[];
+      recommendedAction: string;
+      evaluatedAt: string;
+    }> => {
+      return this.request(`/students/${studentId}/good-moral`);
+    },
   };
 
   // Organizations Endpoints
@@ -499,26 +542,48 @@ class ApiClient {
 
   // Academic Terms & Settings
   terms = {
-    getAll: async (): Promise<Array<{ id: string; academicYear: string; term: string; isActive: boolean }>> => {
-      return this.request<Array<{ id: string; academicYear: string; term: string; isActive: boolean }>>('/terms');
+    getAll: async (): Promise<AcademicTermRecord[]> => {
+      return this.request<AcademicTermRecord[]>('/terms');
     },
 
-    activate: async (id: string): Promise<{ id: string; academicYear: string; term: string; isActive: boolean }> => {
-      return this.request<{ id: string; academicYear: string; term: string; isActive: boolean }>(`/terms/${id}/activate`, {
+    activate: async (id: string): Promise<AcademicTermRecord> => {
+      return this.request<AcademicTermRecord>(`/terms/${id}/activate`, {
         method: 'PATCH',
       });
     },
 
-    create: async (academicYear: string, term: string): Promise<{ id: string; academicYear: string; term: string; isActive: boolean }> => {
-      return this.request<{ id: string; academicYear: string; term: string; isActive: boolean }>('/terms', {
+    create: async (
+      input: Pick<AcademicTermRecord, 'academicYear' | 'term'> & { startDate?: Date; endDate?: Date }
+    ): Promise<AcademicTermRecord> => {
+      const body: Record<string, unknown> = { academicYear: input.academicYear, term: input.term };
+      if (input.startDate) body.startDate = input.startDate.toISOString();
+      if (input.endDate) body.endDate = input.endDate.toISOString();
+      return this.request<AcademicTermRecord>('/terms', {
         method: 'POST',
-        body: JSON.stringify({ academicYear, term }),
+        body: JSON.stringify(body),
       });
     },
 
-    suggest: async (): Promise<{ created: number; terms: Array<{ id: string; academicYear: string; term: string; isActive: boolean }> }> => {
-      return this.request<{ created: number; terms: Array<{ id: string; academicYear: string; term: string; isActive: boolean }> }>('/terms/suggest', {
+    update: async (
+      id: string,
+      input: Partial<Pick<AcademicTermRecord, 'academicYear' | 'term' | 'isActive'>> & { startDate?: Date; endDate?: Date }
+    ): Promise<AcademicTermRecord> => {
+      const body: Record<string, unknown> = {};
+      if (input.academicYear) body.academicYear = input.academicYear;
+      if (input.term) body.term = input.term;
+      if (input.isActive !== undefined) body.isActive = input.isActive;
+      if (input.startDate) body.startDate = input.startDate.toISOString();
+      if (input.endDate) body.endDate = input.endDate.toISOString();
+      return this.request<AcademicTermRecord>(`/terms/${id}`, {
+        method: 'PATCH',
+        body: JSON.stringify(body),
+      });
+    },
+
+    generateYear: async (academicYear: string): Promise<{ created: number; terms: AcademicTermRecord[] }> => {
+      return this.request<{ created: number; terms: AcademicTermRecord[] }>('/terms/generate-year', {
         method: 'POST',
+        body: JSON.stringify({ academicYear }),
       });
     },
   };
