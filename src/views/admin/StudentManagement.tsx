@@ -1,9 +1,7 @@
 import React, { useMemo, useState, useEffect } from "react";
-import { Search, Filter, UserPlus, Users } from "lucide-react";
+import { Search, Filter, UserPlus, Users, AlertTriangle } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { api, type StudentListItem } from "../../services/api";
-import { USER_REGISTRY } from "../../services/mockRegistry";
-import { REQUIREMENTS_RECORDS } from "../../services/dataMocks";
 import ManualEnrollmentWizard from "../../components/admin/ManualEnrollmentWizard";
 import { Edit } from "lucide-react";
 import { Card } from 'flowbite-react';
@@ -14,6 +12,9 @@ const statusClass: Record<string, string> = {
 	Pending: "bg-amber-50 text-amber-700 ring-amber-600/20",
 	Dropped: "bg-gray-100 text-gray-700 ring-gray-600/20",
 };
+
+const normalizeStatus = (status?: string): string =>
+	status ? status.charAt(0).toUpperCase() + status.slice(1).toLowerCase() : "Active";
 
 const StudentManagement: React.FC = () => {
 	const navigate = useNavigate();
@@ -31,15 +32,19 @@ const StudentManagement: React.FC = () => {
 	});
 	const [showAddModal, setShowAddModal] = useState(false);
 	const [liveStudents, setLiveStudents] = useState<StudentListItem[] | null>(null);
+	const [loading, setLoading] = useState(true);
+	const [loadError, setLoadError] = useState<string | null>(null);
 
 	const fetchStudents = async () => {
+		setLoading(true);
+		setLoadError(null);
 		try {
 			const data = await api.students.getAll();
-			if (data && data.length > 0) {
-				setLiveStudents(data);
-			}
+			setLiveStudents(data);
 		} catch (err) {
-			console.warn("Live students fetch failed, using fallback:", err);
+			setLoadError(err instanceof Error ? err.message : "Could not load students");
+		} finally {
+			setLoading(false);
 		}
 	};
 
@@ -51,61 +56,36 @@ const StudentManagement: React.FC = () => {
 	const students = useMemo(() => {
 		const normalizedSearch = searchTerm.toLowerCase();
 
-		if (liveStudents && liveStudents.length > 0) {
-			return liveStudents.filter((st) => {
-				const fullName = (st.name || "").toLowerCase();
-				const matchesSearch =
-					fullName.includes(normalizedSearch) ||
-					(st.studentId?.toLowerCase().includes(normalizedSearch) ?? false) ||
-					(st.loginId?.toLowerCase().includes(normalizedSearch) ?? false);
-
-				const matchesStatus = selectedStatuses.includes(st.status || "Active");
-				const matchesYear = filters.year === "All Years" || st.year === filters.year;
-				const matchesSection = filters.section === "All Sections" || st.section === filters.section;
-				const matchesDept = filters.department === "All Departments" || st.department === filters.department;
-
-				return matchesSearch && matchesStatus && matchesYear && matchesSection && matchesDept;
-			}).map((st) => ({
-				id: st.id,
-				studentId: st.studentId || st.loginId,
-				role: "Student",
-				progress: st.progress || 0,
-				profile: {
-					firstName: st.name?.split(" ")[0] || "",
-					lastName: st.name?.split(" ").slice(1).join(" ") || "",
-					schoolId: st.studentId || st.loginId,
-					course: st.course,
-					department: st.department,
-					year: st.year,
-					section: st.section,
-					campus: st.campus,
-					status: st.status || "Active",
-				},
-			}));
-		}
-
-		return USER_REGISTRY.filter((user) => {
-			if (user.role !== "Student") return false;
-
-			const fullName = `${user.profile.firstName ?? ""} ${user.profile.lastName ?? ""}`.toLowerCase();
+		return (liveStudents ?? []).filter((st) => {
+			const fullName = (st.name || "").toLowerCase();
 			const matchesSearch =
 				fullName.includes(normalizedSearch) ||
-				(user.studentId?.toLowerCase().includes(normalizedSearch) ?? false) ||
-				(user.profile.schoolId ?? "").toLowerCase().includes(normalizedSearch);
-			
-			const matchesStatus = selectedStatuses.includes(user.profile.status || "");
-			const matchesYear = filters.year === "All Years" || user.profile.year === filters.year;
-			const matchesSection = filters.section === "All Sections" || user.profile.section === filters.section;
-			const matchesDept = filters.department === "All Departments" || user.profile.department === filters.department;
+				(st.studentId?.toLowerCase().includes(normalizedSearch) ?? false) ||
+				(st.loginId?.toLowerCase().includes(normalizedSearch) ?? false);
+
+			const matchesStatus = selectedStatuses.includes(normalizeStatus(st.status));
+			const matchesYear = filters.year === "All Years" || st.year === filters.year;
+			const matchesSection = filters.section === "All Sections" || st.section === filters.section;
+			const matchesDept = filters.department === "All Departments" || st.department === filters.department;
 
 			return matchesSearch && matchesStatus && matchesYear && matchesSection && matchesDept;
-		}).map(student => {
-			const record = REQUIREMENTS_RECORDS.find(r => r.userId === student.id);
-			return {
-				...student,
-				progress: record?.progress || 0
-			};
-		});
+		}).map((st) => ({
+			id: st.id,
+			studentId: st.studentId || st.loginId,
+			role: "Student",
+			progress: st.progress || 0,
+			profile: {
+				firstName: st.name?.split(" ")[0] || "",
+				lastName: st.name?.split(" ").slice(1).join(" ") || "",
+				schoolId: st.studentId || st.loginId,
+				course: st.course,
+				department: st.department,
+				year: st.year,
+				section: st.section,
+				campus: st.campus,
+				status: normalizeStatus(st.status),
+			},
+		}));
 	}, [searchTerm, selectedStatuses, filters, liveStudents]);
 
 	const toggleStatus = (status: string) => {
@@ -268,7 +248,34 @@ const StudentManagement: React.FC = () => {
 							</tr>
 						</thead>
 						<tbody className="divide-y divide-gray-50 dark:divide-gray-800 bg-white dark:bg-gray-900">
-							{students.map((student) => (
+							{loadError ? (
+								<tr>
+									<td colSpan={7} className="px-10 py-12">
+										<div className="flex items-center gap-3 justify-center text-red-600 dark:text-red-400">
+											<AlertTriangle size={20} />
+											<p className="text-sm font-bold">{loadError}</p>
+										</div>
+									</td>
+								</tr>
+							) : loading ? (
+								<tr>
+									<td colSpan={7} className="px-10 py-12 text-center">
+										<p className="text-sm font-bold text-gray-400 dark:text-gray-500 uppercase tracking-widest">Loading Students...</p>
+									</td>
+								</tr>
+							) : students.length === 0 ? (
+								<tr>
+									<td colSpan={7} className="px-10 py-24 text-center">
+										<div className="flex flex-col items-center gap-4">
+											<div className="p-6 rounded-full bg-gray-50 dark:bg-gray-800 text-gray-300 dark:text-gray-600">
+												<Search size={40} />
+											</div>
+											<p className="text-base font-black text-gray-900 dark:text-gray-100 uppercase tracking-tight">No results found</p>
+											<p className="text-sm font-bold text-gray-400 dark:text-gray-500 uppercase tracking-widest">There are no students to display</p>
+										</div>
+									</td>
+								</tr>
+							) : students.map((student) => (
 								<tr 
 									key={student.id} 
 									onClick={() => navigate(`/admin/students/${student.id}`)}
@@ -335,19 +342,6 @@ const StudentManagement: React.FC = () => {
 									</td>
 								</tr>
 							))}
-							{students.length === 0 && (
-								<tr>
-									<td colSpan={7} className="px-10 py-24 text-center">
-										<div className="flex flex-col items-center gap-4">
-											<div className="p-6 rounded-full bg-gray-50 dark:bg-gray-800 text-gray-300 dark:text-gray-600">
-												<Search size={40} />
-											</div>
-											<p className="text-base font-black text-gray-900 dark:text-gray-100 uppercase tracking-tight">No results found</p>
-											<p className="text-sm font-bold text-gray-400 dark:text-gray-500 uppercase tracking-widest">Adjust your filters and try again</p>
-										</div>
-									</td>
-								</tr>
-							)}
 						</tbody>
 					</table>
 				</div>
@@ -357,6 +351,7 @@ const StudentManagement: React.FC = () => {
 			<ManualEnrollmentWizard 
 				show={showAddModal} 
 				onClose={() => setShowAddModal(false)} 
+				onComplete={fetchStudents}
 			/>
 		</div>
 	);

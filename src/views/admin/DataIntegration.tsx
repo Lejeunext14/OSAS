@@ -17,15 +17,19 @@ import {
 	Upload,
 } from "lucide-react";
 import { api, DataImportError, type DataIntegrationValidationResponse, type DataIntegrationHistoryItem } from "../../services/api";
+import { useToast } from "../../context/ToastContext";
 import CustomModal from "../../components/shared/CustomModal";
 
 const DataIntegration: React.FC = () => {
+	const toast = useToast();
 	const fileInputRef = useRef<HTMLInputElement | null>(null);
 	const [selectedFileName, setSelectedFileName] = useState<string>("");
 	const [isImporting, setIsImporting] = useState<boolean>(false);
 	const [validationResult, setValidationResult] = useState<DataIntegrationValidationResponse | null>(null);
 	const [showValidationModal, setShowValidationModal] = useState<boolean>(false);
 	const [liveHistory, setLiveHistory] = useState<DataIntegrationHistoryItem[] | null>(null);
+	const [historyLoading, setHistoryLoading] = useState(true);
+	const [historyError, setHistoryError] = useState<string | null>(null);
 	const [errorMessage, setErrorMessage] = useState<string | null>(null);
 	const [importIssues, setImportIssues] = useState<Array<{ rowNumber: number; schoolId: string; errors: string[] }> | null>(null);
 	const [successMessage, setSuccessMessage] = useState<string | null>(null);
@@ -37,13 +41,15 @@ const DataIntegration: React.FC = () => {
 	};
 
 	const loadHistory = async () => {
+		setHistoryLoading(true);
+		setHistoryError(null);
 		try {
 			const data = await api.dataIntegration.getHistory();
-			if (data && data.length > 0) {
-				setLiveHistory(data);
-			}
+			setLiveHistory(data);
 		} catch (err) {
-			console.warn("Live import history fetch failed, using fallback:", err);
+			setHistoryError(err instanceof Error ? err.message : "Could not load import history");
+		} finally {
+			setHistoryLoading(false);
 		}
 	};
 
@@ -106,6 +112,7 @@ const DataIntegration: React.FC = () => {
 			setValidationResult(null);
 			setSuccessMessage(res.message || `Successfully imported ${res.importedCount} student records.`);
 			loadHistory();
+			toast.success("Import Complete", res.importedCount > 0 ? `${res.importedCount} student(s) imported` : res.message);
 		} catch (err) {
 			if (err instanceof DataImportError) {
 				const issues = err.invalidRecords
@@ -120,8 +127,10 @@ const DataIntegration: React.FC = () => {
 					.filter((i) => i.schoolId);
 				setImportIssues(issues);
 				setErrorMessage(err.message);
+				toast.error("Import Failed", err.message);
 			} else {
 				setErrorMessage(err instanceof Error ? err.message : "Batch import execution failed.");
+				toast.error("Import Failed", err instanceof Error ? err.message : "Batch import execution failed.");
 			}
 		} finally {
 			setIsImporting(false);
@@ -149,23 +158,6 @@ const DataIntegration: React.FC = () => {
 			icon: TableIcon,
 			color: "text-primary-900",
 			bg: "bg-primary-50",
-		},
-	];
-
-	const defaultImportHistory = [
-		{
-			id: "hist-1",
-			fileName: "students_2024_spring.xlsx",
-			importedCount: 120,
-			term: "1st Semester 2024",
-			date: "2024-05-15",
-		},
-		{
-			id: "hist-2",
-			fileName: "organization_members.csv",
-			importedCount: 45,
-			term: "1st Semester 2024",
-			date: "2024-05-14",
 		},
 	];
 
@@ -345,7 +337,34 @@ const DataIntegration: React.FC = () => {
 								</tr>
 							</thead>
 							<tbody className="divide-y divide-gray-50 dark:divide-gray-800 bg-white dark:bg-gray-900">
-								{(liveHistory && liveHistory.length > 0 ? liveHistory : defaultImportHistory).map((row) => (
+								{historyError ? (
+									<tr>
+										<td colSpan={5} className="px-10 py-12">
+											<div className="flex items-center gap-3 justify-center text-red-600 dark:text-red-400">
+												<AlertCircle size={20} />
+												<p className="text-sm font-bold">{historyError}</p>
+											</div>
+										</td>
+									</tr>
+								) : historyLoading ? (
+									<tr>
+										<td colSpan={5} className="px-10 py-12 text-center">
+											<p className="text-sm font-bold text-gray-400 dark:text-gray-500 uppercase tracking-widest">Loading Import History...</p>
+										</td>
+									</tr>
+								) : !liveHistory || liveHistory.length === 0 ? (
+									<tr>
+										<td colSpan={5} className="px-10 py-24 text-center">
+											<div className="flex flex-col items-center gap-4">
+												<div className="p-6 rounded-full bg-gray-50 dark:bg-gray-800 text-gray-300 dark:text-gray-600">
+													<History size={40} />
+												</div>
+												<p className="text-base font-black text-gray-900 dark:text-gray-100 uppercase tracking-tight">No imports yet</p>
+												<p className="text-sm font-bold text-gray-400 dark:text-gray-500 uppercase tracking-widest">Imported spreadsheets will appear here</p>
+											</div>
+										</td>
+									</tr>
+								) : liveHistory.map((row) => (
 									<tr
 										key={row.id}
 										className="group hover:bg-gray-50/50 dark:hover:bg-gray-800/20 transition-colors"

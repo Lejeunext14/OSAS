@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { Card, Button, Label, Select } from "flowbite-react";
 import { 
     Database, 
@@ -10,53 +10,133 @@ import {
     Clock3,
     ArrowRight,
     RefreshCw,
-    Download
+    CheckCircle2
 } from "lucide-react";
 import CustomModal from "../../components/shared/CustomModal";
-import { BACKUP_HISTORY } from "../../services/dataMocks";
+import { api, type BackupRecordItem } from "../../services/api";
+import { useToast } from "../../context/ToastContext";
 
-interface BackupRecord {
-    id: string;
-    timestamp: string;
-    size: string;
-    type: "Auto" | "Manual";
-    status: "Success" | "Failed";
-    checksum: string;
-}
+const formatSize = (bytes: number): string => {
+    if (!Number.isFinite(bytes) || bytes <= 0) return "—";
+    return bytes >= 1048576 ? `${(bytes / 1048576).toFixed(1)} MB` : `${(bytes / 1024).toFixed(1)} KB`;
+};
+
+const formatDate = (iso: string): string => {
+    if (!iso) return "—";
+    return new Date(iso).toLocaleString("en-PH", {
+        year: "numeric",
+        month: "short",
+        day: "numeric",
+        hour: "2-digit",
+        minute: "2-digit",
+    });
+};
+
+const shortChecksum = (checksum: string): string =>
+    checksum ? `${checksum.slice(0, 32)}…` : "—";
 
 const DatabaseBackup: React.FC = () => {
+    const toast = useToast();
+    const [records, setRecords] = useState<BackupRecordItem[]>([]);
+    const [loading, setLoading] = useState(true);
+    const [loadError, setLoadError] = useState<string | null>(null);
     const [showBackupModal, setShowBackupModal] = useState(false);
     const [showScheduleModal, setShowScheduleModal] = useState(false);
     const [showRestoreModal, setShowRestoreModal] = useState(false);
     const [isBackingUp, setIsBackingUp] = useState(false);
-    const [history, setHistory] = useState<BackupRecord[]>([...BACKUP_HISTORY]);
+    const [backupError, setBackupError] = useState<string | null>(null);
+    const [restoreTarget, setRestoreTarget] = useState<BackupRecordItem | null>(null);
+    const [isRestoring, setIsRestoring] = useState(false);
+    const [restoreError, setRestoreError] = useState<string | null>(null);
+    const [restoreMessage, setRestoreMessage] = useState<string | null>(null);
 
-    const handleStartBackup = () => {
-        setIsBackingUp(true);
-        setTimeout(() => {
-            const newBackup: BackupRecord = {
-                id: `BK-20260527-M${history.length + 1}`,
-                timestamp: "Just now",
-                size: "126.2 MB",
-                type: "Manual",
-                status: "Success",
-                checksum: "sha256:e3b0...c4f"
-            };
-            setHistory([newBackup, ...history]);
-            setIsBackingUp(false);
-            setShowBackupModal(false);
-        }, 2000);
+    useEffect(() => {
+        const loadRecords = async () => {
+            setLoading(true);
+            setLoadError(null);
+            try {
+                const list = await api.backups.list();
+                setRecords(list);
+            } catch (err) {
+                setLoadError(err instanceof Error ? err.message : "Could not load backup history");
+            } finally {
+                setLoading(false);
+            }
+        };
+        loadRecords();
+    }, []);
+
+    const refreshRecords = async () => {
+        try {
+            const list = await api.backups.list();
+            setRecords(list);
+        } catch (err) {
+            setLoadError(err instanceof Error ? err.message : "Could not refresh backup history");
+        }
     };
+
+    const handleStartBackup = async () => {
+        setIsBackingUp(true);
+        setBackupError(null);
+        try {
+            await api.backups.createManual();
+            await refreshRecords();
+            setShowBackupModal(false);
+            toast.success("Backup Created", "A new snapshot has been stored");
+        } catch (err) {
+            setBackupError(err instanceof Error ? err.message : "Backup failed");
+            toast.error("Backup Failed", err instanceof Error ? err.message : "Backup failed");
+        } finally {
+            setIsBackingUp(false);
+        }
+    };
+
+    const openRestoreModal = (record: BackupRecordItem) => {
+        setRestoreTarget(record);
+        setRestoreError(null);
+        setRestoreMessage(null);
+        setShowRestoreModal(true);
+    };
+
+    const handleRestore = async () => {
+        if (!restoreTarget) return;
+        setIsRestoring(true);
+        setRestoreError(null);
+        setRestoreMessage(null);
+        try {
+            const preflight = await api.backups.restore(restoreTarget.id, true);
+            if (!preflight.verified) {
+                setRestoreError(preflight.error || "Backup verification failed");
+                return;
+            }
+            setRestoreError(null);
+            const result = await api.backups.restore(restoreTarget.id, false);
+            setRestoreMessage(result.message || "Database restored from backup");
+            await refreshRecords();
+            setShowRestoreModal(false);
+            toast.success("Restore Complete", "Database restored from selected backup");
+        } catch (err) {
+            setRestoreError(err instanceof Error ? err.message : "Restore failed");
+            toast.error("Restore Failed", err instanceof Error ? err.message : "Restore failed");
+        } finally {
+            setIsRestoring(false);
+        }
+    };
+
+    const failedCount = records.filter((r) => r.status === "FAILED").length;
+    const lastSuccess = records.find((r) => r.status === "SUCCESS");
+
+    const stats = [
+        { label: "Snapshots Stored", val: loading ? "…" : String(records.length), icon: ShieldCheck, color: "text-green-600", bg: "bg-green-50" },
+        { label: "Failed Backups", val: loading ? "…" : String(failedCount), icon: HardDrive, color: "text-primary-900", bg: "bg-primary-50" },
+        { label: "Last Successful", val: loading ? "…" : (lastSuccess ? formatDate(lastSuccess.createdAt).split(",")[0] : "None"), icon: Clock3, color: "text-amber-600", bg: "bg-amber-50" },
+    ];
 
     return (
         <div className="space-y-12 animate-in fade-in duration-500">
             {/* Stats Overview */}
             <div className="grid grid-cols-1 gap-6 md:grid-cols-3">
-                {[
-                    { label: "System Status", val: "Online", icon: ShieldCheck, color: "text-green-600", bg: "bg-green-50" },
-                    { label: "Storage Used", val: "1.4 GB", icon: HardDrive, color: "text-primary-900", bg: "bg-primary-50" },
-                    { label: "Last Backup", val: "4h ago", icon: Clock3, color: "text-amber-600", bg: "bg-amber-50" },
-                ].map((stat) => (
+                {stats.map((stat) => (
                     <Card key={stat.label} className="border-none shadow-sm group hover:shadow-md transition-all p-4 bg-white dark:bg-gray-900 cursor-pointer">
                         <div className="flex items-center justify-between">
                             <div className="text-left">
@@ -113,8 +193,12 @@ const DatabaseBackup: React.FC = () => {
 
                     {/* Restore */}
                     <button 
-                        onClick={() => setShowRestoreModal(true)}
-                        className="p-10 text-left hover:bg-gray-50/50 dark:hover:bg-red-900/5 transition-all group"
+                        onClick={() => {
+                            const target = records.find((r) => r.status === "SUCCESS") ?? records[0];
+                            if (target) openRestoreModal(target);
+                        }}
+                        disabled={records.length === 0}
+                        className="p-10 text-left hover:bg-gray-50/50 dark:hover:bg-red-900/5 transition-all group disabled:opacity-40 disabled:cursor-not-allowed"
                     >
                         <div className="p-4 rounded-2xl bg-red-50 dark:bg-red-900/20 text-red-600 dark:text-red-400 w-fit mb-6 group-hover:scale-110 transition-transform shadow-sm">
                             <Upload size={24} />
@@ -138,58 +222,74 @@ const DatabaseBackup: React.FC = () => {
                     <p className="text-xs font-bold text-gray-400 dark:text-gray-500 uppercase tracking-widest">List of previous backups and their status</p>
                 </div>
 
-                <div className="overflow-x-auto">
-                    <table className="min-w-full divide-y divide-gray-50 dark:divide-gray-800 text-left">
-                        <thead>
-                            <tr className="bg-gray-50/50 dark:bg-gray-800/50">
-                                <th className="px-10 py-6 text-[10px] font-black uppercase tracking-[0.2em] text-gray-400 dark:text-gray-500">ID / Reference</th>
-                                <th className="px-10 py-6 text-[10px] font-black uppercase tracking-[0.2em] text-gray-400 dark:text-gray-500">Timestamp</th>
-                                <th className="px-10 py-6 text-[10px] font-black uppercase tracking-[0.2em] text-gray-400 dark:text-gray-500">Details</th>
-                                <th className="px-10 py-6 text-[10px] font-black uppercase tracking-[0.2em] text-gray-400 dark:text-gray-500">Status</th>
-                                <th className="px-10 py-6 text-[10px] font-black uppercase tracking-[0.2em] text-gray-400 dark:text-gray-500 text-right">Action</th>
-                            </tr>
-                        </thead>
-                        <tbody className="divide-y divide-gray-50 dark:divide-gray-800 bg-white dark:bg-gray-900 text-left">
-                            {history.map((bk) => (
-                                <tr key={bk.id} className="group hover:bg-primary-50/30 dark:hover:bg-primary-900/5 transition-colors">
-                                    <td className="whitespace-nowrap px-10 py-6">
-                                        <div className="flex items-center gap-4">
-                                            <div className="p-2.5 rounded-xl bg-gray-50 dark:bg-gray-800 group-hover:bg-primary-900 dark:group-hover:bg-primary-400 group-hover:text-white dark:group-hover:text-black transition-all">
-                                                <Database size={16} />
-                                            </div>
-                                            <div>
-                                                <p className="text-sm font-black text-gray-900 dark:text-gray-100 uppercase tracking-tight">{bk.id}</p>
-                                                <p className="text-[10px] font-bold text-gray-400 dark:text-gray-500 font-mono mt-1">{bk.checksum}</p>
-                                            </div>
-                                        </div>
-                                    </td>
-                                    <td className="whitespace-nowrap px-10 py-6">
-                                        <p className="text-sm font-bold text-gray-700 dark:text-gray-300">{bk.timestamp}</p>
-                                    </td>
-                                    <td className="whitespace-nowrap px-10 py-6">
-                                        <div className="flex flex-col gap-1">
-                                            <span className="text-[10px] font-black text-primary-900 dark:text-primary-400 uppercase tracking-widest">{bk.type} Mode</span>
-                                            <span className="text-xs font-bold text-gray-400 dark:text-gray-500 tracking-tight">{bk.size}</span>
-                                        </div>
-                                    </td>
-                                    <td className="whitespace-nowrap px-10 py-6">
-                                        <div className="flex items-center gap-2">
-                                            <div className={`h-1.5 w-1.5 rounded-full ${bk.status === "Success" ? 'bg-green-500' : 'bg-red-500'}`} />
-                                            <span className={`text-[10px] font-black uppercase tracking-widest ${bk.status === "Success" ? 'text-green-600' : 'text-red-600'}`}>
-                                                {bk.status}
-                                            </span>
-                                        </div>
-                                    </td>
-                                    <td className="whitespace-nowrap px-10 py-6 text-right">
-                                        <button className="p-3 rounded-xl bg-gray-50 dark:bg-gray-800 hover:bg-primary-900 dark:hover:bg-primary-400 group-hover:shadow-lg group-hover:text-white dark:group-hover:text-black transition-all">
-                                            <Download size={16} />
-                                        </button>
-                                    </td>
+                {loadError ? (
+                    <div className="flex items-center gap-3 justify-center text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-900/20 px-6 py-5">
+                        <AlertTriangle size={20} />
+                        <p className="text-sm font-bold">{loadError}</p>
+                    </div>
+                ) : loading ? (
+                    <p className="px-10 py-8 text-sm font-bold text-gray-400 dark:text-gray-500 uppercase tracking-widest text-left">Loading backups…</p>
+                ) : records.length === 0 ? (
+                    <p className="px-10 py-8 text-sm font-bold text-gray-400 dark:text-gray-500 uppercase tracking-widest text-left">No backups recorded yet.</p>
+                ) : (
+                    <div className="overflow-x-auto">
+                        <table className="min-w-full divide-y divide-gray-50 dark:divide-gray-800 text-left">
+                            <thead>
+                                <tr className="bg-gray-50/50 dark:bg-gray-800/50">
+                                    <th className="px-10 py-6 text-[10px] font-black uppercase tracking-[0.2em] text-gray-400 dark:text-gray-500">ID / Reference</th>
+                                    <th className="px-10 py-6 text-[10px] font-black uppercase tracking-[0.2em] text-gray-400 dark:text-gray-500">Timestamp</th>
+                                    <th className="px-10 py-6 text-[10px] font-black uppercase tracking-[0.2em] text-gray-400 dark:text-gray-500">Details</th>
+                                    <th className="px-10 py-6 text-[10px] font-black uppercase tracking-[0.2em] text-gray-400 dark:text-gray-500">Status</th>
+                                    <th className="px-10 py-6 text-[10px] font-black uppercase tracking-[0.2em] text-gray-400 dark:text-gray-500 text-right">Action</th>
                                 </tr>
-                            ))}
-                        </tbody>
-                    </table>
-                </div>
+                            </thead>
+                            <tbody className="divide-y divide-gray-50 dark:divide-gray-800 bg-white dark:bg-gray-900 text-left">
+                                {records.map((bk) => (
+                                    <tr key={bk.id} className="group hover:bg-primary-50/30 dark:hover:bg-primary-900/5 transition-colors">
+                                        <td className="whitespace-nowrap px-10 py-6">
+                                            <div className="flex items-center gap-4">
+                                                <div className="p-2.5 rounded-xl bg-gray-50 dark:bg-gray-800 group-hover:bg-primary-900 dark:group-hover:bg-primary-400 group-hover:text-white dark:group-hover:text-black transition-all">
+                                                    <Database size={16} />
+                                                </div>
+                                                <div>
+                                                    <p className="text-sm font-black text-gray-900 dark:text-gray-100 uppercase tracking-tight">{bk.filename}</p>
+                                                    <p className="text-[10px] font-bold text-gray-400 dark:text-gray-500 font-mono mt-1">{shortChecksum(bk.checksum)}</p>
+                                                </div>
+                                            </div>
+                                        </td>
+                                        <td className="whitespace-nowrap px-10 py-6">
+                                            <p className="text-sm font-bold text-gray-700 dark:text-gray-300">{formatDate(bk.createdAt)}</p>
+                                        </td>
+                                        <td className="whitespace-nowrap px-10 py-6">
+                                            <div className="flex flex-col gap-1">
+                                                <span className="text-[10px] font-black text-primary-900 dark:text-primary-400 uppercase tracking-widest">{bk.type} Mode</span>
+                                                <span className="text-xs font-bold text-gray-400 dark:text-gray-500 tracking-tight">{formatSize(bk.fileSize)}</span>
+                                            </div>
+                                        </td>
+                                        <td className="whitespace-nowrap px-10 py-6">
+                                            <div className="flex items-center gap-2">
+                                                <div className={`h-1.5 w-1.5 rounded-full ${bk.status === "SUCCESS" ? 'bg-green-500' : 'bg-red-500'}`} />
+                                                <span className={`text-[10px] font-black uppercase tracking-widest ${bk.status === "SUCCESS" ? 'text-green-600' : 'text-red-600'}`}>
+                                                    {bk.status === "SUCCESS" ? "Success" : "Failed"}
+                                                </span>
+                                            </div>
+                                        </td>
+                                        <td className="whitespace-nowrap px-10 py-6 text-right">
+                                            <button
+                                                onClick={() => openRestoreModal(bk)}
+                                                disabled={bk.status !== "SUCCESS"}
+                                                className="p-3 rounded-xl bg-gray-50 dark:bg-gray-800 hover:bg-primary-900 dark:hover:bg-primary-400 group-hover:shadow-lg group-hover:text-white dark:group-hover:text-black transition-all disabled:opacity-40 disabled:cursor-not-allowed"
+                                                title="Restore this backup"
+                                            >
+                                                <RefreshCw size={16} />
+                                            </button>
+                                        </td>
+                                    </tr>
+                                ))}
+                            </tbody>
+                        </table>
+                    </div>
+                )}
             </Card>
 
             {/* Modals */}
@@ -219,6 +319,12 @@ const DatabaseBackup: React.FC = () => {
                             </div>
                         </div>
                     </div>
+                    {backupError ? (
+                        <div className="flex items-center gap-3 text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-900/10 rounded-2xl px-5 py-4">
+                            <AlertTriangle size={18} />
+                            <p className="text-xs font-bold">{backupError}</p>
+                        </div>
+                    ) : null}
                     <div className="flex gap-4">
                         <Button 
                             color="gray" 
@@ -274,7 +380,7 @@ const DatabaseBackup: React.FC = () => {
 
             <CustomModal
                 show={showRestoreModal}
-                onClose={() => setShowRestoreModal(false)}
+                onClose={() => !isRestoring && setShowRestoreModal(false)}
                 title="Restore Data"
                 subtitle="CAUTION • Permanent Change"
                 icon={Upload}
@@ -291,26 +397,43 @@ const DatabaseBackup: React.FC = () => {
                         </p>
                     </div>
                     <div className="space-y-4">
-                        <Label className="text-[10px] font-black uppercase tracking-[0.2em] text-gray-400 dark:text-gray-500 ml-1">Select Backup</Label>
-                        <Select className="[&>div>select]:rounded-2xl dark:[&>div>select]:bg-gray-800 dark:[&>div>select]:border-gray-700 [&>div>select]:font-bold [&>div>select]:p-4">
-                            {history.map(bk => (
-                                <option key={bk.id}>{bk.id} ({bk.timestamp})</option>
-                            ))}
-                        </Select>
+                        <Label className="text-[10px] font-black uppercase tracking-[0.2em] text-gray-400 dark:text-gray-500 ml-1">Selected Backup</Label>
+                        {restoreTarget ? (
+                            <div className="p-6 rounded-2xl bg-gray-50 dark:bg-gray-800 border border-gray-100 dark:border-gray-700">
+                                <p className="text-sm font-black text-gray-900 dark:text-gray-100 uppercase tracking-tight">{restoreTarget.filename}</p>
+                                <p className="text-[10px] font-bold text-gray-400 dark:text-gray-500 uppercase tracking-widest mt-2">
+                                    {formatDate(restoreTarget.createdAt)} • {formatSize(restoreTarget.fileSize)}
+                                </p>
+                            </div>
+                        ) : null}
                     </div>
+                    {restoreError ? (
+                        <div className="flex items-center gap-3 text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-900/10 rounded-2xl px-5 py-4">
+                            <AlertTriangle size={18} />
+                            <p className="text-xs font-bold">{restoreError}</p>
+                        </div>
+                    ) : null}
+                    {restoreMessage ? (
+                        <div className="flex items-center gap-3 text-green-600 dark:text-green-400 bg-green-50 dark:bg-green-900/10 rounded-2xl px-5 py-4">
+                            <CheckCircle2 size={18} />
+                            <p className="text-xs font-bold">{restoreMessage}</p>
+                        </div>
+                    ) : null}
                     <div className="flex gap-4">
                         <Button 
                             color="gray" 
+                            disabled={isRestoring}
                             onClick={() => setShowRestoreModal(false)} 
                             className="flex-1 rounded-2xl border-none bg-gray-500 dark:bg-gray-800 uppercase text-[10px] font-black tracking-widest h-14"
                         >
                             Abort
                         </Button>
                         <Button 
+                            disabled={isRestoring || !restoreTarget}
                             className="flex-2 bg-red-600 hover:bg-red-700 rounded-2xl uppercase text-[10px] font-black tracking-widest shadow-lg shadow-red-900/20 h-14"
-                            onClick={() => setShowRestoreModal(false)}
+                            onClick={handleRestore}
                         >
-                            Verify & Restore
+                            {isRestoring ? "Verifying & Restoring..." : "Verify & Restore"}
                         </Button>
                     </div>
                 </div>

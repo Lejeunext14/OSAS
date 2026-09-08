@@ -112,6 +112,40 @@ export interface ReportsSummaryResponse {
   activeTerm: string;
 }
 
+export interface AnalyticsWeekPoint {
+  weekStart: string;
+  clearedCount: number;
+  cumulative: number;
+}
+
+export interface ClearanceAnalytics {
+  activeTerm: string;
+  totalCleared: number;
+  totalPending: number;
+  clearanceRate: string;
+  weekly: AnalyticsWeekPoint[];
+}
+
+export interface BackupRecordItem {
+  id: string;
+  filename: string;
+  checksum: string;
+  fileSize: number;
+  type: 'AUTO' | 'MANUAL';
+  status: 'SUCCESS' | 'FAILED';
+  createdAt: string;
+}
+
+export interface BackupRestoreResponse {
+  dryRun?: boolean;
+  verified?: boolean;
+  filename?: string;
+  fileSize?: number;
+  message?: string;
+  stderr?: string;
+  error?: string;
+}
+
 export interface CalendarEventItem {
   id: string;
   title: string;
@@ -324,6 +358,10 @@ class ApiClient {
         body: JSON.stringify({ requirementIds, status, remarks }),
       });
     },
+
+    downloadClearanceSlip: async (studentId: string): Promise<void> => {
+      return this.downloadBinary(`/students/${studentId}/clearance-slip`, 'clearance-slip.pdf');
+    },
   };
 
   // Organizations Endpoints
@@ -339,6 +377,13 @@ class ApiClient {
     create: async (data: { orgCode: string; orgName: string; category: string; targetCourse?: string; password?: string }): Promise<OrganizationListItem> => {
       return this.request<OrganizationListItem>('/organizations', {
         method: 'POST',
+        body: JSON.stringify(data),
+      });
+    },
+
+    update: async (id: string, data: { orgName?: string; category?: string; targetCourse?: string; status?: string }): Promise<OrganizationListItem> => {
+      return this.request<OrganizationListItem>(`/organizations/${id}`, {
+        method: 'PATCH',
         body: JSON.stringify(data),
       });
     },
@@ -437,10 +482,29 @@ class ApiClient {
     },
   };
 
+  // Database Backups
+  backups = {
+    list: async (): Promise<BackupRecordItem[]> => {
+      return this.request<BackupRecordItem[]>('/backups');
+    },
+
+    createManual: async (): Promise<BackupRecordItem> => {
+      return this.request<BackupRecordItem>('/backups/manual', { method: 'POST' });
+    },
+
+    restore: async (id: string, dryRun: boolean): Promise<BackupRestoreResponse> => {
+      return this.request<BackupRestoreResponse>(`/backups/${id}/restore?dryRun=${dryRun}`, { method: 'POST' });
+    },
+  };
+
   // Reports & Analytics
   reports = {
     getSummary: async (): Promise<ReportsSummaryResponse> => {
       return this.request<ReportsSummaryResponse>('/reports/summary');
+    },
+
+    getAnalytics: async (): Promise<ClearanceAnalytics> => {
+      return this.request<ClearanceAnalytics>('/reports/analytics');
     },
 
     exportXlsx: async (): Promise<void> => {
@@ -451,8 +515,37 @@ class ApiClient {
 
   // Calendar
   calendar = {
-    getEvents: async (): Promise<CalendarEventItem[]> => {
-      return this.request<CalendarEventItem[]>('/calendar');
+    getEvents: async (params?: { year?: number; month?: number; type?: string }): Promise<CalendarEventItem[]> => {
+      const query = params
+        ? `?${new URLSearchParams(Object.fromEntries(Object.entries(params).map(([k, v]) => [k, String(v)]))).toString()}`
+        : '';
+      return this.request<CalendarEventItem[]>(`/calendar${query}`);
+    },
+
+    createEvent: async (data: { title: string; time: string; location: string; date: string; type?: string; color?: string; orgId?: string }): Promise<CalendarEventItem> => {
+      return this.request<CalendarEventItem>('/calendar/events', {
+        method: 'POST',
+        body: JSON.stringify(data),
+      });
+    },
+
+    updateEvent: async (id: string, data: Partial<{ title: string; time: string; location: string; date: string; type: string; color: string; orgId: string }>): Promise<CalendarEventItem> => {
+      return this.request<CalendarEventItem>(`/calendar/events/${id}`, {
+        method: 'PATCH',
+        body: JSON.stringify(data),
+      });
+    },
+
+    deleteEvent: async (id: string): Promise<void> => {
+      const url = `${API_BASE_URL}/calendar/events/${id}`;
+      const response = await fetch(url, {
+        method: 'DELETE',
+        headers: this.getHeaders(),
+      });
+      if (!response.ok) {
+        const errorData = (await response.json().catch(() => ({ error: response.statusText }))) as { error?: string };
+        throw new Error(errorData.error || `HTTP ${response.status}: ${response.statusText}`);
+      }
     },
   };
 }

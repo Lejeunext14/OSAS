@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from "react";
 import { Label, TextInput, Button, Select } from "flowbite-react";
-import { Edit, Save, ShieldCheck, GraduationCap, Hash, BadgeCheck, Mail, MapPin, Building2 } from "lucide-react";
+import { Edit, Save, ShieldCheck, GraduationCap, Hash, BadgeCheck, Mail, MapPin, Building2, AlertTriangle } from "lucide-react";
+import { COURSE_OPTIONS } from "../../constants/courses";
 import type { User } from "../../types/auth";
 import CustomModal from "../shared/CustomModal";
 
@@ -8,12 +9,14 @@ interface StudentProfileEditorProps {
 	student: User | null;
 	show?: boolean;
 	onClose: () => void;
-	onSave?: (updatedStudent: User) => void;
+	onSave?: (updatedStudent: User) => void | Promise<void>;
 }
 
 const StudentProfileEditor: React.FC<StudentProfileEditorProps> = ({ student, show, onClose, onSave }) => {
 	const [bio, setBio] = useState<string>("");
 	const [selectedOrgs, setSelectedOrgs] = useState<string[]>([]);
+	const [saving, setSaving] = useState(false);
+	const [error, setError] = useState<string | null>(null);
 
 	// Sync internal state when student prop changes
 	useEffect(() => {
@@ -26,18 +29,27 @@ const StudentProfileEditor: React.FC<StudentProfileEditorProps> = ({ student, sh
 
 	if (!student) return null;
 
-	const handleSave = () => {
-		if (onSave) {
-			onSave({
+	const handleSave = async () => {
+		setSaving(true);
+		setError(null);
+		try {
+			const updatedStudent: User = {
 				...student,
 				profile: {
 					...student.profile,
 					bio,
 					organizations: selectedOrgs
 				}
-			});
+			};
+			if (onSave) {
+				await onSave(updatedStudent);
+			}
+			onClose();
+		} catch (err) {
+			setError(err instanceof Error ? err.message : "Could not update the student profile.");
+		} finally {
+			setSaving(false);
 		}
-		onClose();
 	};
 
 	const toggleOrg = (org: string) => {
@@ -144,10 +156,11 @@ const StudentProfileEditor: React.FC<StudentProfileEditorProps> = ({ student, sh
 								defaultValue={student.profile.course}
 								className={selectClass}
 							>
-								<option className="dark:bg-gray-900">BSIT</option>
-								<option className="dark:bg-gray-900">BSBA-OM</option>
-								<option className="dark:bg-gray-900">BSBA-FM</option>
-								<option className="dark:bg-gray-900">BEeD</option>
+								{COURSE_OPTIONS.map((c) => (
+									<option key={c.code} value={c.code} className="dark:bg-gray-900">
+										{c.name} ({c.code})
+									</option>
+								))}
 							</Select>
 						</div>
 						<div className="space-y-3">
@@ -212,6 +225,13 @@ const StudentProfileEditor: React.FC<StudentProfileEditorProps> = ({ student, sh
 					</div>
 				</div>
 
+				{error ? (
+					<div className="flex items-center gap-3 text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-900/20 rounded-2xl px-5 py-4">
+						<AlertTriangle size={18} />
+						<p className="text-xs font-bold">{error}</p>
+					</div>
+				) : null}
+
 				{/* Action Footer */}
 				<div className="pt-6 flex gap-4">
 					<Button 
@@ -224,9 +244,10 @@ const StudentProfileEditor: React.FC<StudentProfileEditorProps> = ({ student, sh
 					<Button 
 						className="flex-1 bg-primary-900 hover:bg-black rounded-2xl uppercase text-[10px] font-black tracking-widest shadow-lg shadow-primary-900/20 transition-all active:scale-95"
 						onClick={handleSave}
+						disabled={saving}
 					>
 						<Save className="h-4 w-4 mr-2" />
-						Update Profile
+						{saving ? "Saving..." : "Update Profile"}
 					</Button>
 				</div>
 			</div>

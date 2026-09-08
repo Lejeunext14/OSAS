@@ -1,5 +1,7 @@
 # OMSC Sync Login & Role-Based Access Control Plan
 
+> **SUPERSEDED — obsolete.** Plans a mock `mock-auth.js`/`USER_REGISTRY`/`validateLogin` login (verifies `admin123`/`student123`). Replaced by the real JWT auth backend (`server/src/routes/auth.routes.ts`) + `ProtectedRoute`; seed accounts are `ADM555SUPV`, `903111222`, `ORG-PADC`, etc. (see `cred.txt`).
+
 ## Objective
 Rebuild the OMSC Sync login page using **Tailwind CSS** and **Flowbite** components. Implement a mock authentication system that distinguishes between **Student**, **Organization**, and **Admin** roles, with specific permission constraints for the Admin role.
 

@@ -16,6 +16,9 @@ const AdminOverview: React.FC = () => {
 	const [showRulebookModal, setShowRulebookModal] = useState(false);
 	const [selectedActivity, setSelectedActivity] = useState<typeof DASHBOARD_ACTIVITY[0] | null>(null);
 	const [liveReport, setLiveReport] = useState<ReportsSummaryResponse | null>(null);
+	const [orgCount, setOrgCount] = useState<number | null>(null);
+	const [reportLoading, setReportLoading] = useState(true);
+	const [reportError, setReportError] = useState<string | null>(null);
 	const [isExporting, setIsExporting] = useState(false);
 	const [exportError, setExportError] = useState<string | null>(null);
 
@@ -34,56 +37,70 @@ const AdminOverview: React.FC = () => {
 
 	useEffect(() => {
 		const loadReport = async () => {
+			setReportLoading(true);
+			setReportError(null);
 			try {
-				const summary = await api.reports.getSummary();
+				const [summary, orgs] = await Promise.all([
+					api.reports.getSummary(),
+					api.organizations.getAll(),
+				]);
 				if (summary) {
 					setLiveReport(summary);
 				}
+				setOrgCount(orgs?.length ?? 0);
 			} catch (err) {
-				console.warn("Live reports fetch failed, using fallback:", err);
+				setReportError(err instanceof Error ? err.message : "Could not load dashboard summary");
+			} finally {
+				setReportLoading(false);
 			}
 		};
 		loadReport();
 	}, []);
 
+	const statPlaceholder = reportLoading ? "…" : "—";
+	const statTrend = reportLoading ? "Loading live data…" : "Unavailable";
+
 	const studentDistribution = [
-		{ label: "BSIT", value: liveReport?.departmentStats?.['BSIT']?.total || 578, color: "#1e3a8a" },
-		{ label: "BSBA-OM", value: liveReport?.departmentStats?.['BSBA-OM']?.total || 321, color: "#2563eb" },
-		{ label: "BEeD", value: liveReport?.departmentStats?.['BEEd']?.total || 192, color: "#10b981" },
-		{ label: "BSBA-FM", value: liveReport?.departmentStats?.['BSBA-FM']?.total || 193, color: "#f59e0b" },
+		{ label: "BSIT", value: liveReport?.departmentStats?.['BSIT']?.total ?? 0, color: "#1e3a8a" },
+		{ label: "BSBA-OM", value: liveReport?.departmentStats?.['BSBA-OM']?.total ?? 0, color: "#2563eb" },
+		{ label: "BEeD", value: liveReport?.departmentStats?.['BEEd']?.total ?? 0, color: "#10b981" },
+		{ label: "BSBA-FM", value: liveReport?.departmentStats?.['BSBA-FM']?.total ?? 0, color: "#f59e0b" },
 	];
 
 	const completionStatus = [
-		{ label: "Fully Completed", value: liveReport ? liveReport.completedCount : 1142, color: "#10b981" },
-		{ label: "In Progress", value: liveReport ? liveReport.inProgressCount : 142, color: "#f59e0b" },
+		{ label: "Fully Completed", value: liveReport?.completedCount ?? 0, color: "#10b981" },
+		{ label: "In Progress", value: liveReport?.inProgressCount ?? 0, color: "#f59e0b" },
 	];
+
+	const hasDistribution = liveReport !== null && studentDistribution.some((d) => d.value > 0);
+	const hasCompletion = liveReport !== null && completionStatus.some((d) => d.value > 0);
 
 	const stats = [
 		{ 
 			title: "Total Students", 
-			value: liveReport ? String(liveReport.totalStudents) : "1,284", 
+			value: liveReport ? String(liveReport.totalStudents) : statPlaceholder, 
 			icon: Users, 
 			color: "text-blue-600",
 			bg: "bg-blue-50",
-			trend: liveReport ? `Active Term: ${liveReport.activeTerm}` : "+12% from last month",
+			trend: liveReport ? `Active Term: ${liveReport.activeTerm}` : statTrend,
 			target: "/admin/students"
 		},
 		{ 
 			title: "Active Organizations", 
-			value: "5", 
+			value: orgCount !== null ? String(orgCount) : statPlaceholder, 
 			icon: Building2, 
 			color: "text-primary-900",
 			bg: "bg-primary-50",
-			trend: "SSG, PADC, OM, FM, BEEd",
+			trend: orgCount !== null ? `${orgCount} registered groups` : statTrend,
 			target: "/admin/organizations"
 		},
 		{ 
 			title: "Cleared Students", 
-			value: liveReport ? String(liveReport.completedCount) : "6", 
+			value: liveReport ? String(liveReport.completedCount) : statPlaceholder, 
 			icon: FileText, 
 			color: "text-green-600",
 			bg: "bg-green-50",
-			trend: liveReport ? `${liveReport.completedCount} of ${liveReport.totalStudents} cleared` : "All current",
+			trend: liveReport ? `${liveReport.completedCount} of ${liveReport.totalStudents} cleared` : statTrend,
 			target: "/admin/report"
 		},
 	];
@@ -91,6 +108,12 @@ const AdminOverview: React.FC = () => {
 	return (
 		<div className="relative">
 			<div className="space-y-12 animate-in fade-in duration-500">
+				{reportError ? (
+					<div className="flex items-center gap-3 justify-center text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-900/20 rounded-2xl px-6 py-5">
+						<AlertTriangle size={20} />
+						<p className="text-sm font-bold">{reportError}</p>
+					</div>
+				) : null}
 				{/* Stats Grid */}
 				<div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
 					{stats.map((stat) => (
@@ -194,7 +217,13 @@ const AdminOverview: React.FC = () => {
 									<h2 className="text-2xl font-black text-gray-900 dark:text-gray-100 tracking-tight uppercase">Program Distribution</h2>
 									<p className="text-sm font-bold text-gray-400 dark:text-gray-500 uppercase tracking-widest mt-1.5">Enrollment by academic program</p>
 								</div>
-								<PieChart data={studentDistribution} size={200} />
+								{hasDistribution ? (
+									<PieChart data={studentDistribution} size={200} />
+								) : (
+									<p className="text-sm font-bold text-gray-400 dark:text-gray-500 uppercase tracking-widest text-center py-10">
+										{reportLoading ? "Loading…" : "No distribution data available for the active term."}
+									</p>
+								)}
 							</Card>
 
 							<Card className="border-none shadow-sm p-8 bg-white dark:bg-gray-900 text-left hover:shadow-md transition-all">
@@ -202,7 +231,13 @@ const AdminOverview: React.FC = () => {
 									<h2 className="text-2xl font-black text-gray-900 dark:text-gray-100 tracking-tight uppercase">Requirements Status</h2>
 									<p className="text-sm font-bold text-gray-400 dark:text-gray-500 uppercase tracking-widest mt-1.5">Overall completion progress</p>
 								</div>
-								<PieChart data={completionStatus} size={200} />
+								{hasCompletion ? (
+									<PieChart data={completionStatus} size={200} />
+								) : (
+									<p className="text-sm font-bold text-gray-400 dark:text-gray-500 uppercase tracking-widest text-center py-10">
+										{reportLoading ? "Loading…" : "No completion data available for the active term."}
+									</p>
+								)}
 							</Card>
 						</div>
 

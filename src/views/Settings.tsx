@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Card, Button, Label, TextInput } from 'flowbite-react';
 import { 
   Lock, 
@@ -17,23 +17,18 @@ import {
 } from 'lucide-react';
 import { useTheme, type Theme } from '../context/ThemeContext';
 import { useAuth } from '../context/AuthContext';
+import { useToast } from '../context/ToastContext';
+import { api } from '../services/api';
 
 const Settings: React.FC = () => {
   const { theme, setTheme } = useTheme();
   const { user } = useAuth();
+  const toast = useToast();
   
   const isAdmin = user?.role === 'Admin' || user?.role === 'SuperAdmin';
   
   // Tab State
   const [activeTab, setActiveTab] = useState('appearance');
-
-  // System Configuration State (Admin Only)
-  const [systemConfig, setSystemConfig] = useState({
-    academicYear: '2025-2026',
-    semester: '1st Semester',
-    startDate: '2025-08-15',
-    endDate: '2025-12-20'
-  });
 
   // Form States
   const [showPassword, setShowPassword] = useState(false);
@@ -43,6 +38,72 @@ const Settings: React.FC = () => {
     security: true,
     updates: false
   });
+
+  // Academic Term State (Admin / System Management)
+  const [terms, setTerms] = useState<Array<{ id: string; academicYear: string; term: string; isActive: boolean }>>([]);
+  const [selectedTermId, setSelectedTermId] = useState<string | null>(null);
+  const [termsLoading, setTermsLoading] = useState(false);
+  const [termsError, setTermsError] = useState<string | null>(null);
+  const [termsMessage, setTermsMessage] = useState<string | null>(null);
+  const [activating, setActivating] = useState(false);
+
+  const activeTerm = terms.find((t) => t.isActive) ?? null;
+
+  useEffect(() => {
+    if (!isAdmin || activeTab !== 'system') return;
+    const load = async () => {
+      setTermsLoading(true);
+      setTermsError(null);
+      try {
+        const list = await api.terms.getAll();
+        setTerms(list);
+        const current = list.find((t) => t.isActive);
+        setSelectedTermId(current ? current.id : (list[0]?.id ?? null));
+      } catch (err) {
+        setTermsError(err instanceof Error ? err.message : 'Could not load academic terms');
+      } finally {
+        setTermsLoading(false);
+      }
+    };
+    load();
+  }, [isAdmin, activeTab]);
+
+  const refreshTerms = async () => {
+    try {
+      const list = await api.terms.getAll();
+      setTerms(list);
+      const current = list.find((t) => t.isActive);
+      setSelectedTermId(current ? current.id : (list[0]?.id ?? null));
+    } catch (err) {
+      setTermsError(err instanceof Error ? err.message : 'Could not load academic terms');
+    }
+  };
+
+  const handleUpdateGlobalTerm = async () => {
+    const term = terms.find((t) => t.id === selectedTermId);
+    if (!term) return;
+    const confirmed = window.confirm(
+      `Activate ${term.academicYear} ${term.term.replaceAll('_', ' ').toLowerCase()} as the global term? Clearance progress thresholds will reset for all students.`
+    );
+    if (!confirmed) return;
+    setActivating(true);
+    setTermsError(null);
+    setTermsMessage(null);
+    try {
+      const updated = await api.terms.activate(term.id);
+      await refreshTerms();
+      setTermsMessage(`Active term updated to ${updated.academicYear} ${updated.term.replaceAll('_', ' ').toLowerCase()}`);
+      toast.success('Active Term Updated', `${updated.academicYear} ${updated.term.replaceAll('_', ' ').toLowerCase()}`);
+    } catch (err) {
+      setTermsError(err instanceof Error ? err.message : 'Could not update the global term');
+      toast.error('Update Failed', err instanceof Error ? err.message : 'Could not update the global term');
+    } finally {
+      setActivating(false);
+    }
+  };
+
+  const formatTermLabel = (term: { academicYear: string; term: string }): string =>
+    `${term.academicYear} — ${term.term.replaceAll('_', ' ').toLowerCase()}`;
 
   const CustomSwitch = ({ checked, onChange }: { checked: boolean; onChange: () => void }) => (
     <button
@@ -100,53 +161,54 @@ const Settings: React.FC = () => {
               <div className="grid grid-cols-1 md:grid-cols-2 gap-10">
                 <div className="space-y-8">
                   <div className="space-y-3">
-                    <Label className={labelClass}>Academic Year / Label</Label>
-                    <TextInput 
-                      type="text" 
-                      placeholder="e.g. 2025-2026" 
-                      className={inputClass} 
-                      value={systemConfig.academicYear}
-                      onChange={(e) => setSystemConfig({...systemConfig, academicYear: e.target.value})}
-                    />
-                  </div>
-
-                  <div className="space-y-3">
-                    <Label className={labelClass}>Semester Selection</Label>
-                    <select 
-                      value={systemConfig.semester}
-                      onChange={(e) => setSystemConfig({...systemConfig, semester: e.target.value})}
-                      className="w-full rounded-2xl border-none bg-gray-50/50 p-4 text-sm font-bold dark:bg-gray-800/50 dark:text-gray-100 focus:ring-2 focus:ring-primary-900/10 transition-all cursor-pointer"
+                    <Label className={labelClass}>Academic Period</Label>
+                    <select
+                      value={selectedTermId ?? ''}
+                      disabled={termsLoading || terms.length === 0}
+                      onChange={(e) => setSelectedTermId(e.target.value)}
+                      className="w-full rounded-2xl border-none bg-gray-50/50 p-4 text-sm font-bold dark:bg-gray-800/50 dark:text-gray-100 focus:ring-2 focus:ring-primary-900/10 transition-all cursor-pointer disabled:cursor-not-allowed disabled:opacity-50"
                     >
-                      <option>1st Semester</option>
-                      <option>2nd Semester</option>
-                      <option>3rd Semester (Summer)</option>
-                      <option>Mid-Year / Special Term</option>
+                      {terms.length === 0 ? (
+                        <option value="">{termsLoading ? 'Loading terms...' : 'No terms available'}</option>
+                      ) : (
+                        terms.map((t) => (
+                          <option key={t.id} value={t.id}>
+                            {formatTermLabel(t)}{t.isActive ? '  (Active)' : ''}
+                          </option>
+                        ))
+                      )}
                     </select>
                   </div>
                 </div>
 
                 <div className="space-y-8">
                   <div className="space-y-3">
-                    <Label className={labelClass}>Term Start Date</Label>
-                    <TextInput 
-                      type="date" 
-                      className={inputClass} 
-                      value={systemConfig.startDate}
-                      onChange={(e) => setSystemConfig({...systemConfig, startDate: e.target.value})}
-                    />
-                  </div>
-
-                  <div className="space-y-3">
-                    <Label className={labelClass}>Term End Date</Label>
-                    <TextInput 
-                      type="date" 
-                      className={inputClass} 
-                      value={systemConfig.endDate}
-                      onChange={(e) => setSystemConfig({...systemConfig, endDate: e.target.value})}
-                    />
+                    <Label className={labelClass}>Currently Active</Label>
+                    {termsLoading ? (
+                      <p className="text-sm font-bold text-gray-400 uppercase tracking-widest">Loading…</p>
+                    ) : activeTerm ? (
+                      <p className="p-4 rounded-2xl bg-green-50 dark:bg-green-900/10 text-sm font-black text-green-700 dark:text-green-400 uppercase tracking-tight">
+                        {formatTermLabel(activeTerm)}
+                      </p>
+                    ) : (
+                      <p className="p-4 rounded-2xl bg-gray-50 dark:bg-gray-800 text-sm font-bold text-gray-400 uppercase tracking-widest">
+                        No active term configured
+                      </p>
+                    )}
                   </div>
                 </div>
               </div>
+
+              {termsError || termsMessage ? (
+                <div className="mt-8">
+                  {termsError ? (
+                    <p className="text-xs font-bold text-red-600 dark:text-red-400 uppercase tracking-wider">{termsError}</p>
+                  ) : null}
+                  {termsMessage ? (
+                    <p className="text-xs font-bold text-green-600 dark:text-green-400 uppercase tracking-wider">{termsMessage}</p>
+                  ) : null}
+                </div>
+              ) : null}
 
               <div className="mt-12 pt-8 border-t border-gray-100 dark:border-gray-800">
                 <div className="flex flex-col sm:flex-row gap-6 sm:items-center justify-between">
@@ -154,8 +216,12 @@ const Settings: React.FC = () => {
                     <div className="h-2.5 w-2.5 rounded-full bg-green-500 animate-pulse shadow-lg shadow-green-500/20" />
                     <p className="text-[10px] font-black uppercase tracking-[0.2em] text-gray-400">System is live with current configuration</p>
                   </div>
-                  <Button className="bg-primary-900 hover:bg-black rounded-2xl uppercase text-[10px] font-black tracking-widest h-14 px-12 shadow-xl shadow-primary-900/20 transition-all active:scale-95">
-                    Update Global Term
+                  <Button
+                    className="bg-primary-900 hover:bg-black rounded-2xl uppercase text-[10px] font-black tracking-widest h-14 px-12 shadow-xl shadow-primary-900/20 transition-all active:scale-95"
+                    onClick={handleUpdateGlobalTerm}
+                    disabled={activating || !selectedTermId}
+                  >
+                    {activating ? 'Updating...' : 'Update Global Term'}
                   </Button>
                 </div>
               </div>
@@ -182,20 +248,25 @@ const Settings: React.FC = () => {
                 <h2 className="text-lg font-black text-gray-900 dark:text-gray-100 tracking-tight uppercase">Term Archives</h2>
               </div>
               <div className="divide-y divide-gray-50 dark:divide-gray-800">
-                {[
-                  { year: "2024-2025", term: "2nd Semester", period: "Jan 2025 - May 2025" },
-                  { year: "2024-2025", term: "1st Semester", period: "Aug 2024 - Dec 2024" },
-                ].map((sem, i) => (
-                  <div key={i} className="py-6 flex items-center justify-between first:pt-0 last:pb-0 group">
-                    <div>
-                      <p className="text-sm font-black text-gray-900 dark:text-gray-100 uppercase tracking-tight group-hover:text-primary-900 transition-colors">{sem.year} {sem.term}</p>
-                      <p className="text-[10px] font-bold text-gray-400 uppercase tracking-widest">{sem.period}</p>
+                {termsLoading ? (
+                  <p className="py-6 text-xs font-bold text-gray-400 uppercase tracking-widest">Loading…</p>
+                ) : terms.filter((t) => !t.isActive).length === 0 ? (
+                  <p className="py-6 text-xs font-bold text-gray-400 uppercase tracking-widest">No archived terms yet.</p>
+                ) : (
+                  terms.filter((t) => !t.isActive).map((sem) => (
+                    <div key={sem.id} className="py-6 flex items-center justify-between first:pt-0 last:pb-0 group">
+                      <div>
+                        <p className="text-sm font-black text-gray-900 dark:text-gray-100 uppercase tracking-tight group-hover:text-primary-900 transition-colors">
+                          {sem.academicYear} {sem.term.replaceAll('_', ' ').toLowerCase()}
+                        </p>
+                        <p className="text-[10px] font-bold text-gray-400 uppercase tracking-widest">Inactive archive</p>
+                      </div>
+                      <Button size="xs" color="gray" disabled className="rounded-xl uppercase text-[10px] font-black tracking-widest border-none bg-gray-50 hover:bg-gray-100 dark:bg-gray-800 dark:hover:bg-gray-700 transition-all">
+                        Archived
+                      </Button>
                     </div>
-                    <Button size="xs" color="gray" className="rounded-xl uppercase text-[10px] font-black tracking-widest border-none bg-gray-50 hover:bg-gray-100 dark:bg-gray-800 dark:hover:bg-gray-700 transition-all">
-                      Review Archive
-                    </Button>
-                  </div>
-                ))}
+                  ))
+                )}
               </div>
             </Card>
           </div>

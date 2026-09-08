@@ -1,5 +1,7 @@
 # Implementation Plan: OMSCSync Admin Dashboard
 
+> **SUPERSEDED — obsolete.** The sidebar admin dashboard, StudentManagement, OrgManagement, and settings views exist and are wired to the live API (backend roadmap Phase 5).
+
 ## Objective
 Implement a professional, sidebar-driven Admin Dashboard using **Tailwind CSS** and **Flowbite**. The dashboard will reflect the "Supervisory" role of the Admin, focusing on Student and Organization management.
 

@@ -16,6 +16,7 @@ import {
 	Monitor,
 	Database,
 	CalendarDays,
+	BarChart3,
 	LogOut,
 	X,
 } from "lucide-react";
@@ -99,6 +100,11 @@ const AppSidebar: React.FC<AppSidebarProps> = ({
 						to: "/admin/calendar",
 						icon: CalendarDays,
 						label: "Calendar",
+					},
+					{
+						to: "/admin/analytics",
+						icon: BarChart3,
+						label: "Clearance Analytics",
 					},
 				]
 			: []),

@@ -1,25 +1,30 @@
 import React, { useState, useEffect, useMemo } from "react";
 import { Card } from "flowbite-react";
-import { Building2, CalendarCheck, Users, Filter, Settings } from "lucide-react";
+import { Building2, CalendarCheck, Users, Filter, Settings, AlertTriangle } from "lucide-react";
 import { api, type OrganizationListItem } from "../../services/api";
-import { USER_REGISTRY } from "../../services/mockRegistry";
 import type { User } from "../../types/auth";
 import OrgProfileEditor from "../../components/admin/OrgProfileEditor";
 import AddOrganizationWizard from "../../components/admin/AddOrganizationWizard";
+import { useToast } from "../../context/ToastContext";
 
 const OrgManagement: React.FC = () => {
+	const toast = useToast();
 	const [liveOrgs, setLiveOrgs] = useState<OrganizationListItem[] | null>(null);
 	const [selectedOrg, setSelectedOrg] = useState<User | null>(null);
 	const [showAddModal, setShowAddModal] = useState(false);
+	const [loading, setLoading] = useState(true);
+	const [loadError, setLoadError] = useState<string | null>(null);
 
 	const fetchOrgs = async () => {
+		setLoading(true);
+		setLoadError(null);
 		try {
 			const data = await api.organizations.getAll();
-			if (data && data.length > 0) {
-				setLiveOrgs(data);
-			}
+			setLiveOrgs(data);
 		} catch (err) {
-			console.warn("Live organizations fetch failed, using fallback:", err);
+			setLoadError(err instanceof Error ? err.message : "Could not load organizations");
+		} finally {
+			setLoading(false);
 		}
 	};
 
@@ -28,21 +33,32 @@ const OrgManagement: React.FC = () => {
 		fetchOrgs();
 	}, []);
 
-	const orgs = useMemo(() => {
-		if (liveOrgs && liveOrgs.length > 0) {
-			return liveOrgs.map((o) => ({
-				id: o.id,
-				orgId: o.orgCode,
-				role: "Organization" as const,
-				profile: {
-					orgName: o.orgName,
-					category: o.category,
-					status: o.status,
-					course: o.targetCourse || undefined,
-				},
-			}));
+	const handleSaveOrg = async (updatedOrg: User) => {
+		try {
+			await api.organizations.update(updatedOrg.id, {
+				orgName: updatedOrg.profile.orgName,
+				category: updatedOrg.profile.category,
+				status: updatedOrg.profile.status,
+			});
+			await fetchOrgs();
+			toast.success("Organization Updated", updatedOrg.profile.orgName);
+		} catch (err) {
+			toast.error("Update Failed", err instanceof Error ? err.message : "Could not update organization");
 		}
-		return USER_REGISTRY.filter((user) => user.role === "Organization");
+	};
+
+	const orgs = useMemo(() => {
+		return (liveOrgs ?? []).map((o) => ({
+			id: o.id,
+			orgId: o.orgCode,
+			role: "Organization" as const,
+			profile: {
+				orgName: o.orgName,
+				category: o.category,
+				status: o.status,
+				course: o.targetCourse || undefined,
+			},
+		}));
 	}, [liveOrgs]);
 
 	return (
@@ -117,7 +133,34 @@ const OrgManagement: React.FC = () => {
 							</tr>
 						</thead>
 						<tbody className="divide-y divide-gray-50 dark:divide-gray-800 bg-white dark:bg-gray-900">
-							{orgs.map((org) => (
+							{loadError ? (
+								<tr>
+									<td colSpan={5} className="px-10 py-12">
+										<div className="flex items-center gap-3 justify-center text-red-600 dark:text-red-400">
+											<AlertTriangle size={20} />
+											<p className="text-sm font-bold">{loadError}</p>
+										</div>
+									</td>
+								</tr>
+							) : loading ? (
+								<tr>
+									<td colSpan={5} className="px-10 py-12 text-center">
+										<p className="text-sm font-bold text-gray-400 dark:text-gray-500 uppercase tracking-widest">Loading Organizations...</p>
+									</td>
+								</tr>
+							) : orgs.length === 0 ? (
+								<tr>
+									<td colSpan={5} className="px-10 py-24 text-center">
+										<div className="flex flex-col items-center gap-4">
+											<div className="p-6 rounded-full bg-gray-50 dark:bg-gray-800 text-gray-300 dark:text-gray-600">
+												<Building2 size={40} />
+											</div>
+											<p className="text-base font-black text-gray-900 dark:text-gray-100 uppercase tracking-tight">No organizations found</p>
+											<p className="text-sm font-bold text-gray-400 dark:text-gray-500 uppercase tracking-widest">There are no groups to display</p>
+										</div>
+									</td>
+								</tr>
+							) : orgs.map((org) => (
 								<tr 
 									key={org.id} 
 									onClick={() => setSelectedOrg(org)}
@@ -165,12 +208,14 @@ const OrgManagement: React.FC = () => {
 			<OrgProfileEditor 
 				org={selectedOrg} 
 				onClose={() => setSelectedOrg(null)} 
+				onSave={handleSaveOrg}
 			/>
 
 			{/* Shared Org Wizard */}
 			<AddOrganizationWizard 
 				show={showAddModal} 
 				onClose={() => setShowAddModal(false)} 
+				onComplete={fetchOrgs}
 			/>
 		</div>
 	);

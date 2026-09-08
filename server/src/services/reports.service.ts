@@ -214,18 +214,18 @@ export async function buildOrgChecklistWorkbook(
   return wb.xlsx.writeBuffer() as unknown as Promise<Buffer>;
 }
 
-export interface VelocityPoint {
+export interface AnalyticsWeekPoint {
   weekStart: string;
   clearedCount: number;
   cumulative: number;
 }
 
-export interface ClearanceVelocity {
+export interface ClearanceAnalytics {
   activeTerm: string;
   totalCleared: number;
   totalPending: number;
   clearanceRate: string;
-  weekly: VelocityPoint[];
+  weekly: AnalyticsWeekPoint[];
 }
 
 function startOfWeekUtc(d: Date): string {
@@ -236,7 +236,7 @@ function startOfWeekUtc(d: Date): string {
   return date.toISOString().slice(0, 10);
 }
 
-export async function computeClearanceVelocity(): Promise<ClearanceVelocity | null> {
+export async function computeClearanceAnalytics(): Promise<ClearanceAnalytics | null> {
   const activeTerm = await prisma.academicTerm.findFirst({ where: { isActive: true } });
   if (!activeTerm) return null;
 
@@ -256,7 +256,7 @@ export async function computeClearanceVelocity(): Promise<ClearanceVelocity | nu
     buckets.set(weekStart, (buckets.get(weekStart) || 0) + 1);
   }
 
-  const weekly: VelocityPoint[] = [...buckets.entries()]
+  const weekly: AnalyticsWeekPoint[] = [...buckets.entries()]
     .map(([weekStart, clearedCount]) => ({ weekStart, clearedCount, cumulative: 0 }))
     .sort((a, b) => a.weekStart.localeCompare(b.weekStart));
 

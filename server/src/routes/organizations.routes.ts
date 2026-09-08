@@ -131,6 +131,57 @@ organizationsRouter.post(
   }
 );
 
+// PATCH /api/v1/organizations/:id - Update organization profile (Admin only)
+organizationsRouter.patch(
+  '/:id',
+  authenticateToken,
+  requireRoles(UserRole.ADMIN),
+  async (req: Request, res: Response) => {
+    try {
+      const id = String(req.params.id);
+      const { orgName, category, targetCourse, status } = req.body;
+
+      const org = await prisma.organization.findFirst({
+        where: { OR: [{ id }, { orgCode: id }] },
+      });
+      if (!org) {
+        res.status(404).json({ error: 'Organization not found' });
+        return;
+      }
+
+      if (status !== undefined && status !== OrgStatus.ACTIVE && status !== OrgStatus.INACTIVE) {
+        res.status(400).json({ error: 'Invalid status. Expected ACTIVE or INACTIVE.' });
+        return;
+      }
+
+      const updated = await prisma.organization.update({
+        where: { id: org.id },
+        data: {
+          ...(orgName !== undefined && { orgName }),
+          ...(category !== undefined && { category }),
+          ...(targetCourse !== undefined && { targetCourse }),
+          ...(status !== undefined && { status: status as OrgStatus }),
+        },
+      });
+
+      await prisma.auditLog.create({
+        data: {
+          actorId: req.user?.userId,
+          action: 'ORG_PROFILE_UPDATE',
+          targetEntity: 'Organization',
+          targetId: org.id,
+          payloadDelta: { orgCode: org.orgCode, updatedFields: req.body },
+        },
+      });
+
+      res.json(updated);
+    } catch (error) {
+      console.error('Update organization error:', error);
+      res.status(500).json({ error: 'Failed to update organization' });
+    }
+  }
+);
+
 // GET /api/v1/organizations/:id/clearance-checklist - Fetch student clearance checklist for the organization
 organizationsRouter.get(
   '/:id/clearance-checklist',

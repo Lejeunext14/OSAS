@@ -809,8 +809,8 @@ describe('Reports API', () => {
     expect(res.status).toBe(401);
   });
 
-  it('returns weekly clearance velocity for the active term', async () => {
-    const res = await request(app).get('/api/v1/reports/velocity').set('Authorization', `Bearer ${adminToken}`);
+  it('returns weekly clearance analytics for the active term', async () => {
+    const res = await request(app).get('/api/v1/reports/analytics').set('Authorization', `Bearer ${adminToken}`);
     expect(res.status).toBe(200);
     const body = res.body as {
       activeTerm: string;
@@ -828,13 +828,13 @@ describe('Reports API', () => {
     expect(body.clearanceRate).toMatch(/%$/);
   });
 
-  it('restricts /reports/velocity to admins (403 student, 401 unauth)', async () => {
+  it('restricts /reports/analytics to admins (403 student, 401 unauth)', async () => {
     const asStudent = await request(app)
-      .get('/api/v1/reports/velocity')
+      .get('/api/v1/reports/analytics')
       .set('Authorization', `Bearer ${studentToken}`);
     expect(asStudent.status).toBe(403);
 
-    const unauth = await request(app).get('/api/v1/reports/velocity');
+    const unauth = await request(app).get('/api/v1/reports/analytics');
     expect(unauth.status).toBe(401);
   });
 });

@@ -16,12 +16,13 @@ import {
     Activity,
     ShieldAlert,
     Users,
-    CreditCard
+    CreditCard,
+    Download
 } from "lucide-react";
 import { api } from "../../services/api";
-import { USER_REGISTRY } from "../../services/mockRegistry";
-import { ADMINISTRATIVE_REQUIREMENTS, DEPARTMENT_ORGANIZATION_MAP } from "../../services/dataMocks";
 import { Card, Badge, TextInput, Select } from "flowbite-react";
+import { COURSE_OPTIONS, COURSE_NAMES } from "../../constants/courses";
+import { useToast } from "../../context/ToastContext";
 
 interface Requirement {
     id: string;
@@ -52,8 +53,11 @@ interface OrgMembership {
 const StudentDetail: React.FC = () => {
     const { id } = useParams();
     const navigate = useNavigate();
+    const toast = useToast();
     
     const [isEditing, setIsEditing] = useState(false);
+    const [downloading, setDownloading] = useState(false);
+    const [slipError, setSlipError] = useState<string | null>(null);
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const [student, setStudent] = useState<any>(null);
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -69,105 +73,65 @@ const StudentDetail: React.FC = () => {
         { id: "p3", receiptNo: "SciMath Club", date: "2025-08-15", status: "PAID" },
     ]);
     const [organizations, setOrganizations] = useState<OrgMembership[]>([]);
+    const [loadError, setLoadError] = useState<string | null>(null);
 
     useEffect(() => {
         const loadStudentData = async () => {
             if (!id) return;
+            setLoadError(null);
             try {
                 const liveData = await api.students.getById(id);
-                if (liveData) {
-                    const studentObj = {
-                        id: liveData.id,
-                        loginId: liveData.loginId,
-                        studentId: liveData.studentId || liveData.loginId,
-                        role: "Student",
-                        profile: {
-                            firstName: liveData.firstName || "",
-                            lastName: liveData.lastName || "",
-                            schoolId: liveData.studentId || liveData.loginId,
-                            course: liveData.course || "BSIT",
-                            department: liveData.department || "General Academic",
-                            year: liveData.year || "1st Year",
-                            section: liveData.section || "A",
-                            campus: liveData.campus || "San Jose",
-                            status: liveData.status || "Active",
-                            bio: liveData.bio,
-                        },
-                    };
-                    setStudent(studentObj);
-                    setFormData({
-                        firstName: liveData.firstName || "",
-                        lastName: liveData.lastName || "",
-                        email: `${liveData.firstName?.toLowerCase() || 'student'}.${liveData.lastName?.toLowerCase() || 'user'}@omsc.edu.ph`,
-                        phone: "0912 345 6789",
-                        schoolId: liveData.studentId || liveData.loginId,
-                        course: liveData.course || "BSIT",
-                        status: liveData.status || "Active",
-                        enrollmentDate: "August 15, 2024"
-                    });
-
-                    if (liveData.requirements && liveData.requirements.length > 0) {
-                        setRequirements(
-                            liveData.requirements.map((r) => ({
-                                id: r.id,
-                                name: r.name,
-                                status: r.status === 'CLEARED' ? ('Checked' as const) : ('Pending' as const),
-                            }))
-                        );
-                    }
-
-                    if (liveData.organizations && liveData.organizations.length > 0) {
-                        setOrganizations(
-                            liveData.organizations.map((o, idx) => ({
-                                id: `org_${idx}`,
-                                name: o.orgName || o.orgCode,
-                                role: o.role || 'Member',
-                            }))
-                        );
-                    }
+                if (!liveData) {
+                    setLoadError("Student record not found.");
                     return;
                 }
-            } catch (err) {
-                console.warn("Live student detail fetch failed, falling back to registry:", err);
-            }
-
-            const foundStudent = USER_REGISTRY.find(u => u.id === id || u.studentId === id);
-            if (foundStudent) {
-                setStudent(foundStudent);
-                const course = foundStudent.profile.course || "BSIT";
+                const studentObj = {
+                    id: liveData.id,
+                    loginId: liveData.loginId,
+                    studentId: liveData.studentId || liveData.loginId,
+                    role: "Student",
+                    profile: {
+                        firstName: liveData.firstName || "",
+                        lastName: liveData.lastName || "",
+                        schoolId: liveData.studentId || liveData.loginId,
+                        course: liveData.course || "BSIT",
+                        department: liveData.department || "General Academic",
+                        year: liveData.year || "1st Year",
+                        section: liveData.section || "A",
+                        campus: liveData.campus || "San Jose",
+                        status: liveData.status || "Active",
+                        bio: liveData.bio,
+                    },
+                };
+                setStudent(studentObj);
                 setFormData({
-                    firstName: foundStudent.profile.firstName || "",
-                    lastName: foundStudent.profile.lastName || "",
-                    email: `${foundStudent.profile.firstName?.toLowerCase()}.${foundStudent.profile.lastName?.toLowerCase()}@omsc.edu.ph`,
+                    firstName: liveData.firstName || "",
+                    lastName: liveData.lastName || "",
+                    email: `${liveData.firstName?.toLowerCase() || 'student'}.${liveData.lastName?.toLowerCase() || 'user'}@omsc.edu.ph`,
                     phone: "0912 345 6789",
-                    schoolId: foundStudent.profile.schoolId || "",
-                    course: course,
-                    status: foundStudent.profile.status || "Active",
+                    schoolId: liveData.studentId || liveData.loginId,
+                    course: liveData.course || "BSIT",
+                    status: liveData.status || "Active",
                     enrollmentDate: "August 15, 2024"
                 });
 
-                const orgs = DEPARTMENT_ORGANIZATION_MAP[course];
-                const dynamicReqs: Requirement[] = [
-                    ...ADMINISTRATIVE_REQUIREMENTS.map(req => ({
-                        id: req.id,
-                        name: req.name,
-                        status: 'Pending' as const
-                    })),
-                ];
+                setRequirements(
+                    (liveData.requirements ?? []).map((r) => ({
+                        id: r.id,
+                        name: r.name,
+                        status: r.status === 'CLEARED' ? ('Checked' as const) : ('Pending' as const),
+                    }))
+                );
 
-                if (orgs) {
-                    dynamicReqs.push(
-                        { id: "req_ssg", name: `${orgs.ssg} Clearance`, status: 'Checked' as const },
-                        { id: "req_local", name: `${orgs.local} Clearance`, status: 'Pending' as const },
-                        { id: "req_club", name: `${orgs.club} Clearance`, status: 'Pending' as const }
-                    );
-                }
-
-                setRequirements(dynamicReqs);
-                setOrganizations([
-                    { id: "o1", name: orgs?.ssg || "SSG", role: "Officer" },
-                    { id: "o2", name: orgs?.local || "PADC", role: "Member" }
-                ]);
+                setOrganizations(
+                    (liveData.organizations ?? []).map((o, idx) => ({
+                        id: `org_${idx}`,
+                        name: o.orgName || o.orgCode,
+                        role: o.role || 'Member',
+                    }))
+                );
+            } catch (err) {
+                setLoadError(err instanceof Error ? err.message : "Could not load this student's record.");
             }
         };
 
@@ -194,8 +158,11 @@ const StudentDetail: React.FC = () => {
                 await api.students.toggleRequirement(student.id, reqId, nextStatus);
             } catch (err) {
                 console.warn("Requirement toggle API call failed:", err);
+                toast.error("Update Failed", "Could not update the requirement status");
+                return;
             }
         }
+        toast.success("Requirement Updated", currentReq?.name ?? "Status changed");
     };
 
     const overallClearance = useMemo(() => {
@@ -215,8 +182,11 @@ const StudentDetail: React.FC = () => {
                     course: formData.course,
                     status: formData.status,
                 });
+                toast.success("Student Updated", `${formData.firstName} ${formData.lastName}`);
             } catch (err) {
                 console.warn("Student update API call failed:", err);
+                toast.error("Update Failed", err instanceof Error ? err.message : "Could not update the student");
+                return;
             }
         }
 
@@ -234,7 +204,21 @@ const StudentDetail: React.FC = () => {
         setIsEditing(false);
     };
 
-    const handleCancel = () => {
+    const handleDownloadSlip = async () => {
+        const studentId = student?.loginId || student?.studentId;
+        if (!studentId) return;
+        setSlipError(null);
+        setDownloading(true);
+        try {
+            await api.students.downloadClearanceSlip(studentId);
+        } catch (err) {
+            setSlipError(err instanceof Error ? err.message : "Download failed");
+        } finally {
+            setDownloading(false);
+        }
+    };
+
+    const handleCancel = async () => {
         setFormData({
             firstName: student.profile.firstName || "",
             lastName: student.profile.lastName || "",
@@ -246,24 +230,53 @@ const StudentDetail: React.FC = () => {
             enrollmentDate: "August 15, 2024"
         });
         
-        // Re-initialize mock data (resetting changes)
-        setRequirements([
-            { id: "ssg", name: "SSG (Student Government)", status: "Checked" },
-            { id: "lsc", name: "LSC (Library Student Council)", status: "Pending" },
-            { id: "library", name: "Library Slip", status: "Pending" }
-        ]);
-        setViolations([
-            { id: "v1", title: "Late Submission (Major Project)", date: "2024-05-15", status: "Pending" },
-            { id: "v2", title: "Dress Code Violation", date: "2024-03-10", status: "Settled" }
-        ]);
-        setPayments([
-            { id: "p1", receiptNo: "SSG", date: "2025-08-15", status: "PAID" },
-            { id: "p2", receiptNo: "PADC", date: "2025-08-15", status: "NOT PAID" },
-            { id: "p3", receiptNo: "SciMath Club", date: "2025-08-15", status: "PAID" },
-        ]);
+        setRequirements([]);
+        setOrganizations([]);
+        if (student?.id) {
+            try {
+                const liveData = await api.students.getById(student.id);
+                if (liveData) {
+                    setRequirements(
+                        (liveData.requirements ?? []).map((r) => ({
+                            id: r.id,
+                            name: r.name,
+                            status: r.status === 'CLEARED' ? ('Checked' as const) : ('Pending' as const),
+                        }))
+                    );
+                    setOrganizations(
+                        (liveData.organizations ?? []).map((o, idx) => ({
+                            id: `org_${idx}`,
+                            name: o.orgName || o.orgCode,
+                            role: o.role || 'Member',
+                        }))
+                    );
+                }
+            } catch {
+                // Keep the current lists if the refresh fails.
+            }
+        }
         
         setIsEditing(false);
     };
+
+    if (loadError) {
+        return (
+            <div className="flex flex-col items-center justify-center gap-6 min-h-[400px]">
+                <div className="p-6 rounded-full bg-red-50 dark:bg-red-900/20 text-red-600 dark:text-red-400">
+                    <ShieldAlert size={40} />
+                </div>
+                <p className="text-sm font-bold text-red-600 dark:text-red-400 uppercase tracking-widest max-w-md text-center">
+                    {loadError}
+                </p>
+                <button
+                    onClick={() => navigate("/admin/students")}
+                    className="px-8 py-3 rounded-2xl bg-primary-900 hover:bg-black text-white text-[10px] font-black uppercase tracking-widest transition-colors"
+                >
+                    Back to Student Directory
+                </button>
+            </div>
+        );
+    }
 
     if (!student) {
         return (
@@ -374,7 +387,7 @@ const StudentDetail: React.FC = () => {
                         {[
                             { label: "Email Address", value: formData.email, icon: Mail, name: "email" },
                             { label: "Phone Number", value: formData.phone, icon: Phone, name: "phone" },
-                            { label: "Course / Program", value: formData.course, icon: BookOpen, name: "course", type: "select", options: ["BSIT", "BSBA-OM", "BSBA-FM", "BEED", "BSED"] },
+                            { label: "Course / Program", value: formData.course, icon: BookOpen, name: "course", type: "select", options: COURSE_OPTIONS.map(c => c.code) },
                             { label: "School ID", value: formData.schoolId, icon: IdCard, name: "schoolId" },
                             { label: "Enrollment Date", value: formData.enrollmentDate, icon: CalendarIcon, name: "enrollmentDate", readOnly: true },
                             { label: "Status", value: formData.status, icon: Activity, name: "status", type: "select", options: ["Active", "Suspended", "Dropped", "Pending"] },
@@ -387,7 +400,7 @@ const StudentDetail: React.FC = () => {
                                 {isEditing && !field.readOnly ? (
                                     field.type === "select" ? (
                                         <Select name={field.name} value={field.value} onChange={handleInputChange}>
-                                            {field.options?.map(opt => <option key={opt} value={opt}>{opt}</option>)}
+                                            {field.options?.map(opt => <option key={opt} value={opt}>{COURSE_NAMES[opt] ? `${COURSE_NAMES[opt]} (${opt})` : opt}</option>)}
                                         </Select>
                                     ) : (
                                         <TextInput 
@@ -603,15 +616,30 @@ const StudentDetail: React.FC = () => {
                                 </button>
                             </>
                         ) : (
-                            <button
-                                onClick={() => setIsEditing(true)}
-                                className="w-full md:w-auto inline-flex items-center justify-center gap-3 px-12 py-4 rounded-2xl bg-gray-900 dark:bg-white text-white dark:text-black text-xs font-black uppercase tracking-widest shadow-2xl transition-transform active:scale-95"
-                            >
-                                <Edit3 size={18} />
-                                Update Records
-                            </button>
+                            <>
+                                <button
+                                    onClick={handleDownloadSlip}
+                                    disabled={downloading}
+                                    className="flex-1 md:flex-none inline-flex items-center justify-center gap-3 px-8 py-4 rounded-2xl bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 text-xs font-black uppercase tracking-widest text-gray-500 hover:text-gray-900 dark:hover:text-white transition-all disabled:opacity-50 disabled:cursor-not-allowed"
+                                >
+                                    <Download size={18} />
+                                    {downloading ? "Preparing…" : "Download Slip"}
+                                </button>
+                                <button
+                                    onClick={() => setIsEditing(true)}
+                                    className="w-full md:w-auto inline-flex items-center justify-center gap-3 px-12 py-4 rounded-2xl bg-gray-900 dark:bg-white text-white dark:text-black text-xs font-black uppercase tracking-widest shadow-2xl transition-transform active:scale-95"
+                                >
+                                    <Edit3 size={18} />
+                                    Update Records
+                                </button>
+                            </>
                         )}
                     </div>
+                    {slipError ? (
+                        <p className="md:text-right text-[11px] font-bold text-red-600 dark:text-red-400 uppercase tracking-wider mt-3 md:mt-0">
+                            {slipError}
+                        </p>
+                    ) : null}
                 </div>
             </div>
         </div>

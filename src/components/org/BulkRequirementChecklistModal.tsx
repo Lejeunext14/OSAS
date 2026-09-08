@@ -3,6 +3,7 @@ import { Label } from "flowbite-react";
 import { Search, CheckCircle2, Users, AlertTriangle } from "lucide-react";
 import CustomModal from "../shared/CustomModal";
 import { api, type ClearanceChecklistResponse } from "../../services/api";
+import { useToast } from "../../context/ToastContext";
 
 interface BulkRequirementChecklistModalProps {
 	show: boolean;
@@ -15,6 +16,7 @@ interface BulkRequirementChecklistModalProps {
 type CheckedStates = Record<string, boolean>;
 
 const BulkRequirementChecklistModal: React.FC<BulkRequirementChecklistModalProps> = ({ show, onClose, orgName, orgCode }) => {
+	const toast = useToast();
 	const [searchTerm, setSearchTerm] = useState("");
 	const [filters, setFilters] = useState({
 		year: "All Years",
@@ -218,11 +220,13 @@ const BulkRequirementChecklistModal: React.FC<BulkRequirementChecklistModalProps
 										`Bulk signed off by ${orgName}`
 									);
 									setSyncMessage(`Successfully updated ${result.updatedCount} student${result.updatedCount === 1 ? "" : "s"}.`);
+									toast.success("Clearance Updated", `${result.updatedCount} student(s) signed off`);
 								}
 								onClose();
 							} catch (err) {
 								console.warn("Bulk clearance sync failed:", err);
 								setSyncMessage("Sync failed. Please try again.");
+								toast.error("Sync Failed", "Could not update student clearances");
 							} finally {
 								setIsSyncing(false);
 							}

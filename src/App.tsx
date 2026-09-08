@@ -6,6 +6,7 @@ import {
 } from "react-router-dom";
 import { AuthProvider } from "./context/AuthContext";
 import { ThemeProvider } from "./context/ThemeContext";
+import { ToastProvider } from "./context/ToastContext";
 import ProtectedRoute from "./components/ProtectedRoute";
 import AuthLayout from "./layouts/authlayout";
 import Login from "./views/Login";
@@ -19,6 +20,7 @@ import Report from "./views/admin/Report";
 import DataIntegration from "./views/admin/DataIntegration";
 import DatabaseBackup from "./views/admin/DatabaseBackup";
 import Calendar from "./views/admin/Calendar";
+import Analytics from "./views/admin/Analytics";
 import StudentDashboard from "./views/StudentDashboard";
 import OrgDashboard from "./views/OrgDashboard";
 import OrgStudents from "./views/org/Students";
@@ -33,7 +35,8 @@ import Contact from "./views/Contact";
 function App() {
 	return (
 		<ThemeProvider>
-			<AuthProvider>
+			<ToastProvider>
+				<AuthProvider>
 				<Router>
 					<Routes>
 						<Route path="/login" element={<Login />} />
@@ -66,6 +69,7 @@ function App() {
 										element={<DatabaseBackup />}
 									/>
 									<Route path="/admin/calendar" element={<Calendar />} />
+									<Route path="/admin/analytics" element={<Analytics />} />
 								</Route>
 
 								{/* Student Routes */}
@@ -108,7 +112,8 @@ function App() {
 						<Route path="*" element={<Navigate to="/" replace />} />
 					</Routes>
 				</Router>
-			</AuthProvider>
+				</AuthProvider>
+			</ToastProvider>
 		</ThemeProvider>
 	);
 }

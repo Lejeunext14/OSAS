@@ -22,8 +22,8 @@ import {
   Download
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
+import { useToast } from '../context/ToastContext';
 import { api } from '../services/api';
-import { ADMINISTRATIVE_REQUIREMENTS, DEPARTMENT_ORGANIZATION_MAP } from '../services/dataMocks';
 import StudentProfileEditor from '../components/admin/StudentProfileEditor';
 import CustomModal from '../components/shared/CustomModal';
 
@@ -55,9 +55,12 @@ interface OrgMembership {
 
 const StudentDashboard: React.FC = () => {
     const { user } = useAuth();
+    const toast = useToast();
     const profile = user?.profile;
     const [showEditModal, setShowEditModal] = useState(false);
     const [showRulebookModal, setShowRulebookModal] = useState(false);
+    const [downloading, setDownloading] = useState(false);
+    const [slipError, setSlipError] = useState<string | null>(null);
     
     const [requirements, setRequirements] = useState<Requirement[]>([]);
     const [violations] = useState<Violation[]>([
@@ -70,69 +73,47 @@ const StudentDashboard: React.FC = () => {
         { id: "p3", receiptNo: "SciMath Club", date: "2025-08-15", status: "PAID" },
     ]);
     const [organizations, setOrganizations] = useState<OrgMembership[]>([]);
+    const [loading, setLoading] = useState(true);
+    const [error, setError] = useState<string | null>(null);
 
     useEffect(() => {
         const loadStudentDossier = async () => {
-            if (!user) return;
+            setLoading(true);
+            setError(null);
+            if (!user) {
+                setLoading(false);
+                return;
+            }
             const targetId = user.id || user.studentId;
-            if (targetId) {
-                try {
-                    const liveData = await api.students.getById(targetId);
-                    if (liveData && liveData.requirements && liveData.requirements.length > 0) {
-                        setRequirements(
-                            liveData.requirements.map((r) => ({
-                                id: r.id,
-                                name: r.name,
-                                status: r.status === 'CLEARED' ? ('Checked' as const) : ('Pending' as const),
-                            }))
-                        );
-                        if (liveData.organizations && liveData.organizations.length > 0) {
-                            setOrganizations(
-                                liveData.organizations.map((o, idx) => ({
-                                    id: `org-${idx}`,
-                                    name: o.orgName || o.orgCode,
-                                    role: o.role || 'Member',
-                                }))
-                            );
-                        }
-                        return;
-                    }
-                } catch (err) {
-                    console.warn("Live student dashboard fetch failed, using fallback:", err);
-                }
+            if (!targetId) {
+                setLoading(false);
+                return;
             }
-
-            const course = profile?.course || "BSIT";
-            const orgs = DEPARTMENT_ORGANIZATION_MAP[course];
-            
-            const dynamicReqs: Requirement[] = [
-                ...ADMINISTRATIVE_REQUIREMENTS.map(req => ({
-                    id: req.id,
-                    name: req.name,
-                    status: 'Pending' as const
-                })),
-            ];
-
-            if (orgs) {
-                dynamicReqs.push(
-                    { id: "req_ssg", name: `${orgs.ssg} Receipt`, status: 'Checked' as const },
-                    { id: "req_local", name: `${orgs.local} Receipt`, status: 'Pending' as const },
-                    { id: "req_club", name: `${orgs.club} Receipt`, status: 'Pending' as const }
+            try {
+                const liveData = await api.students.getById(targetId);
+                setRequirements(
+                    (liveData.requirements ?? []).map((r) => ({
+                        id: r.id,
+                        name: r.name,
+                        status: r.status === 'CLEARED' ? ('Checked' as const) : ('Pending' as const),
+                    }))
                 );
+                setOrganizations(
+                    (liveData.organizations ?? []).map((o, idx) => ({
+                        id: `org-${idx}`,
+                        name: o.orgName || o.orgCode,
+                        role: o.role || 'Member',
+                    }))
+                );
+            } catch (err) {
+                setError(err instanceof Error ? err.message : "Could not load your clearance records");
+            } finally {
+                setLoading(false);
             }
-
-            setRequirements(dynamicReqs);
-            
-            const orgMembershipList = (profile?.organizations || ["SSG", "SC"]).map((org, index) => ({
-                id: `org-${index}`,
-                name: org,
-                role: "Member"
-            }));
-            setOrganizations(orgMembershipList);
         };
 
         loadStudentDossier();
-    }, [user, profile]);
+    }, [user]);
 
     const overallClearance = useMemo(() => {
         const allReqsCleared = requirements.length > 0 && requirements.every(r => r.status === 'Checked');
@@ -221,11 +202,44 @@ const StudentDashboard: React.FC = () => {
                                 Edit Profile Info
                             </Button>
                         </div> */}
+                        <div className="pt-6">
+                            <button
+                                onClick={async () => {
+                                    const targetId = user?.id || user?.studentId;
+                                    if (!targetId) return;
+                                    setSlipError(null);
+                                    setDownloading(true);
+                                    try {
+                                        await api.students.downloadClearanceSlip(targetId);
+                                    } catch (err) {
+                                        setSlipError(err instanceof Error ? err.message : "Download failed");
+                                    } finally {
+                                        setDownloading(false);
+                                    }
+                                }}
+                                disabled={downloading}
+                                className="inline-flex items-center justify-center gap-3 rounded-2xl bg-primary-900 hover:bg-black font-black uppercase text-[10px] tracking-widest px-8 h-12 shadow-lg shadow-primary-900/20 text-white transition-all disabled:opacity-50 disabled:cursor-not-allowed"
+                            >
+                                <Download size={16} />
+                                {downloading ? "Preparing…" : "Download Clearance Slip"}
+                            </button>
+                            {slipError ? (
+                                <p className="text-[11px] font-bold text-red-600 dark:text-red-400 uppercase tracking-wider mt-2">
+                                    {slipError}
+                                </p>
+                            ) : null}
+                        </div>
                     </div>
                 </div>
             </div>
 
             <div className="grid grid-cols-1 xl:grid-cols-3 gap-10">
+                {error ? (
+                    <div className="xl:col-span-3 flex items-center gap-3 justify-center text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-900/20 rounded-2xl px-6 py-5">
+                        <ShieldAlert size={20} />
+                        <p className="text-sm font-bold">{error}</p>
+                    </div>
+                ) : null}
                 <div className="xl:col-span-2 space-y-10">
                     {/* Official Information Grid (Matching Admin View) */}
                     <Card className="border-none shadow-sm bg-white dark:bg-gray-900 p-10 rounded-4xl">
@@ -275,7 +289,15 @@ const StudentDashboard: React.FC = () => {
                         </div>
 
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                            {requirements.map((req) => (
+                            {loading ? (
+                                <div className="col-span-full text-center py-10">
+                                    <p className="text-sm font-bold text-gray-400 dark:text-gray-500 uppercase tracking-widest">Loading Requirements...</p>
+                                </div>
+                            ) : requirements.length === 0 ? (
+                                <div className="col-span-full text-center py-10">
+                                    <p className="text-sm font-bold text-gray-400 dark:text-gray-500 uppercase tracking-widest">No clearance requirements loaded.</p>
+                                </div>
+                            ) : requirements.map((req) => (
                                 <div key={req.id} className="flex items-center justify-between p-5 rounded-3xl bg-gray-50/50 dark:bg-gray-800/50 border border-gray-100 dark:border-gray-800 transition-all hover:border-primary-900/20">
                                     <div className="flex items-center gap-4 text-left">
                                         <div className={`h-10 w-10 rounded-xl flex items-center justify-center ${
@@ -348,7 +370,11 @@ const StudentDashboard: React.FC = () => {
                         </div>
 
                         <div className="space-y-4">
-                            {organizations.map(org => (
+                            {loading ? (
+                                <p className="text-center py-8 text-sm font-bold text-gray-400 dark:text-gray-500 uppercase tracking-widest">Loading Memberships...</p>
+                            ) : organizations.length === 0 ? (
+                                <p className="text-center py-8 text-sm font-bold text-gray-400 dark:text-gray-500 uppercase tracking-widest">No organization memberships on file.</p>
+                            ) : organizations.map(org => (
                                 <div key={org.id} className="flex items-center gap-4 p-5 rounded-3xl bg-gray-50 dark:bg-gray-800/50 border border-gray-100 dark:border-gray-800 transition-all">
                                     <div className="h-10 w-10 rounded-xl flex items-center justify-center bg-white dark:bg-gray-900 text-primary-900 dark:text-primary-400 shadow-sm border border-gray-100 dark:border-gray-800">
                                         <BookOpen size={18} />
@@ -429,6 +455,17 @@ const StudentDashboard: React.FC = () => {
                 student={user}
                 show={showEditModal}
                 onClose={() => setShowEditModal(false)}
+                onSave={async (updatedStudent) => {
+                    if (user?.id) {
+                        try {
+                            await api.students.update(user.id, { bio: updatedStudent.profile.bio });
+                            toast.success("Profile Updated", "Your bio has been saved");
+                        } catch (err) {
+                            toast.error("Update Failed", err instanceof Error ? err.message : "Could not save your profile");
+                            throw err;
+                        }
+                    }
+                }}
             />
             
             {/* Rulebook Modal */}

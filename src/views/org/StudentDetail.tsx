@@ -11,7 +11,8 @@ import {
     Users, 
     ShieldAlert,
     Building2,
-    AlertTriangle
+    AlertTriangle,
+    Download
 } from "lucide-react";
 import { Card, Badge } from "flowbite-react";
 import { api, type StudentDetailResponse } from "../../services/api";
@@ -36,6 +37,8 @@ const OrgStudentDetail: React.FC = () => {
     const [detail, setDetail] = useState<StudentDetailResponse | null>(null);
     const [error, setError] = useState<string | null>(null);
     const [loading, setLoading] = useState(true);
+    const [downloading, setDownloading] = useState(false);
+    const [slipError, setSlipError] = useState<string | null>(null);
 
     const orgCode = currentUser?.profile.orgCode || "";
     const orgName = currentUser?.profile.orgName || "Organization";
@@ -125,6 +128,33 @@ const OrgStudentDetail: React.FC = () => {
                     <ChevronLeft size={20} />
                 </button>
                 <h1 className="text-2xl font-black text-gray-900 dark:text-gray-100 uppercase tracking-tight">Member Profile</h1>
+
+                <div className="ml-auto">
+                    <button
+                        onClick={async () => {
+                            if (!id) return;
+                            setSlipError(null);
+                            setDownloading(true);
+                            try {
+                                await api.students.downloadClearanceSlip(id);
+                            } catch (err) {
+                                setSlipError(err instanceof Error ? err.message : "Download failed");
+                            } finally {
+                                setDownloading(false);
+                            }
+                        }}
+                        disabled={downloading}
+                        className="inline-flex items-center justify-center gap-2 px-6 py-3 rounded-2xl bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 text-xs font-black uppercase tracking-widest text-gray-500 hover:text-gray-900 dark:hover:text-white transition-all disabled:opacity-50 disabled:cursor-not-allowed"
+                    >
+                        <Download size={16} />
+                        {downloading ? "Preparing…" : "Download Slip"}
+                    </button>
+                    {slipError ? (
+                        <p className="text-right text-[11px] font-bold text-red-600 dark:text-red-400 uppercase tracking-wider mt-2">
+                            {slipError}
+                        </p>
+                    ) : null}
+                </div>
             </div>
 
             {/* Profile Hero Section */}

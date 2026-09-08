@@ -252,7 +252,7 @@ const Students: React.FC = () => {
 									</td>
 								</tr>
 							) : students.map(({ student, orgStatus }) => {
-								const mockStage = stageFor({ student, orgStatus });
+								const stage = stageFor({ student, orgStatus });
 								return (
 								<tr 
 									key={student.id} 
@@ -284,9 +284,9 @@ const Students: React.FC = () => {
 									</td>
 									<td className="whitespace-nowrap px-10 py-6">
 										<span className={`inline-flex rounded-2xl px-4 py-1.5 text-[10px] font-black uppercase tracking-widest ring-1 ring-inset ${
-											complianceClass[mockStage] || "bg-gray-50 text-gray-700 dark:text-gray-300 ring-gray-600/20"
+											complianceClass[stage] || "bg-gray-50 text-gray-700 dark:text-gray-300 ring-gray-600/20"
 										}`}>
-											{mockStage}
+											{stage}
 										</span>
 									</td>
 									<td className="whitespace-nowrap px-10 py-6">

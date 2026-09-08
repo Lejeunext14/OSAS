@@ -1,7 +1,7 @@
 import { Router, Request, Response } from 'express';
 import { authenticateToken, requireRoles } from '../middleware/auth.middleware';
 import { UserRole } from '@prisma/client';
-import { computeComplianceSummary, buildSasWorkbook, computeClearanceVelocity } from '../services/reports.service';
+import { computeComplianceSummary, buildSasWorkbook, computeClearanceAnalytics } from '../services/reports.service';
 
 export const reportsRouter = Router();
 
@@ -23,22 +23,22 @@ reportsRouter.get('/summary', authenticateToken, requireRoles(UserRole.ADMIN), a
   }
 });
 
-// GET /api/v1/reports/velocity - Weekly clearance velocity for the active term
+// GET /api/v1/reports/analytics - Weekly clearance analytics for the active term
 reportsRouter.get(
-  '/velocity',
+  '/analytics',
   authenticateToken,
   requireRoles(UserRole.ADMIN),
   async (req: Request, res: Response) => {
     try {
-      const velocity = await computeClearanceVelocity();
-      if (!velocity) {
+      const analytics = await computeClearanceAnalytics();
+      if (!analytics) {
         res.status(400).json({ error: 'No active academic term configured' });
         return;
       }
-      res.json(velocity);
+      res.json(analytics);
     } catch (error) {
-      console.error('Reports velocity error:', error);
-      res.status(500).json({ error: 'Failed to compute clearance velocity' });
+      console.error('Reports analytics error:', error);
+      res.status(500).json({ error: 'Failed to compute clearance analytics' });
     }
   }
 );

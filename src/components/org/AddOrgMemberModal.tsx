@@ -3,6 +3,7 @@ import { Button } from "flowbite-react";
 import { UserPlus, Search, Plus, Loader2, AlertTriangle } from "lucide-react";
 import CustomModal from "../shared/CustomModal";
 import { api, type StudentListItem } from "../../services/api";
+import { useToast } from "../../context/ToastContext";
 
 interface AddOrgMemberModalProps {
 	show: boolean;
@@ -12,6 +13,7 @@ interface AddOrgMemberModalProps {
 }
 
 const AddOrgMemberModal: React.FC<AddOrgMemberModalProps> = ({ show, onClose, orgCode, onMemberAdded }) => {
+	const toast = useToast();
 	const [searchTerm, setSearchTerm] = useState("");
 	const [selectedCourse, setSelectedCourse] = useState("");
 	const [students, setStudents] = useState<StudentListItem[]>([]);
@@ -93,9 +95,11 @@ const AddOrgMemberModal: React.FC<AddOrgMemberModalProps> = ({ show, onClose, or
 			await api.organizations.addMember(orgCode, student.id);
 			onMemberAdded();
 			onClose();
+			toast.success("Member Added", student.name);
 		} catch (err) {
 			console.warn("Add member failed:", err);
 			setError("Could not add member. They may already be a member.");
+			toast.error("Add Failed", "Could not add member to the organization");
 		} finally {
 			setAddingUserId(null);
 		}

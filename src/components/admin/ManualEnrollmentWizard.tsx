@@ -1,8 +1,10 @@
 import React, { useState } from "react";
 import { Button, Label, TextInput, Select } from "flowbite-react";
-import { UserPlus } from "lucide-react";
+import { UserPlus, AlertTriangle } from "lucide-react";
+import { COURSE_OPTIONS } from "../../constants/courses";
 import CustomModal from "../shared/CustomModal";
 import { api } from "../../services/api";
+import { useToast } from "../../context/ToastContext";
 
 interface ManualEnrollmentWizardProps {
 	show: boolean;
@@ -11,8 +13,10 @@ interface ManualEnrollmentWizardProps {
 }
 
 const ManualEnrollmentWizard: React.FC<ManualEnrollmentWizardProps> = ({ show, onClose, onComplete }) => {
+	const toast = useToast();
 	const [enrollStep, setEnrollStep] = useState(1);
 	const [isSubmitting, setIsSubmitting] = useState(false);
+	const [error, setError] = useState<string | null>(null);
 	const [formData, setFormData] = useState({
 		firstName: "",
 		lastName: "",
@@ -28,11 +32,17 @@ const ManualEnrollmentWizard: React.FC<ManualEnrollmentWizardProps> = ({ show, o
 
 	const handleClose = () => {
 		setEnrollStep(1);
+		setError(null);
 		onClose();
 	};
 
 	const handleComplete = async () => {
+		if (!formData.studentId.trim() || !formData.firstName.trim() || !formData.lastName.trim()) {
+			setError("First name, last name, and school ID are required.");
+			return;
+		}
 		setIsSubmitting(true);
+		setError(null);
 		try {
 			await api.students.create({
 				schoolId: formData.studentId,
@@ -42,12 +52,13 @@ const ManualEnrollmentWizard: React.FC<ManualEnrollmentWizardProps> = ({ show, o
 				yearLevel: formData.yearLevel,
 				campus: formData.campus,
 			});
+			handleClose();
+			toast.success("Student Enrolled", `${formData.firstName} ${formData.lastName} (${formData.studentId})`);
+			if (onComplete) onComplete();
 		} catch (err) {
-			console.warn("Manual enrollment API call failed, saved locally:", err);
+			setError(err instanceof Error ? err.message : "Could not enroll the student.");
 		} finally {
 			setIsSubmitting(false);
-			setEnrollStep(1);
-			if (onComplete) onComplete();
 		}
 	};
 
@@ -65,6 +76,13 @@ const ManualEnrollmentWizard: React.FC<ManualEnrollmentWizardProps> = ({ show, o
 					<div className={`h-1.5 flex-1 rounded-full transition-all duration-500 ${enrollStep >= 1 ? 'bg-primary-900' : 'bg-gray-100 dark:bg-gray-800'}`} />
 					<div className={`h-1.5 flex-1 rounded-full transition-all duration-500 ${enrollStep >= 2 ? 'bg-primary-900' : 'bg-gray-100 dark:bg-gray-800'}`} />
 				</div>
+
+				{error ? (
+					<div className="flex items-center gap-3 text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-900/20 rounded-2xl px-5 py-4">
+						<AlertTriangle size={18} />
+						<p className="text-xs font-bold">{error}</p>
+					</div>
+				) : null}
 
 				{enrollStep === 1 ? (
 					<div className="space-y-8 animate-in fade-in slide-in-from-right-4 duration-300">
@@ -126,10 +144,11 @@ const ManualEnrollmentWizard: React.FC<ManualEnrollmentWizardProps> = ({ show, o
 								required
 								className="[&>div>select]:rounded-2xl [&>div>select]:border-gray-100 [&>div>select]:bg-gray-50/50 [&>div>select]:p-4 [&>div>select]:text-sm [&>div>select]:font-bold dark:[&>div>select]:bg-gray-800/50 dark:[&>div>select]:border-gray-700 dark:[&>div>select]:text-gray-100"
 							>
-								<option className="dark:bg-gray-900">BSIT</option>
-								<option className="dark:bg-gray-900">BSBA-OM</option>
-								<option className="dark:bg-gray-900">BSBA-FM</option>
-								<option className="dark:bg-gray-900">BEeD</option>
+								{COURSE_OPTIONS.map((c) => (
+									<option key={c.code} value={c.code} className="dark:bg-gray-900">
+										{c.name} ({c.code})
+									</option>
+								))}
 							</Select>
 						</div>
 						<div className="space-y-3 text-left">
