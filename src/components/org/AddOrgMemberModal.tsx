@@ -99,7 +99,6 @@ const AddOrgMemberModal: React.FC<AddOrgMemberModalProps> = ({ show, onClose, or
 		} catch (err) {
 			console.warn("Add member failed:", err);
 			setError("Could not add member. They may already be a member.");
-			toast.error("Add Failed", "Could not add member to the organization");
 		} finally {
 			setAddingUserId(null);
 		}

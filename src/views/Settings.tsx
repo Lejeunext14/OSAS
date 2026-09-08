@@ -96,7 +96,6 @@ const Settings: React.FC = () => {
       toast.success('Active Term Updated', `${updated.academicYear} ${updated.term.replaceAll('_', ' ').toLowerCase()}`);
     } catch (err) {
       setTermsError(err instanceof Error ? err.message : 'Could not update the global term');
-      toast.error('Update Failed', err instanceof Error ? err.message : 'Could not update the global term');
     } finally {
       setActivating(false);
     }

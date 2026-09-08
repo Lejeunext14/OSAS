@@ -1,6 +1,7 @@
-import React, { createContext, useCallback, useContext, useRef, useState } from "react";
+import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
 import { Toast } from "flowbite-react";
 import { AlertTriangle, Check, Info, X as XIcon, XCircle } from "lucide-react";
+import { onApiRequestError } from "../services/apiErrorBus";
 
 export type ToastType = "success" | "error" | "info" | "warning";
 
@@ -9,6 +10,7 @@ interface ToastItem {
 	type: ToastType;
 	title: string;
 	message?: string;
+	sticky: boolean;
 }
 
 interface ToastContextType {
@@ -67,21 +69,30 @@ export const ToastProvider: React.FC<{ children: React.ReactNode }> = ({ childre
 	}, []);
 
 	const push = useCallback(
-		(type: ToastType, title: string, message?: string) => {
+		(type: ToastType, title: string, message?: string, sticky?: boolean) => {
 			const id = nextId.current++;
 			setToasts((prev) => {
-				const next = [...prev, { id, type, title, message }];
+				const deduped = prev.filter(
+					(t) => !(t.type === type && t.title === title && (t.message ?? "") === (message ?? "")),
+				);
+				const next = [...deduped, { id, type, title, message, sticky: !!sticky }];
 				return next.length > MAX_TOASTS ? next.slice(next.length - MAX_TOASTS) : next;
 			});
-			setTimeout(() => dismiss(id), AUTO_DISMISS_MS);
+			if (!sticky) {
+				setTimeout(() => dismiss(id), AUTO_DISMISS_MS);
+			}
 		},
 		[dismiss],
 	);
 
-	const success = useCallback((title: string, message?: string) => push("success", title, message), [push]);
-	const error = useCallback((title: string, message?: string) => push("error", title, message), [push]);
-	const info = useCallback((title: string, message?: string) => push("info", title, message), [push]);
-	const warning = useCallback((title: string, message?: string) => push("warning", title, message), [push]);
+	const success = useCallback((title: string, message?: string) => push("success", title, message, false), [push]);
+	const error = useCallback((title: string, message?: string) => push("error", title, message, true), [push]);
+	const info = useCallback((title: string, message?: string) => push("info", title, message, false), [push]);
+	const warning = useCallback((title: string, message?: string) => push("warning", title, message, false), [push]);
+
+	useEffect(() => {
+		return onApiRequestError((message) => push("error", "Request Failed", message, true));
+	}, [push]);
 
 	return (
 		<ToastContext.Provider value={{ success, error, info, warning, dismiss }}>
@@ -91,34 +102,35 @@ export const ToastProvider: React.FC<{ children: React.ReactNode }> = ({ childre
 					const style = TOAST_STYLES[toast.type];
 					const Icon = style.icon;
 					return (
-						<Toast
-							key={toast.id}
-							className={`rounded-3xl shadow-2xl ${style.shadow} border ${style.border}`}
-						>
-							<div
-								className={`inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl ${style.iconBg} ${style.iconColor}`}
+						<div key={toast.id} role={toast.type === "error" ? "alert" : "status"}>
+							<Toast
+								className={`rounded-3xl shadow-2xl ${style.shadow} border ${style.border} motion-reduce:transition-none motion-reduce:animate-none`}
 							>
-								<Icon className="h-6 w-6" />
-							</div>
-							<div className="ml-4 text-left">
-								<p className="text-sm font-black text-gray-900 dark:text-white uppercase tracking-tight">
-									{toast.title}
-								</p>
-								{toast.message && (
-									<p className="text-[10px] font-bold text-gray-500 dark:text-gray-400 uppercase tracking-widest mt-1">
-										{toast.message}
+								<div
+									className={`inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl ${style.iconBg} ${style.iconColor}`}
+								>
+									<Icon className="h-6 w-6" />
+								</div>
+								<div className="ml-4 text-left">
+									<p className="text-sm font-black text-gray-900 dark:text-white uppercase tracking-tight">
+										{toast.title}
 									</p>
-								)}
-							</div>
-							<button
-								type="button"
-								onClick={() => dismiss(toast.id)}
-								aria-label="Dismiss notification"
-								className="ml-4 p-1 rounded-lg text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 transition-colors"
-							>
-								<XIcon className="h-4 w-4" />
-							</button>
-						</Toast>
+									{toast.message && (
+										<p className="text-[10px] font-bold text-gray-500 dark:text-gray-400 uppercase tracking-widest mt-1">
+											{toast.message}
+										</p>
+									)}
+								</div>
+								<button
+									type="button"
+									onClick={() => dismiss(toast.id)}
+									aria-label="Dismiss notification"
+									className="ml-4 p-1 rounded-lg text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 transition-colors"
+								>
+									<XIcon className="h-4 w-4" />
+								</button>
+							</Toast>
+						</div>
 					);
 				})}
 			</div>

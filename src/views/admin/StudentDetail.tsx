@@ -158,7 +158,6 @@ const StudentDetail: React.FC = () => {
                 await api.students.toggleRequirement(student.id, reqId, nextStatus);
             } catch (err) {
                 console.warn("Requirement toggle API call failed:", err);
-                toast.error("Update Failed", "Could not update the requirement status");
                 return;
             }
         }
@@ -185,7 +184,6 @@ const StudentDetail: React.FC = () => {
                 toast.success("Student Updated", `${formData.firstName} ${formData.lastName}`);
             } catch (err) {
                 console.warn("Student update API call failed:", err);
-                toast.error("Update Failed", err instanceof Error ? err.message : "Could not update the student");
                 return;
             }
         }

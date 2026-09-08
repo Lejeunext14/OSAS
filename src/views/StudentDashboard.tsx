@@ -461,7 +461,7 @@ const StudentDashboard: React.FC = () => {
                             await api.students.update(user.id, { bio: updatedStudent.profile.bio });
                             toast.success("Profile Updated", "Your bio has been saved");
                         } catch (err) {
-                            toast.error("Update Failed", err instanceof Error ? err.message : "Could not save your profile");
+                            console.warn("Bio update failed:", err);
                             throw err;
                         }
                     }

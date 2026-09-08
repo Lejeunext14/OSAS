@@ -1,7 +1,28 @@
 import type { User, UserProfile } from '../types/auth';
+import { emitApiRequestError } from './apiErrorBus';
 
 const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000/api/v1';
 const TOKEN_KEY = 'omscsync_token';
+
+// Shared error builder: emits a global toast notification for the failed request.
+function buildRequestError(errorData: { error?: string }, status: number): Error {
+  const err = new Error(errorData.error || `HTTP ${status}: ${statusTextFor(status)}`);
+  emitApiRequestError(err.message);
+  return err;
+}
+
+function statusTextFor(status: number): string {
+  const fallback: Record<number, string> = {
+    400: 'Bad Request',
+    401: 'Unauthorized',
+    403: 'Forbidden',
+    404: 'Not Found',
+    409: 'Conflict',
+    422: 'Unprocessable Entity',
+    500: 'Internal Server Error',
+  };
+  return fallback[status] || String(status);
+}
 
 export interface StudentListItem {
   id: string;
@@ -242,7 +263,7 @@ class ApiClient {
 
     if (!response.ok) {
       const errorData = (await response.json().catch(() => ({ error: response.statusText }))) as { error?: string };
-      throw new Error(errorData.error || `HTTP ${response.status}: ${response.statusText}`);
+      throw buildRequestError(errorData, response.status);
     }
 
     return response.json() as Promise<T>;
@@ -259,7 +280,7 @@ class ApiClient {
     const response = await fetch(url, { headers });
     if (!response.ok) {
       const errorData = (await response.json().catch(() => ({ error: response.statusText }))) as { error?: string };
-      throw new Error(errorData.error || `HTTP ${response.status}: ${response.statusText}`);
+      throw buildRequestError(errorData, response.status);
     }
 
     const blob = await response.blob();
@@ -293,7 +314,7 @@ class ApiClient {
 
     if (!response.ok) {
       const errorData = (await response.json().catch(() => ({ error: response.statusText }))) as { error?: string };
-      throw new Error(errorData.error || `HTTP ${response.status}: ${response.statusText}`);
+      throw buildRequestError(errorData, response.status);
     }
 
     return response.json() as Promise<T>;
@@ -342,6 +363,12 @@ class ApiClient {
       return this.request<UserProfile>(`/students/${id}`, {
         method: 'PUT',
         body: JSON.stringify(data),
+      });
+    },
+
+    delete: async (id: string): Promise<{ message: string }> => {
+      return this.request<{ message: string }>(`/students/${id}`, {
+        method: 'DELETE',
       });
     },
 
@@ -458,7 +485,7 @@ class ApiClient {
             body.invalidRecords
           );
         }
-        throw new Error(body.error || `HTTP ${response.status}: ${response.statusText}`);
+        throw buildRequestError(body, response.status);
       }
 
       return response.json() as Promise<{ importedCount: number; message: string }>;
@@ -544,7 +571,7 @@ class ApiClient {
       });
       if (!response.ok) {
         const errorData = (await response.json().catch(() => ({ error: response.statusText }))) as { error?: string };
-        throw new Error(errorData.error || `HTTP ${response.status}: ${response.statusText}`);
+        throw buildRequestError(errorData, response.status);
       }
     },
   };

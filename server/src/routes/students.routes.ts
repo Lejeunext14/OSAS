@@ -396,6 +396,48 @@ studentsRouter.post(
   }
 );
 
+// DELETE /api/v1/students/:id - Delete a student record (Admin only)
+studentsRouter.delete(
+  '/:id',
+  authenticateToken,
+  requireRoles(UserRole.ADMIN),
+  async (req: Request, res: Response) => {
+    try {
+      const id = String(req.params.id);
+
+      const student = await prisma.user.findFirst({
+        where: { OR: [{ id }, { loginId: id }], role: UserRole.STUDENT },
+        include: { profile: true },
+      });
+
+      if (!student) {
+        res.status(404).json({ error: 'Student record not found' });
+        return;
+      }
+
+      const schoolId = student.profile?.schoolId || student.loginId;
+
+      await prisma.user.delete({ where: { id: student.id } });
+
+      // Append Audit Log
+      await prisma.auditLog.create({
+        data: {
+          actorId: req.user?.userId,
+          action: 'STUDENT_DELETE',
+          targetEntity: 'User',
+          targetId: student.id,
+          payloadDelta: { schoolId, deletedBy: req.user?.loginId },
+        },
+      });
+
+      res.json({ message: `Student ${schoolId} deleted successfully` });
+    } catch (error) {
+      console.error('Delete student error:', error);
+      res.status(500).json({ error: 'Failed to delete student record' });
+    }
+  }
+);
+
 // PUT /api/v1/students/:id - Update Student Profile & Re-sync Requirements
 studentsRouter.put(
   '/:id',

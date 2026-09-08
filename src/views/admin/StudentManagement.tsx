@@ -1,10 +1,11 @@
 import React, { useMemo, useState, useEffect } from "react";
-import { Search, Filter, UserPlus, Users, AlertTriangle } from "lucide-react";
+import { Search, Filter, UserPlus, Users, AlertTriangle, Trash2 } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { api, type StudentListItem } from "../../services/api";
 import ManualEnrollmentWizard from "../../components/admin/ManualEnrollmentWizard";
 import { Edit } from "lucide-react";
 import { Card } from 'flowbite-react';
+import { useToast } from "../../context/ToastContext";
 
 const statusClass: Record<string, string> = {
 	Active: "bg-green-50 text-green-700 ring-green-600/20",
@@ -18,6 +19,7 @@ const normalizeStatus = (status?: string): string =>
 
 const StudentManagement: React.FC = () => {
 	const navigate = useNavigate();
+	const toast = useToast();
 	const [searchTerm, setSearchTerm] = useState("");
 	const [selectedStatuses, setSelectedStatuses] = useState<string[]>([
 		"Active",
@@ -99,6 +101,19 @@ const StudentManagement: React.FC = () => {
 	const handleFilterChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
 		const { name, value } = e.target;
 		setFilters(prev => ({ ...prev, [name]: value }));
+	};
+
+	const handleDelete = async (e: React.MouseEvent, student: { id: string; studentId: string }) => {
+		e.stopPropagation();
+		const name = student.studentId || student.id;
+		if (!window.confirm(`Delete student ${name}? This permanently removes their record, requirements, and memberships.`)) return;
+		try {
+			await api.students.delete(student.id);
+			toast.success("Student Deleted", `${name} removed from the directory`);
+			await fetchStudents();
+		} catch (err) {
+			console.warn("Student delete failed:", err);
+		}
 	};
 
 	return (
@@ -333,11 +348,22 @@ const StudentManagement: React.FC = () => {
 										</span>
 									</td>
 									<td className="whitespace-nowrap px-10 py-6 text-right">
-										<div
-											className="inline-flex items-center gap-2 px-5 py-2.5 rounded-2xl bg-white dark:bg-gray-800 border border-gray-100 dark:border-gray-700 text-[10px] font-black uppercase tracking-widest text-gray-600 dark:text-gray-400 group-hover:border-primary-900 dark:group-hover:border-primary-400 group-hover:text-primary-900 dark:group-hover:text-primary-400 transition-all"
-										>
-											<Edit className="h-4 w-4" />
-											Manage
+										<div className="inline-flex items-center gap-3">
+											<div
+												className="inline-flex items-center gap-2 px-5 py-2.5 rounded-2xl bg-white dark:bg-gray-800 border border-gray-100 dark:border-gray-700 text-[10px] font-black uppercase tracking-widest text-gray-600 dark:text-gray-400 group-hover:border-primary-900 dark:group-hover:border-primary-400 group-hover:text-primary-900 dark:group-hover:text-primary-400 transition-all"
+											>
+												<Edit className="h-4 w-4" />
+												Manage
+											</div>
+											<button
+												type="button"
+												onClick={(e) => handleDelete(e, student)}
+												aria-label={`Delete ${student.profile.firstName || ""} ${student.profile.lastName || ""}`}
+												className="inline-flex items-center gap-2 px-4 py-2.5 rounded-2xl bg-red-50/50 dark:bg-red-900/20 border border-red-100 dark:border-red-800 text-[10px] font-black uppercase tracking-widest text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/40 hover:text-red-700 transition-all"
+											>
+												<Trash2 className="h-4 w-4" />
+												Delete
+											</button>
 										</div>
 									</td>
 								</tr>

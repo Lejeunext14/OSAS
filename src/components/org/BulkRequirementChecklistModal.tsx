@@ -226,7 +226,6 @@ const BulkRequirementChecklistModal: React.FC<BulkRequirementChecklistModalProps
 							} catch (err) {
 								console.warn("Bulk clearance sync failed:", err);
 								setSyncMessage("Sync failed. Please try again.");
-								toast.error("Sync Failed", "Could not update student clearances");
 							} finally {
 								setIsSyncing(false);
 							}

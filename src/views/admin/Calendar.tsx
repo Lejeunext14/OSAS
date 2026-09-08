@@ -150,7 +150,6 @@ const Calendar: React.FC = () => {
             setReloadKey((k) => k + 1);
         } catch (err) {
             setFormError(err instanceof Error ? err.message : "Could not save the event");
-            toast.error("Save Failed", err instanceof Error ? err.message : "Could not save the event");
         } finally {
             setSaving(false);
         }
@@ -165,7 +164,6 @@ const Calendar: React.FC = () => {
             toast.success("Event Deleted", event.title);
         } catch (err) {
             setActionError(err instanceof Error ? err.message : "Could not delete the event");
-            toast.error("Delete Failed", err instanceof Error ? err.message : "Could not delete the event");
         }
     };
 

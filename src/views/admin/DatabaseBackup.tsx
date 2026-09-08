@@ -85,7 +85,6 @@ const DatabaseBackup: React.FC = () => {
             toast.success("Backup Created", "A new snapshot has been stored");
         } catch (err) {
             setBackupError(err instanceof Error ? err.message : "Backup failed");
-            toast.error("Backup Failed", err instanceof Error ? err.message : "Backup failed");
         } finally {
             setIsBackingUp(false);
         }
@@ -117,7 +116,6 @@ const DatabaseBackup: React.FC = () => {
             toast.success("Restore Complete", "Database restored from selected backup");
         } catch (err) {
             setRestoreError(err instanceof Error ? err.message : "Restore failed");
-            toast.error("Restore Failed", err instanceof Error ? err.message : "Restore failed");
         } finally {
             setIsRestoring(false);
         }

@@ -43,7 +43,7 @@ const OrgManagement: React.FC = () => {
 			await fetchOrgs();
 			toast.success("Organization Updated", updatedOrg.profile.orgName);
 		} catch (err) {
-			toast.error("Update Failed", err instanceof Error ? err.message : "Could not update organization");
+			console.warn("Org update failed:", err);
 		}
 	};
 

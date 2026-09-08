@@ -127,10 +127,8 @@ const DataIntegration: React.FC = () => {
 					.filter((i) => i.schoolId);
 				setImportIssues(issues);
 				setErrorMessage(err.message);
-				toast.error("Import Failed", err.message);
 			} else {
 				setErrorMessage(err instanceof Error ? err.message : "Batch import execution failed.");
-				toast.error("Import Failed", err instanceof Error ? err.message : "Batch import execution failed.");
 			}
 		} finally {
 			setIsImporting(false);
