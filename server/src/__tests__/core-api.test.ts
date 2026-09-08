@@ -1270,6 +1270,8 @@ describe('Backup API', () => {
     expect(res.status).toBe(403);
   });
 
+  // pg_dump against the Neon test branch can take 38-65s (cold start adds
+  // scale-to-zero wake-up on top of dump time), so override the 60s default.
   it('creates a manual backup snapshot (admin, 201)', async () => {
     if (skipDump) return;
 
@@ -1287,7 +1289,7 @@ describe('Backup API', () => {
 
     const stat = await fs.stat(fspath.join(backupDir(), res.body.filename as string));
     expect(stat.size).toBe(res.body.fileSize);
-  });
+  }, 180_000);
 
   it('lists backup records including the manual snapshot', async () => {
     if (!createdIds.length) return;
@@ -1368,7 +1370,7 @@ describe('Backup API', () => {
       __setStorageForTests(undefined);
       vi.unstubAllEnvs();
     }
-  });
+  }, 120_000);
 
   it('returns 404 for an unknown backup on restore', async () => {
     const res = await request(app)
