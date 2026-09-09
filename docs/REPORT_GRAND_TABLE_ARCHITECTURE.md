@@ -183,4 +183,4 @@ GET /api/v1/reports/import-batches/:id        — rows of one batch
 3. **Email/Contact:** does SAS need these on Student Records? Adding them needs Profile fields + a way to populate them.
 4. **Submitted Documents filename:** `proofDocumentUrl` is a URL. Use URL basename (default) or add a filename field to `StudentRequirement`?
 5. **Tab styling:** Flowbite `Tabs` component vs. custom tab bar to match the existing rounded-card aesthetic.
-6. Should the Organization Archive **summary cards** (154/132/22 hardcoded mock numbers) be wired to live counts? Live counts recommended.
+6. **Resolved:** Organization Archive summary cards now show live `/reports/summary` counts (Total Students / Fully Cleared / Needs Attention) with loading and error fallbacks instead of the hardcoded 154/132/22.

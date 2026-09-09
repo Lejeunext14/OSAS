@@ -14,6 +14,7 @@ import {
 	type ReportLedgerViolation,
 	type ReportLedgersResponse,
 	type ImportBatchRow,
+	type ReportsSummaryResponse,
 } from "../../services/api";
 
 interface OrganizationReport {
@@ -130,8 +131,11 @@ const OrganizationArchiveSection: React.FC<{
 	setSearchTerm: (v: string) => void;
 	selectedCategory: string;
 	setSelectedCategory: (v: string) => void;
+	summary: ReportsSummaryResponse | null;
+	summaryLoading: boolean;
+	summaryError: string | null;
 	onInspect: (r: OrganizationReport) => void;
-}> = ({ searchTerm, setSearchTerm, selectedCategory, setSelectedCategory, onInspect }) => {
+}> = ({ searchTerm, setSearchTerm, selectedCategory, setSelectedCategory, summary, summaryLoading, summaryError, onInspect }) => {
 	const categories = ["All", "Student Government", "BSIT", "BSBA-OM", "BSBA-FM", "BEeD"];
 
 	const filteredReports = useMemo(() => {
@@ -144,15 +148,28 @@ const OrganizationArchiveSection: React.FC<{
 		});
 	}, [searchTerm, selectedCategory]);
 
+	const statCards = useMemo(() => {
+		const base = [
+			{ label: "Total Students", icon: FileText, color: "text-primary-900", bg: "bg-primary-50" },
+			{ label: "Fully Cleared", icon: Download, color: "text-green-600", bg: "bg-green-50" },
+			{ label: "Needs Attention", icon: FileBarChart, color: "text-amber-600", bg: "bg-amber-50" },
+		];
+		const values = summary
+			? [String(summary.totalStudents), String(summary.completedCount), String(summary.needsAttentionCount)]
+			: summaryLoading
+				? ["…", "…", "…"]
+				: ["—", "—", "—"];
+		return base.map((card, i) => ({ ...card, val: values[i] }));
+	}, [summary, summaryLoading]);
+
 	return (
 		<>
+			{summaryError ? (
+				<p className="text-xs font-bold text-red-600 dark:text-red-400 mb-6">{summaryError}</p>
+			) : null}
 			{/* Summary Grid */}
 			<div className="grid grid-cols-1 gap-6 md:grid-cols-3">
-				{[
-					{ label: "Total Submissions", val: "154", icon: FileText, color: "text-primary-900", bg: "bg-primary-50" },
-					{ label: "Verified Docs", val: "132", icon: Download, color: "text-green-600", bg: "bg-green-50" },
-					{ label: "Pending Review", val: "22", icon: FileBarChart, color: "text-amber-600", bg: "bg-amber-50" },
-				].map((stat) => (
+				{statCards.map((stat) => (
 					<Card key={stat.label} className="border-none shadow-sm group hover:shadow-md transition-all p-4 bg-white dark:bg-gray-900 cursor-pointer">
 						<div className="flex items-center justify-between">
 							<div className="text-left">
@@ -409,6 +426,10 @@ const Report: React.FC = () => {
 	const [ledgersLoading, setLedgersLoading] = useState(false);
 	const [ledgersError, setLedgersError] = useState<string | null>(null);
 
+	const [summary, setSummary] = useState<ReportsSummaryResponse | null>(null);
+	const [summaryLoading, setSummaryLoading] = useState(true);
+	const [summaryError, setSummaryError] = useState<string | null>(null);
+
 	const [batches, setBatches] = useState<ReportLedgerImport[]>([]);
 	const [batchesLoading, setBatchesLoading] = useState(false);
 	const [batchesError, setBatchesError] = useState<string | null>(null);
@@ -422,6 +443,22 @@ const Report: React.FC = () => {
 
 	const needsLedgers = activeTab === "records" && recordType !== "imports";
 	const needsBatches = activeTab === "records" && recordType === "imports";
+
+	useEffect(() => {
+		const load = async () => {
+			setSummaryLoading(true);
+			setSummaryError(null);
+			try {
+				const data = await api.reports.getSummary();
+				setSummary(data);
+			} catch (e) {
+				setSummaryError(e instanceof Error ? e.message : "Could not load report summary");
+			} finally {
+				setSummaryLoading(false);
+			}
+		};
+		load();
+	}, []);
 
 	useEffect(() => {
 		if (needsLedgers) {
@@ -740,6 +777,9 @@ const Report: React.FC = () => {
 					setSearchTerm={setSearchTerm}
 					selectedCategory={selectedCategory}
 					setSelectedCategory={setSelectedCategory}
+					summary={summary}
+					summaryLoading={summaryLoading}
+					summaryError={summaryError}
 					onInspect={(r) => setSelectedStudent(r)}
 				/>
 			) : null}
