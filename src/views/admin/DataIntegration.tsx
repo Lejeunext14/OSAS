@@ -168,7 +168,7 @@ const DataIntegration: React.FC = () => {
 			icon: UserCheck,
 		},
 		{
-			title: "Org Memberships",
+			title: "Organization Members",
 			fields: ["ID", "Org", "Position", "Date Joined"],
 			icon: Building2,
 		},
@@ -178,7 +178,7 @@ const DataIntegration: React.FC = () => {
 			icon: ShieldAlert,
 		},
 		{
-			title: "Doc Submissions",
+			title: "Submitted Documents",
 			fields: ["ID", "Type", "Filename", "Date"],
 			icon: FileText,
 		},

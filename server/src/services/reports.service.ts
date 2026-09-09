@@ -253,7 +253,7 @@ export async function buildFullReportWorkbook(
   );
 
   addSheet(
-    'Org Memberships',
+    'Organization Members',
     ['Student Number', 'Student Name', 'Organization', 'Position', 'Joined At', 'Status'],
     ledgers.memberships.map((m) => [
       m.schoolId, m.studentName, m.org, m.position, toDateString(m.joinedAt ? new Date(m.joinedAt) : null), m.status,
@@ -270,7 +270,7 @@ export async function buildFullReportWorkbook(
   );
 
   addSheet(
-    'Doc Submissions',
+    'Submitted Documents',
     ['Student Number', 'Student Name', 'Requirement', 'Filename', 'Submitted At', 'Status'],
     ledgers.docSubmissions.map((d) => [
       d.schoolId, d.studentName, d.type, d.filename, toDateString(d.date ? new Date(d.date) : null), d.status,
@@ -501,7 +501,7 @@ function toIso(value: Date | null | undefined): string {
 
 /**
  * Aggregate master records for the Report page grand table (Type B). Reuses the
- * roster from computeComplianceSummary so the Compliance Roster tab always
+ * roster from computeComplianceSummary so the Student Clearance List tab always
  * agrees with the dashboard.
  */
 export async function computeReportLedgers(): Promise<ReportLedgers> {

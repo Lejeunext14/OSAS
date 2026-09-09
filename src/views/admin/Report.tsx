@@ -82,15 +82,15 @@ type RecordType =
 
 const TABS: { id: ReportTabId; label: string; icon: React.ComponentType<{ className?: string }> }[] = [
 	{ id: "archive", label: "Organization Archive", icon: FileText },
-	{ id: "records", label: "All Records", icon: Database },
+	{ id: "records", label: "Masterlist", icon: Database },
 ];
 
 const RECORD_FILTERS: { id: RecordType; label: string }[] = [
 	{ id: "students", label: "Student Records" },
-	{ id: "roster", label: "Compliance Roster" },
-	{ id: "memberships", label: "Org Memberships" },
+	{ id: "roster", label: "Student Clearance List" },
+	{ id: "memberships", label: "Organization Members" },
 	{ id: "violations", label: "Violation Records" },
-	{ id: "documents", label: "Doc Submissions" },
+	{ id: "documents", label: "Submitted Documents" },
 	{ id: "clearances", label: "Clearance Status" },
 	{ id: "imports", label: "Imported File Content" },
 ];
@@ -510,13 +510,13 @@ const Report: React.FC = () => {
 			case "students":
 				return renderGrandTable("Student Records", "Master student registry", studentColumns, ledgers.students, "student-records.csv", "No student records");
 			case "roster":
-				return renderGrandTable("Compliance Roster", "Per-student clearance progress", rosterColumns, ledgers.roster, "compliance-roster.csv", "No roster data for the active term");
+				return renderGrandTable("Student Clearance List", "Per-student clearance progress", rosterColumns, ledgers.roster, "student-clearance-list.csv", "No clearance list data for the active semester");
 			case "memberships":
-				return renderGrandTable("Org Memberships", "Organization membership records", membershipColumns, ledgers.memberships, "org-memberships.csv", "No membership records");
+				return renderGrandTable("Organization Members", "Student organization memberships", membershipColumns, ledgers.memberships, "organization-members.csv", "No organization memberships yet");
 			case "violations":
-				return renderGrandTable("Violation Records", "Student violation ledgers", violationColumns, ledgers.violations, "violation-records.csv", "No violation records yet");
+				return renderGrandTable("Violation Records", "Student violation records", violationColumns, ledgers.violations, "violation-records.csv", "No violation records yet");
 			case "documents":
-				return renderGrandTable("Doc Submissions", "Submitted requirement documents", docColumns, ledgers.docSubmissions, "doc-submissions.csv", "No document submissions yet");
+				return renderGrandTable("Submitted Documents", "Submitted requirement documents", docColumns, ledgers.docSubmissions, "submitted-documents.csv", "No submitted documents yet");
 			case "clearances":
 				return renderGrandTable("Clearance Status", "Per-requirement clearance state", clearanceColumns, ledgers.clearances, "clearance-status.csv", "No clearance records for the active term");
 			default:
@@ -566,14 +566,14 @@ const Report: React.FC = () => {
 				</div>
 			</div>
 
-			{/* All Records (tab 2) — unified table, filter picks the record type */}
+			{/* Masterlist (tab 2) — unified table, filter picks the record type */}
 			{activeTab === "records" ? (
 				<div className="space-y-8">
 					<div className="flex flex-col sm:flex-row sm:items-end justify-between gap-6">
 						<div className="text-left">
-							<h2 className="text-2xl font-black text-gray-900 dark:text-gray-100 tracking-tight uppercase leading-none">All Records</h2>
+							<h2 className="text-2xl font-black text-gray-900 dark:text-gray-100 tracking-tight uppercase leading-none">Masterlist</h2>
 							<p className="text-sm font-bold text-gray-400 dark:text-gray-500 uppercase tracking-widest mt-3">
-								Master records across all domains — filter by record type
+								Student affairs records across all domains — filter by record type
 							</p>
 						</div>
 						<div className="flex flex-col justify-end gap-3 text-left min-w-[280px]">

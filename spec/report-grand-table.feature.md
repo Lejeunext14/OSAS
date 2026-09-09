@@ -3,8 +3,8 @@
 > Feature scope (confirmed with user):
 > - Keep the existing Report page components (Organization Archive table + ReportViewerModal) **unchanged**.
 > - **Type A — Imported File Content:** after a file is imported, the system lists all the content of that file (per-batch ledger).
-> - **Type B — Grand Table:** a comprehensive view of all live records: Student Records, Org Memberships, Violation Records, Doc Submissions, Clearance Status (mirroring the Data Integration "Supported Data Types Reference").
-> - The Organization Archive remains tab 1; **all record types (Type A + Type B) live in a single "All Records" tab** (tab 2) with a "Filter Record Type" dropdown, so one table is reused and filtered per type.
+> - **Type B — Masterlist:** a comprehensive view of all live records: Student Records, Organization Members, Violation Records, Submitted Documents, Clearance Status (mirroring the Data Integration "Supported Data Types Reference").
+> - The Organization Archive remains tab 1; **all record types (Type A + Type B) live in a single "Masterlist" tab** (tab 2) with a "Filter Record Type" dropdown, so one table is reused and filtered per type.
 
 ---
 
@@ -64,16 +64,16 @@ Then the rows shown are an exact record of what that file contained at import ti
 
 ---
 
-## TYPE B — Grand Table (master records)
+## TYPE B — Masterlist (master records)
 
-## Feature: Student Records tab
+## Feature: Student Records (Masterlist filter)
 
 ### Scenario: admin views all student records
 
 ```gherkin
 Given the system has students with profiles in the database
-When the admin selects the "Student Records" tab
-Then the tab renders a table with columns ID, Name, Course, Year, Section, Status
+When the admin selects "Student Records" in the Filter Record Type dropdown
+Then the Masterlist renders a table with columns ID, Name, Course, Year, Section, Status
 And each row shows the student's schoolId, full name, course, yearLevel,
   section, and profile Status
 And the table is sortable by clicking column headers
@@ -83,19 +83,19 @@ And the admin can download the current view as CSV
 ### Scenario: student records respect search
 
 ```gherkin
-Given the Student Records tab shows many students
-When the admin types "9031" in the tab's search box
+Given the Student Records view shows many students
+When the admin types "9031" in the view's search box
 Then only rows whose schoolId or name contains "9031" are shown
 ```
 
-## Feature: Compliance Roster tab (from /reports/summary roster)
+## Feature: Student Clearance List (from /reports/summary roster)
 
 ### Scenario: roster matches the live summary computed for the dashboard
 
 ```gherkin
 Given an active academic term and students with requirement rows
-When the admin selects the "Compliance Roster" tab
-Then the tab renders each student's schoolId, name, course, department,
+When the admin selects "Student Clearance List" in the Filter Record Type dropdown
+Then the Masterlist renders each student's schoolId, name, course, department,
   year, progress (cleared/total), and overall status
 And those values equal the roster computed by GET /reports/summary
 ```
@@ -103,76 +103,76 @@ And those values equal the roster computed by GET /reports/summary
 ### Scenario: roster row drills into the student dossier
 
 ```gherkin
-Given the Compliance Roster tab shows a row for student 903111222
+Given the Student Clearance List shows a row for student 903111222
 When the admin clicks the row
 Then the app navigates to /admin/students/:id for that student
 And the StudentDetail view shows the profile, requirement matrix, and academic history
 ```
 
-## Feature: Org Memberships tab
+## Feature: Organization Members (Masterlist filter)
 
 ### Scenario: admin views flat membership records
 
 ```gherkin
 Given organizations and org memberships exist
-When the admin selects the "Org Memberships" tab
-Then the tab renders columns ID, Org, Position, Date Joined, Status
+When the admin selects "Organization Members" in the Filter Record Type dropdown
+Then the Masterlist renders columns ID, Org, Position, Date Joined, Status
 And each row shows the member schoolId, student name, org name, role,
   joinedAt date, and membership status
 ```
 
-## Feature: Violation Records tab
+## Feature: Violation Records (Masterlist filter)
 
 ### Scenario: admin views violation records (when data exists)
 
 ```gherkin
 Given StudentViolation records exist for students
-When the admin selects the "Violation Records" tab
-Then the tab renders columns ID, Case Number, Offense, Description,
+When the admin selects "Violation Records" in the Filter Record Type dropdown
+Then the Masterlist renders columns ID, Case Number, Offense, Description,
   Incident Date, Severity, Status
 ```
 
-### Scenario: tab remains graceful when there is no violation data
+### Scenario: Masterlist remains graceful when there is no violation data
 
 ```gherkin
 Given no StudentViolation records exist
-When the admin selects the "Violation Records" tab
-Then the tab shows a "No violation records" empty state
+When the admin selects "Violation Records" in the Filter Record Type dropdown
+Then the Masterlist shows a "No violation records" empty state
 And the page does not error or crash
 ```
 
-## Feature: Doc Submissions tab
+## Feature: Submitted Documents (Masterlist filter)
 
 ### Scenario: admin views submitted requirement documents
 
 ```gherkin
 Given students have StudentRequirement rows with a proofDocumentUrl
-When the admin selects the "Doc Submissions" tab
-Then the tab renders columns ID, Type (requirement name), Filename, Date, Status
+When the admin selects "Submitted Documents" in the Filter Record Type dropdown
+Then the Masterlist renders columns ID, Type (requirement name), Filename, Date, Status
 And each row shows the student's schoolId and name, the requirement's name,
   a filename derived from the proofDocumentUrl, and the requirement status
 ```
 
-## Feature: Receipt Records tab
+## Feature: Receipt Records (Masterlist filter, not implemented)
 
-### Scenario: tab exists and shows an empty state until receipts are supported
+### Scenario: filter exists and shows an empty state until receipts are supported
 
 ```gherkin
 Given no Receipt model exists in the database
-When the admin selects the "Receipt Records" tab
-Then the tab renders the section header with columns ID, Receipt#, Amount, Date, Org
+When the admin selects a receipt option in the Filter Record Type dropdown
+Then the Masterlist renders the section header with columns ID, Receipt#, Amount, Date, Org
 And shows a "No receipt records" empty state
 And notes that receipt tracking is not yet implemented
 ```
 
-## Feature: Clearance Status tab
+## Feature: Clearance Status (Masterlist filter)
 
 ### Scenario: admin views clearance status records
 
 ```gherkin
 Given students have StudentRequirement rows in the active term
-When the admin selects the "Clearance Status" tab
-Then the tab renders columns ID, Status, Verified By, Date
+When the admin selects "Clearance Status" in the Filter Record Type dropdown
+Then the Masterlist renders columns ID, Status, Verified By, Date
 And each row shows the student schoolId, requirement name, current status,
   the verifier's name (or — when unverified), and verifiedAt date
 ```
@@ -183,9 +183,9 @@ And each row shows the student schoolId, requirement name, current status,
 
 ```gherkin
 Given the admin previously executed imports
-When the grand-table fetch resolves
+When the masterlist fetch resolves
 Then the payload includes the latest import batches
-And the Doc Submissions (or an "Imports" summary line) lists fileName,
+And the Submitted Documents (or an "Imports" summary line) lists fileName,
   importedCount, updatedCount, term, and date for the last 10
 ```
 

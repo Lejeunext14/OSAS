@@ -2,7 +2,7 @@
 
 > **Document Type:** Architecture + roadmap for the admin Report page.
 > **Scope:** Re-design `src/views/admin/Report.tsx` into a multi-section report with **two table types**: (1) imported-file content ledgers and (2) a master grand table — while **keeping the existing Organization Archive + ReportViewerModal untouched**.
-> **Data model:** All 6 reference tables from the Data Integration "Supported Data Types Reference" (Student Records, Org Memberships, Violation Records, Doc Submissions, Receipt Records, Clearance Status).
+> **Data model:** All 6 reference tables from the Data Integration "Supported Data Types Reference" (Student Records, Organization Members, Violation Records, Submitted Documents, Receipt Records, Clearance Status).
 > **Date:** 2026-09-09
 
 ---
@@ -13,7 +13,7 @@ The report page distinguishes two kinds of tables:
 
 **Type A — Imported File Content (per-batch ledger).** After a file is imported via Data Integration, the system keeps a record of **everything that file contained**. The report lists each imported batch; opening one shows the exact sanitized rows from that file (schoolId, name, course, year, section, campus) plus created/updated counts, source file, term, and date. This answers: *"what exactly came from first_year.csv?"*
 
-**Type B — Grand Table (master records).** A separate, comprehensive view cross-referencing **all live records in the system** across the 6 data domains: Student Records, Org Memberships, Violation Records, Doc Submissions, Receipt Records, Clearance Status. This answers: *"what is the full picture right now?"*
+**Type B — Masterlist.** A separate, comprehensive view cross-referencing **all live records in the system** across the 6 data domains: Student Records, Organization Members, Violation Records, Submitted Documents, Receipt Records, Clearance Status. This answers: *"what is the full picture right now?"*
 
 The two are linked but distinct — one is import provenance, the other is the current state.
 
@@ -27,14 +27,14 @@ Report page (Report.tsx)
 ├── Tab 1  Organization Archive   (KEEP AS-IS — today's component, no changes)
 │          └── orgReports table + ReportViewerModal
 │
-└── Tab 2  All Records            (CONSOLIDATED — one tab, one table, filter)
+└── Tab 2  Masterlist            (CONSOLIDATED — one tab, one table, filter)
            └── "Filter Record Type" dropdown picks line:
-               ├── Student Records         ───────────┐
-               ├── Compliance Roster                  │  (TYPE B — master records)
-               ├── Org Memberships                    │    each = <GrandTable>
-               ├── Violation Records                  │
-               ├── Doc Submissions                    │
-               ├── Clearance Status                   │
+               ├── Student Records            ──────────┐
+               ├── Student Clearance List               │  (TYPE B — master records)
+               ├── Organization Members                 │    each = <GrandTable>
+               ├── Violation Records                    │
+               ├── Submitted Documents                  │
+               ├── Clearance Status                     │
                └── Imported File Content  (TYPE A — per-batch ledger)
                    ├── list of batches (file, term, created, updated, date)
                    └── select a batch → rows of exactly that file's contents
@@ -51,10 +51,10 @@ Both data types reuse the same `<GrandTable>` primitive (sortable headers, searc
 | A | Imported batch list | `auditLog WHERE action='DATA_IMPORT_BATCH'` | `dataIntegration.routes.ts:194` (history) |
 | A | Batch row contents | **not persisted** — must add `ImportBatch` model storing the sanitized rows (JSON) | new (see R4) |
 | B | Student Records | `User` + `Profile` | `GET /students` |
-| B | Compliance Roster | `computeComplianceSummary().roster` | `/reports/summary` — **roster stripped from response** (`reports.routes.ts:9-19`) |
-| B | Org Memberships | `OrgMembership` | nested per-org only; no flat list route |
+| B | Student Clearance List | `computeComplianceSummary().roster` | `/reports/summary` — **roster stripped from response** (`reports.routes.ts:9-19`) |
+| B | Organization Members | `OrgMembership` | nested per-org only; no flat list route |
 | B | Violation Records | `StudentViolation` | `GET /violations` (user's uncommitted route) |
-| B | Doc Submissions | `StudentRequirement.proofDocumentUrl` | per-student only; no aggregation |
+| B | Submitted Documents | `StudentRequirement.proofDocumentUrl` | per-student only; no aggregation |
 | B | Receipt Records | **no model** | — |
 | B | Clearance Status | `StudentRequirement` + `verifiedBy` | part of rule engine; not aggregated |
 
@@ -181,6 +181,6 @@ GET /api/v1/reports/import-batches/:id        — rows of one batch
 1. **ImportBatch retention:** how long should batch contents be kept? (e.g. keep all, or prune > N months). JSON rows can grow.
 2. **Receipts:** is there a real receipt source (cashier CSV)? If not, defer the tab (default).
 3. **Email/Contact:** does SAS need these on Student Records? Adding them needs Profile fields + a way to populate them.
-4. **Doc Submissions filename:** `proofDocumentUrl` is a URL. Use URL basename (default) or add a filename field to `StudentRequirement`?
+4. **Submitted Documents filename:** `proofDocumentUrl` is a URL. Use URL basename (default) or add a filename field to `StudentRequirement`?
 5. **Tab styling:** Flowbite `Tabs` component vs. custom tab bar to match the existing rounded-card aesthetic.
 6. Should the Organization Archive **summary cards** (154/132/22 hardcoded mock numbers) be wired to live counts? Live counts recommended.
