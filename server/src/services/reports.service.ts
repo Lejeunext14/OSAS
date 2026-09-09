@@ -11,7 +11,7 @@ export interface ComplianceRosterRow {
   section: string | null;
   progressedReqs: number;
   totalReqs: number;
-  overallStatus: 'Cleared' | 'In Progress' | 'Needs Attention';
+  overallStatus: 'Cleared' | 'Partially Cleared' | 'Not Cleared';
 }
 
 export interface ComplianceSummary {
@@ -28,8 +28,8 @@ export type OverallStatus = ComplianceRosterRow['overallStatus'];
 
 function toOverallStatus(totalReqs: number, clearedReqs: number): OverallStatus {
   if (totalReqs > 0 && clearedReqs === totalReqs) return 'Cleared';
-  if (clearedReqs > 0) return 'In Progress';
-  return 'Needs Attention';
+  if (clearedReqs > 0) return 'Partially Cleared';
+  return 'Not Cleared';
 }
 
 export async function computeComplianceSummary(): Promise<ComplianceSummary> {
@@ -68,7 +68,7 @@ export async function computeComplianceSummary(): Promise<ComplianceSummary> {
     if (overallStatus === 'Cleared') {
       completedCount += 1;
       departmentStats[dept].cleared += 1;
-    } else if (overallStatus === 'In Progress') {
+    } else if (overallStatus === 'Partially Cleared') {
       inProgressCount += 1;
     } else {
       needsAttentionCount += 1;
@@ -127,8 +127,8 @@ export async function buildSasWorkbook(summary: ComplianceSummary): Promise<Buff
   summarySheet.addRow(['Metric', 'Value']);
   summarySheet.addRow(['Total Students', summary.totalStudents]);
   summarySheet.addRow(['Cleared', summary.completedCount]);
-  summarySheet.addRow(['In Progress', summary.inProgressCount]);
-  summarySheet.addRow(['Needs Attention', summary.needsAttentionCount]);
+  summarySheet.addRow(['Partially Cleared', summary.inProgressCount]);
+  summarySheet.addRow(['Not Cleared', summary.needsAttentionCount]);
   summarySheet.addRow([
     'Clearance Rate',
     summary.totalStudents > 0 ? `${Math.round((summary.completedCount / summary.totalStudents) * 100)}%` : 'N/A',
@@ -185,8 +185,8 @@ export async function buildFullReportWorkbook(
   summarySheet.addRow(['Metric', 'Value']);
   summarySheet.addRow(['Total Students', ledgers.students.length]);
   summarySheet.addRow(['Cleared', ledgers.roster.filter((r) => r.overallStatus === 'Cleared').length]);
-  summarySheet.addRow(['In Progress', ledgers.roster.filter((r) => r.overallStatus === 'In Progress').length]);
-  summarySheet.addRow(['Needs Attention', ledgers.roster.filter((r) => r.overallStatus === 'Needs Attention').length]);
+  summarySheet.addRow(['Partially Cleared', ledgers.roster.filter((r) => r.overallStatus === 'Partially Cleared').length]);
+  summarySheet.addRow(['Not Cleared', ledgers.roster.filter((r) => r.overallStatus === 'Not Cleared').length]);
   summarySheet.addRow([
     'Clearance Rate',
     ledgers.students.length > 0

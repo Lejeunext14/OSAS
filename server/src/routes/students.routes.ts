@@ -59,7 +59,7 @@ studentsRouter.get(
       const totalReqs = st.requirements.length;
       const clearedReqs = st.requirements.filter((r) => r.status === ReqStatus.CLEARED).length;
       const progress = totalReqs > 0 ? Math.round((clearedReqs / totalReqs) * 100) : 0;
-      const overallStatus = totalReqs > 0 && clearedReqs === totalReqs ? 'Completed' : progress > 50 ? 'In Progress' : 'Needs Attention';
+      const overallStatus = totalReqs > 0 && clearedReqs === totalReqs ? 'Completed' : progress > 50 ? 'Partially Cleared' : 'Not Cleared';
 
       return {
         id: st.id,

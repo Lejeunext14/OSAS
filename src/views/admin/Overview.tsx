@@ -69,7 +69,7 @@ const AdminOverview: React.FC = () => {
 
 	const completionStatus = [
 		{ label: "Fully Completed", value: liveReport?.completedCount ?? 0, color: "#10b981" },
-		{ label: "In Progress", value: liveReport?.inProgressCount ?? 0, color: "#f59e0b" },
+		{ label: "Partially Cleared", value: liveReport?.inProgressCount ?? 0, color: "#f59e0b" },
 	];
 
 	const hasDistribution = liveReport !== null && studentDistribution.some((d) => d.value > 0);

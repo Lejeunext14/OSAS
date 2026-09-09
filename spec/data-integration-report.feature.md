@@ -31,7 +31,7 @@ Given the roster contains students across BEEd and BSIT departments
 When the admin filters the roster by department "BSIT"
 Then only BSIT students are shown
 
-When the admin filters by overall status "Needs Attention"
+When the admin filters by overall status "Not Cleared"
 Then only students with 0 cleared requirements are shown
 ```
 

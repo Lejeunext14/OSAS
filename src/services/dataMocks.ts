@@ -75,7 +75,7 @@ export const REQUIREMENTS_RECORDS = [
         studentId: "903111333",
         course: "BSBA-OM",
         progress: 65,
-        status: "In Progress",
+        status: "Partially Cleared",
         updated: "Yesterday, 4:10 PM",
         userId: "usr_st_002"
     },
@@ -85,7 +85,7 @@ export const REQUIREMENTS_RECORDS = [
         studentId: "903111444",
         course: "BEeD",
         progress: 20,
-        status: "Needs Attention",
+        status: "Not Cleared",
         updated: "Today, 8:45 AM",
         userId: "usr_st_003"
     },

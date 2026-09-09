@@ -78,7 +78,7 @@ GET /api/v1/reports/ledgers        (ADMIN)  — Type B master records
   "roster": [
     { "schoolId": "903111222", "name": "Maria Santos", "course": "BSIT",
       "department": "…", "year": "2nd Year", "section": "A",
-      "progressedReqs": 8, "totalReqs": 12, "overallStatus": "In Progress" }
+      "progressedReqs": 8, "totalReqs": 12, "overallStatus": "Partially Cleared" }
   ],
   "memberships": [
     { "id": "uuid", "schoolId": "903111222", "studentName": "Maria Santos",
@@ -183,4 +183,4 @@ GET /api/v1/reports/import-batches/:id        — rows of one batch
 3. **Email/Contact:** does SAS need these on Student Records? Adding them needs Profile fields + a way to populate them.
 4. **Submitted Documents filename:** `proofDocumentUrl` is a URL. Use URL basename (default) or add a filename field to `StudentRequirement`?
 5. **Tab styling:** Flowbite `Tabs` component vs. custom tab bar to match the existing rounded-card aesthetic.
-6. **Resolved:** Organization Archive summary cards now show live `/reports/summary` counts (Total Students / Fully Cleared / Needs Attention) with loading and error fallbacks instead of the hardcoded 154/132/22.
+6. **Resolved:** Organization Archive summary cards now show live `/reports/summary` counts (Total Students / Fully Cleared / Not Cleared) with loading and error fallbacks instead of the hardcoded 154/132/22.

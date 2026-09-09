@@ -105,8 +105,8 @@ const STATUS_BADGE: Record<string, string> = {
 	CREATED: "bg-emerald-50 text-emerald-700 ring-emerald-600/20 dark:bg-emerald-900/20 dark:text-emerald-500 dark:ring-emerald-400/20",
 	UPDATED: "bg-blue-50 text-blue-700 ring-blue-600/20 dark:bg-blue-900/20 dark:text-blue-500 dark:ring-blue-400/20",
 	ACTIVE: "bg-green-50 text-green-700 ring-green-600/20 dark:bg-green-900/20 dark:text-green-500 dark:ring-green-400/20",
-	"In Progress": "bg-blue-50 text-blue-700 ring-blue-600/20 dark:bg-blue-900/20 dark:text-blue-500 dark:ring-blue-400/20",
-	"Needs Attention": "bg-amber-50 text-amber-700 ring-amber-600/20 dark:bg-amber-900/20 dark:text-amber-500 dark:ring-amber-400/20",
+	"Partially Cleared": "bg-blue-50 text-blue-700 ring-blue-600/20 dark:bg-blue-900/20 dark:text-blue-500 dark:ring-blue-400/20",
+	"Not Cleared": "bg-amber-50 text-amber-700 ring-amber-600/20 dark:bg-amber-900/20 dark:text-amber-500 dark:ring-amber-400/20",
 	Cleared: "bg-green-50 text-green-700 ring-green-600/20 dark:bg-green-900/20 dark:text-green-500 dark:ring-green-400/20",
 };
 
@@ -152,7 +152,7 @@ const OrganizationArchiveSection: React.FC<{
 		const base = [
 			{ label: "Total Students", icon: FileText, color: "text-primary-900", bg: "bg-primary-50" },
 			{ label: "Fully Cleared", icon: Download, color: "text-green-600", bg: "bg-green-50" },
-			{ label: "Needs Attention", icon: FileBarChart, color: "text-amber-600", bg: "bg-amber-50" },
+			{ label: "Not Cleared", icon: FileBarChart, color: "text-amber-600", bg: "bg-amber-50" },
 		];
 		const values = summary
 			? [String(summary.totalStudents), String(summary.completedCount), String(summary.needsAttentionCount)]

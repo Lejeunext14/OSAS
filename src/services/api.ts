@@ -191,7 +191,7 @@ export interface ComplianceRosterRow {
   section: string | null;
   progressedReqs: number;
   totalReqs: number;
-  overallStatus: 'Cleared' | 'In Progress' | 'Needs Attention';
+  overallStatus: 'Cleared' | 'Partially Cleared' | 'Not Cleared';
 }
 
 export interface ReportLedgerMembership {
