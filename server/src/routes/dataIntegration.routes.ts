@@ -1,9 +1,9 @@
 import { Router, Request, Response, NextFunction } from 'express';
 import multer from 'multer';
-import { prisma } from '../lib/prisma';
-import { authenticateToken, requireRoles } from '../middleware/auth.middleware';
+import { prisma } from '../lib/prisma.js';
+import { authenticateToken, requireRoles } from '../middleware/auth.middleware.js';
 import { UserRole } from '@prisma/client';
-import { DataIntegrationService, ImportValidationError } from '../services/dataIntegration.service';
+import { DataIntegrationService, ImportValidationError } from '../services/dataIntegration.service.js';
 
 export const dataIntegrationRouter = Router();
 

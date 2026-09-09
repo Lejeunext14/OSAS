@@ -1,8 +1,8 @@
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import request from 'supertest';
 import ExcelJS from 'exceljs';
-import { app } from '../app';
-import { prisma } from '../lib/prisma';
+import { app } from '../app.js';
+import { prisma } from '../lib/prisma.js';
 
 const ADMIN_ID = 'ADM555SUPV';
 const ADMIN_PASS = 'password789';

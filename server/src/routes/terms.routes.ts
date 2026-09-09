@@ -1,8 +1,8 @@
 import { Router, Request, Response } from 'express';
-import { prisma } from '../lib/prisma';
-import { authenticateToken, requireRoles } from '../middleware/auth.middleware';
+import { prisma } from '../lib/prisma.js';
+import { authenticateToken, requireRoles } from '../middleware/auth.middleware.js';
 import { UserRole, SemesterTerm } from '@prisma/client';
-import { computeTermDates, generateFullYear } from '../services/termScheduler.service';
+import { computeTermDates, generateFullYear } from '../services/termScheduler.service.js';
 
 export const termsRouter = Router();
 

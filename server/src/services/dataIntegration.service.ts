@@ -1,6 +1,6 @@
-import { prisma } from '../lib/prisma';
+import { prisma } from '../lib/prisma.js';
 import { UserRole, StudentStatus, Prisma } from '@prisma/client';
-import { RuleEngineService } from './ruleEngine.service';
+import { RuleEngineService } from './ruleEngine.service.js';
 import ExcelJS from 'exceljs';
 
 const KNOWN_COURSES = new Set(['BSIT', 'BEEd', 'BSBA-OM', 'BSBA-FM', 'BSOA']);

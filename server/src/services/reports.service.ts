@@ -1,4 +1,4 @@
-import { prisma } from '../lib/prisma';
+import { prisma } from '../lib/prisma.js';
 import { UserRole, ReqStatus } from '@prisma/client';
 import ExcelJS from 'exceljs';
 

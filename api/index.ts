@@ -1,4 +1,4 @@
-import { app } from '../server/src/app';
+import { app } from '../server/src/app.js';
 
 // Vercel Functions entry. Vercel preserves the original request URL inside the
 // function (rewrites only select the handler), so the Express app can keep its

@@ -5,9 +5,9 @@ import express from 'express';
 import cors from 'cors';
 import { promises as fs } from 'node:fs';
 import * as fspath from 'node:path';
-import { app, resolveCorsOptions } from '../app';
-import { prisma } from '../lib/prisma';
-import { __setStorageForTests, type BackupStorage } from '../services/backup.service';
+import { app, resolveCorsOptions } from '../app.js';
+import { prisma } from '../lib/prisma.js';
+import { __setStorageForTests, type BackupStorage } from '../services/backup.service.js';
 
 // ---------------------------------------------------------------------------
 // Seed baseline (prisma/seed.ts):

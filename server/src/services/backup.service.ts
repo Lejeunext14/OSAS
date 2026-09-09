@@ -2,7 +2,7 @@ import { execFile } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { promises as fs } from 'node:fs';
 import * as fspath from 'node:path';
-import { prisma } from '../lib/prisma';
+import { prisma } from '../lib/prisma.js';
 import { BackupStatus, BackupType } from '@prisma/client';
 
 export type BackupResult =

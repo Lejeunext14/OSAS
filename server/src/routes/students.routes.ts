@@ -1,12 +1,12 @@
 import { Router, Request, Response } from 'express';
 import multer from 'multer';
-import { prisma } from '../lib/prisma';
-import { authenticateToken, requireRoles } from '../middleware/auth.middleware';
+import { prisma } from '../lib/prisma.js';
+import { authenticateToken, requireRoles } from '../middleware/auth.middleware.js';
 import { UserRole, ReqStatus, StudentStatus, Prisma } from '@prisma/client';
-import { RuleEngineService, KNOWN_COURSES } from '../services/ruleEngine.service';
-import { resolveOrganizationRequirementDef } from '../services/orgClearance.service';
-import { buildClearanceSlipPdf } from '../services/clearanceSlip.service';
-import { storeRequirementDocument, downloadRequirementDocument } from '../services/documentStorage.service';
+import { RuleEngineService, KNOWN_COURSES } from '../services/ruleEngine.service.js';
+import { resolveOrganizationRequirementDef } from '../services/orgClearance.service.js';
+import { buildClearanceSlipPdf } from '../services/clearanceSlip.service.js';
+import { storeRequirementDocument, downloadRequirementDocument } from '../services/documentStorage.service.js';
 
 export const studentsRouter = Router();
 

@@ -1,5 +1,5 @@
-import { app } from './app';
-import { syncTermsOnStartup } from './services/termScheduler.service';
+import { app } from './app.js';
+import { syncTermsOnStartup } from './services/termScheduler.service.js';
 
 const PORT = Number(process.env.PORT) || 5000;
 

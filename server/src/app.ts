@@ -2,15 +2,15 @@ import express from 'express';
 import cors from 'cors';
 import type { CorsOptions } from 'cors';
 import dotenv from 'dotenv';
-import { authRouter } from './routes/auth.routes';
-import { studentsRouter } from './routes/students.routes';
-import { termsRouter } from './routes/terms.routes';
-import { reportsRouter } from './routes/reports.routes';
-import { calendarRouter } from './routes/calendar.routes';
-import { organizationsRouter } from './routes/organizations.routes';
-import { dataIntegrationRouter } from './routes/dataIntegration.routes';
-import { backupsRouter } from './routes/backups.routes';
-import { violationsRouter } from './routes/violations.routes';
+import { authRouter } from './routes/auth.routes.js';
+import { studentsRouter } from './routes/students.routes.js';
+import { termsRouter } from './routes/terms.routes.js';
+import { reportsRouter } from './routes/reports.routes.js';
+import { calendarRouter } from './routes/calendar.routes.js';
+import { organizationsRouter } from './routes/organizations.routes.js';
+import { dataIntegrationRouter } from './routes/dataIntegration.routes.js';
+import { backupsRouter } from './routes/backups.routes.js';
+import { violationsRouter } from './routes/violations.routes.js';
 
 dotenv.config();
 

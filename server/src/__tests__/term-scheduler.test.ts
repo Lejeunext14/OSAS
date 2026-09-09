@@ -1,13 +1,13 @@
 import { describe, it, expect, beforeAll, beforeEach, afterAll } from 'vitest';
 import request from 'supertest';
-import { app } from '../app';
-import { prisma } from '../lib/prisma';
+import { app } from '../app.js';
+import { prisma } from '../lib/prisma.js';
 import {
   deriveNextTerm,
   computeTermDates,
   generateFullYear,
   autoAdvanceActiveTerm,
-} from '../services/termScheduler.service';
+} from '../services/termScheduler.service.js';
 import { SemesterTerm, ReqStatus } from '@prisma/client';
 
 // ---------------------------------------------------------------------------

@@ -1,7 +1,7 @@
 import { Router, Request, Response } from 'express';
-import { authenticateToken, requireRoles } from '../middleware/auth.middleware';
+import { authenticateToken, requireRoles } from '../middleware/auth.middleware.js';
 import { UserRole } from '@prisma/client';
-import { listBackups, createManualBackup, restoreBackup } from '../services/backup.service';
+import { listBackups, createManualBackup, restoreBackup } from '../services/backup.service.js';
 
 export const backupsRouter = Router();
 

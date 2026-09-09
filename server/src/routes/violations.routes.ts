@@ -1,8 +1,8 @@
 import { Router, Request, Response } from 'express';
-import { prisma } from '../lib/prisma';
-import { authenticateToken, requireRoles } from '../middleware/auth.middleware';
+import { prisma } from '../lib/prisma.js';
+import { authenticateToken, requireRoles } from '../middleware/auth.middleware.js';
 import { UserRole, ViolationSeverity, ViolationStatus, Prisma } from '@prisma/client';
-import { RuleEngineService } from '../services/ruleEngine.service';
+import { RuleEngineService } from '../services/ruleEngine.service.js';
 
 export const violationsRouter = Router();
 

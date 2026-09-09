@@ -1,5 +1,5 @@
-import { prisma } from '../lib/prisma';
-import { RuleEngineService } from './ruleEngine.service';
+import { prisma } from '../lib/prisma.js';
+import { RuleEngineService } from './ruleEngine.service.js';
 import { SemesterTerm } from '@prisma/client';
 
 /**

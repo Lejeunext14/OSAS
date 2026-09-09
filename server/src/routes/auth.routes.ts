@@ -1,7 +1,7 @@
 import { Router, Request, Response } from 'express';
 import jwt from 'jsonwebtoken';
-import { prisma } from '../lib/prisma';
-import { authenticateToken } from '../middleware/auth.middleware';
+import { prisma } from '../lib/prisma.js';
+import { authenticateToken } from '../middleware/auth.middleware.js';
 
 export const authRouter = Router();
 const JWT_SECRET = process.env.JWT_SECRET || 'omscsync-jwt-secret-key-2026';

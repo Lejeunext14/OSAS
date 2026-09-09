@@ -1,6 +1,6 @@
 import { Router, Request, Response } from 'express';
-import { prisma } from '../lib/prisma';
-import { authenticateToken, requireRoles } from '../middleware/auth.middleware';
+import { prisma } from '../lib/prisma.js';
+import { authenticateToken, requireRoles } from '../middleware/auth.middleware.js';
 import { UserRole, CalendarEventType, AttendanceStatus, Prisma } from '@prisma/client';
 
 export const calendarRouter = Router();

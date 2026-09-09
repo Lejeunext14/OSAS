@@ -1,9 +1,9 @@
 import { Router, Request, Response } from 'express';
-import { prisma } from '../lib/prisma';
-import { authenticateToken, requireRoles } from '../middleware/auth.middleware';
+import { prisma } from '../lib/prisma.js';
+import { authenticateToken, requireRoles } from '../middleware/auth.middleware.js';
 import { UserRole, ReqStatus, OrgStatus } from '@prisma/client';
-import { resolveOrganizationRequirementDef, getOrgClearanceChecklist } from '../services/orgClearance.service';
-import { buildOrgChecklistWorkbook } from '../services/reports.service';
+import { resolveOrganizationRequirementDef, getOrgClearanceChecklist } from '../services/orgClearance.service.js';
+import { buildOrgChecklistWorkbook } from '../services/reports.service.js';
 
 export const organizationsRouter = Router();
 

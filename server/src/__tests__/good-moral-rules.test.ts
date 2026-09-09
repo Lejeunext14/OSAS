@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { RuleEngineService } from '../services/ruleEngine.service';
+import { RuleEngineService } from '../services/ruleEngine.service.js';
 import { ViolationSeverity, ViolationStatus, GoodMoralStatus } from '@prisma/client';
 
 describe('RuleEngineService - evaluateGoodMoralEligibility', () => {

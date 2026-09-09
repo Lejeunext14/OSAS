@@ -1,5 +1,5 @@
 import { Router, Request, Response } from 'express';
-import { authenticateToken, requireRoles } from '../middleware/auth.middleware';
+import { authenticateToken, requireRoles } from '../middleware/auth.middleware.js';
 import { UserRole } from '@prisma/client';
 import {
   computeComplianceSummary,
@@ -9,7 +9,7 @@ import {
   getImportBatchDetail,
   buildFullReportWorkbook,
   type ImportBatchDetail,
-} from '../services/reports.service';
+} from '../services/reports.service.js';
 
 export const reportsRouter = Router();
 
