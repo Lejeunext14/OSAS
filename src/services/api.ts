@@ -170,6 +170,109 @@ export interface ClearanceAnalytics {
   weekly: AnalyticsWeekPoint[];
 }
 
+export interface ReportLedgerStudent {
+  id: string;
+  schoolId: string;
+  name: string;
+  course: string | null;
+  yearLevel: string | null;
+  section: string | null;
+  department: string | null;
+  campus: string | null;
+  status: string;
+}
+
+export interface ComplianceRosterRow {
+  schoolId: string;
+  name: string;
+  course: string | null;
+  department: string;
+  year: string | null;
+  section: string | null;
+  progressedReqs: number;
+  totalReqs: number;
+  overallStatus: 'Cleared' | 'In Progress' | 'Needs Attention';
+}
+
+export interface ReportLedgerMembership {
+  id: string;
+  schoolId: string;
+  studentName: string;
+  org: string;
+  position: string;
+  joinedAt: string;
+  status: string;
+}
+
+export interface ReportLedgerViolation {
+  id: string;
+  caseNumber: string;
+  offenseTitle: string;
+  description: string;
+  severity: string;
+  status: string;
+  incidentDate: string;
+  schoolId: string;
+  studentName: string;
+}
+
+export interface ReportLedgerDocSubmission {
+  id: string;
+  schoolId: string;
+  studentName: string;
+  type: string;
+  filename: string;
+  date: string;
+  status: string;
+}
+
+export interface ReportLedgerClearance {
+  id: string;
+  schoolId: string;
+  studentName: string;
+  requirement: string;
+  status: string;
+  verifiedBy: string | null;
+  verifiedAt: string | null;
+}
+
+export interface ReportLedgerImport {
+  id: string;
+  fileName: string;
+  term: string;
+  createdCount: number;
+  updatedCount: number;
+  importedAt: string;
+}
+
+export interface ReportLedgersResponse {
+  activeTerm: string;
+  students: ReportLedgerStudent[];
+  roster: ComplianceRosterRow[];
+  memberships: ReportLedgerMembership[];
+  violations: ReportLedgerViolation[];
+  docSubmissions: ReportLedgerDocSubmission[];
+  clearances: ReportLedgerClearance[];
+  imports: ReportLedgerImport[];
+}
+
+export interface ImportBatchRow {
+  rowNumber: number;
+  schoolId: string;
+  firstName: string;
+  lastName: string;
+  course: string;
+  yearLevel: string;
+  section: string;
+  department: string;
+  campus: string;
+  action: 'CREATED' | 'UPDATED';
+}
+
+export interface ImportBatchDetailResponse extends ReportLedgerImport {
+  rows: ImportBatchRow[];
+}
+
 export interface BackupRecordItem {
   id: string;
   filename: string;
@@ -231,6 +334,9 @@ export interface DataIntegrationValidationItem {
   errors: string[];
   isDuplicateInFile: boolean;
   isExistingInDb: boolean;
+  hasNameDiscrepancy?: boolean;
+  dbExistingName?: string;
+  nameSimilarityScore?: number;
 }
 
 export interface DataIntegrationValidationResponse {
@@ -247,6 +353,7 @@ export interface DataIntegrationHistoryItem {
   id: string;
   fileName: string;
   importedCount: number;
+  updatedCount?: number;
   term: string;
   date: string;
 }
@@ -513,7 +620,7 @@ class ApiClient {
       return this.requestMultipart<DataIntegrationValidationResponse>('/data-integration/validate', formData);
     },
 
-    executeImport: async (data: { validRecords: Array<Record<string, string>>; fileName?: string }): Promise<{ importedCount: number; message: string }> => {
+    executeImport: async (data: { validRecords: Array<Record<string, string>>; fileName?: string }): Promise<{ importedCount: number; updatedCount: number; message: string }> => {
       const response = await fetch(`${API_BASE_URL}/data-integration/execute-import`, {
         method: 'POST',
         headers: this.getHeaders(),
@@ -532,7 +639,7 @@ class ApiClient {
         throw buildRequestError(body, response.status);
       }
 
-      return response.json() as Promise<{ importedCount: number; message: string }>;
+      return response.json() as Promise<{ importedCount: number; updatedCount: number; message: string }>;
     },
 
     getHistory: async (): Promise<DataIntegrationHistoryItem[]> => {
@@ -616,6 +723,18 @@ class ApiClient {
     exportXlsx: async (): Promise<void> => {
       const dateStamp = new Date().toISOString().slice(0, 10).replace(/-/g, '');
       return this.downloadBinary('/reports/export', `omsc-sas-report-${dateStamp}.xlsx`);
+    },
+
+    getLedgers: async (): Promise<ReportLedgersResponse> => {
+      return this.request<ReportLedgersResponse>('/reports/ledgers');
+    },
+
+    getImportBatches: async (): Promise<ReportLedgerImport[]> => {
+      return this.request<ReportLedgerImport[]>('/reports/import-batches');
+    },
+
+    getImportBatch: async (id: string): Promise<ImportBatchDetailResponse> => {
+      return this.request<ImportBatchDetailResponse>(`/reports/import-batches/${id}`);
     },
   };
 

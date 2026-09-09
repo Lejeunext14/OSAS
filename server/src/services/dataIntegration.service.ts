@@ -1,5 +1,5 @@
 import { prisma } from '../lib/prisma';
-import { UserRole, StudentStatus } from '@prisma/client';
+import { UserRole, StudentStatus, Prisma } from '@prisma/client';
 import { RuleEngineService } from './ruleEngine.service';
 import ExcelJS from 'exceljs';
 
@@ -26,6 +26,10 @@ export interface ValidationItem {
   errors: string[];
   isDuplicateInFile: boolean;
   isExistingInDb: boolean;
+  nameMatches?: boolean;
+  hasNameDiscrepancy?: boolean;
+  dbExistingName?: string;
+  nameSimilarityScore?: number;
 }
 
 export interface ValidationResult {
@@ -251,7 +255,51 @@ export class DataIntegrationService {
   }
 
   /**
-   * Pre-flight Validation with DB Duplicate Detection
+   * Cleans a name string: lowercase, strips punctuation/special chars, normalizes spaces.
+   */
+  static cleanName(name: string): string {
+    return (name || '')
+      .toLowerCase()
+      .replace(/[^a-z0-9\s]/g, '')
+      .replace(/\s+/g, ' ')
+      .trim();
+  }
+
+  /**
+   * Computes bigram-based Dice similarity score between two normalized names (0.0 to 1.0).
+   */
+  static computeNameSimilarity(nameA: string, nameB: string): number {
+    const s1 = this.cleanName(nameA);
+    const s2 = this.cleanName(nameB);
+
+    if (!s1 || !s2) return 0;
+    if (s1 === s2) return 1.0;
+    if (s1.length < 2 || s2.length < 2) return s1 === s2 ? 1.0 : 0.0;
+
+    const getBigrams = (str: string) => {
+      const bigrams = new Map<string, number>();
+      for (let i = 0; i < str.length - 1; i++) {
+        const bg = str.substring(i, i + 2);
+        bigrams.set(bg, (bigrams.get(bg) || 0) + 1);
+      }
+      return bigrams;
+    };
+
+    const b1 = getBigrams(s1);
+    const b2 = getBigrams(s2);
+
+    let intersection = 0;
+    for (const [bg, count1] of b1.entries()) {
+      const count2 = b2.get(bg) || 0;
+      intersection += Math.min(count1, count2);
+    }
+
+    const totalBigrams = (s1.length - 1) + (s2.length - 1);
+    return totalBigrams > 0 ? (2.0 * intersection) / totalBigrams : 0;
+  }
+
+  /**
+   * Pre-flight Validation with DB Duplicate and Name Discrepancy Detection
    */
   static async validateRecords(
     rawRows: Record<string, string>[],
@@ -291,14 +339,27 @@ export class DataIntegrationService {
       };
     });
 
-    // Check existing records in Neon Postgres database
+    // Check existing records and profiles in Neon Postgres database
     const existingUsers = await prisma.user.findMany({
       where: {
         loginId: { in: allSchoolIds },
       },
-      select: { loginId: true },
+      select: {
+        loginId: true,
+        profile: {
+          select: {
+            firstName: true,
+            lastName: true,
+          },
+        },
+      },
     });
-    const existingSet = new Set(existingUsers.map((u) => u.loginId));
+    const existingMap = new Map(
+      existingUsers.map((u) => [
+        u.loginId,
+        u.profile ? `${u.profile.firstName || ''} ${u.profile.lastName || ''}`.trim() : '',
+      ])
+    );
 
     const records: ValidationItem[] = [];
     let validCount = 0;
@@ -309,6 +370,10 @@ export class DataIntegrationService {
       const errors: string[] = [];
       let isDuplicateInFile = false;
       let isExistingInDb = false;
+      let nameMatches: boolean | undefined;
+      let hasNameDiscrepancy = false;
+      let dbExistingName: string | undefined = undefined;
+      let nameSimilarityScore: number | undefined = undefined;
 
       if (!item.schoolId) {
         errors.push('Missing Student Number');
@@ -320,10 +385,25 @@ export class DataIntegrationService {
         seenIdsInFile.add(item.schoolId);
       }
 
-      if (item.schoolId && existingSet.has(item.schoolId)) {
+      if (item.schoolId && existingMap.has(item.schoolId)) {
         isExistingInDb = true;
         existingCount++;
-        errors.push('Student ID already exists in the database');
+
+        const existingFullName = existingMap.get(item.schoolId) || '';
+        if (existingFullName) {
+          dbExistingName = existingFullName;
+          const incomingFullName = `${item.firstName} ${item.lastName}`.trim();
+          nameSimilarityScore = Number(this.computeNameSimilarity(incomingFullName, existingFullName).toFixed(2));
+
+          // Existing student + matching name: valid row, will layer/update in place.
+          // Existing student + differing name: block as a discrepancy (names don't change).
+          if (this.cleanName(incomingFullName) === this.cleanName(existingFullName)) {
+            nameMatches = true;
+          } else {
+            hasNameDiscrepancy = true;
+            errors.push(`Name mismatch: database has "${existingFullName}" but the file says "${incomingFullName}"`);
+          }
+        }
       }
 
       if (!item.firstName) errors.push('Missing First Name');
@@ -340,6 +420,10 @@ export class DataIntegrationService {
         errors,
         isDuplicateInFile,
         isExistingInDb,
+        nameMatches,
+        hasNameDiscrepancy,
+        dbExistingName,
+        nameSimilarityScore,
       });
     }
 
@@ -397,15 +481,22 @@ export class DataIntegrationService {
    * Atomic Transactional Batch Import Execution.
    *
    * Re-validates (and normalizes) the client-sent payload first; invalid rows
-   * raise ImportValidationError before any DB write. Write themselves use bulk
-   * createMany statements (a handful of queries total regardless of batch size)
-   * so the transaction stays well under Prisma's default 5s interactive
+   * raise ImportValidationError before any DB write. Then splits the valid
+   * rows into two buckets:
+   *   - NEW  -> brand-new students (not currently in the DB): user + profile
+   *             created, requirements synced.
+   *   - KNOWN-> existing students whose name matches the DB: profile fields
+   *             layered/updated in place (no duplicate user), requirements
+   *             re-synced in case the course changed.
+   *
+   * Writes use bulk createMany for the new bucket and targeted updates for the
+   * known bucket so the transaction stays well under Prisma's 5s interactive
    * timeout.
    */
   static async executeBatchImport(
     validRecords: unknown[],
     metadata: { fileName: string; actorId?: string }
-  ): Promise<{ importedCount: number; message: string }> {
+  ): Promise<{ importedCount: number; updatedCount: number; message: string }> {
     const check = await this.revalidateRecords(validRecords);
     if (!check.allValid) {
       throw new ImportValidationError(check.invalidCount, check.invalidRecords);
@@ -414,6 +505,7 @@ export class DataIntegrationService {
     // Only sanitized/normalized rows (canonical course codes, trimmed values,
     // applied field defaults) reach the database.
     const sanitized = check.records.map((r) => ({
+      rowNumber: r.rowNumber,
       schoolId: r.schoolId,
       firstName: r.firstName,
       lastName: r.lastName,
@@ -424,67 +516,156 @@ export class DataIntegrationService {
       campus: r.campus,
     }));
 
+    const newRecords = sanitized.filter((r) => !check.records.some((v) => v.schoolId === r.schoolId && v.isExistingInDb));
+    const knownRecords = sanitized.filter((r) => !newRecords.includes(r));
+
+    // Per-row action, snapshotted into import_batches so the report page can
+    // reconstruct exactly what the uploaded file contained at import time.
+    const batchRows = sanitized.map((r) => ({
+      rowNumber: r.rowNumber,
+      schoolId: r.schoolId,
+      firstName: r.firstName,
+      lastName: r.lastName,
+      course: r.course,
+      yearLevel: r.yearLevel,
+      section: r.section,
+      department: r.department,
+      campus: r.campus,
+      action: knownRecords.includes(r) ? 'UPDATED' : 'CREATED',
+    }));
+
     const activeTerm = await prisma.academicTerm.findFirst({ where: { isActive: true } });
+    const termLabel = activeTerm ? `${activeTerm.academicYear} ${activeTerm.term}` : 'N/A';
 
-    const createdUsers = await prisma.$transaction(
+    const result = await prisma.$transaction(
       async (tx) => {
-        // 1) Bulk insert users (one statement)
-        await tx.user.createMany({
-          data: sanitized.map((r) => ({
-            loginId: r.schoolId,
-            passwordHash: 'password123',
-            role: UserRole.STUDENT,
-          })),
-        });
+        let created = 0;
 
-        // 2) Fetch the created users to obtain their UUIDs
-        const users = await tx.user.findMany({
-          where: { loginId: { in: sanitized.map((r) => r.schoolId) } },
-        });
+        if (newRecords.length > 0) {
+          // 1) Bulk insert users (one statement)
+          await tx.user.createMany({
+            data: newRecords.map((r) => ({
+              loginId: r.schoolId,
+              passwordHash: 'password123',
+              role: UserRole.STUDENT,
+            })),
+          });
 
-        // 3) Bulk insert profiles (one statement)
-        await tx.profile.createMany({
-          data: users.map((u) => {
-            const rec = sanitized.find((r) => r.schoolId === u.loginId)!;
-            return {
-              userId: u.id,
-              schoolId: rec.schoolId,
-              firstName: rec.firstName,
-              lastName: rec.lastName,
-              course: rec.course,
+          // 2) Fetch the created users to obtain their UUIDs
+          const users = await tx.user.findMany({
+            where: { loginId: { in: newRecords.map((r) => r.schoolId) } },
+          });
+
+          // 3) Bulk insert profiles (one statement)
+          await tx.profile.createMany({
+            data: users.map((u) => {
+              const rec = newRecords.find((r) => r.schoolId === u.loginId)!;
+              return {
+                userId: u.id,
+                schoolId: rec.schoolId,
+                firstName: rec.firstName,
+                lastName: rec.lastName,
+                course: rec.course,
+                yearLevel: rec.yearLevel,
+                section: rec.section,
+                department: rec.department,
+                campus: rec.campus,
+                status: StudentStatus.ACTIVE,
+                academicHistory: [
+                  {
+                    academicYear: activeTerm?.academicYear ?? '2025-2026',
+                    semester:
+                      activeTerm?.term === 'FIRST_SEMESTER'
+                        ? '1st Semester'
+                        : activeTerm?.term === 'SECOND_SEMESTER'
+                          ? '2nd Semester'
+                          : 'Summer',
+                    yearLevel: rec.yearLevel,
+                    section: rec.section,
+                    department: rec.department,
+                    course: rec.course,
+                  },
+                ],
+              };
+            }),
+          });
+
+          // 4) Synchronize requirement rules for new students
+          if (activeTerm) {
+            await RuleEngineService.syncStudentRequirementsBatch(
+              users.map((u) => {
+                const rec = newRecords.find((r) => r.schoolId === u.loginId)!;
+                return { studentId: u.id, course: rec.course };
+              }),
+              activeTerm.id,
+              tx
+            );
+          }
+
+          created = users.length;
+        }
+
+        // 5) Layer/update existing students in place (name already verified to
+        // match during validation). course/year/section/department/campus are
+        // overwritten with the file's current values; academicHistory gains a
+        // snapshot of this term.
+        let updated = 0;
+        if (knownRecords.length > 0) {
+          const knownUsers = await tx.user.findMany({
+            where: { loginId: { in: knownRecords.map((r) => r.schoolId) } },
+            select: { id: true, loginId: true, profile: { select: { id: true } } },
+          });
+
+          for (const u of knownUsers) {
+            const rec = knownRecords.find((r) => r.schoolId === u.loginId)!;
+            const existing = await tx.profile.findUnique({
+              where: { userId: u.id },
+              select: { academicHistory: true },
+            });
+            const history = Array.isArray(existing?.academicHistory)
+              ? (existing?.academicHistory as Array<Record<string, unknown>>)
+              : [];
+            const snapshot = {
+              academicYear: activeTerm?.academicYear ?? '2025-2026',
+              semester:
+                activeTerm?.term === 'FIRST_SEMESTER'
+                  ? '1st Semester'
+                  : activeTerm?.term === 'SECOND_SEMESTER'
+                    ? '2nd Semester'
+                    : 'Summer',
               yearLevel: rec.yearLevel,
               section: rec.section,
               department: rec.department,
-              campus: rec.campus,
-              status: StudentStatus.ACTIVE,
-              academicHistory: [
-                {
-                  academicYear: '2025-2026',
-                  semester: '1st Semester',
-                  yearLevel: rec.yearLevel,
-                  section: rec.section,
-                  department: rec.department,
-                  course: rec.course,
-                },
-              ],
+              course: rec.course,
             };
-          }),
-        });
 
-        // 4) Synchronize requirement rules in the same transaction so a
-        // failure rolls back users, profiles, and requirements together.
-        if (activeTerm) {
-          await RuleEngineService.syncStudentRequirementsBatch(
-            users.map((u) => {
-              const rec = sanitized.find((r) => r.schoolId === u.loginId)!;
-              return { studentId: u.id, course: rec.course };
-            }),
-            activeTerm.id,
-            tx
-          );
+            await tx.profile.update({
+              where: { userId: u.id },
+              data: {
+                course: rec.course,
+                yearLevel: rec.yearLevel,
+                section: rec.section,
+                department: rec.department,
+                campus: rec.campus,
+                academicHistory: [...history, snapshot] as Prisma.InputJsonValue,
+              },
+            });
+            updated++;
+          }
+
+          if (activeTerm) {
+            await RuleEngineService.syncStudentRequirementsBatch(
+              knownUsers.map((u) => {
+                const rec = knownRecords.find((r) => r.schoolId === u.loginId)!;
+                return { studentId: u.id, course: rec.course };
+              }),
+              activeTerm.id,
+              tx
+            );
+          }
         }
 
-        // 5) Record Audit Log
+        // 6) Record Audit Log
         await tx.auditLog.create({
           data: {
             actorId: metadata.actorId,
@@ -492,20 +673,39 @@ export class DataIntegrationService {
             targetEntity: 'User',
             payloadDelta: {
               fileName: metadata.fileName,
-              importedCount: users.length,
-              term: activeTerm ? `${activeTerm.academicYear} ${activeTerm.term}` : 'N/A',
+              importedCount: created,
+              updatedCount: updated,
+              term: termLabel,
             },
           },
         });
 
-        return users;
+        // 7) Snapshot the exact file contents (sanitized rows + per-row action)
+        // into import_batches so Type A (Imported File Content) on the report
+        // page can later show what this file contained.
+        await tx.importBatch.create({
+          data: {
+            fileName: metadata.fileName,
+            term: termLabel,
+            rows: batchRows as Prisma.InputJsonValue,
+            createdCount: created,
+            updatedCount: updated,
+            actorId: metadata.actorId,
+          },
+        });
+
+        return { created, updated };
       },
       { timeout: 60_000 }
     );
 
+    const parts: string[] = [];
+    if (result.created > 0) parts.push(`${result.created} new student(s) created`);
+    if (result.updated > 0) parts.push(`${result.updated} existing student(s) updated`);
     return {
-      importedCount: createdUsers.length,
-      message: `Successfully imported ${createdUsers.length} student records.`,
+      importedCount: result.created,
+      updatedCount: result.updated,
+      message: parts.length > 0 ? `Successfully ${parts.join(' and ')}.` : 'No records to import.',
     };
   }
 }

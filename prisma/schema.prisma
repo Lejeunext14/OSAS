@@ -241,3 +241,16 @@ model BackupRecord {
 
   @@map("backup_records")
 }
+
+model ImportBatch {
+  id           String   @id @default(uuid())
+  fileName     String
+  term         String
+  rows         Json            // snapshot of the file's sanitized rows + per-row action
+  createdCount Int
+  updatedCount Int
+  actorId      String?
+  importedAt   DateTime @default(now())
+
+  @@map("import_batches")
+}

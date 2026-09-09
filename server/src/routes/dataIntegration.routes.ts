@@ -209,6 +209,7 @@ dataIntegrationRouter.get(
           id: h.id,
           fileName: String(delta.fileName || 'Spreadsheet Import'),
           importedCount: Number(delta.importedCount || 0),
+          updatedCount: Number(delta.updatedCount || 0),
           term: String(delta.term || 'Active Semester'),
           date: h.createdAt,
         };

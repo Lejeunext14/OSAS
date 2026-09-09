@@ -42,6 +42,9 @@ afterAll(async () => {
   await prisma.auditLog.deleteMany({
     where: { action: 'DATA_IMPORT_BATCH', payloadDelta: { path: ['fileName'], equals: IMPORT_LOG_FILE } },
   });
+  await prisma.importBatch.deleteMany({
+    where: { fileName: { in: [IMPORT_LOG_FILE, 'layer_update.csv'] } },
+  });
   await prisma.$disconnect();
 });
 
@@ -238,6 +241,48 @@ describe('Data Integration API', () => {
       expect((log?.payloadDelta as { importedCount?: number }).importedCount).toBe(2);
     });
 
+    it('creates new students and layers existing students on re-import', async () => {
+      // Existing student (912345001, created by the import test above) with a
+      // MATCHING name -> profile is layered/updated in place (no duplicate).
+      // A brand-new student alongside -> created.
+      const records = [
+        { schoolId: '912345001', firstName: 'Zara', lastName: 'E2E', course: 'BSIT', yearLevel: '3rd Year', section: 'C', department: 'General Academic', campus: 'Mamburao' },
+        { schoolId: '912399991', firstName: 'Ada', lastName: 'Lovelace', course: 'BSIT', yearLevel: '1st Year', section: 'A', department: 'General Academic', campus: 'San Jose' },
+      ];
+
+      const res = await request(app)
+        .post('/api/v1/data-integration/execute-import')
+        .set('Authorization', `Bearer ${adminToken}`)
+        .send({ validRecords: records, fileName: 'layer_update.csv' });
+
+      expect(res.status).toBe(200);
+      expect(res.body.importedCount).toBe(1);
+      expect(res.body.updatedCount).toBe(1);
+
+      const users = await prisma.user.findMany({ where: { loginId: '912345001' }, include: { profile: true } });
+      expect(users).toHaveLength(1);
+      expect(users[0].profile?.yearLevel).toBe('3rd Year');
+      expect(users[0].profile?.section).toBe('C');
+      expect(users[0].profile?.campus).toBe('Mamburao');
+      expect(users[0].profile?.firstName).toBe('Zara');
+
+      const history = users[0].profile?.academicHistory as Array<{ yearLevel?: string }> | null;
+      expect(Array.isArray(history)).toBe(true);
+      expect(history!.some((h) => h.yearLevel === '3rd Year')).toBe(true);
+
+      const created = await prisma.user.count({ where: { loginId: '912399991' } });
+      expect(created).toBe(1);
+
+      // Cleanup
+      await prisma.user.deleteMany({ where: { loginId: { in: ['912399991'] } } });
+      await prisma.studentRequirement.deleteMany({
+        where: { student: { loginId: '912399991' } },
+      });
+      await prisma.auditLog.deleteMany({
+        where: { action: 'DATA_IMPORT_BATCH', payloadDelta: { path: ['fileName'], equals: 'layer_update.csv' } },
+      });
+    });
+
     it('surfaces the import in GET /history', async () => {
       const res = await request(app)
         .get('/api/v1/data-integration/history')
@@ -246,6 +291,98 @@ describe('Data Integration API', () => {
       const hit = (res.body as Array<{ fileName: string; importedCount: number }>).find((h) => h.fileName === IMPORT_LOG_FILE);
       expect(hit).toBeTruthy();
       expect(hit!.importedCount).toBe(2);
+    });
+
+    it('snapshots the exact file contents into import_batches (Type A ledger)', async () => {
+      const batch = await prisma.importBatch.findFirst({
+        where: { fileName: IMPORT_LOG_FILE },
+        orderBy: { importedAt: 'desc' },
+      });
+      expect(batch).toBeTruthy();
+      expect(batch!.createdCount).toBe(2);
+      expect(batch!.updatedCount).toBe(0);
+
+      const rows = batch!.rows as Array<{
+        rowNumber: number;
+        schoolId: string;
+        firstName: string;
+        course: string;
+        action: string;
+      }>;
+      expect(rows).toHaveLength(2);
+      expect(rows.map((r) => r.schoolId).sort()).toEqual(['912345001', '912345002']);
+      expect(rows[0].rowNumber).toBe(2); // 1-indexed counting the header row
+      expect(rows.every((r) => r.action === 'CREATED')).toBe(true);
+
+      // Re-imported batch records per-row UPDATED actions from layer_update.csv
+      const updateBatch = await prisma.importBatch.findFirst({
+        where: { fileName: 'layer_update.csv' },
+        orderBy: { importedAt: 'desc' },
+      });
+      expect(updateBatch).toBeTruthy();
+      const updateRows = updateBatch!.rows as Array<{ schoolId: string; action: string; yearLevel: string }>;
+      expect(updateRows.find((r) => r.schoolId === '912345001')?.action).toBe('UPDATED');
+      expect(updateRows.find((r) => r.schoolId === '912345001')?.yearLevel).toBe('3rd Year');
+      expect(updateRows.find((r) => r.schoolId === '912399991')?.action).toBe('CREATED');
+    });
+
+    it('serves the Type A report endpoints (batch list + detail)', async () => {
+      const listRes = await request(app)
+        .get('/api/v1/reports/import-batches')
+        .set('Authorization', `Bearer ${adminToken}`);
+      expect(listRes.status).toBe(200);
+      const hit = (listRes.body as Array<{ id: string; fileName: string; createdCount: number }>).find(
+        (b) => b.fileName === IMPORT_LOG_FILE
+      );
+      expect(hit).toBeTruthy();
+      expect(hit!.createdCount).toBe(2);
+
+      const detailRes = await request(app)
+        .get(`/api/v1/reports/import-batches/${hit!.id}`)
+        .set('Authorization', `Bearer ${adminToken}`);
+      expect(detailRes.status).toBe(200);
+      expect(detailRes.body.rows).toHaveLength(2);
+      expect(detailRes.body.rows[0].action).toBe('CREATED');
+
+      const missingRes = await request(app)
+        .get('/api/v1/reports/import-batches/does-not-exist')
+        .set('Authorization', `Bearer ${adminToken}`);
+      expect(missingRes.status).toBe(404);
+    });
+
+    it('serves the Type B grand-table ledgers', async () => {
+      const res = await request(app)
+        .get('/api/v1/reports/ledgers')
+        .set('Authorization', `Bearer ${adminToken}`);
+      expect(res.status).toBe(200);
+
+      const body = res.body as {
+        activeTerm: string;
+        students: Array<{ schoolId: string; name: string }>;
+        roster: Array<{ schoolId: string; progressedReqs: number; totalReqs: number }>;
+        memberships: unknown[];
+        violations: unknown[];
+        docSubmissions: unknown[];
+        clearances: unknown[];
+        imports: Array<{ fileName: string; createdCount: number }>;
+      };
+
+      expect(body.activeTerm).toContain('2025-2026');
+      // the two students created by the import suite
+      for (const id of IMPORTED_IDS) {
+        expect(body.students.some((s) => s.schoolId === id)).toBe(true);
+      }
+      // roster agrees with summary (seeded student has requirements)
+      expect(body.roster.length).toBeGreaterThanOrEqual(1);
+      const seedRow = body.roster.find((r) => r.schoolId === '903111222');
+      expect(seedRow).toBeTruthy();
+      expect(seedRow!.totalReqs).toBeGreaterThan(0);
+      // imports ledger includes the batch from this suite
+      expect(body.imports.some((b) => b.fileName === IMPORT_LOG_FILE)).toBe(true);
+      expect(Array.isArray(body.memberships)).toBe(true);
+      expect(Array.isArray(body.violations)).toBe(true);
+      expect(Array.isArray(body.docSubmissions)).toBe(true);
+      expect(Array.isArray(body.clearances)).toBe(true);
     });
 
     it('rejects rows that fail server-side re-validation with 400 and writes nothing', async () => {

@@ -1,7 +1,20 @@
-import React, { useMemo, useState } from "react";
-import { Card, Select } from "flowbite-react";
-import { Download, FileBarChart, FileText, Search, Filter, ExternalLink } from "lucide-react";
+import React, { useEffect, useMemo, useState } from "react";
+import { Card, Select, Badge } from "flowbite-react";
+import { Download, FileBarChart, FileText, Search, Filter, ExternalLink, FileInput, Database, ChevronLeft, Loader2 } from "lucide-react";
 import ReportViewerModal from "../../components/admin/ReportViewerModal";
+import GrandTable, { type GrandTableColumn } from "../../components/admin/report/GrandTable";
+import {
+	api,
+	type ComplianceRosterRow,
+	type ReportLedgerClearance,
+	type ReportLedgerDocSubmission,
+	type ReportLedgerImport,
+	type ReportLedgerMembership,
+	type ReportLedgerStudent,
+	type ReportLedgerViolation,
+	type ReportLedgersResponse,
+	type ImportBatchRow,
+} from "../../services/api";
 
 interface OrganizationReport {
 	id: string;
@@ -56,11 +69,64 @@ const statusStyles: Record<string, string> = {
 	Pending: "bg-amber-50 text-amber-700 ring-amber-600/20 dark:bg-amber-900/20 dark:text-amber-500 dark:ring-amber-400/20",
 };
 
-const Report: React.FC = () => {
-	const [searchTerm, setSearchTerm] = useState("");
-	const [selectedReport, setSelectedStudent] = useState<OrganizationReport | null>(null);
-	const [selectedCategory, setSelectedCategory] = useState<string>("All");
+type ReportTabId =
+	| "archive"
+	| "imports"
+	| "students"
+	| "roster"
+	| "memberships"
+	| "violations"
+	| "documents"
+	| "clearances";
 
+const TABS: { id: ReportTabId; label: string; icon: React.ComponentType<{ className?: string }> }[] = [
+	{ id: "archive", label: "Organization Archive", icon: FileText },
+	{ id: "imports", label: "Imported File Content", icon: FileInput },
+	{ id: "students", label: "Student Records", icon: Database },
+	{ id: "roster", label: "Compliance Roster", icon: FileBarChart },
+	{ id: "memberships", label: "Org Memberships", icon: Database },
+	{ id: "violations", label: "Violation Records", icon: Database },
+	{ id: "documents", label: "Doc Submissions", icon: Database },
+	{ id: "clearances", label: "Clearance Status", icon: Database },
+];
+
+const STATUS_BADGE: Record<string, string> = {
+	CLEARED: "bg-green-50 text-green-700 ring-green-600/20 dark:bg-green-900/20 dark:text-green-500 dark:ring-green-400/20",
+	SUBMITTED: "bg-blue-50 text-blue-700 ring-blue-600/20 dark:bg-blue-900/20 dark:text-blue-500 dark:ring-blue-400/20",
+	PENDING: "bg-gray-50 text-gray-600 ring-gray-600/20 dark:bg-gray-900/20 dark:text-gray-400 dark:ring-gray-400/20",
+	FLAGGED: "bg-red-50 text-red-700 ring-red-600/20 dark:bg-red-900/20 dark:text-red-500 dark:ring-red-400/20",
+	DEFICIENT: "bg-amber-50 text-amber-700 ring-amber-600/20 dark:bg-amber-900/20 dark:text-amber-500 dark:ring-amber-400/20",
+	CREATED: "bg-emerald-50 text-emerald-700 ring-emerald-600/20 dark:bg-emerald-900/20 dark:text-emerald-500 dark:ring-emerald-400/20",
+	UPDATED: "bg-blue-50 text-blue-700 ring-blue-600/20 dark:bg-blue-900/20 dark:text-blue-500 dark:ring-blue-400/20",
+	ACTIVE: "bg-green-50 text-green-700 ring-green-600/20 dark:bg-green-900/20 dark:text-green-500 dark:ring-green-400/20",
+	"In Progress": "bg-blue-50 text-blue-700 ring-blue-600/20 dark:bg-blue-900/20 dark:text-blue-500 dark:ring-blue-400/20",
+	"Needs Attention": "bg-amber-50 text-amber-700 ring-amber-600/20 dark:bg-amber-900/20 dark:text-amber-500 dark:ring-amber-400/20",
+	Cleared: "bg-green-50 text-green-700 ring-green-600/20 dark:bg-green-900/20 dark:text-green-500 dark:ring-green-400/20",
+};
+
+function statusPill(value: string): React.ReactNode {
+	const style = STATUS_BADGE[value] ?? "bg-gray-50 text-gray-600 ring-gray-600/20 dark:bg-gray-900/20 dark:text-gray-400 dark:ring-gray-400/20";
+	return (
+		<span className={`inline-flex rounded-2xl px-4 py-1.5 text-[10px] font-black uppercase tracking-widest ring-1 ring-inset ${style}`}>
+			{value}
+		</span>
+	);
+}
+
+function formatDate(iso: string | null): string {
+	if (!iso) return "—";
+	const d = new Date(iso);
+	if (Number.isNaN(d.getTime())) return "—";
+	return d.toLocaleDateString(undefined, { year: "numeric", month: "short", day: "numeric" });
+}
+
+const OrganizationArchiveSection: React.FC<{
+	searchTerm: string;
+	setSearchTerm: (v: string) => void;
+	selectedCategory: string;
+	setSelectedCategory: (v: string) => void;
+	onInspect: (r: OrganizationReport) => void;
+}> = ({ searchTerm, setSearchTerm, selectedCategory, setSelectedCategory, onInspect }) => {
 	const categories = ["All", "Student Government", "BSIT", "BSBA-OM", "BSBA-FM", "BEeD"];
 
 	const filteredReports = useMemo(() => {
@@ -74,7 +140,7 @@ const Report: React.FC = () => {
 	}, [searchTerm, selectedCategory]);
 
 	return (
-		<div className="space-y-12 animate-in fade-in slide-in-from-bottom-4 duration-500">
+		<>
 			{/* Summary Grid */}
 			<div className="grid grid-cols-1 gap-6 md:grid-cols-3">
 				{[
@@ -155,7 +221,7 @@ const Report: React.FC = () => {
 							{filteredReports.map((report) => (
 								<tr 
 									key={report.id} 
-									onClick={() => setSelectedStudent(report)}
+									onClick={() => onInspect(report)}
 									className="group hover:bg-primary-50/30 dark:hover:bg-primary-900/5 transition-colors cursor-pointer"
 								>
 									<td className="whitespace-nowrap px-10 py-6">
@@ -199,10 +265,424 @@ const Report: React.FC = () => {
 					</table>
 				</div>
 			</Card>
+		</>
+	);
+};
 
-			<ReportViewerModal 
-				report={selectedReport} 
-				onClose={() => setSelectedStudent(null)} 
+const studentColumns: GrandTableColumn<ReportLedgerStudent>[] = [
+	{ key: "schoolId", label: "ID" },
+	{ key: "name", label: "Name" },
+	{ key: "course", label: "Course" },
+	{ key: "yearLevel", label: "Year" },
+	{ key: "section", label: "Section" },
+	{ key: "department", label: "Department" },
+	{ key: "campus", label: "Campus" },
+	{
+		key: "status",
+		label: "Status",
+		render: (r) => statusPill(r.status),
+		getSortValue: (r) => r.status,
+		getCsvValue: (r) => r.status,
+	},
+];
+
+const rosterColumns: GrandTableColumn<ComplianceRosterRow>[] = [
+	{ key: "schoolId", label: "ID" },
+	{ key: "name", label: "Name" },
+	{ key: "course", label: "Course" },
+	{ key: "department", label: "Department" },
+	{ key: "year", label: "Year" },
+	{ key: "section", label: "Section" },
+	{
+		key: "progress",
+		label: "Progress",
+		getSortValue: (r) => (r.totalReqs > 0 ? r.progressedReqs / r.totalReqs : 0),
+		render: (r) => (
+			<span className="font-mono text-sm font-bold text-gray-700 dark:text-gray-300">
+				{r.progressedReqs}/{r.totalReqs}
+			</span>
+		),
+		getCsvValue: (r) => `${r.progressedReqs}/${r.totalReqs}`,
+	},
+	{
+		key: "overallStatus",
+		label: "Status",
+		render: (r) => statusPill(r.overallStatus),
+		getSortValue: (r) => r.overallStatus,
+		getCsvValue: (r) => r.overallStatus,
+	},
+];
+
+const membershipColumns: GrandTableColumn<ReportLedgerMembership>[] = [
+	{ key: "schoolId", label: "Student ID" },
+	{ key: "studentName", label: "Student" },
+	{ key: "org", label: "Org" },
+	{ key: "position", label: "Position" },
+	{ key: "joinedAt", label: "Date Joined", render: (r) => formatDate(r.joinedAt) },
+	{
+		key: "status",
+		label: "Status",
+		render: (r) => statusPill(r.status),
+		getSortValue: (r) => r.status,
+		getCsvValue: (r) => r.status,
+	},
+];
+
+const violationColumns: GrandTableColumn<ReportLedgerViolation>[] = [
+	{ key: "caseNumber", label: "Case Number" },
+	{ key: "schoolId", label: "Student ID" },
+	{ key: "studentName", label: "Student" },
+	{ key: "offenseTitle", label: "Offense" },
+	{ key: "severity", label: "Severity" },
+	{ key: "incidentDate", label: "Incident Date", render: (r) => formatDate(r.incidentDate) },
+	{
+		key: "status",
+		label: "Status",
+		render: (r) => statusPill(r.status),
+		getSortValue: (r) => r.status,
+		getCsvValue: (r) => r.status,
+	},
+];
+
+const docColumns: GrandTableColumn<ReportLedgerDocSubmission>[] = [
+	{ key: "schoolId", label: "Student ID" },
+	{ key: "studentName", label: "Student" },
+	{ key: "type", label: "Type" },
+	{ key: "filename", label: "Filename" },
+	{ key: "date", label: "Date", render: (r) => formatDate(r.date) },
+	{
+		key: "status",
+		label: "Status",
+		render: (r) => statusPill(r.status),
+		getSortValue: (r) => r.status,
+		getCsvValue: (r) => r.status,
+	},
+];
+
+const clearanceColumns: GrandTableColumn<ReportLedgerClearance>[] = [
+	{ key: "schoolId", label: "Student ID" },
+	{ key: "studentName", label: "Student" },
+	{ key: "requirement", label: "Requirement" },
+	{
+		key: "status",
+		label: "Status",
+		render: (r) => statusPill(r.status),
+		getSortValue: (r) => r.status,
+		getCsvValue: (r) => r.status,
+	},
+	{ key: "verifiedBy", label: "Verified By", render: (r) => r.verifiedBy ?? "—" },
+	{ key: "verifiedAt", label: "Verified At", render: (r) => formatDate(r.verifiedAt) },
+];
+
+const importRowColumns: GrandTableColumn<ImportBatchRow>[] = [
+	{ key: "rowNumber", label: "Row #", getSortValue: (r) => r.rowNumber },
+	{ key: "schoolId", label: "Student ID" },
+	{ key: "firstName", label: "First Name" },
+	{ key: "lastName", label: "Last Name" },
+	{ key: "course", label: "Course" },
+	{ key: "yearLevel", label: "Year" },
+	{ key: "section", label: "Section" },
+	{ key: "department", label: "Department" },
+	{ key: "campus", label: "Campus" },
+	{
+		key: "action",
+		label: "Action",
+		render: (r) => statusPill(r.action),
+		getSortValue: (r) => r.action,
+		getCsvValue: (r) => r.action,
+	},
+];
+
+const Report: React.FC = () => {
+	const [activeTab, setActiveTab] = useState<ReportTabId>("archive");
+	const [searchTerm, setSearchTerm] = useState("");
+	const [selectedReport, setSelectedStudent] = useState<OrganizationReport | null>(null);
+	const [selectedCategory, setSelectedCategory] = useState<string>("All");
+
+	const [ledgers, setLedgers] = useState<ReportLedgersResponse | null>(null);
+	const [ledgersLoading, setLedgersLoading] = useState(false);
+	const [ledgersError, setLedgersError] = useState<string | null>(null);
+
+	const [batches, setBatches] = useState<ReportLedgerImport[]>([]);
+	const [batchesLoading, setBatchesLoading] = useState(false);
+	const [batchesError, setBatchesError] = useState<string | null>(null);
+
+	const [selectedBatch, setSelectedBatch] = useState<{ meta: ReportLedgerImport; rows: ImportBatchRow[] } | null>(null);
+	const [batchDetailLoading, setBatchDetailLoading] = useState(false);
+	const [batchDetailError, setBatchDetailError] = useState<string | null>(null);
+
+	const needsLedgers = activeTab !== "archive" && activeTab !== "imports";
+	const needsBatches = activeTab === "imports";
+
+	useEffect(() => {
+		if (needsLedgers) {
+			if (ledgers) return;
+			const load = async () => {
+				setLedgersLoading(true);
+				setLedgersError(null);
+				try {
+					const data = await api.reports.getLedgers();
+					setLedgers(data);
+				} catch (e) {
+					setLedgersError(e instanceof Error ? e.message : "Could not load report records");
+				} finally {
+					setLedgersLoading(false);
+				}
+			};
+			load();
+		}
+		if (needsBatches) {
+			if (batches.length > 0) return;
+			const load = async () => {
+				setBatchesLoading(true);
+				setBatchesError(null);
+				try {
+					const data = await api.reports.getImportBatches();
+					setBatches(data);
+				} catch (e) {
+					setBatchesError(e instanceof Error ? e.message : "Could not load import batches");
+				} finally {
+					setBatchesLoading(false);
+				}
+			};
+			load();
+		}
+	}, [needsLedgers, needsBatches, ledgers, batches.length]);
+
+	const openBatch = async (batch: ReportLedgerImport) => {
+		setBatchDetailLoading(true);
+		setBatchDetailError(null);
+		try {
+			const detail = await api.reports.getImportBatch(batch.id);
+			setSelectedBatch({ meta: batch, rows: detail.rows });
+		} catch (e) {
+			setBatchDetailError(e instanceof Error ? e.message : "Could not load batch contents");
+		} finally {
+			setBatchDetailLoading(false);
+		}
+	};
+
+	const backToList = () => {
+		setSelectedBatch(null);
+		setBatchDetailError(null);
+	};
+
+	const renderGrandTable = <T,>(title: string, subtitle: string, columns: GrandTableColumn<T>[], rows: T[], csvFileName: string, emptyMessage: string) => {
+		return (
+			<div className="space-y-8">
+				<div className="flex items-baseline justify-between flex-wrap gap-4">
+					<div className="text-left">
+						<h2 className="text-2xl font-black text-gray-900 dark:text-gray-100 tracking-tight uppercase leading-none">{title}</h2>
+						<p className="text-sm font-bold text-gray-400 dark:text-gray-500 uppercase tracking-widest mt-3">
+							{subtitle} <span className="text-primary-900 dark:text-primary-400 font-black ml-1">• {formatTerm(ledgers?.activeTerm)}</span>
+						</p>
+					</div>
+				</div>
+				<GrandTable columns={columns} rows={rows} csvFileName={csvFileName} emptyMessage={emptyMessage} />
+			</div>
+		);
+	};
+
+	const formatTerm = (t: string | undefined): string => {
+		if (!t) return "";
+		return t.replace(/_/g, " ");
+	};
+
+	return (
+		<div className="space-y-12 animate-in fade-in slide-in-from-bottom-4 duration-500">
+			{/* Tab Bar */}
+			<div className="flex flex-wrap items-center gap-3">
+				{TABS.map((tab) => {
+					const Icon = tab.icon;
+					const active = activeTab === tab.id;
+					return (
+						<button
+							key={tab.id}
+							onClick={() => setActiveTab(tab.id)}
+							className={`inline-flex items-center gap-2 px-5 py-3 rounded-2xl text-[10px] font-black uppercase tracking-widest border transition-all ${
+								active
+									? "bg-primary-900 text-white border-primary-900 shadow-lg shadow-primary-900/20"
+									: "bg-white dark:bg-gray-900 text-gray-500 dark:text-gray-400 border-gray-100 dark:border-gray-800 hover:border-primary-900 dark:hover:border-primary-400 hover:text-primary-900 dark:hover:text-primary-400"
+							}`}
+						>
+							<Icon className="h-4 w-4" />
+							{tab.label}
+						</button>
+					);
+				})}
+			</div>
+
+			{/* Type B: Grand Table section wrapper for non-archive, non-imports tabs */}
+			{activeTab !== "archive" && activeTab !== "imports" ? (
+				ledgersLoading ? (
+					<div className="py-24 flex flex-col items-center justify-center gap-4">
+						<Loader2 className="h-8 w-8 animate-spin text-primary-900 dark:text-primary-400" />
+						<p className="text-xs font-black text-gray-400 uppercase tracking-widest">Loading report records...</p>
+					</div>
+				) : ledgersError ? (
+					<Card className="border-none shadow-sm p-10 bg-white dark:bg-gray-900">
+						<p className="text-sm font-bold text-red-600 dark:text-red-400">{ledgersError}</p>
+					</Card>
+				) : ledgers ? (
+					<>
+						{activeTab === "students" &&
+							renderGrandTable("Student Records", "Master student registry", studentColumns, ledgers.students, "student-records.csv", "No student records")}
+						{activeTab === "roster" &&
+							renderGrandTable("Compliance Roster", "Per-student clearance progress", rosterColumns, ledgers.roster, "compliance-roster.csv", "No roster data for the active term")}
+						{activeTab === "memberships" &&
+							renderGrandTable("Org Memberships", "Organization membership records", membershipColumns, ledgers.memberships, "org-memberships.csv", "No membership records")}
+						{activeTab === "violations" &&
+							renderGrandTable("Violation Records", "Student violation ledgers", violationColumns, ledgers.violations, "violation-records.csv", "No violation records yet")}
+						{activeTab === "documents" &&
+							renderGrandTable("Doc Submissions", "Submitted requirement documents", docColumns, ledgers.docSubmissions, "doc-submissions.csv", "No document submissions yet")}
+						{activeTab === "clearances" &&
+							renderGrandTable("Clearance Status", "Per-requirement clearance state", clearanceColumns, ledgers.clearances, "clearance-status.csv", "No clearance records for the active term")}
+					</>
+				) : null
+			) : null}
+
+			{/* Type A: Imported File Content */}
+			{activeTab === "imports" ? (
+				selectedBatch ? (
+					<div className="space-y-8">
+						<button
+							onClick={backToList}
+							className="inline-flex items-center gap-2 px-4 py-2.5 rounded-2xl bg-white dark:bg-gray-900 border border-gray-100 dark:border-gray-800 text-[10px] font-black uppercase tracking-widest text-gray-500 dark:text-gray-400 hover:border-primary-900 dark:hover:border-primary-400 hover:text-primary-900 dark:hover:text-primary-400 transition-all"
+						>
+							<ChevronLeft className="h-4 w-4" />
+							Back to batches
+						</button>
+						<div className="flex items-baseline justify-between flex-wrap gap-4">
+							<div className="text-left">
+								<h2 className="text-2xl font-black text-gray-900 dark:text-gray-100 tracking-tight uppercase leading-none">{selectedBatch.meta.fileName}</h2>
+								<p className="text-sm font-bold text-gray-400 dark:text-gray-500 uppercase tracking-widest mt-3">
+									{formatTerm(selectedBatch.meta.term)} • Imported {formatDate(selectedBatch.meta.importedAt)}
+								</p>
+							</div>
+							<div className="flex items-center gap-3">
+								<Badge color="success" className="rounded-full px-4 py-1.5 uppercase text-[10px] font-black tracking-widest">{selectedBatch.meta.createdCount} created</Badge>
+								<Badge color="blue" className="rounded-full px-4 py-1.5 uppercase text-[10px] font-black tracking-widest">{selectedBatch.meta.updatedCount} updated</Badge>
+							</div>
+						</div>
+						{batchDetailLoading ? (
+							<Card className="border-none shadow-sm p-10 bg-white dark:bg-gray-900 flex items-center justify-center gap-3">
+								<Loader2 className="h-6 w-6 animate-spin text-primary-900 dark:text-primary-400" />
+								<p className="text-xs font-black text-gray-400 uppercase tracking-widest">Loading batch contents...</p>
+							</Card>
+						) : batchDetailError ? (
+							<Card className="border-none shadow-sm p-10 bg-white dark:bg-gray-900">
+								<p className="text-sm font-bold text-red-600 dark:text-red-400">{batchDetailError}</p>
+							</Card>
+						) : (
+							<GrandTable
+								columns={importRowColumns}
+								rows={selectedBatch.rows}
+								csvFileName={`${selectedBatch.meta.fileName.replace(/\.[^.]+$/, "")}-contents.csv`}
+								emptyMessage="This file contained no usable rows"
+								searchKeys={(r) => `${r.schoolId} ${r.firstName} ${r.lastName} ${r.course}`}
+							/>
+						)}
+					</div>
+				) : (
+					<div className="space-y-8">
+						<div className="text-left">
+							<h2 className="text-2xl font-black text-gray-900 dark:text-gray-100 tracking-tight uppercase leading-none">Imported File Content</h2>
+							<p className="text-sm font-bold text-gray-400 dark:text-gray-500 uppercase tracking-widest mt-3">
+								Exact contents of each imported file, preserved at import time
+							</p>
+						</div>
+						{batchesLoading ? (
+							<Card className="border-none shadow-sm p-10 bg-white dark:bg-gray-900 flex items-center justify-center gap-3">
+								<Loader2 className="h-6 w-6 animate-spin text-primary-900 dark:text-primary-400" />
+								<p className="text-xs font-black text-gray-400 uppercase tracking-widest">Loading import batches...</p>
+							</Card>
+						) : batchesError ? (
+							<Card className="border-none shadow-sm p-10 bg-white dark:bg-gray-900">
+								<p className="text-sm font-bold text-red-600 dark:text-red-400">{batchesError}</p>
+							</Card>
+						) : (
+							<div className="overflow-x-auto">
+								<table className="min-w-full divide-y divide-gray-50 dark:divide-gray-800 text-left">
+									<thead>
+										<tr className="bg-gray-50/50 dark:bg-gray-800/50">
+											<th className="px-10 py-6 text-[10px] font-black uppercase tracking-[0.2em] text-gray-400 dark:text-gray-500">File</th>
+											<th className="px-10 py-6 text-[10px] font-black uppercase tracking-[0.2em] text-gray-400 dark:text-gray-500">Term</th>
+											<th className="px-10 py-6 text-[10px] font-black uppercase tracking-[0.2em] text-gray-400 dark:text-gray-500">Created</th>
+											<th className="px-10 py-6 text-[10px] font-black uppercase tracking-[0.2em] text-gray-400 dark:text-gray-500">Updated</th>
+											<th className="px-10 py-6 text-[10px] font-black uppercase tracking-[0.2em] text-gray-400 dark:text-gray-500">Imported</th>
+											<th className="px-10 py-6 text-[10px] font-black uppercase tracking-[0.2em] text-gray-400 dark:text-gray-500 text-right">Action</th>
+										</tr>
+									</thead>
+									<tbody className="divide-y divide-gray-50 dark:divide-gray-800 bg-white dark:bg-gray-900">
+										{batches.length === 0 ? (
+											<tr>
+												<td colSpan={6}>
+													<div className="py-16 flex flex-col items-center justify-center gap-4 text-center">
+														<div className="h-12 w-12 rounded-2xl bg-gray-50 dark:bg-gray-800 flex items-center justify-center text-gray-400 dark:text-gray-500">
+															<FileInput size={22} />
+														</div>
+														<p className="text-sm font-bold text-gray-400 dark:text-gray-500 uppercase tracking-widest">No imports yet</p>
+													</div>
+												</td>
+											</tr>
+										) : (
+											batches.map((batch) => (
+												<tr
+													key={batch.id}
+													onClick={() => openBatch(batch)}
+													className="group hover:bg-primary-50/30 dark:hover:bg-primary-900/5 transition-colors cursor-pointer"
+												>
+													<td className="whitespace-nowrap px-10 py-6">
+														<div className="flex items-center gap-5">
+															<div className="h-11 w-11 rounded-2xl bg-primary-900/5 dark:bg-primary-400/10 flex items-center justify-center text-primary-900 dark:text-primary-400 group-hover:bg-primary-900 dark:group-hover:bg-primary-400 group-hover:text-white dark:group-hover:text-black transition-all">
+																<FileInput size={19} />
+															</div>
+															<p className="text-base font-black text-gray-900 dark:text-gray-100 font-mono tracking-tight group-hover:text-primary-900 dark:group-hover:text-primary-400 transition-colors">
+																{batch.fileName}
+															</p>
+														</div>
+													</td>
+													<td className="whitespace-nowrap px-10 py-6">{formatTerm(batch.term)}</td>
+													<td className="whitespace-nowrap px-10 py-6">
+														<Badge color="success" className="rounded-full px-3 py-1 text-[10px] font-black uppercase tracking-widest">{batch.createdCount}</Badge>
+													</td>
+													<td className="whitespace-nowrap px-10 py-6">
+														<Badge color="blue" className="rounded-full px-3 py-1 text-[10px] font-black uppercase tracking-widest">{batch.updatedCount}</Badge>
+													</td>
+													<td className="whitespace-nowrap px-10 py-6 text-sm font-bold text-gray-500 dark:text-gray-400">
+														{formatDate(batch.importedAt)}
+													</td>
+													<td className="whitespace-nowrap px-10 py-6 text-right">
+														<div className="inline-flex items-center gap-2 px-5 py-2.5 rounded-2xl bg-white dark:bg-gray-800 border border-gray-100 dark:border-gray-700 text-[10px] font-black uppercase tracking-widest text-gray-600 dark:text-gray-400 group-hover:border-primary-900 dark:group-hover:border-primary-400 group-hover:text-primary-900 dark:group-hover:text-primary-400 transition-all">
+															<ExternalLink className="h-4 w-4" />
+															View
+														</div>
+													</td>
+												</tr>
+											))
+										)}
+									</tbody>
+								</table>
+							</div>
+						)}
+					</div>
+				)
+			) : null}
+
+			{/* Organization Archive (tab 1) — preserved */}
+			{activeTab === "archive" ? (
+				<OrganizationArchiveSection
+					searchTerm={searchTerm}
+					setSearchTerm={setSearchTerm}
+					selectedCategory={selectedCategory}
+					setSelectedCategory={setSelectedCategory}
+					onInspect={(r) => setSelectedStudent(r)}
+				/>
+			) : null}
+
+			<ReportViewerModal
+				report={selectedReport}
+				onClose={() => setSelectedStudent(null)}
 			/>
 		</div>
 	);

@@ -112,7 +112,9 @@ const DataIntegration: React.FC = () => {
 			setValidationResult(null);
 			setSuccessMessage(res.message || `Successfully imported ${res.importedCount} student records.`);
 			loadHistory();
-			toast.success("Import Complete", res.importedCount > 0 ? `${res.importedCount} student(s) imported` : res.message);
+			const created = res.importedCount ?? 0;
+			const updated = res.updatedCount ?? 0;
+			toast.success("Import Complete", created > 0 ? `${created} student(s) imported` : `${updated} student(s) updated`);
 		} catch (err) {
 			if (err instanceof DataImportError) {
 				const issues = err.invalidRecords
@@ -327,7 +329,7 @@ const DataIntegration: React.FC = () => {
 										Import Date
 									</th>
 									<th className="px-10 py-6 text-[10px] font-black uppercase tracking-widest text-gray-400">
-										Rows Imported
+										Imported / Updated
 									</th>
 									<th className="px-10 py-6 text-[10px] font-black uppercase tracking-widest text-gray-400">
 										Status
@@ -377,7 +379,7 @@ const DataIntegration: React.FC = () => {
 											{new Date(row.date).toLocaleDateString()}
 										</td>
 										<td className="px-10 py-6 text-xs font-semibold text-gray-900 dark:text-white">
-											{row.importedCount}
+											{row.importedCount}{row.updatedCount ? ` / ${row.updatedCount}` : ""}
 										</td>
 										<td className="px-10 py-6">
 											<Badge
@@ -458,9 +460,9 @@ const DataIntegration: React.FC = () => {
 								<p className="text-[10px] font-black uppercase tracking-widest text-amber-700 dark:text-amber-400">File Duplicates</p>
 								<p className="text-2xl font-black text-amber-700 dark:text-amber-400 mt-1">{validationResult.duplicateCount}</p>
 							</div>
-							<div className="p-4 rounded-2xl bg-red-50 dark:bg-red-900/20 border border-red-100 dark:border-red-800">
-								<p className="text-[10px] font-black uppercase tracking-widest text-red-700 dark:text-red-400">Existing in DB</p>
-								<p className="text-2xl font-black text-red-700 dark:text-red-400 mt-1">{validationResult.existingCount}</p>
+							<div className="p-4 rounded-2xl bg-blue-50 dark:bg-blue-900/20 border border-blue-100 dark:border-blue-800">
+								<p className="text-[10px] font-black uppercase tracking-widest text-blue-700 dark:text-blue-400">To Be Updated</p>
+								<p className="text-2xl font-black text-blue-700 dark:text-blue-400 mt-1">{validationResult.existingCount}</p>
 							</div>
 						</div>
 
@@ -485,7 +487,11 @@ const DataIntegration: React.FC = () => {
 											<td className="px-4 py-3 font-medium text-gray-600 dark:text-gray-300">{r.course}</td>
 											<td className="px-4 py-3">
 												{r.isValid ? (
-													<Badge color="success" size="xs">Ready</Badge>
+													r.isExistingInDb ? (
+														<Badge color="info" size="xs">Update</Badge>
+													) : (
+														<Badge color="success" size="xs">Ready</Badge>
+													)
 												) : (
 													<div className="flex items-center gap-1 text-red-600 text-[10px]">
 														<AlertCircle size={12} />
@@ -502,7 +508,7 @@ const DataIntegration: React.FC = () => {
 						{/* Action Buttons */}
 						<div className="flex justify-between items-center pt-4 border-t border-gray-100 dark:border-gray-800">
 							<p className="text-xs text-gray-500">
-								{validationResult.validCount} of {validationResult.totalRecords} records will be imported into Neon PostgreSQL.
+								{validationResult.validCount} of {validationResult.totalRecords} records ready. New students will be created; existing students (matching name) will be updated with the file's info.
 							</p>
 							<div className="flex gap-4">
 								<Button color="gray" onClick={() => setShowValidationModal(false)}>
@@ -513,7 +519,7 @@ const DataIntegration: React.FC = () => {
 									className="bg-primary-900 hover:bg-black"
 									onClick={handleExecuteImport}
 								>
-									{isImporting ? "Importing to Database..." : `Import ${validationResult.validCount} Students`}
+									{isImporting ? "Importing to Database..." : `Import ${validationResult.validCount} Records`}
 								</Button>
 							</div>
 						</div>

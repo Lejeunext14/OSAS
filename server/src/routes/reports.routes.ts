@@ -1,7 +1,14 @@
 import { Router, Request, Response } from 'express';
 import { authenticateToken, requireRoles } from '../middleware/auth.middleware';
 import { UserRole } from '@prisma/client';
-import { computeComplianceSummary, buildSasWorkbook, computeClearanceAnalytics } from '../services/reports.service';
+import {
+  computeComplianceSummary,
+  buildSasWorkbook,
+  computeClearanceAnalytics,
+  computeReportLedgers,
+  listImportBatches,
+  getImportBatchDetail,
+} from '../services/reports.service';
 
 export const reportsRouter = Router();
 
@@ -39,6 +46,58 @@ reportsRouter.get(
     } catch (error) {
       console.error('Reports analytics error:', error);
       res.status(500).json({ error: 'Failed to compute clearance analytics' });
+    }
+  }
+);
+
+// GET /api/v1/reports/ledgers - Master records for the Report page grand table
+reportsRouter.get(
+  '/ledgers',
+  authenticateToken,
+  requireRoles(UserRole.ADMIN),
+  async (req: Request, res: Response) => {
+    try {
+      const ledgers = await computeReportLedgers();
+      res.json(ledgers);
+    } catch (error) {
+      console.error('Reports ledgers error:', error);
+      res.status(500).json({ error: 'Failed to load report ledgers' });
+    }
+  }
+);
+
+// GET /api/v1/reports/import-batches - Imported File Content (Type A) batch list
+reportsRouter.get(
+  '/import-batches',
+  authenticateToken,
+  requireRoles(UserRole.ADMIN),
+  async (req: Request, res: Response) => {
+    try {
+      const batches = await listImportBatches();
+      res.json(batches);
+    } catch (error) {
+      console.error('Reports import-batches error:', error);
+      res.status(500).json({ error: 'Failed to load import batches' });
+    }
+  }
+);
+
+// GET /api/v1/reports/import-batches/:id - Rows of one imported file
+reportsRouter.get(
+  '/import-batches/:id',
+  authenticateToken,
+  requireRoles(UserRole.ADMIN),
+  async (req: Request, res: Response) => {
+    try {
+      const detail = await getImportBatchDetail(String(req.params.id));
+      if (!detail) {
+        res.status(404).json({ error: 'Import batch not found' });
+        return;
+      }
+      res.json(detail);
+    } catch (error) {
+      console.error('Reports import-batch detail error:', error);
+      res.status(500).json({ error: 'Failed to load import batch detail' });
     }
   }
 );

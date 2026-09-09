@@ -275,3 +275,284 @@ export async function computeClearanceAnalytics(): Promise<ClearanceAnalytics | 
     weekly,
   };
 }
+
+export interface ReportLedgerStudent {
+  id: string;
+  schoolId: string;
+  name: string;
+  course: string | null;
+  yearLevel: string | null;
+  section: string | null;
+  department: string | null;
+  campus: string | null;
+  status: string;
+}
+
+export interface ReportLedgerMembership {
+  id: string;
+  schoolId: string;
+  studentName: string;
+  org: string;
+  position: string;
+  joinedAt: string;
+  status: string;
+}
+
+export interface ReportLedgerViolation {
+  id: string;
+  caseNumber: string;
+  offenseTitle: string;
+  description: string;
+  severity: string;
+  status: string;
+  incidentDate: string;
+  schoolId: string;
+  studentName: string;
+}
+
+export interface ReportLedgerDocSubmission {
+  id: string;
+  schoolId: string;
+  studentName: string;
+  type: string;
+  filename: string;
+  date: string;
+  status: string;
+}
+
+export interface ReportLedgerClearance {
+  id: string;
+  schoolId: string;
+  studentName: string;
+  requirement: string;
+  status: string;
+  verifiedBy: string | null;
+  verifiedAt: string | null;
+}
+
+export interface ReportLedgerImport {
+  id: string;
+  fileName: string;
+  term: string;
+  createdCount: number;
+  updatedCount: number;
+  importedAt: string;
+}
+
+export interface ReportLedgers {
+  activeTerm: string;
+  students: ReportLedgerStudent[];
+  roster: ComplianceRosterRow[];
+  memberships: ReportLedgerMembership[];
+  violations: ReportLedgerViolation[];
+  docSubmissions: ReportLedgerDocSubmission[];
+  clearances: ReportLedgerClearance[];
+  imports: ReportLedgerImport[];
+}
+
+function fullName(p: { firstName: string | null; lastName: string | null } | null): string {
+  return p ? `${p.firstName || ''} ${p.lastName || ''}`.trim() : '';
+}
+
+function schoolIdOf(p: { schoolId: string | null } | null, loginId: string): string {
+  return p?.schoolId || loginId;
+}
+
+function toIso(value: Date | null | undefined): string {
+  return value ? value.toISOString() : '';
+}
+
+/**
+ * Aggregate master records for the Report page grand table (Type B). Reuses the
+ * roster from computeComplianceSummary so the Compliance Roster tab always
+ * agrees with the dashboard.
+ */
+export async function computeReportLedgers(): Promise<ReportLedgers> {
+  const activeTerm = await prisma.academicTerm.findFirst({ where: { isActive: true } });
+  const termLabel = activeTerm ? `${activeTerm.academicYear} ${activeTerm.term}` : 'No Active Term';
+
+  const [summary, students, memberships, violations, docSubmissions, clearances, imports] = await Promise.all([
+    computeComplianceSummary(),
+    prisma.user.findMany({
+      where: { role: UserRole.STUDENT },
+      include: { profile: true },
+      orderBy: [{ profile: { lastName: 'asc' } }, { loginId: 'asc' }],
+    }),
+    prisma.orgMembership.findMany({
+      include: {
+        organization: true,
+        user: { include: { profile: true } },
+      },
+      orderBy: { joinedAt: 'desc' },
+    }),
+    prisma.studentViolation.findMany({
+      include: {
+        student: { include: { profile: true } },
+      },
+      orderBy: { incidentDate: 'desc' },
+      take: 500,
+    }),
+    prisma.studentRequirement.findMany({
+      where: {
+        proofDocumentUrl: { not: null },
+      },
+      include: {
+        requirement: true,
+        student: { include: { profile: true } },
+      },
+      orderBy: { updatedAt: 'desc' },
+      take: 500,
+    }),
+    prisma.studentRequirement.findMany({
+      include: {
+        requirement: true,
+        student: { include: { profile: true } },
+        verifiedBy: { include: { profile: true } },
+      },
+      orderBy: { updatedAt: 'desc' },
+      take: 500,
+    }),
+    prisma.importBatch.findMany({
+      orderBy: { importedAt: 'desc' },
+      take: 10,
+    }),
+  ]);
+
+  const studentsLedger: ReportLedgerStudent[] = students.map((st) => ({
+    id: st.id,
+    schoolId: schoolIdOf(st.profile, st.loginId),
+    name: fullName(st.profile),
+    course: st.profile?.course ?? null,
+    yearLevel: st.profile?.yearLevel ?? null,
+    section: st.profile?.section ?? null,
+    department: st.profile?.department ?? 'Unassigned',
+    campus: st.profile?.campus ?? null,
+    status: st.profile?.status ?? '',
+  }));
+
+  const membershipsLedger: ReportLedgerMembership[] = memberships.map((m) => ({
+    id: m.id,
+    schoolId: schoolIdOf(m.user.profile, m.user.loginId),
+    studentName: fullName(m.user.profile),
+    org: m.organization.orgCode,
+    position: m.role,
+    joinedAt: toIso(m.joinedAt),
+    status: m.status,
+  }));
+
+  const violationsLedger: ReportLedgerViolation[] = violations.map((v) => ({
+    id: v.id,
+    caseNumber: v.caseNumber,
+    offenseTitle: v.offenseTitle,
+    description: v.description,
+    severity: v.severity,
+    status: v.status,
+    incidentDate: toIso(v.incidentDate),
+    schoolId: schoolIdOf(v.student.profile, v.student.loginId),
+    studentName: fullName(v.student.profile),
+  }));
+
+  const docSubmissionsLedger: ReportLedgerDocSubmission[] = docSubmissions.map((sr) => ({
+    id: sr.id,
+    schoolId: schoolIdOf(sr.student.profile, sr.student.loginId),
+    studentName: fullName(sr.student.profile),
+    type: sr.requirement.name,
+    filename: sr.proofDocumentUrl ? basenameFromUrl(sr.proofDocumentUrl) : '',
+    date: toIso(sr.updatedAt),
+    status: sr.status,
+  }));
+
+  const clearancesLedger: ReportLedgerClearance[] = clearances.map((sr) => ({
+    id: sr.id,
+    schoolId: schoolIdOf(sr.student.profile, sr.student.loginId),
+    studentName: fullName(sr.student.profile),
+    requirement: sr.requirement.name,
+    status: sr.status,
+    verifiedBy: sr.verifiedBy ? fullName(sr.verifiedBy.profile) : null,
+    verifiedAt: toIso(sr.verifiedAt) || null,
+  }));
+
+  const importsLedger: ReportLedgerImport[] = imports.map((b) => ({
+    id: b.id,
+    fileName: b.fileName,
+    term: b.term,
+    createdCount: b.createdCount,
+    updatedCount: b.updatedCount,
+    importedAt: toIso(b.importedAt),
+  }));
+
+  return {
+    activeTerm: termLabel,
+    students: studentsLedger,
+    roster: summary.roster,
+    memberships: membershipsLedger,
+    violations: violationsLedger,
+    docSubmissions: docSubmissionsLedger,
+    clearances: clearancesLedger,
+    imports: importsLedger,
+  };
+}
+
+export interface ImportBatchRow {
+  rowNumber: number;
+  schoolId: string;
+  firstName: string;
+  lastName: string;
+  course: string;
+  yearLevel: string;
+  section: string;
+  department: string;
+  campus: string;
+  action: 'CREATED' | 'UPDATED';
+}
+
+export interface ImportBatchDetail {
+  id: string;
+  fileName: string;
+  term: string;
+  createdCount: number;
+  updatedCount: number;
+  importedAt: string;
+  rows: ImportBatchRow[];
+}
+
+function basenameFromUrl(url: string): string {
+  try {
+    const pathname = new URL(url, 'https://local.invalid').pathname;
+    const name = decodeURIComponent(pathname.split('/').pop() || '');
+    return name || url;
+  } catch {
+    return url;
+  }
+}
+
+export async function listImportBatches(): Promise<ReportLedgerImport[]> {
+  const batches = await prisma.importBatch.findMany({
+    orderBy: { importedAt: 'desc' },
+    take: 20,
+  });
+  return batches.map((b) => ({
+    id: b.id,
+    fileName: b.fileName,
+    term: b.term,
+    createdCount: b.createdCount,
+    updatedCount: b.updatedCount,
+    importedAt: toIso(b.importedAt),
+  }));
+}
+
+export async function getImportBatchDetail(id: string): Promise<ImportBatchDetail | null> {
+  const batch = await prisma.importBatch.findUnique({ where: { id } });
+  if (!batch) return null;
+
+  const rows = Array.isArray(batch.rows) ? (batch.rows as unknown as ImportBatchRow[]) : [];
+  return {
+    id: batch.id,
+    fileName: batch.fileName,
+    term: batch.term,
+    createdCount: batch.createdCount,
+    updatedCount: batch.updatedCount,
+    importedAt: toIso(batch.importedAt),
+    rows,
+  };
+}
