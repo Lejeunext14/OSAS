@@ -1,10 +1,20 @@
 import { app } from './app';
 import { syncTermsOnStartup } from './services/termScheduler.service';
 
-const PORT = process.env.PORT || 5000;
+const PORT = Number(process.env.PORT) || 5000;
 
-app.listen(PORT, () => {
-  console.log(`🚀 OMSCSync Backend API server running on http://localhost:${PORT}`);
+const server = app.listen(PORT, () => {
+  console.log(`OMSCSync Backend API server running on http://localhost:${PORT}`);
+});
+
+server.on('error', (err: NodeJS.ErrnoException) => {
+  if (err.code === 'EADDRINUSE') {
+    console.error(`Port ${PORT} is already in use.`);
+    console.error(`   Kill the stale process, e.g.:  lsof -ti :${PORT} | xargs kill -9`);
+    console.error(`   Or use a different port:  PORT=${PORT + 1} npm run server`);
+    process.exit(1);
+  }
+  throw err;
 });
 
 // Auto-sync academic terms on startup: advance the active term if it has

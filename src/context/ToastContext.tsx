@@ -25,6 +25,7 @@ const ToastContext = createContext<ToastContextType | undefined>(undefined);
 
 const MAX_TOASTS = 4;
 const AUTO_DISMISS_MS = 4000;
+const STICKY_AUTO_DISMISS_MS = 8000;
 
 const TOAST_STYLES: Record<
 	ToastType,
@@ -78,9 +79,7 @@ export const ToastProvider: React.FC<{ children: React.ReactNode }> = ({ childre
 				const next = [...deduped, { id, type, title, message, sticky: !!sticky }];
 				return next.length > MAX_TOASTS ? next.slice(next.length - MAX_TOASTS) : next;
 			});
-			if (!sticky) {
-				setTimeout(() => dismiss(id), AUTO_DISMISS_MS);
-			}
+			setTimeout(() => dismiss(id), sticky ? STICKY_AUTO_DISMISS_MS : AUTO_DISMISS_MS);
 		},
 		[dismiss],
 	);

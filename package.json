@@ -5,8 +5,8 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "server": "tsx server/src/index.ts",
-    "server:watch": "tsx watch server/src/index.ts",
+    "server": "tsx scripts/free-port.ts && tsx server/src/index.ts",
+    "server:watch": "tsx scripts/free-port.ts && tsx watch server/src/index.ts",
     "build": "tsc -b && vite build",
     "lint": "eslint .",
     "preview": "vite preview",

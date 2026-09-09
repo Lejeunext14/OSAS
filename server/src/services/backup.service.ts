@@ -12,8 +12,20 @@ export type BackupResult =
 const PG_DUMP = 'pg_dump';
 const PG_RESTORE = 'pg_restore';
 
+// Prisma-/Neon-pooler-specific query params that libpq (pg_dump/pg_restore) rejects.
+const NON_LIBPQ_PARAMS = new Set(['pool_timeout', 'connection_limit', 'pgbouncer', 'channel_binding']);
+
 function dbUrl(): string {
-  return process.env.DATABASE_URL_UNPOOLED || process.env.DATABASE_URL || '';
+  const raw = process.env.DATABASE_URL_UNPOOLED || process.env.DATABASE_URL || '';
+  try {
+    const url = new URL(raw);
+    for (const key of [...url.searchParams.keys()]) {
+      if (NON_LIBPQ_PARAMS.has(key)) url.searchParams.delete(key);
+    }
+    return url.toString();
+  } catch {
+    return raw;
+  }
 }
 
 function backupDir(): string {
