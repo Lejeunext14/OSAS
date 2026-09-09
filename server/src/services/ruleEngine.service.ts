@@ -1,5 +1,5 @@
 import { prisma } from '../lib/prisma';
-import { Prisma, ReqStatus } from '@prisma/client';
+import { Prisma, ReqStatus, ViolationSeverity, ViolationStatus, GoodMoralStatus } from '@prisma/client';
 
 export interface ClearanceEvaluation {
   totalRequirements: number;
@@ -9,6 +9,16 @@ export interface ClearanceEvaluation {
   progressPercentage: number;
   overallStatus: 'CLEARED' | 'IN_PROGRESS' | 'NEEDS_ATTENTION';
   isFullyCleared: boolean;
+}
+
+export interface GoodMoralEvaluation {
+  status: GoodMoralStatus;
+  isEligible: boolean;
+  activeViolationsCount: number;
+  resolvedViolationsCount: number;
+  flags: string[];
+  recommendedAction: string;
+  evaluatedAt: string;
 }
 
 const COURSE_REQUIREMENT_CODES: Record<string, string[]> = {
@@ -171,4 +181,89 @@ export class RuleEngineService {
       isFullyCleared,
     };
   }
+
+  /**
+   * Deterministically evaluates student eligibility for a Good Moral Certificate.
+   * Rules:
+   * 1. If any unresolved violation with severity MAJOR or GRAVE exists -> DISQUALIFIED.
+   * 2. If any violation is UNDER_INVESTIGATION -> REQUIRES_INTERVIEW (cannot issue pending investigation).
+   * 3. If any ACTIVE_RECORD of MODERATE/MINOR severity exists -> IN_SETTLEMENT (must fulfill settlement/sanctions).
+   * 4. If student has unexpunged MAJOR/GRAVE violations even if resolved -> REQUIRES_INTERVIEW (SAS Director review needed).
+   * 5. Otherwise -> ELIGIBLE.
+   */
+  static async evaluateGoodMoralEligibility(
+    studentId: string,
+    db: Prisma.TransactionClient | typeof prisma = prisma
+  ): Promise<GoodMoralEvaluation> {
+    const violations = await db.studentViolation.findMany({
+      where: { studentId },
+      orderBy: { incidentDate: 'desc' },
+    });
+
+    const flags: string[] = [];
+    let status: GoodMoralStatus = GoodMoralStatus.ELIGIBLE;
+    let isEligible = true;
+    let recommendedAction = 'Eligible for Good Moral Certificate issuance.';
+
+    const activeViolations = violations.filter(
+      (v) => v.status === ViolationStatus.ACTIVE_RECORD || v.status === ViolationStatus.UNDER_INVESTIGATION
+    );
+    const resolvedViolations = violations.filter(
+      (v) => v.status === ViolationStatus.RESOLVED || v.status === ViolationStatus.EXPUNGED || v.status === ViolationStatus.DISMISSED
+    );
+
+    const underInvestigation = violations.filter((v) => v.status === ViolationStatus.UNDER_INVESTIGATION);
+    const activeMajorOrGrave = activeViolations.filter(
+      (v) => v.severity === ViolationSeverity.MAJOR || v.severity === ViolationSeverity.GRAVE
+    );
+    const activeModerateOrMinor = activeViolations.filter(
+      (v) => v.severity === ViolationSeverity.MODERATE || v.severity === ViolationSeverity.MINOR
+    );
+    const resolvedMajorOrGrave = violations.filter(
+      (v) =>
+        (v.severity === ViolationSeverity.MAJOR || v.severity === ViolationSeverity.GRAVE) &&
+        v.status === ViolationStatus.RESOLVED
+    );
+
+    if (activeMajorOrGrave.length > 0) {
+      status = GoodMoralStatus.DISQUALIFIED;
+      isEligible = false;
+      flags.push(
+        `Disqualified due to ${activeMajorOrGrave.length} active major/grave disciplinary violation(s): ${activeMajorOrGrave.map((v) => v.offenseTitle).join(', ')}.`
+      );
+      recommendedAction = 'Cannot issue Good Moral Certificate. Case referred to SAS Disciplinary Committee.';
+    } else if (underInvestigation.length > 0) {
+      status = GoodMoralStatus.REQUIRES_INTERVIEW;
+      isEligible = false;
+      flags.push(
+        `${underInvestigation.length} violation case(s) currently under formal investigation: ${underInvestigation.map((v) => v.caseNumber).join(', ')}.`
+      );
+      recommendedAction = 'Hold issuance pending resolution of active investigation. SAS interview required.';
+    } else if (activeModerateOrMinor.length > 0) {
+      status = GoodMoralStatus.IN_SETTLEMENT;
+      isEligible = false;
+      flags.push(
+        `Pending completion of sanctions for ${activeModerateOrMinor.length} minor/moderate record(s): ${activeModerateOrMinor.map((v) => v.offenseTitle).join(', ')}.`
+      );
+      recommendedAction = 'Advise student to submit completion of sanctions / community service rendering to SAS.';
+    } else if (resolvedMajorOrGrave.length > 0) {
+      status = GoodMoralStatus.REQUIRES_INTERVIEW;
+      isEligible = false;
+      flags.push(
+        `Student has prior resolved major/grave record(s). SAS Director special clearance interview required.`
+      );
+      recommendedAction = 'Schedule interview with SAS Director for discretionary clearance endorsement.';
+    }
+
+    return {
+      status,
+      isEligible,
+      activeViolationsCount: activeViolations.length,
+      resolvedViolationsCount: resolvedViolations.length,
+      flags,
+      recommendedAction,
+      evaluatedAt: new Date().toISOString(),
+    };
+  }
 }
+

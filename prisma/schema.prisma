@@ -63,6 +63,43 @@ enum CalendarEventType {
   ADMINISTRATIVE
 }
 
+enum ViolationSeverity {
+  MINOR
+  MODERATE
+  MAJOR
+  GRAVE
+}
+
+enum ViolationStatus {
+  UNDER_INVESTIGATION
+  ACTIVE_RECORD
+  RESOLVED
+  DISMISSED
+  EXPUNGED
+}
+
+enum GoodMoralStatus {
+  ELIGIBLE
+  REQUIRES_INTERVIEW
+  DISQUALIFIED
+  IN_SETTLEMENT
+}
+
+enum AttendanceStatus {
+  PRESENT
+  LATE
+  EXCUSED
+  ABSENT
+}
+
+enum EnrollmentType {
+  REGULAR
+  IRREGULAR
+  TRANSFEREE
+  RETURNEE
+  SHIFTER
+}
+
 model User {
   id           String    @id @default(uuid())
   loginId      String    @unique // studentId (e.g. 903111222), orgId (ORG-SSG), or adminId (ADM555SUPV)
@@ -77,6 +114,10 @@ model User {
   memberships  OrgMembership[]
   requirements StudentRequirement[] @relation("StudentRequirements")
   verifiedReqs StudentRequirement[] @relation("VerifierRequirements")
+  violations   StudentViolation[]   @relation("StudentViolations")
+  encodedViolations StudentViolation[] @relation("EncoderViolations")
+  attendances  EventAttendance[]
+  enrollments  EnrollmentRecord[]
   auditLogs    AuditLog[]
 
   @@map("users")
@@ -96,11 +137,12 @@ model Profile {
   section         String?       // A, B, C
   campus          String?       // San Jose, Sablayan, Mamburao
   bio             String?       @db.Text
-  status          StudentStatus @default(ACTIVE)
-  academicHistory Json?         // Array of past snapshots: [{ year, department, section, semester, academicYear }]
+  status          StudentStatus   @default(ACTIVE)
+  goodMoralStatus GoodMoralStatus @default(ELIGIBLE)
+  academicHistory Json?           // Array of past snapshots: [{ year, department, section, semester, academicYear }]
   
-  createdAt       DateTime      @default(now())
-  updatedAt       DateTime      @updatedAt
+  createdAt       DateTime        @default(now())
+  updatedAt       DateTime        @updatedAt
 
   @@map("profiles")
 }
@@ -152,6 +194,7 @@ model AcademicTerm {
 
   requirements StudentRequirement[]
   events       CalendarEvent[]
+  enrollments  EnrollmentRecord[]
 
   @@unique([academicYear, term])
   @@map("academic_terms")
@@ -209,6 +252,7 @@ model CalendarEvent {
   term         AcademicTerm?     @relation(fields: [termId], references: [id], onDelete: SetNull)
   orgId        String?
   organization Organization?     @relation(fields: [orgId], references: [id], onDelete: SetNull)
+  attendances  EventAttendance[]
   
   createdAt    DateTime          @default(now())
   updatedAt    DateTime          @updatedAt
@@ -254,3 +298,68 @@ model ImportBatch {
 
   @@map("import_batches")
 }
+
+model StudentViolation {
+  id              String            @id @default(uuid())
+  studentId       String
+  student         User              @relation("StudentViolations", fields: [studentId], references: [id], onDelete: Cascade)
+  
+  caseNumber      String            @unique
+  offenseTitle    String
+  description     String            @db.Text
+  severity        ViolationSeverity @default(MINOR)
+  status          ViolationStatus   @default(UNDER_INVESTIGATION)
+  incidentDate    DateTime
+  sanctionDetails String?           @db.Text
+  resolutionNotes String?           @db.Text
+  isResolved      Boolean           @default(false)
+  resolvedAt      DateTime?
+  
+  encodedById     String?
+  encodedBy       User?             @relation("EncoderViolations", fields: [encodedById], references: [id], onDelete: SetNull)
+  
+  createdAt       DateTime          @default(now())
+  updatedAt       DateTime          @updatedAt
+
+  @@map("student_violations")
+}
+
+model EventAttendance {
+  id          String           @id @default(uuid())
+  eventId     String
+  event       CalendarEvent    @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  studentId   String
+  student     User             @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  
+  status      AttendanceStatus @default(PRESENT)
+  checkInTime DateTime         @default(now())
+  remarks     String?
+  
+  createdAt   DateTime         @default(now())
+  updatedAt   DateTime         @updatedAt
+
+  @@unique([eventId, studentId])
+  @@map("event_attendances")
+}
+
+model EnrollmentRecord {
+  id             String         @id @default(uuid())
+  studentId      String
+  student        User           @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  termId         String
+  term           AcademicTerm   @relation(fields: [termId], references: [id], onDelete: Cascade)
+  
+  course         String         // BSIT, BEEd, etc.
+  yearLevel      String         // 1st Year, etc.
+  section        String         // A, B, C
+  enrollmentType EnrollmentType @default(REGULAR)
+  isEnrolled     Boolean        @default(true)
+  unitsEnrolled  Int            @default(0)
+  
+  createdAt      DateTime       @default(now())
+  updatedAt      DateTime       @updatedAt
+
+  @@unique([studentId, termId])
+  @@map("enrollment_records")
+}
+

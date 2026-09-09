@@ -108,6 +108,9 @@ studentsRouter.get('/:id', authenticateToken, async (req: Request, res: Response
         memberships: {
           include: { organization: true },
         },
+        violations: {
+          orderBy: { incidentDate: 'desc' },
+        },
       },
     });
 
@@ -158,10 +161,107 @@ studentsRouter.get('/:id', authenticateToken, async (req: Request, res: Response
         orgName: m.organization.orgName,
         role: m.role,
       })),
+      violations: student.violations.map((v) => ({
+        id: v.id,
+        caseNumber: v.caseNumber,
+        offenseTitle: v.offenseTitle,
+        description: v.description,
+        severity: v.severity,
+        status: v.status,
+        incidentDate: v.incidentDate.toISOString(),
+        sanctionDetails: v.sanctionDetails,
+        resolutionNotes: v.resolutionNotes,
+        isResolved: v.isResolved,
+        resolvedAt: v.resolvedAt ? v.resolvedAt.toISOString() : null,
+      })),
+      goodMoralEvaluation: await RuleEngineService.evaluateGoodMoralEligibility(student.id),
     });
   } catch (error) {
     console.error('Fetch student detail error:', error);
     res.status(500).json({ error: 'Failed to retrieve student record' });
+  }
+});
+
+// GET /api/v1/students/:id/good-moral - Dedicated Good Moral Certificate eligibility pre-check
+studentsRouter.get('/:id/good-moral', authenticateToken, async (req: Request, res: Response) => {
+  try {
+    const id = String(req.params.id);
+    const student = await prisma.user.findFirst({
+      where: {
+        OR: [{ id }, { loginId: id }],
+        role: UserRole.STUDENT,
+      },
+    });
+
+    if (!student) {
+      res.status(404).json({ error: 'Student record not found' });
+      return;
+    }
+
+    if (req.user?.role === UserRole.STUDENT && student.id !== req.user?.userId) {
+      res.status(403).json({ error: 'Forbidden' });
+      return;
+    }
+
+    const evaluation = await RuleEngineService.evaluateGoodMoralEligibility(student.id);
+    res.json(evaluation);
+  } catch (error) {
+    console.error('Good moral evaluation error:', error);
+    res.status(500).json({ error: 'Failed to evaluate good moral eligibility' });
+  }
+});
+
+// GET /api/v1/students/:id/attendance - Get event attendance log for a specific student
+studentsRouter.get('/:id/attendance', authenticateToken, async (req: Request, res: Response) => {
+  try {
+    const id = String(req.params.id);
+    const student = await prisma.user.findFirst({
+      where: {
+        OR: [{ id }, { loginId: id }],
+        role: UserRole.STUDENT,
+      },
+    });
+
+    if (!student) {
+      res.status(404).json({ error: 'Student record not found' });
+      return;
+    }
+
+    if (req.user?.role === UserRole.STUDENT && student.id !== req.user?.userId) {
+      res.status(403).json({ error: 'Forbidden' });
+      return;
+    }
+
+    const attendances = await prisma.eventAttendance.findMany({
+      where: { studentId: student.id },
+      include: {
+        event: {
+          include: { organization: true },
+        },
+      },
+      orderBy: { checkInTime: 'desc' },
+    });
+
+    const formatted = attendances.map((a) => ({
+      id: a.id,
+      status: a.status,
+      checkInTime: a.checkInTime.toISOString(),
+      remarks: a.remarks,
+      event: {
+        id: a.event.id,
+        title: a.event.title,
+        date: a.event.date.toISOString(),
+        time: a.event.time,
+        location: a.event.location,
+        type: a.event.type,
+        organization: a.event.organization?.orgName || 'Institutional',
+      },
+    }));
+
+    res.json(formatted);
+  } catch (error) {
+    console.error('Fetch student attendance error:', error);
+    res.status(500).json({ error: 'Failed to fetch student attendance records' });
   }
 });
 

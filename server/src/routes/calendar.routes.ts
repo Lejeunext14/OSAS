@@ -1,7 +1,7 @@
 import { Router, Request, Response } from 'express';
 import { prisma } from '../lib/prisma';
 import { authenticateToken, requireRoles } from '../middleware/auth.middleware';
-import { UserRole, CalendarEventType, Prisma } from '@prisma/client';
+import { UserRole, CalendarEventType, AttendanceStatus, Prisma } from '@prisma/client';
 
 export const calendarRouter = Router();
 
@@ -356,6 +356,190 @@ calendarRouter.delete(
     } catch (error) {
       console.error('Delete calendar event error:', error);
       res.status(500).json({ error: 'Failed to delete calendar event' });
+    }
+  }
+);
+
+// GET /api/v1/calendar/events/:id/attendance - Get attendee list and stats for an event
+calendarRouter.get(
+  '/events/:id/attendance',
+  authenticateToken,
+  async (req: Request, res: Response) => {
+    try {
+      const eventId = String(req.params.id);
+      const event = await prisma.calendarEvent.findUnique({
+        where: { id: eventId },
+        include: { organization: true },
+      });
+
+      if (!event) {
+        res.status(404).json({ error: 'Event not found' });
+        return;
+      }
+
+      const attendances = await prisma.eventAttendance.findMany({
+        where: { eventId },
+        include: {
+          student: {
+            include: { profile: true },
+          },
+        },
+        orderBy: { checkInTime: 'desc' },
+      });
+
+      const totalAttendees = attendances.length;
+      const presentCount = attendances.filter((a) => a.status === AttendanceStatus.PRESENT).length;
+      const lateCount = attendances.filter((a) => a.status === AttendanceStatus.LATE).length;
+      const excusedCount = attendances.filter((a) => a.status === AttendanceStatus.EXCUSED).length;
+      const absentCount = attendances.filter((a) => a.status === AttendanceStatus.ABSENT).length;
+
+      const formatted = attendances.map((a) => ({
+        id: a.id,
+        status: a.status,
+        checkInTime: a.checkInTime.toISOString(),
+        remarks: a.remarks,
+        student: {
+          id: a.student.id,
+          loginId: a.student.loginId,
+          schoolId: a.student.profile?.schoolId || a.student.loginId,
+          name: `${a.student.profile?.firstName || ''} ${a.student.profile?.lastName || ''}`.trim(),
+          course: a.student.profile?.course,
+          yearLevel: a.student.profile?.yearLevel,
+          section: a.student.profile?.section,
+        },
+      }));
+
+      res.json({
+        event: {
+          id: event.id,
+          title: event.title,
+          date: event.date.toISOString(),
+          type: event.type,
+          organization: event.organization?.orgName || 'Institutional',
+        },
+        stats: {
+          totalAttendees,
+          presentCount,
+          lateCount,
+          excusedCount,
+          absentCount,
+        },
+        attendees: formatted,
+      });
+    } catch (error) {
+      console.error('Fetch event attendance error:', error);
+      res.status(500).json({ error: 'Failed to fetch attendance records' });
+    }
+  }
+);
+
+// POST /api/v1/calendar/events/:id/attendance - Record student attendance (Single or Batch)
+calendarRouter.post(
+  '/events/:id/attendance',
+  authenticateToken,
+  requireRoles(UserRole.ADMIN, UserRole.ORGANIZATION),
+  async (req: Request, res: Response) => {
+    try {
+      const eventId = String(req.params.id);
+      const event = await prisma.calendarEvent.findUnique({ where: { id: eventId } });
+
+      if (!event) {
+        res.status(404).json({ error: 'Event not found' });
+        return;
+      }
+
+      if (!(await canManageEvent(req.user?.role as UserRole, req.user?.userId as string, event))) {
+        res.status(403).json({ error: 'You do not have permission to manage attendance for this event' });
+        return;
+      }
+
+      // Supports either single attendee `{ studentId, status, remarks }` or batch `{ attendees: [...] }`
+      const { studentId, status = AttendanceStatus.PRESENT, remarks, attendees } = req.body;
+
+      if (Array.isArray(attendees) && attendees.length > 0) {
+        const results = [];
+        for (const item of attendees) {
+          const sId = item.studentId || item.schoolId;
+          if (!sId) continue;
+
+          const student = await prisma.user.findFirst({
+            where: { OR: [{ id: sId }, { loginId: sId }], role: UserRole.STUDENT },
+          });
+          if (!student) continue;
+
+          const attStatus = item.status && Object.values(AttendanceStatus).includes(item.status)
+            ? (item.status as AttendanceStatus)
+            : AttendanceStatus.PRESENT;
+
+          const upserted = await prisma.eventAttendance.upsert({
+            where: {
+              eventId_studentId: {
+                eventId,
+                studentId: student.id,
+              },
+            },
+            create: {
+              eventId,
+              studentId: student.id,
+              status: attStatus,
+              remarks: item.remarks || null,
+            },
+            update: {
+              status: attStatus,
+              remarks: item.remarks || null,
+            },
+          });
+          results.push(upserted);
+        }
+
+        res.status(201).json({
+          message: `Successfully processed ${results.length} attendance record(s)`,
+          count: results.length,
+        });
+        return;
+      }
+
+      if (!studentId) {
+        res.status(400).json({ error: 'studentId is required for single attendance record' });
+        return;
+      }
+
+      const student = await prisma.user.findFirst({
+        where: { OR: [{ id: studentId }, { loginId: studentId }], role: UserRole.STUDENT },
+      });
+
+      if (!student) {
+        res.status(404).json({ error: 'Student record not found' });
+        return;
+      }
+
+      const attStatus = status && Object.values(AttendanceStatus).includes(status)
+        ? (status as AttendanceStatus)
+        : AttendanceStatus.PRESENT;
+
+      const attendance = await prisma.eventAttendance.upsert({
+        where: {
+          eventId_studentId: {
+            eventId,
+            studentId: student.id,
+          },
+        },
+        create: {
+          eventId,
+          studentId: student.id,
+          status: attStatus,
+          remarks: remarks || null,
+        },
+        update: {
+          status: attStatus,
+          remarks: remarks || null,
+        },
+      });
+
+      res.status(201).json(attendance);
+    } catch (error) {
+      console.error('Record event attendance error:', error);
+      res.status(500).json({ error: 'Failed to record event attendance' });
     }
   }
 );

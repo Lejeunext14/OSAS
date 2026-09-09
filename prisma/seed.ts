@@ -15,6 +15,9 @@ async function main() {
 
   // 1. Clean existing records in reverse dependency order
   await prisma.auditLog.deleteMany();
+  await prisma.eventAttendance.deleteMany();
+  await prisma.studentViolation.deleteMany();
+  await prisma.enrollmentRecord.deleteMany();
   await prisma.calendarEvent.deleteMany();
   await prisma.studentRequirement.deleteMany();
   await prisma.requirementDefinition.deleteMany();
@@ -23,6 +26,7 @@ async function main() {
   await prisma.profile.deleteMany();
   await prisma.academicTerm.deleteMany();
   await prisma.user.deleteMany();
+
 
   // 2. Seed Active Academic Term
   const activeTerm = await prisma.academicTerm.create({
