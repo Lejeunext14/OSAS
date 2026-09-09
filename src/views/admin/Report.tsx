@@ -411,6 +411,9 @@ const Report: React.FC = () => {
 	const [batchDetailLoading, setBatchDetailLoading] = useState(false);
 	const [batchDetailError, setBatchDetailError] = useState<string | null>(null);
 
+	const [exporting, setExporting] = useState(false);
+	const [exportError, setExportError] = useState<string | null>(null);
+
 	const needsLedgers = activeTab !== "archive" && activeTab !== "imports";
 	const needsBatches = activeTab === "imports";
 
@@ -467,6 +470,18 @@ const Report: React.FC = () => {
 		setBatchDetailError(null);
 	};
 
+	const handleExport = async () => {
+		setExportError(null);
+		setExporting(true);
+		try {
+			await api.reports.exportXlsx();
+		} catch (err) {
+			setExportError(err instanceof Error ? err.message : "Export failed");
+		} finally {
+			setExporting(false);
+		}
+	};
+
 	const renderGrandTable = <T,>(title: string, subtitle: string, columns: GrandTableColumn<T>[], rows: T[], csvFileName: string, emptyMessage: string) => {
 		return (
 			<div className="space-y-8">
@@ -510,6 +525,19 @@ const Report: React.FC = () => {
 						</button>
 					);
 				})}
+				<div className="ml-auto flex items-center gap-3">
+					{exportError ? (
+						<span className="text-[10px] font-black uppercase tracking-widest text-red-600 dark:text-red-400">{exportError}</span>
+					) : null}
+					<button
+						onClick={handleExport}
+						disabled={exporting}
+						className="inline-flex items-center gap-2 px-5 py-3 rounded-2xl text-[10px] font-black uppercase tracking-widest border border-primary-900 bg-primary-900 text-white shadow-lg shadow-primary-900/20 transition-all hover:opacity-90 disabled:opacity-60 disabled:cursor-not-allowed"
+					>
+						<Download className="h-4 w-4" />
+						{exporting ? "Exporting..." : "Export All (XLSX)"}
+					</button>
+				</div>
 			</div>
 
 			{/* Type B: Grand Table section wrapper for non-archive, non-imports tabs */}

@@ -3,11 +3,12 @@ import { authenticateToken, requireRoles } from '../middleware/auth.middleware';
 import { UserRole } from '@prisma/client';
 import {
   computeComplianceSummary,
-  buildSasWorkbook,
   computeClearanceAnalytics,
   computeReportLedgers,
   listImportBatches,
   getImportBatchDetail,
+  buildFullReportWorkbook,
+  type ImportBatchDetail,
 } from '../services/reports.service';
 
 export const reportsRouter = Router();
@@ -102,11 +103,19 @@ reportsRouter.get(
   }
 );
 
-// GET /api/v1/reports/export - Download the clearance report as XLSX
+// GET /api/v1/reports/export - Download the full report workbook as XLSX.
+// Includes the SAS clearance summary + every grand-table ledger (Type B) and
+// each imported file's row contents (Type A).
 reportsRouter.get('/export', authenticateToken, requireRoles(UserRole.ADMIN), async (req: Request, res: Response) => {
   try {
-    const summary = await computeComplianceSummary();
-    const buffer = await buildSasWorkbook(summary);
+    const ledgers = await computeReportLedgers();
+    const batches = await listImportBatches();
+    const details: ImportBatchDetail[] = [];
+    for (const batch of batches) {
+      const detail = await getImportBatchDetail(batch.id);
+      if (detail) details.push(detail);
+    }
+    const buffer = await buildFullReportWorkbook(ledgers, details);
 
     const dateStamp = new Date().toISOString().slice(0, 10).replace(/-/g, '');
     res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');

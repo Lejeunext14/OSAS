@@ -166,6 +166,143 @@ export async function buildSasWorkbook(summary: ComplianceSummary): Promise<Buff
   return wb.xlsx.writeBuffer() as unknown as Promise<Buffer>;
 }
 
+/**
+ * Builds the full report workbook: the original SAS clearance workbook
+ * (Summary, Department Clearance Status, Student List) plus every grand-table
+ * ledger (Type B) and each imported file's row contents (Type A).
+ */
+export async function buildFullReportWorkbook(
+  ledgers: ReportLedgers,
+  importBatches: ImportBatchDetail[]
+): Promise<Buffer> {
+  const wb = new ExcelJS.Workbook();
+
+  const summarySheet = wb.addWorksheet('Summary');
+  summarySheet.addRow(['OMSC Student Clearance Report']);
+  summarySheet.addRow(['Active Term', ledgers.activeTerm]);
+  summarySheet.addRow(['Generated At', new Date().toISOString()]);
+  summarySheet.addRow([]);
+  summarySheet.addRow(['Metric', 'Value']);
+  summarySheet.addRow(['Total Students', ledgers.students.length]);
+  summarySheet.addRow(['Cleared', ledgers.roster.filter((r) => r.overallStatus === 'Cleared').length]);
+  summarySheet.addRow(['In Progress', ledgers.roster.filter((r) => r.overallStatus === 'In Progress').length]);
+  summarySheet.addRow(['Needs Attention', ledgers.roster.filter((r) => r.overallStatus === 'Needs Attention').length]);
+  summarySheet.addRow([
+    'Clearance Rate',
+    ledgers.students.length > 0
+      ? `${Math.round((ledgers.roster.filter((r) => r.overallStatus === 'Cleared').length / ledgers.students.length) * 100)}%`
+      : 'N/A',
+  ]);
+  styleHeader(summarySheet, 2);
+
+  const deptStats = new Map<string, { total: number; cleared: number }>();
+  for (const r of ledgers.roster) {
+    const dept = r.department || 'Unassigned';
+    const cur = deptStats.get(dept) || { total: 0, cleared: 0 };
+    cur.total += 1;
+    if (r.overallStatus === 'Cleared') cur.cleared += 1;
+    deptStats.set(dept, cur);
+  }
+
+  const deptSheet = wb.addWorksheet('Department Clearance Status');
+  deptSheet.addRow(['Department', 'Total', 'Cleared', 'Clearance Rate']);
+  for (const [dept, stats] of deptStats) {
+    deptSheet.addRow([
+      dept,
+      stats.total,
+      stats.cleared,
+      stats.total > 0 ? `${Math.round((stats.cleared / stats.total) * 100)}%` : 'N/A',
+    ]);
+  }
+  styleHeader(deptSheet, 4);
+
+  const rosterSheet = wb.addWorksheet('Student List');
+  rosterSheet.addRow(['Student Number', 'Name', 'Academic Program', 'Department', 'Year Level', 'Section', 'Progress', 'Clearance Status']);
+  for (const row of ledgers.roster) {
+    rosterSheet.addRow([
+      row.schoolId,
+      row.name,
+      row.course || '',
+      row.department,
+      row.year || '',
+      row.section || '',
+      row.totalReqs > 0 ? `${row.progressedReqs}/${row.totalReqs}` : '—',
+      row.overallStatus,
+    ]);
+  }
+  styleHeader(rosterSheet, 8);
+
+  const addSheet = (
+    name: string,
+    headers: string[],
+    rows: (string | number)[][]
+  ): void => {
+    const sheet = wb.addWorksheet(name);
+    sheet.addRow(headers);
+    for (const row of rows) sheet.addRow(row);
+    styleHeader(sheet, headers.length);
+  };
+
+  addSheet(
+    'Student Records',
+    ['Student Number', 'Name', 'Course', 'Year Level', 'Section', 'Department', 'Campus', 'Status'],
+    ledgers.students.map((s) => [
+      s.schoolId, s.name, s.course || '', s.yearLevel || '', s.section || '',
+      s.department || '', s.campus || '', s.status,
+    ])
+  );
+
+  addSheet(
+    'Org Memberships',
+    ['Student Number', 'Student Name', 'Organization', 'Position', 'Joined At', 'Status'],
+    ledgers.memberships.map((m) => [
+      m.schoolId, m.studentName, m.org, m.position, toDateString(m.joinedAt ? new Date(m.joinedAt) : null), m.status,
+    ])
+  );
+
+  addSheet(
+    'Violation Records',
+    ['Case Number', 'Student Number', 'Student Name', 'Offense', 'Severity', 'Status', 'Incident Date', 'Description'],
+    ledgers.violations.map((v) => [
+      v.caseNumber, v.schoolId, v.studentName, v.offenseTitle, v.severity, v.status,
+      toDateString(v.incidentDate ? new Date(v.incidentDate) : null), v.description,
+    ])
+  );
+
+  addSheet(
+    'Doc Submissions',
+    ['Student Number', 'Student Name', 'Requirement', 'Filename', 'Submitted At', 'Status'],
+    ledgers.docSubmissions.map((d) => [
+      d.schoolId, d.studentName, d.type, d.filename, toDateString(d.date ? new Date(d.date) : null), d.status,
+    ])
+  );
+
+  addSheet(
+    'Clearance Status',
+    ['Student Number', 'Student Name', 'Requirement', 'Status', 'Verified By', 'Verified At'],
+    ledgers.clearances.map((c) => [
+      c.schoolId, c.studentName, c.requirement, c.status, c.verifiedBy || '',
+      toDateString(c.verifiedAt ? new Date(c.verifiedAt) : null),
+    ])
+  );
+
+  if (importBatches.length > 0) {
+    for (const batch of importBatches) {
+      const sheetName = batch.fileName.replace(/[\\/?*[\]]/g, '_').slice(0, 20) || 'Import';
+      addSheet(
+        sheetName,
+        ['Row', 'Student Number', 'First Name', 'Last Name', 'Course', 'Year Level', 'Section', 'Department', 'Campus', 'Action'],
+        batch.rows.map((r) => [
+          r.rowNumber, r.schoolId, r.firstName, r.lastName, r.course, r.yearLevel,
+          r.section, r.department, r.campus, r.action,
+        ])
+      );
+    }
+  }
+
+  return wb.xlsx.writeBuffer() as unknown as Promise<Buffer>;
+}
+
 export interface OrgChecklistWorkbookMeta {
   orgName: string;
   orgCode: string;
