@@ -27,22 +27,20 @@ Report page (Report.tsx)
 ├── Tab 1  Organization Archive   (KEEP AS-IS — today's component, no changes)
 │          └── orgReports table + ReportViewerModal
 │
-├── Tab 2  Imported File Content  (TYPE A — per-batch ledger)
-│          └── list of batches (file, term, created, updated, date)
-│          └── select a batch → rows of exactly that file's contents
-│
-│          └────────── Grand Table ──────────┐  (TYPE B — master records)
-├── Tab 3  Student Records                   │
-├── Tab 4  Compliance Roster                 │
-├── Tab 5  Org Memberships                   │
-├── Tab 6  Violation Records                 │  each = GrandTable section
-├── Tab 7  Doc Submissions                   │        (one fetch)
-├── Tab 8  Receipt Records                   │
-└── Tab 9  Clearance Status                  │
-                                            └─
+└── Tab 2  All Records            (CONSOLIDATED — one tab, one table, filter)
+           └── "Filter Record Type" dropdown picks line:
+               ├── Student Records         ───────────┐
+               ├── Compliance Roster                  │  (TYPE B — master records)
+               ├── Org Memberships                    │    each = <GrandTable>
+               ├── Violation Records                  │
+               ├── Doc Submissions                    │
+               ├── Clearance Status                   │
+               └── Imported File Content  (TYPE A — per-batch ledger)
+                   ├── list of batches (file, term, created, updated, date)
+                   └── select a batch → rows of exactly that file's contents
 ```
 
-Both types reuse the same `<GrandTable>` primitive (sortable headers, search, CSV export, empty state), but their data shapes and sources differ.
+Both data types reuse the same `<GrandTable>` primitive (sortable headers, search, CSV export, empty state), but their data shapes and sources differ. Imported File Content keeps its batch-list → drill-down view instead of a flat table.
 
 ---
 

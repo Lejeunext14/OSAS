@@ -3,8 +3,8 @@
 > Feature scope (confirmed with user):
 > - Keep the existing Report page components (Organization Archive table + ReportViewerModal) **unchanged**.
 > - **Type A — Imported File Content:** after a file is imported, the system lists all the content of that file (per-batch ledger).
-> - **Type B — Grand Table:** a separate comprehensive view of all live records: Student Records, Org Memberships, Violation Records, Doc Submissions, Receipt Records, Clearance Status (mirroring the Data Integration "Supported Data Types Reference").
-> - New tabs are additive; the Organization Archive remains tab 1.
+> - **Type B — Grand Table:** a comprehensive view of all live records: Student Records, Org Memberships, Violation Records, Doc Submissions, Clearance Status (mirroring the Data Integration "Supported Data Types Reference").
+> - The Organization Archive remains tab 1; **all record types (Type A + Type B) live in a single "All Records" tab** (tab 2) with a "Filter Record Type" dropdown, so one table is reused and filtered per type.
 
 ---
 
