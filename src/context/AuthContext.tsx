@@ -1,8 +1,12 @@
-import React, { createContext, useContext, useState, useEffect } from 'react';
+import React, { createContext, useContext, useState, useEffect, useCallback, useRef } from 'react';
 import type { ReactNode } from 'react';
 import type { User, Session } from '../types/auth';
-import { api } from '../services/api';
+import { api, getStoredToken, isTokenExpired } from '../services/api';
 import { authService } from '../services/authService';
+import { onSessionExpired } from '../services/apiErrorBus';
+
+const IDLE_TIMEOUT_MS = 10 * 60 * 1000;
+const ACTIVITY_EVENTS = ['mousemove', 'mousedown', 'keydown', 'scroll', 'touchstart', 'pointerdown'] as const;
 
 interface AuthContextType {
     user: User | null;
@@ -16,9 +20,24 @@ const AuthContext = createContext<AuthContextType | undefined>(undefined);
 export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
     const [user, setUser] = useState<User | null>(null);
     const [isLoading, setIsLoading] = useState(true);
+    const lastActivityRef = useRef<number>(0);
+
+    const logout = useCallback(() => {
+        sessionStorage.removeItem('omscsync_welcomed');
+        api.auth.logout();
+        authService.logout();
+        setUser(null);
+    }, []);
 
     useEffect(() => {
         const initAuth = async () => {
+            const storedToken = getStoredToken();
+            if (storedToken && isTokenExpired(storedToken)) {
+                logout();
+                setIsLoading(false);
+                return;
+            }
+
             try {
                 const currentUser = await api.auth.getMe();
                 if (currentUser) {
@@ -27,14 +46,66 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
                     return;
                 }
             } catch {
-                // Fallback to local session
+                if (storedToken) {
+                    logout();
+                    setIsLoading(false);
+                    return;
+                }
             }
+
+            // No backend session (offline/demo mode): fall back to the local registry session.
             const localUser = authService.getCurrentUser();
             setUser(localUser);
             setIsLoading(false);
         };
         initAuth();
-    }, []);
+    }, [logout]);
+
+    useEffect(() => {
+        return onSessionExpired(() => logout());
+    }, [logout]);
+
+    useEffect(() => {
+        if (!user) return;
+
+        let timerId = 0;
+        lastActivityRef.current = Date.now();
+
+        const resetIdleTimer = () => {
+            window.clearTimeout(timerId);
+            timerId = window.setTimeout(() => logout(), IDLE_TIMEOUT_MS);
+        };
+        const handleActivity = () => {
+            lastActivityRef.current = Date.now();
+            resetIdleTimer();
+        };
+        const handleReturn = () => {
+            const storedToken = getStoredToken();
+            const idleTooLong = Date.now() - lastActivityRef.current >= IDLE_TIMEOUT_MS;
+            if (idleTooLong || (storedToken && isTokenExpired(storedToken))) {
+                logout();
+            }
+        };
+
+        const listeners: Array<[string, () => void]> = [];
+        for (const eventName of ACTIVITY_EVENTS) {
+            const handler = () => handleActivity();
+            listeners.push([eventName, handler]);
+            window.addEventListener(eventName, handler, { passive: true });
+        }
+        window.addEventListener('focus', handleReturn);
+        document.addEventListener('visibilitychange', handleReturn);
+        resetIdleTimer();
+
+        return () => {
+            window.clearTimeout(timerId);
+            for (const [eventName, handler] of listeners) {
+                window.removeEventListener(eventName, handler);
+            }
+            window.removeEventListener('focus', handleReturn);
+            document.removeEventListener('visibilitychange', handleReturn);
+        };
+    }, [user, logout]);
 
     const login = async (studentId: string, password: string): Promise<User | null> => {
         try {
@@ -54,13 +125,6 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
             setUser(localUser);
         }
         return localUser;
-    };
-
-    const logout = () => {
-        sessionStorage.removeItem('omscsync_welcomed');
-        api.auth.logout();
-        authService.logout();
-        setUser(null);
     };
 
     return (

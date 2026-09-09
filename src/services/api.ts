@@ -1,8 +1,23 @@
 import type { User, UserProfile } from '../types/auth';
-import { emitApiRequestError } from './apiErrorBus';
+import { emitApiRequestError, emitSessionExpired } from './apiErrorBus';
 
 const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000/api/v1';
 const TOKEN_KEY = 'omscsync_token';
+
+export function getStoredToken(): string | null {
+  return localStorage.getItem(TOKEN_KEY);
+}
+
+export function isTokenExpired(token: string): boolean {
+  try {
+    const payload = token.split('.')[1];
+    if (!payload) return false;
+    const json = JSON.parse(atob(payload.replace(/-/g, '+').replace(/_/g, '/'))) as { exp?: unknown };
+    return typeof json.exp === 'number' && json.exp * 1000 <= Date.now();
+  } catch {
+    return false;
+  }
+}
 
 // Shared error builder: emits a global toast notification for the failed request.
 function buildRequestError(errorData: { error?: string }, status: number): Error {
@@ -392,6 +407,24 @@ class ApiClient {
     return headers;
   }
 
+  // A 401/403 that can only happen when the stored token is missing, expired,
+  // or invalid signals that the session must end regardless of what's on screen.
+  private isAuthExpiredResponse(status: number, errorData: { error?: string }): boolean {
+    if (!getStoredToken()) return false;
+    if (status === 401) return true;
+    if (status === 403) {
+      const message = String(errorData.error || '').toLowerCase();
+      return message.includes('token') || message.includes('expired');
+    }
+    return false;
+  }
+
+  private rejectIfAuthExpired(response: Response, errorData: { error?: string }): void {
+    if (this.isAuthExpiredResponse(response.status, errorData)) {
+      emitSessionExpired();
+    }
+  }
+
   private async request<T>(endpoint: string, options: RequestInit = {}): Promise<T> {
     const url = `${API_BASE_URL}${endpoint}`;
     const response = await fetch(url, {
@@ -404,6 +437,7 @@ class ApiClient {
 
     if (!response.ok) {
       const errorData = (await response.json().catch(() => ({ error: response.statusText }))) as { error?: string };
+      this.rejectIfAuthExpired(response, errorData);
       throw buildRequestError(errorData, response.status);
     }
 
@@ -421,6 +455,7 @@ class ApiClient {
     const response = await fetch(url, { headers });
     if (!response.ok) {
       const errorData = (await response.json().catch(() => ({ error: response.statusText }))) as { error?: string };
+      this.rejectIfAuthExpired(response, errorData);
       throw buildRequestError(errorData, response.status);
     }
 
@@ -455,6 +490,7 @@ class ApiClient {
 
     if (!response.ok) {
       const errorData = (await response.json().catch(() => ({ error: response.statusText }))) as { error?: string };
+      this.rejectIfAuthExpired(response, errorData);
       throw buildRequestError(errorData, response.status);
     }
 
@@ -648,6 +684,7 @@ class ApiClient {
             body.invalidRecords
           );
         }
+        this.rejectIfAuthExpired(response, body);
         throw buildRequestError(body, response.status);
       }
 
@@ -781,6 +818,7 @@ class ApiClient {
       });
       if (!response.ok) {
         const errorData = (await response.json().catch(() => ({ error: response.statusText }))) as { error?: string };
+        this.rejectIfAuthExpired(response, errorData);
         throw buildRequestError(errorData, response.status);
       }
     },
