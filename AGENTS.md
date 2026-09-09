@@ -24,7 +24,7 @@ Both servers must run separately for full functionality. The frontend calls `VIT
 | `npm run dev` | Vite dev server (frontend only) |
 | `npm run server` | Express API (tsx, port 5000) |
 | `npm run server:watch` | Express API with file watching |
-| `npm run build` | Type-check (`tsc -b`) then Vite build |
+| `npm run build` | Generate Prisma client, type-check (`tsc -b`), then Vite build |
 | `npm run lint` | ESLint (root-level, all TS/TSX files) |
 | `npm run db:push` | Push Prisma schema to DB |
 | `npm run db:seed` | Seed database |
@@ -78,13 +78,16 @@ Required `.env` vars (see `.env.example`):
 
 ## Deploy
 
-- **Frontend:** Vercel (SPA rewrite rule in `vercel.json`)
-- **Database:** Neon Postgres (branch: `production`)
+- **Frontend + API:** Vercel. The Express app is exported as a Vercel Function from `api/index.ts` (serves every `/api/*` path with the original request URL preserved). `vercel.json` rewrites all non-`/api` paths to `index.html` (SPA fallback).
+- **Database:** Neon Postgres (branch: `production`).
+- **Production env vars (Vercel project):** `DATABASE_URL` (pooled, production branch), `DATABASE_URL_UNPOOLED`, `JWT_SECRET`, `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `AWS_ENDPOINT_URL_S3`, `AWS_REGION`, `AWS_S3_BUCKET=uploads`, `VITE_API_URL=/api/v1`, `CORS_ORIGINS` (frontend origin, optional since prod is same-origin).
+- **Required for uploads/backups:** `AWS_S3_BUCKET` must be set. Serverless functions have an ephemeral, read-mostly filesystem — without S3, proof documents and backups silently fall back to the local `.uploads`/`.backups` dirs, which will not persist between invocations.
+- **Serverless limits to respect:** Vercel Hobby functions cap request bodies at ~4.5MB (data-import files and proof uploads above that fail) and have short max-duration limits; the Express `json({ limit: '50mb' })` is dev-specific. Local `npm run dev` + `npm run server` still run full Express on :5000.
 
 ## Type Checking & Lint
 
 ```bash
-npm run build     # runs tsc -b (type-check) then vite build
+npm run build     # runs prisma generate, tsc -b (type-check), then vite build
 npm run lint      # ESLint
 ```
 
@@ -93,7 +96,7 @@ TypeScript config has `noUnusedLocals`, `noUnusedParameters`, `verbatimModuleSyn
 ## Gotchas
 
 - The frontend and backend are separate processes. `npm run dev` only starts the frontend. The backend must be started with `npm run server` in a separate terminal.
-- Prisma client is a devDependency — run `npx prisma generate` if client isn't found after install.
+- Prisma client is a runtime dependency — `npm run build` runs `prisma generate` first; run `npx prisma generate` if client isn't found after install.
 - Express body limit is 50MB — data import (CSV/spreadsheet upload) uses this.
 - CORS is set to `origin: '*'` in dev — production should lock this down.
 - Test credentials are in `cred.txt` at repo root (admin/org/student accounts).
