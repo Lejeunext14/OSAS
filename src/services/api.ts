@@ -74,6 +74,8 @@ export interface StudentDetailResponse {
     remarks?: string | null;
     verifiedBy?: string | null;
     verifiedAt?: string | null;
+    fileName?: string | null;
+    proofDocumentUrl?: string | null;
   }>;
   organizations: Array<{
     orgCode: string;
@@ -527,6 +529,16 @@ class ApiClient {
 
     downloadClearanceSlip: async (studentId: string): Promise<void> => {
       return this.downloadBinary(`/students/${studentId}/clearance-slip`, 'clearance-slip.pdf');
+    },
+
+    uploadRequirementDocument: async (reqId: string, file: File): Promise<{ id: string; status: string; fileName: string; url: string }> => {
+      const formData = new FormData();
+      formData.append('file', file);
+      return this.requestMultipart<{ id: string; status: string; fileName: string; url: string }>(`/students/requirements/${reqId}/document`, formData);
+    },
+
+    downloadRequirementDocument: (reqId: string): Promise<void> => {
+      return this.downloadBinary(`/students/requirements/${reqId}/document`, 'document');
     },
 
     getGoodMoralEvaluation: async (studentId: string): Promise<{

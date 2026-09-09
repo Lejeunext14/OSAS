@@ -430,6 +430,109 @@ describe('Students API', () => {
       .send({});
     expect(res.status).toBe(400);
   });
+
+  // --- Document submission (proof upload) ---
+
+  it('lets a student upload a proof document for their own requirement (201, SUBMITTED)', async () => {
+    const target = await prisma.studentRequirement.findFirst({
+      where: { status: { not: 'CLEARED' } },
+      include: { student: { include: { profile: true } } },
+      orderBy: { updatedAt: 'desc' },
+    });
+    expect(target).toBeTruthy();
+
+    const studentToken2 = await loginAs(target!.student.loginId, 'password123');
+    const res = await request(app)
+      .post(`/api/v1/students/requirements/${target!.id}/document`)
+      .set('Authorization', `Bearer ${studentToken2}`)
+      .attach('file', Buffer.from('%PDF-1.4 test proof document'), { filename: 'proof-of-payment.pdf', contentType: 'application/pdf' });
+    expect(res.status).toBe(201);
+    expect(res.body.fileName).toBe('proof-of-payment.pdf');
+    expect(res.body.status).toBe('SUBMITTED');
+
+    const updated = await prisma.studentRequirement.findUnique({ where: { id: target!.id } });
+    expect(updated?.fileName).toBe('proof-of-payment.pdf');
+    expect(updated?.proofDocumentUrl).toContain('proof-of-payment.pdf');
+
+    // Restore the original state so the seed baseline stays intact for later suites.
+    await prisma.studentRequirement.update({
+      where: { id: target!.id },
+      data: { fileName: null, proofDocumentUrl: null, status: target!.status },
+    });
+    await prisma.auditLog.deleteMany({ where: { action: 'DOCUMENT_SUBMIT', targetId: target!.id } });
+  });
+
+  it('returns the uploaded proof document bytes for the owning student', async () => {
+    const target = await prisma.studentRequirement.findFirst({
+      where: { status: { not: 'CLEARED' } },
+      include: { student: true },
+      orderBy: { updatedAt: 'desc' },
+    });
+    expect(target).toBeTruthy();
+
+    const studentToken2 = await loginAs(target!.student.loginId, 'password123');
+    const upload = await request(app)
+      .post(`/api/v1/students/requirements/${target!.id}/document`)
+      .set('Authorization', `Bearer ${studentToken2}`)
+      .attach('file', Buffer.from('PAYLOAD-12345'), { filename: 'slip.pdf', contentType: 'application/pdf' });
+    expect(upload.status).toBe(201);
+
+    const download = await request(app)
+      .get(`/api/v1/students/requirements/${target!.id}/document`)
+      .set('Authorization', `Bearer ${studentToken2}`)
+      .responseType('blob')
+      .parse(binaryParser());
+    expect(download.status).toBe(200);
+    expect(download.body.toString()).toContain('PAYLOAD-12345');
+
+    await prisma.studentRequirement.update({
+      where: { id: target!.id },
+      data: { fileName: null, proofDocumentUrl: null, status: target!.status },
+    });
+    await prisma.auditLog.deleteMany({ where: { action: 'DOCUMENT_SUBMIT', targetId: target!.id } });
+  });
+
+  it('forbids a student from uploading a proof to another student\u2019s requirement (403)', async () => {
+    const target = await prisma.studentRequirement.findFirst({
+      where: { status: { not: 'CLEARED' }, student: { loginId: { not: SEED_STUDENT_1 } } },
+      orderBy: { updatedAt: 'desc' },
+    });
+    expect(target).toBeTruthy();
+
+    const res = await request(app)
+      .post(`/api/v1/students/requirements/${target!.id}/document`)
+      .set('Authorization', `Bearer ${studentToken}`)
+      .attach('file', Buffer.from('x'), { filename: 'sneaky.pdf', contentType: 'application/pdf' });
+    expect(res.status).toBe(403);
+  });
+
+  it('surfaces the stored proof filename in the Submitted Documents ledger', async () => {
+    const target = await prisma.studentRequirement.findFirst({
+      where: { status: { not: 'CLEARED' } },
+      include: { student: true },
+      orderBy: { updatedAt: 'desc' },
+    });
+    expect(target).toBeTruthy();
+
+    const studentToken2 = await loginAs(target!.student.loginId, 'password123');
+    const upload = await request(app)
+      .post(`/api/v1/students/requirements/${target!.id}/document`)
+      .set('Authorization', `Bearer ${studentToken2}`)
+      .attach('file', Buffer.from('x'), { filename: 'med-cert.pdf', contentType: 'application/pdf' });
+    expect(upload.status).toBe(201);
+
+    const ledgers = await request(app).get('/api/v1/reports/ledgers').set('Authorization', `Bearer ${adminToken}`);
+    expect(ledgers.status).toBe(200);
+    const row = (ledgers.body.docSubmissions as Array<{ id: string; filename: string }>).find((r) => r.id === target!.id);
+    expect(row).toBeTruthy();
+    expect(row!.filename).toBe('med-cert.pdf');
+
+    await prisma.studentRequirement.update({
+      where: { id: target!.id },
+      data: { fileName: null, proofDocumentUrl: null, status: target!.status },
+    });
+    await prisma.auditLog.deleteMany({ where: { action: 'DOCUMENT_SUBMIT', targetId: target!.id } });
+  });
 });
 
 describe('Organizations API', () => {

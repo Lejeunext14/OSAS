@@ -16,6 +16,11 @@ dist-ssr
 !.env.example
 !.env.example.test
 
+# Local proof-document storage fallback (dev) and backups
+.uploads
+server/.uploads
+backups
+
 # Editor directories and files
 .vscode/*
 !.vscode/extensions.json

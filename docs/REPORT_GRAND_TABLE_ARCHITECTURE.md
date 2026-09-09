@@ -178,9 +178,9 @@ GET /api/v1/reports/import-batches/:id        — rows of one batch
 ---
 
 ## 6. Open questions (needs user decision)
-1. **ImportBatch retention:** how long should batch contents be kept? (e.g. keep all, or prune > N months). JSON rows can grow.
-2. **Receipts:** is there a real receipt source (cashier CSV)? If not, defer the tab (default).
+1. **Resolved:** ImportBatch contents are kept **indefinitely** (no pruning) — the JSON grows with each import and is the audit record of what a file contained.
+2. **Receipts:** deferred. **Future recommendation (R5):** add a `Receipt` model (`receiptNo`, `amount`, `date`, `org`, `student?`, `term`) fed by a cashier CSV export via the existing data-integration import pipeline; surface it as a Masterlist filter + export sheet. Needs a real funds source before building.
 3. **Email/Contact:** does SAS need these on Student Records? Adding them needs Profile fields + a way to populate them.
-4. **Submitted Documents filename:** `proofDocumentUrl` is a URL. Use URL basename (default) or add a filename field to `StudentRequirement`?
+4. **Resolved:** Submitted Documents now persist the original upload filename (`StudentRequirement.fileName`) via the student document-upload flow; the ledger and export fall back to the URL basename when the field is empty.
 5. **Tab styling:** Flowbite `Tabs` component vs. custom tab bar to match the existing rounded-card aesthetic.
 6. **Resolved:** Organization Archive summary cards now show live `/reports/summary` counts (Total Students / Fully Cleared / Not Cleared) with loading and error fallbacks instead of the hardcoded 154/132/22.

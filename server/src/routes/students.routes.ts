@@ -1,12 +1,34 @@
 import { Router, Request, Response } from 'express';
+import multer from 'multer';
 import { prisma } from '../lib/prisma';
 import { authenticateToken, requireRoles } from '../middleware/auth.middleware';
 import { UserRole, ReqStatus, StudentStatus, Prisma } from '@prisma/client';
 import { RuleEngineService, KNOWN_COURSES } from '../services/ruleEngine.service';
 import { resolveOrganizationRequirementDef } from '../services/orgClearance.service';
 import { buildClearanceSlipPdf } from '../services/clearanceSlip.service';
+import { storeRequirementDocument, downloadRequirementDocument } from '../services/documentStorage.service';
 
 export const studentsRouter = Router();
+
+const MAX_DOC_SIZE = 15 * 1024 * 1024;
+const upload = multer({
+  storage: multer.memoryStorage(),
+  limits: { fileSize: MAX_DOC_SIZE },
+});
+
+const handleUploadError: (
+  err: unknown,
+  req: Request,
+  res: Response,
+  _next: unknown
+) => void = (err, _req, res, // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  _next) => {
+  if (err instanceof multer.MulterError) {
+    res.status(err.code === 'LIMIT_FILE_SIZE' ? 413 : 400).json({ error: err.code === 'LIMIT_FILE_SIZE' ? 'File exceeds the 15MB limit' : `Upload failed: ${err.code}` });
+    return;
+  }
+  res.status(400).json({ error: 'Invalid file upload' });
+};
 
 // GET /api/v1/students - List students with search, filters, pagination
 studentsRouter.get(
@@ -675,3 +697,91 @@ studentsRouter.post(
     }
   }
 );
+
+// POST /api/v1/students/requirements/:reqId/document - Student submits a proof document for a requirement
+studentsRouter.post(
+  '/requirements/:reqId/document',
+  authenticateToken,
+  requireRoles(UserRole.STUDENT, UserRole.ADMIN),
+  upload.single('file'),
+  handleUploadError,
+  async (req: Request, res: Response) => {
+    try {
+      const reqId = String(req.params.reqId);
+      const file = req.file;
+      if (!file) {
+        res.status(400).json({ error: 'A document file is required (multipart field "file")' });
+        return;
+      }
+
+      const existing = await prisma.studentRequirement.findUnique({
+        where: { id: reqId },
+        include: { requirement: true },
+      });
+      if (!existing) {
+        res.status(404).json({ error: 'Requirement not found' });
+        return;
+      }
+
+      // Students may only attach a document to their own requirement.
+      if (req.user?.role === UserRole.STUDENT && existing.studentId !== req.user.userId) {
+        res.status(403).json({ error: 'Forbidden' });
+        return;
+      }
+
+      const stored = await storeRequirementDocument(existing.studentId, file.originalname, file.buffer, file.mimetype);
+
+      const updated = await prisma.studentRequirement.update({
+        where: { id: existing.id },
+        data: {
+          proofDocumentUrl: stored.url,
+          fileName: stored.fileName,
+          status: existing.status === ReqStatus.PENDING ? ReqStatus.SUBMITTED : existing.status,
+        },
+        include: { requirement: true },
+      });
+
+      // Append Audit Log
+      await prisma.auditLog.create({
+        data: {
+          actorId: req.user?.userId,
+          action: 'DOCUMENT_SUBMIT',
+          targetEntity: 'StudentRequirement',
+          targetId: existing.id,
+          payloadDelta: { studentId: existing.studentId, requirementCode: updated.requirement.code, fileName: stored.fileName },
+        },
+      });
+
+      res.status(201).json({ id: updated.id, status: updated.status, fileName: stored.fileName, url: stored.url });
+    } catch (error) {
+      console.error('Document upload error:', error);
+      res.status(500).json({ error: 'Failed to upload document' });
+    }
+  }
+);
+
+// GET /api/v1/students/requirements/:reqId/document - Download a submitted proof document
+studentsRouter.get('/requirements/:reqId/document', authenticateToken, async (req: Request, res: Response) => {
+  try {
+    const reqId = String(req.params.reqId);
+    const existing = await prisma.studentRequirement.findUnique({ where: { id: reqId } });
+    if (!existing || !existing.proofDocumentUrl) {
+      res.status(404).json({ error: 'Requirement document not found' });
+      return;
+    }
+
+    if (req.user?.role === UserRole.STUDENT && existing.studentId !== req.user?.userId) {
+      res.status(403).json({ error: 'Forbidden' });
+      return;
+    }
+
+    const bytes = await downloadRequirementDocument(existing.proofDocumentUrl);
+    const filename = existing.fileName || existing.proofDocumentUrl.split('/').pop() || 'document';
+    res.setHeader('Content-Type', 'application/octet-stream');
+    res.setHeader('Content-Disposition', `attachment; filename="${filename}"`);
+    res.end(bytes);
+  } catch (error) {
+    console.error('Document download error:', error);
+    res.status(500).json({ error: 'Failed to download document' });
+  }
+});

@@ -594,7 +594,7 @@ export async function computeReportLedgers(): Promise<ReportLedgers> {
     schoolId: schoolIdOf(sr.student.profile, sr.student.loginId),
     studentName: fullName(sr.student.profile),
     type: sr.requirement.name,
-    filename: sr.proofDocumentUrl ? basenameFromUrl(sr.proofDocumentUrl) : '',
+    filename: sr.fileName || (sr.proofDocumentUrl ? basenameFromUrl(sr.proofDocumentUrl) : ''),
     date: toIso(sr.updatedAt),
     status: sr.status,
   }));

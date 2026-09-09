@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import { Card, Badge, Alert, Toast } from 'flowbite-react';
 import { 
   Mail, 
@@ -19,7 +19,9 @@ import {
   GraduationCap,
   Activity,
   FileText,
-  Download
+  Download,
+  Upload,
+  Loader2
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
@@ -31,6 +33,7 @@ interface Requirement {
     id: string;
     name: string;
     status: 'Checked' | 'Pending';
+    fileName?: string | null;
 }
 
 interface Violation {
@@ -75,45 +78,68 @@ const StudentDashboard: React.FC = () => {
     const [organizations, setOrganizations] = useState<OrgMembership[]>([]);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState<string | null>(null);
+    const [uploadingId, setUploadingId] = useState<string | null>(null);
+    const [uploadError, setUploadError] = useState<string | null>(null);
+
+    const loadStudentRecord = useCallback(async () => {
+        if (!user) {
+            setLoading(false);
+            return;
+        }
+        const targetId = user.id || user.studentId;
+        if (!targetId) {
+            setLoading(false);
+            return;
+        }
+        try {
+            const liveData = await api.students.getById(targetId);
+            setRequirements(
+                (liveData.requirements ?? []).map((r) => ({
+                    id: r.id,
+                    name: r.name,
+                    status: r.status === 'CLEARED' ? ('Checked' as const) : ('Pending' as const),
+                    fileName: r.fileName ?? null,
+                }))
+            );
+            setOrganizations(
+                (liveData.organizations ?? []).map((o, idx) => ({
+                    id: `org-${idx}`,
+                    name: o.orgName || o.orgCode,
+                    role: o.role || 'Member',
+                }))
+            );
+        } catch (err) {
+            setError(err instanceof Error ? err.message : "Could not load your clearance records");
+        } finally {
+            setLoading(false);
+        }
+    }, [user]);
 
     useEffect(() => {
-        const loadStudentRecord = async () => {
-            setLoading(true);
-            setError(null);
-            if (!user) {
-                setLoading(false);
-                return;
-            }
-            const targetId = user.id || user.studentId;
-            if (!targetId) {
-                setLoading(false);
-                return;
-            }
-            try {
-                const liveData = await api.students.getById(targetId);
-                setRequirements(
-                    (liveData.requirements ?? []).map((r) => ({
-                        id: r.id,
-                        name: r.name,
-                        status: r.status === 'CLEARED' ? ('Checked' as const) : ('Pending' as const),
-                    }))
-                );
-                setOrganizations(
-                    (liveData.organizations ?? []).map((o, idx) => ({
-                        id: `org-${idx}`,
-                        name: o.orgName || o.orgCode,
-                        role: o.role || 'Member',
-                    }))
-                );
-            } catch (err) {
-                setError(err instanceof Error ? err.message : "Could not load your clearance records");
-            } finally {
-                setLoading(false);
-            }
-        };
+        const t = setTimeout(() => {
+            loadStudentRecord();
+        }, 0);
+        return () => clearTimeout(t);
+    }, [loadStudentRecord]);
 
-        loadStudentRecord();
-    }, [user]);
+    const submitProof = async (reqId: string, e: React.ChangeEvent<HTMLInputElement>) => {
+        const file = e.target.files?.[0];
+        e.target.value = '';
+        if (!file) return;
+        setUploadingId(reqId);
+        setUploadError(null);
+        try {
+            await api.students.uploadRequirementDocument(reqId, file);
+            toast.success("Proof Submitted", `${file.name} uploaded for review`);
+            await loadStudentRecord();
+        } catch (err) {
+            const message = err instanceof Error ? err.message : "Upload failed";
+            setUploadError(message);
+            toast.error("Upload Failed", message);
+        } finally {
+            setUploadingId(null);
+        }
+    };
 
     const overallClearance = useMemo(() => {
         const allReqsCleared = requirements.length > 0 && requirements.every(r => r.status === 'Checked');
@@ -298,8 +324,8 @@ const StudentDashboard: React.FC = () => {
                                     <p className="text-sm font-bold text-gray-400 dark:text-gray-500 uppercase tracking-widest">No clearance requirements loaded.</p>
                                 </div>
                             ) : requirements.map((req) => (
-                                <div key={req.id} className="flex items-center justify-between p-5 rounded-3xl bg-gray-50/50 dark:bg-gray-800/50 border border-gray-100 dark:border-gray-800 transition-all hover:border-primary-900/20">
-                                    <div className="flex items-center gap-4 text-left">
+                                <div key={req.id} className="flex items-center justify-between gap-4 p-5 rounded-3xl bg-gray-50/50 dark:bg-gray-800/50 border border-gray-100 dark:border-gray-800 transition-all hover:border-primary-900/20">
+                                    <div className="flex items-center gap-4 text-left min-w-0">
                                         <div className={`h-10 w-10 rounded-xl flex items-center justify-center ${
                                             req.status === 'Checked' 
                                                 ? 'text-green-600 bg-green-50 dark:bg-green-500/10' 
@@ -307,15 +333,45 @@ const StudentDashboard: React.FC = () => {
                                         }`}>
                                             {req.status === 'Checked' ? <CheckCircle2 size={20} /> : <Clock size={20} />}
                                         </div>
-                                        <p className={`text-xs font-black uppercase tracking-widest ${req.status === 'Checked' ? 'text-gray-900 dark:text-white' : 'text-gray-500 dark:text-gray-400'}`}>
-                                            {req.name}
-                                        </p>
+                                        <div className="min-w-0">
+                                            <p className={`text-xs font-black uppercase tracking-widest truncate ${req.status === 'Checked' ? 'text-gray-900 dark:text-white' : 'text-gray-500 dark:text-gray-400'}`}>
+                                                {req.name}
+                                            </p>
+                                            {req.fileName ? (
+                                                <p className="text-[10px] font-bold text-green-600/80 dark:text-green-400/80 uppercase tracking-widest mt-1.5 truncate">
+                                                    Proof: {req.fileName}
+                                                </p>
+                                            ) : null}
+                                        </div>
                                     </div>
-                                    <Badge color={req.status === 'Checked' ? 'success' : 'warning'} className="rounded-full px-3 py-1 text-[8px] font-black uppercase tracking-widest">
-                                        {req.status}
-                                    </Badge>
+                                    <div className="flex items-center gap-3 shrink-0">
+                                        {req.status !== 'Checked' && (
+                                            <label className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-2xl text-[10px] font-black uppercase tracking-widest border transition-all cursor-pointer ${
+                                                uploadingId === req.id
+                                                    ? 'opacity-60 pointer-events-none'
+                                                    : 'border-primary-900/10 dark:border-primary-400/20 text-primary-900 dark:text-primary-400 hover:bg-primary-900 dark:hover:bg-primary-400 hover:text-white dark:hover:text-black'
+                                            }`}>
+                                                {uploadingId === req.id ? <Loader2 size={14} className="animate-spin" /> : <Upload size={14} />}
+                                                {uploadingId === req.id ? 'Uploading…' : req.fileName ? 'Replace Proof' : 'Submit Proof'}
+                                                <input
+                                                    type="file"
+                                                    className="hidden"
+                                                    disabled={uploadingId === req.id}
+                                                    onChange={(e) => submitProof(req.id, e)}
+                                                />
+                                            </label>
+                                        )}
+                                        <Badge color={req.status === 'Checked' ? 'success' : 'warning'} className="rounded-full px-3 py-1 text-[8px] font-black uppercase tracking-widest">
+                                            {req.status === 'Checked' ? 'Checked' : req.fileName ? 'Submitted' : 'Pending'}
+                                        </Badge>
+                                    </div>
                                 </div>
                             ))}
+                            {uploadError ? (
+                                <div className="col-span-full text-center pt-4">
+                                    <p className="text-xs font-bold text-red-600 dark:text-red-400 uppercase tracking-widest">{uploadError}</p>
+                                </div>
+                            ) : null}
                         </div>
                     </Card>
 
