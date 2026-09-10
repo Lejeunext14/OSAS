@@ -303,6 +303,42 @@ export async function buildFullReportWorkbook(
   return wb.xlsx.writeBuffer() as unknown as Promise<Buffer>;
 }
 
+/**
+ * Builds a standalone XLSX workbook for a single import batch — a snapshot of
+ * the batch's rows so it can be archived/downloaded as a document.
+ */
+export async function buildImportBatchWorkbook(batch: {
+  fileName: string;
+  term: string;
+  rows: ImportBatchRow[];
+  createdCount: number;
+  updatedCount: number;
+}): Promise<Buffer> {
+  const wb = new ExcelJS.Workbook();
+
+  const metaSheet = wb.addWorksheet('Import Summary');
+  metaSheet.addRow(['OMSC Data Import']);
+  metaSheet.addRow(['File Name', batch.fileName]);
+  metaSheet.addRow(['Term', batch.term]);
+  metaSheet.addRow(['Imported At', new Date().toISOString()]);
+  metaSheet.addRow([]);
+  metaSheet.addRow(['Rows Created', batch.createdCount]);
+  metaSheet.addRow(['Rows Updated', batch.updatedCount]);
+  styleHeader(metaSheet, 2);
+
+  const dataSheet = wb.addWorksheet('Imported Rows');
+  dataSheet.addRow(['Row', 'Student Number', 'First Name', 'Last Name', 'Course', 'Year Level', 'Section', 'Department', 'Campus', 'Action']);
+  for (const r of batch.rows) {
+    dataSheet.addRow([
+      r.rowNumber, r.schoolId, r.firstName, r.lastName, r.course, r.yearLevel,
+      r.section, r.department, r.campus, r.action,
+    ]);
+  }
+  styleHeader(dataSheet, 10);
+
+  return wb.xlsx.writeBuffer() as unknown as Promise<Buffer>;
+}
+
 export interface OrgChecklistWorkbookMeta {
   orgName: string;
   orgCode: string;
@@ -474,6 +510,7 @@ export interface ReportLedgerImport {
   createdCount: number;
   updatedCount: number;
   importedAt: string;
+  documentId: string | null;
 }
 
 export interface ReportLedgers {
@@ -550,6 +587,7 @@ export async function computeReportLedgers(): Promise<ReportLedgers> {
       take: 500,
     }),
     prisma.importBatch.findMany({
+      include: { document: { select: { id: true } } },
       orderBy: { importedAt: 'desc' },
       take: 10,
     }),
@@ -616,6 +654,7 @@ export async function computeReportLedgers(): Promise<ReportLedgers> {
     createdCount: b.createdCount,
     updatedCount: b.updatedCount,
     importedAt: toIso(b.importedAt),
+    documentId: b.document?.id ?? null,
   }));
 
   return {
@@ -665,6 +704,7 @@ function basenameFromUrl(url: string): string {
 
 export async function listImportBatches(): Promise<ReportLedgerImport[]> {
   const batches = await prisma.importBatch.findMany({
+    include: { document: { select: { id: true } } },
     orderBy: { importedAt: 'desc' },
     take: 20,
   });
@@ -675,6 +715,7 @@ export async function listImportBatches(): Promise<ReportLedgerImport[]> {
     createdCount: b.createdCount,
     updatedCount: b.updatedCount,
     importedAt: toIso(b.importedAt),
+    documentId: b.document?.id ?? null,
   }));
 }
 

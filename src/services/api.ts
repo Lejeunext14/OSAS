@@ -260,6 +260,7 @@ export interface ReportLedgerImport {
   createdCount: number;
   updatedCount: number;
   importedAt: string;
+  documentId: string | null;
 }
 
 export interface ReportLedgersResponse {
@@ -800,6 +801,13 @@ class ApiClient {
 
     remove: async (id: string): Promise<{ message: string; id: string }> => {
       return this.request<{ message: string; id: string }>(`/documents/${id}`, { method: 'DELETE' });
+    },
+
+    publishImport: async (batchId: string): Promise<ArchiveDocumentItem> => {
+      return this.request<ArchiveDocumentItem>('/documents/publish-import', {
+        method: 'POST',
+        body: JSON.stringify({ batchId }),
+      });
     },
   };
 

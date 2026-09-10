@@ -1,9 +1,8 @@
-import React, { useEffect, useMemo, useRef, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { Card, Select, Badge } from "flowbite-react";
-import { Download, FileBarChart, FileText, Search, Filter, ExternalLink, FileInput, Database, ChevronLeft, Loader2, UploadCloud } from "lucide-react";
+import { Download, FileBarChart, FileText, Search, Filter, ExternalLink, FileInput, Database, ChevronLeft, Loader2, Archive } from "lucide-react";
 import ReportViewerModal from "../../components/admin/ReportViewerModal";
 import GrandTable, { type GrandTableColumn } from "../../components/admin/report/GrandTable";
-import { useAuth } from "../../context/AuthContext";
 import {
 	api,
 	type ArchiveDocumentItem,
@@ -137,10 +136,7 @@ const OrganizationArchiveSection: React.FC<{
 	documentsLoading: boolean;
 	documentsError: string | null;
 	refreshing: boolean;
-	canUpload: boolean;
-	uploading: boolean;
 	onRefresh: () => void;
-	onUploadClick: () => void;
 	onInspect: (r: OrganizationReport) => void;
 }> = ({
 	searchTerm,
@@ -154,10 +150,7 @@ const OrganizationArchiveSection: React.FC<{
 	documentsLoading,
 	documentsError,
 	refreshing,
-	canUpload,
-	uploading,
 	onRefresh,
-	onUploadClick,
 	onInspect,
 }) => {
 	const reportRows = useMemo(() => documents.map(archiveToReport), [documents]);
@@ -223,6 +216,7 @@ const OrganizationArchiveSection: React.FC<{
 						<div className="text-left">
 							<h2 className="text-2xl font-black text-gray-900 dark:text-gray-100 tracking-tight uppercase leading-none">Organization Archive</h2>
 							<p className="text-sm font-bold text-gray-400 dark:text-gray-500 uppercase tracking-widest mt-3">Centralized repository for group submissions</p>
+							<p className="text-xs font-medium text-gray-400 dark:text-gray-600 mt-1">Documents are submitted by organizations through their Uploads page and verified here.</p>
 						</div>
 
 						<div className="relative max-w-2xl">
@@ -257,19 +251,7 @@ const OrganizationArchiveSection: React.FC<{
 							))}
 						</Select>
 					</div>
-					{canUpload ? (
-						<div className="flex flex-col justify-end">
-							<button
-								onClick={onUploadClick}
-								disabled={uploading}
-								className="inline-flex items-center justify-center gap-2 px-6 py-4 rounded-2xl uppercase text-[10px] font-black tracking-widest border border-primary-900 bg-primary-900 text-white shadow-lg shadow-primary-900/20 transition-all hover:opacity-90 disabled:opacity-60 disabled:cursor-not-allowed"
-							>
-								<UploadCloud className="h-4 w-4" />
-								{uploading ? "Uploading..." : "Upload Document"}
-							</button>
-						</div>
-					) : null}
-				</div>
+					</div>
 				</div>
 
 				<div className="overflow-x-auto">
@@ -520,19 +502,16 @@ const Report: React.FC = () => {
 	const [batchDetailLoading, setBatchDetailLoading] = useState(false);
 	const [batchDetailError, setBatchDetailError] = useState<string | null>(null);
 
+	const [publishingId, setPublishingId] = useState<string | null>(null);
+	const [publishError, setPublishError] = useState<string | null>(null);
+
 	const [exporting, setExporting] = useState(false);
 	const [exportError, setExportError] = useState<string | null>(null);
-
-	const { user } = useAuth();
-	const canUpload = user?.role === "Admin" || user?.role === "SuperAdmin";
 
 	const [documents, setDocuments] = useState<ArchiveDocumentItem[]>([]);
 	const [documentsLoading, setDocumentsLoading] = useState(true);
 	const [documentsError, setDocumentsError] = useState<string | null>(null);
 	const [refreshing, setRefreshing] = useState(false);
-	const [uploading, setUploading] = useState(false);
-	const [uploadError, setUploadError] = useState<string | null>(null);
-	const fileInputRef = useRef<HTMLInputElement>(null);
 
 	const loadDocuments = async (): Promise<void> => {
 		try {
@@ -556,39 +535,22 @@ const Report: React.FC = () => {
 
 	const refreshDocuments = () => {
 		setRefreshing(true);
-		setUploadError(null);
 		setDocumentsLoading(true);
 		loadDocuments();
-	};
-
-	const handleUploadFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
-		const file = e.target.files?.[0];
-		e.target.value = "";
-		if (!file) return;
-		setUploading(true);
-		setUploadError(null);
-		try {
-			await api.documents.upload(file);
-			refreshDocuments();
-		} catch (err) {
-			setUploadError(err instanceof Error ? err.message : "Upload failed");
-		} finally {
-			setUploading(false);
-		}
 	};
 
 	const handleVerify = async (docId: string) => {
 		try {
 			await api.documents.verify(docId);
 			refreshDocuments();
-		} catch (err) {
-			setUploadError(err instanceof Error ? err.message : "Verification failed");
+		} catch {
+			// verification failed — silently ignore
 		}
 	};
 
 	const handleDownload = (docId: string) => {
-		api.documents.download(docId).catch((err) => {
-			setUploadError(err instanceof Error ? err.message : "Download failed");
+		api.documents.download(docId).catch(() => {
+			// download failed — silently ignore
 		});
 	};
 
@@ -662,6 +624,20 @@ const Report: React.FC = () => {
 	const backToList = () => {
 		setSelectedBatch(null);
 		setBatchDetailError(null);
+	};
+
+	const handlePublish = async (e: React.MouseEvent, batch: ReportLedgerImport) => {
+		e.stopPropagation();
+		setPublishingId(batch.id);
+		setPublishError(null);
+		try {
+			const doc = await api.documents.publishImport(batch.id);
+			setBatches((prev) => prev.map((b) => (b.id === batch.id ? { ...b, documentId: doc.id } : b)));
+		} catch (err) {
+			setPublishError(err instanceof Error ? err.message : "Could not publish import to archive");
+		} finally {
+			setPublishingId(null);
+		}
 	};
 
 	const handleExport = async () => {
@@ -839,6 +815,10 @@ const Report: React.FC = () => {
 									<Card className="border-none shadow-sm p-10 bg-white dark:bg-gray-900">
 										<p className="text-sm font-bold text-red-600 dark:text-red-400">{batchesError}</p>
 									</Card>
+								) : publishError ? (
+									<Card className="border-none shadow-sm p-10 bg-white dark:bg-gray-900 my-8">
+										<p className="text-sm font-bold text-red-600 dark:text-red-400">{publishError}</p>
+									</Card>
 								) : (
 									<div className="overflow-x-auto">
 										<table className="min-w-full divide-y divide-gray-50 dark:divide-gray-800 text-left">
@@ -892,9 +872,30 @@ const Report: React.FC = () => {
 																{formatDate(batch.importedAt)}
 															</td>
 															<td className="whitespace-nowrap px-10 py-6 text-right">
-																<div className="inline-flex items-center gap-2 px-5 py-2.5 rounded-2xl bg-white dark:bg-gray-800 border border-gray-100 dark:border-gray-700 text-[10px] font-black uppercase tracking-widest text-gray-600 dark:text-gray-400 group-hover:border-primary-900 dark:group-hover:border-primary-400 group-hover:text-primary-900 dark:group-hover:text-primary-400 transition-all">
-																	<ExternalLink className="h-4 w-4" />
-																	View
+																<div className="inline-flex items-center gap-2 justify-end">
+																	{batch.documentId ? (
+																		<Badge color="blue" className="rounded-full px-4 py-2.5 text-[10px] font-black uppercase tracking-widest">
+																			<Archive className="h-3.5 w-3.5 mr-1.5 inline" />
+																			In Archive
+																		</Badge>
+																	) : (
+																		<button
+																			onClick={(e) => handlePublish(e, batch)}
+																			disabled={publishingId === batch.id}
+																			className="inline-flex items-center gap-2 px-5 py-2.5 rounded-2xl bg-primary-900 text-white text-[10px] font-black uppercase tracking-widest shadow-lg shadow-primary-900/20 transition-all hover:opacity-90 disabled:opacity-60 disabled:cursor-not-allowed"
+																		>
+																			{publishingId === batch.id ? (
+																				<Loader2 className="h-4 w-4 animate-spin" />
+																			) : (
+																				<Archive className="h-4 w-4" />
+																			)}
+																			{publishingId === batch.id ? "Publishing..." : "Publish to Archive"}
+																		</button>
+																	)}
+																	<div className="inline-flex items-center gap-2 px-5 py-2.5 rounded-2xl bg-white dark:bg-gray-800 border border-gray-100 dark:border-gray-700 text-[10px] font-black uppercase tracking-widest text-gray-600 dark:text-gray-400 group-hover:border-primary-900 dark:group-hover:border-primary-400 group-hover:text-primary-900 dark:group-hover:text-primary-400 transition-all">
+																		<ExternalLink className="h-4 w-4" />
+																		View
+																	</div>
 																</div>
 															</td>
 														</tr>
@@ -924,16 +925,6 @@ const Report: React.FC = () => {
 			{/* Organization Archive (tab 1) — preserved */}
 			{activeTab === "archive" ? (
 				<>
-					{uploadError ? (
-						<p className="text-xs font-bold text-red-600 dark:text-red-400">{uploadError}</p>
-					) : null}
-					<input
-						ref={fileInputRef}
-						type="file"
-						className="hidden"
-						accept=".pdf,.doc,.docx,.xls,.xlsx,.csv,.png,.jpg,.jpeg,.zip"
-						onChange={handleUploadFile}
-					/>
 					<OrganizationArchiveSection
 						searchTerm={searchTerm}
 						setSearchTerm={setSearchTerm}
@@ -946,10 +937,7 @@ const Report: React.FC = () => {
 						documentsLoading={documentsLoading}
 						documentsError={documentsError}
 						refreshing={refreshing}
-						canUpload={canUpload}
-						uploading={uploading}
 						onRefresh={refreshDocuments}
-						onUploadClick={() => fileInputRef.current?.click()}
 						onInspect={(r) => setSelectedStudent(r)}
 					/>
 				</>

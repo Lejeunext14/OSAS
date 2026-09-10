@@ -171,3 +171,91 @@ describe('Documents API (Organization Archive)', () => {
     expect(res.status).toBe(413);
   });
 });
+
+describe('Documents API (publish-import to archive)', () => {
+  let batchId = '';
+  let pubDocId = '';
+
+  beforeAll(async () => {
+    const admin = await prisma.user.findUnique({ where: { loginId: ADMIN_ID } });
+    const batch = await prisma.importBatch.create({
+      data: {
+        fileName: 'bulk-student-import.csv',
+        term: '2025-2026_FIRST_SEM',
+        actorId: admin?.id ?? null,
+        rows: [
+          { rowNumber: 1, schoolId: '903111222', firstName: 'Test', lastName: 'Imported', course: 'BSIT', yearLevel: '2nd Year', section: 'A', department: 'CCS', campus: 'Main', action: 'CREATED' },
+          { rowNumber: 2, schoolId: '903111333', firstName: 'Another', lastName: 'Trainee', course: 'BSIT', yearLevel: '2nd Year', section: 'B', department: 'CCS', campus: 'Main', action: 'UPDATED' },
+        ],
+        createdCount: 1,
+        updatedCount: 1,
+      },
+    });
+    batchId = batch.id;
+  });
+
+  afterAll(async () => {
+    await prisma.archiveDocument.deleteMany({ where: { id: pubDocId } });
+    await prisma.importBatch.deleteMany({ where: { id: batchId } });
+    await prisma.auditLog.deleteMany({ where: { action: 'DOCUMENT_PUBLISH_IMPORT' } });
+  });
+
+  it('rejects organization attempts to publish (403)', async () => {
+    const res = await request(app)
+      .post('/api/v1/documents/publish-import')
+      .set('Authorization', `Bearer ${padcToken}`)
+      .send({ batchId });
+    expect(res.status).toBe(403);
+  });
+
+  it('rejects a missing batchId (400)', async () => {
+    const res = await request(app)
+      .post('/api/v1/documents/publish-import')
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({});
+    expect(res.status).toBe(400);
+  });
+
+  it('returns 404 for an unknown batch', async () => {
+    const res = await request(app)
+      .post('/api/v1/documents/publish-import')
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({ batchId: '00000000-0000-0000-0000-000000000000' });
+    expect(res.status).toBe(404);
+  });
+
+  it("publishes a batch as a PENDING SAS document (category 'Data Import', .xlsx)", async () => {
+    const res = await request(app)
+      .post('/api/v1/documents/publish-import')
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({ batchId });
+    expect(res.status).toBe(201);
+    expect(res.body.status).toBe('PENDING');
+    expect(res.body.category).toBe('Data Import');
+    expect(res.body.originalName).toBe('bulk-student-import.xlsx');
+    expect(res.body.origin).toEqual({ type: 'sas', orgCode: null, orgName: null });
+    pubDocId = res.body.id;
+  });
+
+  it('rejects republishing the same batch (409) and reports the existing document', async () => {
+    const res = await request(app)
+      .post('/api/v1/documents/publish-import')
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({ batchId });
+    expect(res.status).toBe(409);
+    expect(res.body.documentId).toBe(pubDocId);
+  });
+
+  it('surfaces the published documentId on the import batch list', async () => {
+    const res = await request(app).get('/api/v1/reports/import-batches').set('Authorization', `Bearer ${adminToken}`);
+    expect(res.status).toBe(200);
+    const batch = res.body.find((b: { id: string }) => b.id === batchId);
+    expect(batch?.documentId).toBe(pubDocId);
+  });
+
+  it('lets an admin verify the published import document (VERIFIED)', async () => {
+    const res = await request(app).patch(`/api/v1/documents/${pubDocId}/verify`).set('Authorization', `Bearer ${adminToken}`);
+    expect(res.status).toBe(200);
+    expect(res.body.status).toBe('VERIFIED');
+  });
+});

@@ -4,6 +4,7 @@ import { prisma } from '../lib/prisma.js';
 import { authenticateToken, requireRoles } from '../middleware/auth.middleware.js';
 import { UserRole } from '@prisma/client';
 import { storeArchiveDocument, downloadArchiveDocument } from '../services/documentStorage.service.js';
+import { buildImportBatchWorkbook, type ImportBatchRow } from '../services/reports.service.js';
 
 export const documentsRouter = Router();
 
@@ -201,6 +202,102 @@ documentsRouter.post(
     } catch (error) {
       console.error('Archive upload error:', error);
       res.status(500).json({ error: 'Failed to upload document' });
+    }
+  }
+);
+
+// POST /api/v1/documents/publish-import - Admin publishes a successful data-import
+// batch to the Organization Archive as a PENDING document. The document's bytes
+// are an XLSX snapshot of the batch's uploaded rows; verification marks it
+// visible in the reports.
+documentsRouter.post(
+  '/publish-import',
+  authenticateToken,
+  requireRoles(UserRole.ADMIN, UserRole.SUPERADMIN),
+  async (req: Request, res: Response) => {
+    try {
+      const batchId = String(req.body?.batchId || '');
+      if (!batchId) {
+        res.status(400).json({ error: 'batchId is required' });
+        return;
+      }
+      const actorId = req.user?.userId;
+      if (!actorId) {
+        res.status(401).json({ error: 'Unauthorized' });
+        return;
+      }
+
+      const batch = await prisma.importBatch.findUnique({
+        where: { id: batchId },
+        include: { document: true },
+      });
+      if (!batch) {
+        res.status(404).json({ error: 'Import batch not found' });
+        return;
+      }
+      if (batch.document) {
+        res.status(409).json({ error: 'This import is already published to the archive', documentId: batch.document.id });
+        return;
+      }
+
+      const workbook = await buildImportBatchWorkbook({
+        fileName: batch.fileName,
+        term: batch.term,
+        rows: Array.isArray(batch.rows) ? (batch.rows as unknown as ImportBatchRow[]) : [],
+        createdCount: batch.createdCount,
+        updatedCount: batch.updatedCount,
+      });
+
+      const mime = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
+      const baseName = batch.fileName.replace(/\.(csv|txt|xlsx)$/i, '') || 'Data Import';
+      const stored = await storeArchiveDocument(
+        `${baseName}.xlsx`,
+        Buffer.from(workbook),
+        mime
+      );
+
+      const doc = await prisma.archiveDocument.create({
+        data: {
+          uploadedById: actorId,
+          originalName: stored.fileName || `${baseName}.xlsx`,
+          storageUrl: stored.url,
+          mimeType: mime,
+          fileSize: Buffer.byteLength(workbook),
+          category: 'Data Import',
+          description: `Publishing of imported student records (${batch.createdCount} created, ${batch.updatedCount} updated) for ${batch.term}.`,
+          status: 'PENDING',
+          batchId: batch.id,
+        },
+        include: { uploadedBy: { include: { profile: true } }, organization: true },
+      });
+
+      await prisma.auditLog.create({
+        data: {
+          actorId: req.user?.userId,
+          action: 'DOCUMENT_PUBLISH_IMPORT',
+          targetEntity: 'ArchiveDocument',
+          targetId: doc.id,
+          payloadDelta: { batchId: batch.id, fileName: batch.fileName },
+        },
+      });
+
+      res.status(201).json(await serializeDocument({
+        id: doc.id,
+        originalName: doc.originalName,
+        mimeType: doc.mimeType,
+        fileSize: doc.fileSize,
+        category: doc.category,
+        description: doc.description,
+        status: doc.status,
+        createdAt: doc.createdAt,
+        uploadedByName: displayName(doc.uploadedBy),
+        originType: doc.organizationId ? 'organization' : 'sas',
+        orgCode: doc.organization?.orgCode,
+        orgName: doc.organization?.orgName,
+      }));
+    } catch (error) {
+      console.error('Archive publish-import error:', error);
+      res.status(500).json({ error: 'Failed to publish import to the archive' });
     }
   }
 );

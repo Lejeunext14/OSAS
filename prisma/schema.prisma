@@ -312,6 +312,9 @@ model ArchiveDocument {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
+  batchId String? @unique
+  batch   ImportBatch? @relation(fields: [batchId], references: [id], onDelete: SetNull)
+
   @@index([organizationId])
   @@index([status])
   @@map("archive_documents")
@@ -326,6 +329,8 @@ model ImportBatch {
   updatedCount Int
   actorId      String?
   importedAt   DateTime @default(now())
+
+  document ArchiveDocument?
 
   @@map("import_batches")
 }
