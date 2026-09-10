@@ -108,7 +108,7 @@ describe('Documents API (Organization Archive)', () => {
     const docId = padcList.body.at(0).id as string;
     const res = await request(app).get(`/api/v1/documents/${docId}/download`).set('Authorization', `Bearer ${padcToken}`);
     expect(res.status).toBe(200);
-    expect(res.text).toBe('XLSX-ORG-LIQUIDATION');
+    expect(res.body.toString()).toBe('XLSX-ORG-LIQUIDATION');
   });
 
   it('blocks another organization from downloading (403)', async () => {
@@ -123,7 +123,7 @@ describe('Documents API (Organization Archive)', () => {
     const docId = list.body.find((d: { originalName: string }) => d.originalName === 'Org Liquidation Report.xlsx').id as string;
     const res = await request(app).get(`/api/v1/documents/${docId}/download`).set('Authorization', `Bearer ${adminToken}`);
     expect(res.status).toBe(200);
-    expect(res.text).toBe('XLSX-ORG-LIQUIDATION');
+    expect(res.body.toString()).toBe('XLSX-ORG-LIQUIDATION');
   });
 
   it('returns 404 for a download of a missing document', async () => {
