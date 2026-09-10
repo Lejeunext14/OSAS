@@ -19,6 +19,7 @@ import {
 import { api, DataImportError, type DataIntegrationValidationResponse, type DataIntegrationHistoryItem } from "../../services/api";
 import { useToast } from "../../context/ToastContext";
 import CustomModal from "../../components/shared/CustomModal";
+import GoogleSheetsModal from "../../components/admin/GoogleSheetsModal";
 
 const DataIntegration: React.FC = () => {
   const toast = useToast();
@@ -35,6 +36,7 @@ const DataIntegration: React.FC = () => {
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
   const [skipDuplicates, setSkipDuplicates] = useState(true); // default to skipping duplicates
   const [skipExisting, setSkipExisting] = useState(false);   // default to updating existing
+  const [showSheetsModal, setShowSheetsModal] = useState(false);
 
   const clearFeedback = () => {
     setErrorMessage(null);
@@ -74,6 +76,18 @@ const DataIntegration: React.FC = () => {
 		} catch (err) {
 			setShowValidationModal(false);
 			setErrorMessage(err instanceof Error ? err.message : "Failed to validate spreadsheet file.");
+		}
+	};
+
+	const handleSheetsRowsFetched = async (rawRows: Record<string, string>[], fileName: string) => {
+		setSelectedFileName(fileName);
+		clearFeedback();
+		try {
+			const valRes = await api.dataIntegration.validate({ rawRows });
+			setValidationResult({ ...valRes, fileName });
+			setShowValidationModal(true);
+		} catch (err) {
+			setErrorMessage(err instanceof Error ? err.message : 'Failed to validate sheet data.');
 		}
 	};
 
@@ -275,7 +289,11 @@ const handleExecuteImport = async () => {
 				{importMethods.map((method) => (
 					<Card
 						key={method.title}
-						onClick={() => fileInputRef.current?.click()}
+						onClick={() =>
+							method.title === 'Google Sheets'
+								? setShowSheetsModal(true)
+								: fileInputRef.current?.click()
+						}
 						className="border-none shadow-sm hover:shadow-md transition-all duration-300 group bg-white dark:bg-gray-900 cursor-pointer p-2"
 					>
 						<div className="flex items-center gap-6 p-2">
@@ -680,6 +698,12 @@ const handleExecuteImport = async () => {
 					</div>
 				)}
 			</CustomModal>
+
+			<GoogleSheetsModal
+				open={showSheetsModal}
+				onClose={() => setShowSheetsModal(false)}
+				onRowsFetched={handleSheetsRowsFetched}
+			/>
 		</div>
 	);
 };
