@@ -945,6 +945,12 @@ class ApiClient {
       });
     },
 
+    delete: async (id: string): Promise<{ message: string }> => {
+      return this.request<{ message: string }>(`/terms/${id}`, {
+        method: 'DELETE',
+      });
+    },
+
     generateYear: async (academicYear: string): Promise<{ created: number; terms: AcademicTermRecord[] }> => {
       return this.request<{ created: number; terms: AcademicTermRecord[] }>('/terms/generate-year', {
         method: 'POST',

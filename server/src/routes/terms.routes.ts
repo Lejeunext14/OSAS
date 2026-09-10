@@ -180,3 +180,30 @@ termsRouter.patch(
     }
   }
 );
+
+// DELETE /api/v1/terms/:id - Delete an academic term
+termsRouter.delete(
+  '/:id',
+  authenticateToken,
+  requireRoles(UserRole.ADMIN),
+  async (req: Request, res: Response) => {
+    try {
+      const id = String(req.params.id);
+      const term = await prisma.academicTerm.findUnique({ where: { id } });
+      if (!term) {
+        res.status(404).json({ error: 'Academic term not found' });
+        return;
+      }
+      if (term.isActive) {
+        res.status(400).json({ error: 'Cannot delete the currently active term. Activate a different term first.' });
+        return;
+      }
+
+      await prisma.academicTerm.delete({ where: { id } });
+      res.json({ message: `Term ${term.academicYear} ${term.term} deleted successfully` });
+    } catch (error) {
+      console.error('Delete term error:', error);
+      res.status(500).json({ error: 'Failed to delete academic term' });
+    }
+  }
+);

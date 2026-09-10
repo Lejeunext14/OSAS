@@ -18,12 +18,15 @@ import {
   Building2,
   ClipboardList,
   Users,
-  ArrowRight
+  ArrowRight,
+  Trash2,
+  AlertTriangle
 } from 'lucide-react';
 import { useTheme, type Theme } from '../context/ThemeContext';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 import { api, type AcademicTermRecord } from '../services/api';
+import CustomModal from '../components/shared/CustomModal';
 
 
 const Settings: React.FC = () => {
@@ -132,6 +135,21 @@ const Settings: React.FC = () => {
   const [generateYear, setGenerateYear] = useState('');
   const [generatingYear, setGeneratingYear] = useState(false);
 
+  // Term Action Confirmation Modal (UPDATE / DELETE)
+  const [termConfirmModal, setTermConfirmModal] = useState<{
+    show: boolean;
+    action: 'UPDATE' | 'DELETE' | null;
+    term: AcademicTermRecord | null;
+    confirmInput: string;
+    loading: boolean;
+  }>({
+    show: false,
+    action: null,
+    term: null,
+    confirmInput: '',
+    loading: false,
+  });
+
   const activeTerm = terms.find((t) => t.isActive) ?? null;
 
   useEffect(() => {
@@ -228,7 +246,24 @@ const Settings: React.FC = () => {
       return;
     }
 
-    // Determine year components for start and end months
+    if (editTerm.id) {
+      const termToUpdate = terms.find((t) => t.id === editTerm.id);
+      if (termToUpdate) {
+        setTermConfirmModal({
+          show: true,
+          action: 'UPDATE',
+          term: termToUpdate,
+          confirmInput: '',
+          loading: false,
+        });
+        return;
+      }
+    }
+
+    await executeSaveTerm();
+  };
+
+  const executeSaveTerm = async () => {
     const [startYearStr, endYearStr] = editTerm.academicYear.split('-').map((s) => s.trim());
     const startYearNum = parseInt(startYearStr || '', 10) || new Date().getFullYear();
     const endYearNum = parseInt(endYearStr || '', 10) || (startYearNum + 1);
@@ -238,7 +273,6 @@ const Settings: React.FC = () => {
 
     if (editTerm.startDate) {
       const monthNum = parseInt(editTerm.startDate, 10);
-      // Months Aug-Dec typically belong to the start year, Jan-Jul to the end year
       const yearForStart = monthNum >= 8 ? startYearNum : endYearNum;
       startDate = new Date(Date.UTC(yearForStart, monthNum - 1, 1));
     }
@@ -246,7 +280,6 @@ const Settings: React.FC = () => {
     if (editTerm.endDate) {
       const monthNum = parseInt(editTerm.endDate, 10);
       const yearForEnd = monthNum >= 8 ? startYearNum : endYearNum;
-      // Get the last day of the selected month
       const lastDay = new Date(Date.UTC(yearForEnd, monthNum, 0)).getUTCDate();
       endDate = new Date(Date.UTC(yearForEnd, monthNum - 1, lastDay, 23, 59, 59));
     }
@@ -280,6 +313,51 @@ const Settings: React.FC = () => {
       setTermsError(err instanceof Error ? err.message : 'Failed to save academic term');
     } finally {
       setSavingTerm(false);
+    }
+  };
+
+  const handleDeleteTermPrompt = (term: AcademicTermRecord) => {
+    if (term.isActive) {
+      setTermsError('Cannot delete the currently active term. Activate a different term first.');
+      return;
+    }
+    setTermConfirmModal({
+      show: true,
+      action: 'DELETE',
+      term,
+      confirmInput: '',
+      loading: false,
+    });
+  };
+
+  const handleConfirmTermAction = async () => {
+    if (!termConfirmModal.action || !termConfirmModal.term) return;
+
+    if (termConfirmModal.action === 'UPDATE') {
+      if (termConfirmModal.confirmInput.trim().toUpperCase() !== 'UPDATE') {
+        return;
+      }
+      setTermConfirmModal((prev) => ({ ...prev, loading: true }));
+      setTermConfirmModal({ show: false, action: null, term: null, confirmInput: '', loading: false });
+      await executeSaveTerm();
+    } else if (termConfirmModal.action === 'DELETE') {
+      if (termConfirmModal.confirmInput.trim().toUpperCase() !== 'DELETE') {
+        return;
+      }
+      setTermConfirmModal((prev) => ({ ...prev, loading: true }));
+      try {
+        await api.terms.delete(termConfirmModal.term.id);
+        toast.success('Term Deleted', `${termConfirmModal.term.academicYear} ${termLabel(termConfirmModal.term.term)}`);
+        setTermsMessage(`Deleted term ${termConfirmModal.term.academicYear} ${termLabel(termConfirmModal.term.term)}`);
+        if (editTerm.id === termConfirmModal.term.id) {
+          resetTermForm();
+        }
+        await refreshTerms();
+      } catch (err) {
+        setTermsError(err instanceof Error ? err.message : 'Failed to delete academic term');
+      } finally {
+        setTermConfirmModal({ show: false, action: null, term: null, confirmInput: '', loading: false });
+      }
     }
   };
 
@@ -592,19 +670,104 @@ const Settings: React.FC = () => {
                           {new Date(sem.startDate).toLocaleDateString('en-US', { month: 'long', year: 'numeric' })} — {new Date(sem.endDate).toLocaleDateString('en-US', { month: 'long', year: 'numeric' })}
                         </p>
                       </div>
-                      <Button
-                        size="xs"
-                        color="gray"
-                        onClick={() => startEditingTerm(sem)}
-                        className="rounded-xl uppercase text-[10px] font-black tracking-widest border-none bg-gray-50 hover:bg-gray-100 dark:bg-gray-800 dark:hover:bg-gray-700 transition-all"
-                      >
-                        Edit
-                      </Button>
+                      <div className="flex items-center gap-2">
+                        <Button
+                          size="xs"
+                          color="gray"
+                          onClick={() => startEditingTerm(sem)}
+                          className="rounded-xl uppercase text-[10px] font-black tracking-widest border-none bg-gray-50 hover:bg-gray-100 dark:bg-gray-800 dark:hover:bg-gray-700 transition-all"
+                        >
+                          Edit
+                        </Button>
+                        <Button
+                          size="xs"
+                          color="failure"
+                          onClick={() => handleDeleteTermPrompt(sem)}
+                          disabled={sem.isActive}
+                          title={sem.isActive ? 'Cannot delete active term' : 'Delete term'}
+                          className="rounded-xl uppercase text-[10px] font-black tracking-widest border-none bg-red-50 hover:bg-red-100 text-red-700 dark:bg-red-900/20 dark:hover:bg-red-900/40 dark:text-red-400 transition-all disabled:opacity-30 disabled:cursor-not-allowed"
+                        >
+                          <Trash2 size={12} className="mr-1" />
+                          Delete
+                        </Button>
+                      </div>
                     </div>
                   ))
                 )}
               </div>
             </Card>
+
+            {/* Confirmation Modal for UPDATE or DELETE */}
+            <CustomModal
+              show={termConfirmModal.show}
+              onClose={() => setTermConfirmModal({ show: false, action: null, term: null, confirmInput: '', loading: false })}
+              title={termConfirmModal.action === 'DELETE' ? 'Confirm Term Deletion' : 'Confirm Term Update'}
+              subtitle={
+                termConfirmModal.term
+                  ? `${termConfirmModal.term.academicYear} — ${termLabel(termConfirmModal.term.term)}`
+                  : undefined
+              }
+              icon={termConfirmModal.action === 'DELETE' ? Trash2 : AlertTriangle}
+              iconColor={termConfirmModal.action === 'DELETE' ? 'text-red-600' : 'text-amber-500'}
+              maxWidth="max-w-md"
+            >
+              <div className="space-y-6 text-left">
+                <div className="p-4 rounded-2xl bg-gray-50 dark:bg-gray-800/50 space-y-2 border border-gray-100 dark:border-gray-700">
+                  <p className="text-xs font-bold text-gray-700 dark:text-gray-300">
+                    {termConfirmModal.action === 'DELETE'
+                      ? 'Are you sure you want to permanently delete this academic term? This action cannot be undone.'
+                      : 'You are about to modify the academic term schedule. This may affect clearance deadlines and calculations across the platform.'}
+                  </p>
+                  <p className="text-[11px] font-medium text-gray-500 dark:text-gray-400">
+                    To proceed, please type <span className="font-mono font-black text-gray-900 dark:text-white uppercase tracking-wider">{termConfirmModal.action}</span> below:
+                  </p>
+                </div>
+
+                <div className="space-y-2">
+                  <input
+                    type="text"
+                    autoFocus
+                    placeholder={`Type ${termConfirmModal.action || ''} to confirm`}
+                    value={termConfirmModal.confirmInput}
+                    onChange={(e) =>
+                      setTermConfirmModal((prev) => ({ ...prev, confirmInput: e.target.value }))
+                    }
+                    className="w-full text-center rounded-2xl border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 p-3.5 text-sm font-black uppercase tracking-widest text-gray-900 dark:text-white focus:ring-2 focus:ring-primary-900/20"
+                  />
+                </div>
+
+                <div className="flex items-center justify-end gap-3 pt-4 border-t border-gray-100 dark:border-gray-800">
+                  <Button
+                    color="light"
+                    onClick={() =>
+                      setTermConfirmModal({ show: false, action: null, term: null, confirmInput: '', loading: false })
+                    }
+                    className="rounded-xl px-4 py-2 text-xs font-bold uppercase tracking-wider bg-gray-100 dark:bg-gray-800 border-none shadow-sm"
+                  >
+                    Cancel
+                  </Button>
+                  <button
+                    type="button"
+                    disabled={
+                      termConfirmModal.loading ||
+                      termConfirmModal.confirmInput.trim().toUpperCase() !== termConfirmModal.action
+                    }
+                    onClick={handleConfirmTermAction}
+                    className={`inline-flex items-center justify-center px-6 py-2.5 rounded-xl font-black uppercase tracking-widest text-xs text-white transition-all shadow-md active:scale-95 disabled:opacity-40 disabled:cursor-not-allowed ${
+                      termConfirmModal.action === 'DELETE'
+                        ? 'bg-red-600 hover:bg-red-700'
+                        : 'bg-primary-900 hover:bg-black'
+                    }`}
+                  >
+                    {termConfirmModal.loading
+                      ? 'Processing...'
+                      : termConfirmModal.action === 'DELETE'
+                      ? 'Delete Term'
+                      : 'Update Term'}
+                  </button>
+                </div>
+              </div>
+            </CustomModal>
           </div>
         );
 
