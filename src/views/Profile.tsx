@@ -80,7 +80,7 @@ const Profile: React.FC = () => {
     { icon: Building, label: 'Office / Department', value: profile?.department || 'Office of Student Affairs and Services (SAS)' },
     { icon: Shield, label: 'Authority Scope', value: 'Institutional Clearance & Requirements Supervision' },
     { icon: BadgeCheck, label: 'System Access', value: user?.role === 'SuperAdmin' ? 'Super Administrator (Full Root Access)' : 'SAS Supervisor (Clearance & Compliance)' },
-    { icon: MapPin, label: 'Campus', value: profile?.campus || 'San Jose Campus (Main)' },
+    { icon: MapPin, label: 'Campus', value: profile?.campus || 'Mamburao Campus' },
   ];
 
   return (
