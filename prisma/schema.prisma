@@ -160,9 +160,11 @@ model Organization {
   targetCourse String?         // Nullable: specific to course or campus-wide
   status       OrgStatus       @default(ACTIVE)
   
-  memberships  OrgMembership[]
-  events       CalendarEvent[]
-  archiveDocuments ArchiveDocument[]
+  memberships        OrgMembership[]
+  events             CalendarEvent[]
+  archiveDocuments   ArchiveDocument[]
+  violations         StudentViolation[]
+  customRequirements RequirementDefinition[] @relation("OrgCustomRequirements")
   createdAt    DateTime        @default(now())
   updatedAt    DateTime        @updatedAt
 
@@ -207,15 +209,22 @@ model RequirementDefinition {
   id           String               @id @default(uuid())
   code         String               @unique // req_valid_id, req_class_slip, req_ssg, etc.
   name         String
+  description  String?              @db.Text
   category     ReqCategory
   targetCourse String?              // BSIT, BEEd, etc. (null if applicable universally)
   isMandatory  Boolean              @default(true)
   orderIndex   Int                  @default(0)
+
+  // null = global SAS requirement; set = org-custom requirement
+  orgId        String?
+  org          Organization?        @relation("OrgCustomRequirements", fields: [orgId], references: [id], onDelete: Cascade)
+
   createdAt    DateTime             @default(now())
   updatedAt    DateTime             @updatedAt
 
   requirements StudentRequirement[]
 
+  @@index([orgId])
   @@map("requirement_definitions")
 }
 
@@ -339,6 +348,10 @@ model StudentViolation {
   id              String            @id @default(uuid())
   studentId       String
   student         User              @relation("StudentViolations", fields: [studentId], references: [id], onDelete: Cascade)
+
+  // Which organization filed this violation (null = filed by SAS Admin directly)
+  orgId           String?
+  org             Organization?     @relation(fields: [orgId], references: [id], onDelete: SetNull)
   
   caseNumber      String            @unique
   offenseTitle    String
@@ -357,6 +370,7 @@ model StudentViolation {
   createdAt       DateTime          @default(now())
   updatedAt       DateTime          @updatedAt
 
+  @@index([orgId])
   @@map("student_violations")
 }
 

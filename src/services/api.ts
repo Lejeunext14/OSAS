@@ -97,19 +97,7 @@ export interface StudentDetailResponse {
     orgName: string;
     role: string;
   }>;
-  violations?: Array<{
-    id: string;
-    caseNumber: string;
-    offenseTitle: string;
-    description: string;
-    severity: 'MINOR' | 'MODERATE' | 'MAJOR' | 'GRAVE';
-    status: 'UNDER_INVESTIGATION' | 'ACTIVE_RECORD' | 'RESOLVED' | 'DISMISSED' | 'EXPUNGED';
-    incidentDate: string;
-    sanctionDetails?: string | null;
-    resolutionNotes?: string | null;
-    isResolved: boolean;
-    resolvedAt?: string | null;
-  }>;
+  violations?: Array<ViolationRecord>;
   goodMoralEvaluation?: {
     status: 'ELIGIBLE' | 'REQUIRES_INTERVIEW' | 'DISQUALIFIED' | 'IN_SETTLEMENT';
     isEligible: boolean;
@@ -162,6 +150,88 @@ export interface OrgMemberListItem {
   role: string;
   status: string;
   joinedAt: string;
+}
+
+export interface RequirementDefinitionItem {
+  id: string;
+  code: string;
+  name: string;
+  description?: string | null;
+  category: 'ADMINISTRATIVE' | 'DEPARTMENTAL' | 'ORGANIZATION';
+  targetCourse: string | null;
+  isMandatory: boolean;
+  orderIndex: number;
+  orgId: string | null;
+  orgCode?: string | null;
+  orgName?: string | null;
+  createdAt: string;
+}
+
+export interface CreateRequirementDefinitionPayload {
+  name: string;
+  description?: string | null;
+  category?: 'ADMINISTRATIVE' | 'DEPARTMENTAL' | 'ORGANIZATION';
+  targetCourse?: string | null;
+  isMandatory?: boolean;
+}
+
+export interface UpdateRequirementDefinitionPayload {
+  name?: string;
+  description?: string | null;
+  category?: 'ADMINISTRATIVE' | 'DEPARTMENTAL' | 'ORGANIZATION';
+  targetCourse?: string | null;
+  isMandatory?: boolean;
+  orderIndex?: number;
+}
+
+export interface ViolationRecord {
+  id: string;
+  caseNumber: string;
+  offenseTitle: string;
+  description: string;
+  severity: 'MINOR' | 'MODERATE' | 'MAJOR' | 'GRAVE';
+  status: 'UNDER_INVESTIGATION' | 'ACTIVE_RECORD' | 'RESOLVED' | 'DISMISSED' | 'EXPUNGED';
+  incidentDate: string;
+  sanctionDetails?: string | null;
+  resolutionNotes?: string | null;
+  isResolved: boolean;
+  resolvedAt?: string | null;
+  orgId?: string | null;
+  orgCode?: string | null;
+  orgName?: string | null;
+  // Present when fetching from GET /violations (list endpoint)
+  student?: {
+    id: string;
+    loginId: string;
+    schoolId: string;
+    name: string;
+    course?: string | null;
+    yearLevel?: string | null;
+    section?: string | null;
+  };
+  encodedBy?: { id: string; name: string } | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface CreateViolationPayload {
+  studentId: string;
+  offenseTitle: string;
+  description: string;
+  severity: 'MINOR' | 'MODERATE' | 'MAJOR' | 'GRAVE';
+  incidentDate: string; // ISO string
+  sanctionDetails?: string;
+  caseNumber?: string; // auto-generated if omitted
+}
+
+export interface UpdateViolationPayload {
+  offenseTitle?: string;
+  description?: string;
+  severity?: 'MINOR' | 'MODERATE' | 'MAJOR' | 'GRAVE';
+  status?: 'UNDER_INVESTIGATION' | 'ACTIVE_RECORD' | 'RESOLVED' | 'DISMISSED' | 'EXPUNGED';
+  sanctionDetails?: string;
+  resolutionNotes?: string;
+  isResolved?: boolean;
 }
 
 export interface ReportsSummaryResponse {
@@ -651,8 +721,63 @@ class ApiClient {
       });
     },
 
+    getCustomRequirements: async (id: string): Promise<RequirementDefinitionItem[]> => {
+      return this.request<RequirementDefinitionItem[]>(`/organizations/${id}/requirements`);
+    },
+
+    createCustomRequirement: async (id: string, data: CreateRequirementDefinitionPayload): Promise<RequirementDefinitionItem> => {
+      return this.request<RequirementDefinitionItem>(`/organizations/${id}/requirements`, {
+        method: 'POST',
+        body: JSON.stringify(data),
+      });
+    },
+
+    updateCustomRequirement: async (id: string, reqId: string, data: UpdateRequirementDefinitionPayload): Promise<RequirementDefinitionItem> => {
+      return this.request<RequirementDefinitionItem>(`/organizations/${id}/requirements/${reqId}`, {
+        method: 'PATCH',
+        body: JSON.stringify(data),
+      });
+    },
+
+    deleteCustomRequirement: async (id: string, reqId: string, force?: boolean): Promise<{ message: string; id: string }> => {
+      const query = force ? '?force=true' : '';
+      return this.request<{ message: string; id: string }>(`/organizations/${id}/requirements/${reqId}${query}`, {
+        method: 'DELETE',
+      });
+    },
+
     exportClearanceChecklist: async (id: string): Promise<void> => {
       return this.downloadBinary(`/organizations/${id}/clearance-checklist/export`, 'omsc-checklist.xlsx');
+    },
+  };
+
+  // Violations
+  violations = {
+    /**
+     * List violations for a specific student.
+     * Org users automatically receive only their own org's violations (backend-scoped).
+     * Admins receive all violations for the student.
+     * Omit studentId to fetch all violations scoped to the actor's org.
+     */
+    getByStudent: async (studentId?: string): Promise<ViolationRecord[]> => {
+      const query = studentId ? `?studentId=${encodeURIComponent(studentId)}` : '';
+      return this.request<ViolationRecord[]>(`/violations${query}`);
+    },
+
+    /** Create a new violation. Org users have orgId auto-attached by the backend. */
+    create: async (data: CreateViolationPayload): Promise<{ violation: ViolationRecord; goodMoralEvaluation: unknown }> => {
+      return this.request<{ violation: ViolationRecord; goodMoralEvaluation: unknown }>('/violations', {
+        method: 'POST',
+        body: JSON.stringify(data),
+      });
+    },
+
+    /** Update an existing violation. Org users can only update their own org's violations. */
+    update: async (id: string, data: UpdateViolationPayload): Promise<{ violation: ViolationRecord; goodMoralEvaluation: unknown }> => {
+      return this.request<{ violation: ViolationRecord; goodMoralEvaluation: unknown }>(`/violations/${id}`, {
+        method: 'PATCH',
+        body: JSON.stringify(data),
+      });
     },
   };
 
@@ -758,6 +883,38 @@ class ApiClient {
       return this.request<{ created: number; terms: AcademicTermRecord[] }>('/terms/generate-year', {
         method: 'POST',
         body: JSON.stringify({ academicYear }),
+      });
+    },
+  };
+
+  // Settings (Admin requirement definitions)
+  settings = {
+    getRequirements: async (): Promise<RequirementDefinitionItem[]> => {
+      return this.request<RequirementDefinitionItem[]>('/settings/requirements');
+    },
+
+    getGlobalRequirements: async (): Promise<RequirementDefinitionItem[]> => {
+      return this.request<RequirementDefinitionItem[]>('/settings/requirements/global');
+    },
+
+    createRequirement: async (data: CreateRequirementDefinitionPayload): Promise<RequirementDefinitionItem> => {
+      return this.request<RequirementDefinitionItem>('/settings/requirements', {
+        method: 'POST',
+        body: JSON.stringify(data),
+      });
+    },
+
+    updateRequirement: async (id: string, data: UpdateRequirementDefinitionPayload): Promise<RequirementDefinitionItem> => {
+      return this.request<RequirementDefinitionItem>(`/settings/requirements/${id}`, {
+        method: 'PATCH',
+        body: JSON.stringify(data),
+      });
+    },
+
+    deleteRequirement: async (id: string, force?: boolean): Promise<{ message: string; id: string }> => {
+      const query = force ? '?force=true' : '';
+      return this.request<{ message: string; id: string }>(`/settings/requirements/${id}${query}`, {
+        method: 'DELETE',
       });
     },
   };

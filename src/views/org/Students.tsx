@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Card } from "flowbite-react";
-import { Search, Users, UserPlus, Filter, Edit, CheckCircle2, AlertTriangle, Download } from "lucide-react";
+import { Search, Users, UserPlus, Filter, Edit, CheckCircle2, AlertTriangle, Download, ShieldAlert } from "lucide-react";
 import { api, type StudentListItem } from "../../services/api";
 import { useAuth } from "../../context/AuthContext";
 import AddOrgMemberModal from "../../components/org/AddOrgMemberModal";
@@ -17,6 +17,8 @@ interface OrgMemberRow {
 	student: StudentListItem;
 	// This org's own clearance row for the student (from the live checklist).
 	orgStatus: "CLEARED" | "PENDING" | "N/A";
+	// Whether this org has any active (non-resolved/dismissed) violations on file
+	hasActiveViolations: boolean;
 }
 
 const Students: React.FC = () => {
@@ -45,9 +47,10 @@ const Students: React.FC = () => {
 			setLoading(true);
 			setLoadError(null);
 			try {
-				const [roster, checklist] = await Promise.all([
+				const [roster, checklist, violations] = await Promise.all([
 					api.students.getAll(),
 					orgCode ? api.organizations.getClearanceChecklist(orgCode) : Promise.resolve(null),
+					api.violations.getByStudent().catch(() => [] as import("../../services/api").ViolationRecord[]),
 				]);
 				if (cancelled) return;
 				const checklistMap: Record<string, string> = {};
@@ -56,9 +59,18 @@ const Students: React.FC = () => {
 						checklistMap[c.studentId] = c.status;
 					});
 				}
+				// Build a set of studentIds that have at least one active violation from this org
+				const ACTIVE_VIOLATION_STATUSES = new Set(["UNDER_INVESTIGATION", "ACTIVE_RECORD"]);
+				const activeViolationStudents = new Set<string>(
+					violations
+						.filter((v) => ACTIVE_VIOLATION_STATUSES.has(v.status))
+						.map((v) => v.student?.id ?? "")
+						.filter(Boolean)
+				);
 				const rows = roster.map((student) => ({
 					student,
 					orgStatus: (checklistMap[student.id] as "CLEARED" | "PENDING") || "N/A",
+					hasActiveViolations: activeViolationStudents.has(student.id),
 				}));
 				setMembers(rows);
 			} catch (err) {
@@ -251,8 +263,8 @@ const Students: React.FC = () => {
 										</div>
 									</td>
 								</tr>
-							) : students.map(({ student, orgStatus }) => {
-								const stage = stageFor({ student, orgStatus });
+							) : students.map(({ student, orgStatus, hasActiveViolations }) => {
+								const stage = stageFor({ student, orgStatus, hasActiveViolations });
 								return (
 								<tr 
 									key={student.id} 
@@ -261,8 +273,18 @@ const Students: React.FC = () => {
 								>
 									<td className="whitespace-nowrap px-10 py-6">
 										<div className="flex items-center gap-6">
-											<div className="h-12 w-12 rounded-2xl bg-gray-100 dark:bg-gray-800 flex items-center justify-center text-gray-500 dark:text-gray-400 font-black text-sm group-hover:bg-primary-900 dark:group-hover:bg-primary-400 group-hover:text-white dark:group-hover:text-black transition-all duration-300 shadow-sm">
-												{student.name.split(" ").map((n) => n[0]).slice(0, 2).join("")}
+											<div className="relative">
+												<div className="h-12 w-12 rounded-2xl bg-gray-100 dark:bg-gray-800 flex items-center justify-center text-gray-500 dark:text-gray-400 font-black text-sm group-hover:bg-primary-900 dark:group-hover:bg-primary-400 group-hover:text-white dark:group-hover:text-black transition-all duration-300 shadow-sm">
+													{student.name.split(" ").map((n) => n[0]).slice(0, 2).join("")}
+												</div>
+												{orgStatus !== "N/A" && hasActiveViolations && (
+													<span
+														className="absolute -top-1 -right-1 flex h-4 w-4 items-center justify-center rounded-full bg-red-600 text-white shadow-md shadow-red-600/30"
+														title="Active violation on file"
+													>
+														<ShieldAlert size={9} />
+													</span>
+												)}
 											</div>
 											<div>
 												<p className="text-base font-black text-gray-900 dark:text-gray-100 uppercase tracking-tight">

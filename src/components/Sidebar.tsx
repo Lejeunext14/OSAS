@@ -5,7 +5,7 @@ import {
 	Users,
 	Building2,
 	ChevronDown,
-	// ClipboardList,
+	ClipboardList,
 	FileText,
 	Upload,
 	Settings,
@@ -106,6 +106,16 @@ const AppSidebar: React.FC<AppSidebarProps> = ({
 						icon: BarChart3,
 						label: "Clearance Analytics",
 					},
+{
+						to: "/admin/analytics",
+						icon: BarChart3,
+						label: "Clearance Analytics",
+					},
+					{
+						to: "/admin/settings",
+						icon: Settings,
+						label: "Settings",
+					},
 				]
 			: []),
 		...(isStudent
@@ -126,11 +136,11 @@ const AppSidebar: React.FC<AppSidebarProps> = ({
 						label: "Organization Dashboard",
 					},
 					{ to: "/org/students", icon: Users, label: "Students" },
-					// {
-					// 	to: "/org/requirements",
-					// 	icon: ClipboardList,
-					// 	label: "Requirements",
-					// },
+					{
+						to: "/org/requirements",
+						icon: ClipboardList,
+						label: "Requirements",
+					},
 					{
 						to: "/org/uploads",
 						icon: Upload,
@@ -141,7 +151,9 @@ const AppSidebar: React.FC<AppSidebarProps> = ({
 					]
 					: []),
 					// { to: "/profile", icon: UserCircle, label: "Profile" },
-					{ to: "/settings", icon: Settings, label: "Settings" },
+					...(isAdmin
+						? []
+						: [{ to: "/settings", icon: Settings, label: "Settings" }]),
 					];
 	return (
 		<aside

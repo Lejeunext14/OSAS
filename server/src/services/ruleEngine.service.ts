@@ -146,6 +146,32 @@ export class RuleEngineService {
   }
 
   /**
+   * Assigns all org-custom requirement definitions to a newly added member.
+   * Called from POST /organizations/:id/members after the OrgMembership is created.
+   * Org custom requirements are assigned on membership add, not on import — this is
+   * intentional because import is course-based enrollment, membership is a separate action.
+   */
+  static async syncOrgCustomRequirements(
+    studentId: string,
+    orgId: string,
+    termId: string,
+    db: Prisma.TransactionClient | typeof prisma = prisma
+  ) {
+    const defs = await db.requirementDefinition.findMany({ where: { orgId } });
+    if (defs.length === 0) return;
+
+    await db.studentRequirement.createMany({
+      data: defs.map((def) => ({
+        studentId,
+        requirementId: def.id,
+        termId,
+        status: ReqStatus.PENDING,
+      })),
+      skipDuplicates: true,
+    });
+  }
+
+  /**
    * Evaluates the student's clearance status across all assigned requirements for the active term.
    */
   static async evaluateClearance(studentId: string, termId: string): Promise<ClearanceEvaluation> {

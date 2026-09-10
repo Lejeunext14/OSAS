@@ -52,13 +52,22 @@ function binaryParser(): (res: BinaryResponseLike, callback: (err: Error | null,
 
 afterAll(async () => {
   await prisma.user.deleteMany({
-    where: { loginId: { in: [ENROLLED_ID, UNKNOWN_COURSE_ID, ORG_SUBJECT_ID, MEMBER_ADD_ID, DEACTIVATED_ID, 'ORG-TESTORG'] } },
+    where: { loginId: { in: [ENROLLED_ID, UNKNOWN_COURSE_ID, ORG_SUBJECT_ID, MEMBER_ADD_ID, DEACTIVATED_ID, 'ORG-TESTORG', '900100005'] } },
   });
   await prisma.organization.deleteMany({ where: { orgCode: 'TESTORG' } });
+  await prisma.requirementDefinition.deleteMany({
+    where: {
+      code: { startsWith: 'req_custom' },
+      OR: [{ orgId: { not: null } }, { orgId: null }],
+    },
+  });
+  await prisma.requirementDefinition.deleteMany({
+    where: { code: { startsWith: 'req_padc_custom' } },
+  });
   await prisma.auditLog.deleteMany({
     where: {
       action: {
-        in: ['STUDENT_MANUAL_ENROLLMENT', 'STUDENT_PROFILE_UPDATE', 'REQUIREMENT_STATUS_UPDATE', 'REQUIREMENTS_BULK_VERIFY', 'BULK_CLEARANCE_SIGN_OFF', 'MEMBER_ADD'],
+        in: ['STUDENT_MANUAL_ENROLLMENT', 'STUDENT_PROFILE_UPDATE', 'REQUIREMENT_STATUS_UPDATE', 'REQUIREMENTS_BULK_VERIFY', 'BULK_CLEARANCE_SIGN_OFF', 'MEMBER_ADD', 'REQUIREMENT_DELETE'],
       },
       OR: [
         { payloadDelta: { path: ['schoolId'], equals: ENROLLED_ID } },
@@ -856,6 +865,161 @@ describe('Organizations API', () => {
       .set('Authorization', `Bearer ${orgToken}`)
       .send({ userId: subject!.id });
     expect(res.status).toBe(403);
+  });
+});
+
+describe('Requirement Definition Management', () => {
+  const CUSTOM_REQ_STUDENT = '900100005';
+  let createdOrgReqId = '';
+  let createdGlobalReqId = '';
+
+  beforeAll(async () => {
+    const existing = await prisma.user.findUnique({ where: { loginId: CUSTOM_REQ_STUDENT } });
+    if (!existing) {
+      const enroll = await request(app)
+        .post('/api/v1/students')
+        .set('Authorization', `Bearer ${adminToken}`)
+        .send({
+          schoolId: CUSTOM_REQ_STUDENT,
+          firstName: 'Custom',
+          lastName: 'Subject',
+          course: 'BSIT',
+          department: 'College of Computer Studies',
+          yearLevel: '2nd Year',
+          section: 'A',
+          campus: 'San Jose',
+        });
+      expect(enroll.status).toBe(201);
+    }
+  });
+
+  it('lets an org account create a custom requirement scoped to its own org', async () => {
+    const res = await request(app)
+      .post(`/api/v1/organizations/${PADC_ORG}/requirements`)
+      .set('Authorization', `Bearer ${orgToken}`)
+      .send({ name: 'PADC Custom Workshop', description: 'Document — attendance proof' });
+
+    expect(res.status).toBe(201);
+    expect(res.body.name).toBe('PADC Custom Workshop');
+    expect(res.body.category).toBe('ORGANIZATION');
+    expect(res.body.orgId).toBeTruthy();
+    createdOrgReqId = res.body.id as string;
+  });
+
+  it('lists the org custom requirements (org account)', async () => {
+    const res = await request(app)
+      .get(`/api/v1/organizations/${PADC_ORG}/requirements`)
+      .set('Authorization', `Bearer ${orgToken}`);
+    expect(res.status).toBe(200);
+    expect(Array.isArray(res.body)).toBe(true);
+    expect(res.body.some((r: { id: string }) => r.id === createdOrgReqId)).toBe(true);
+  });
+
+  it('allows an org account to see global requirements read-only', async () => {
+    const res = await request(app)
+      .get('/api/v1/settings/requirements/global')
+      .set('Authorization', `Bearer ${orgToken}`);
+    expect(res.status).toBe(200);
+    expect(Array.isArray(res.body)).toBe(true);
+    expect(res.body.length).toBeGreaterThanOrEqual(9);
+    expect(res.body.every((r: { orgId: string | null }) => r.orgId === null)).toBe(true);
+  });
+
+  it('blocks an unknown org from creating requirements (404)', async () => {
+    const res = await request(app)
+      .post('/api/v1/organizations/NOPE/requirements')
+      .set('Authorization', `Bearer ${orgToken}`)
+      .send({ name: 'X' });
+    expect(res.status).toBe(404);
+  });
+
+  it('rejects creating a requirement without a name (400)', async () => {
+    const res = await request(app)
+      .post(`/api/v1/organizations/${PADC_ORG}/requirements`)
+      .set('Authorization', `Bearer ${orgToken}`)
+      .send({});
+    expect(res.status).toBe(400);
+  });
+
+  it('allows an org account to update its own custom requirement', async () => {
+    const res = await request(app)
+      .patch(`/api/v1/organizations/${PADC_ORG}/requirements/${createdOrgReqId}`)
+      .set('Authorization', `Bearer ${orgToken}`)
+      .send({ name: 'PADC Custom Workshop V2', description: 'Payment Receipt — fee proof' });
+    expect(res.status).toBe(200);
+    expect(res.body.name).toBe('PADC Custom Workshop V2');
+  });
+
+  it('allows an admin to create and list a global requirement via settings', async () => {
+    const res = await request(app)
+      .post('/api/v1/settings/requirements')
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({ name: 'Global Health Declaration', category: 'ADMINISTRATIVE', isMandatory: true });
+    expect(res.status).toBe(201);
+    expect(res.body.orgId).toBeNull();
+    createdGlobalReqId = res.body.id as string;
+
+    const list = await request(app)
+      .get('/api/v1/settings/requirements')
+      .set('Authorization', `Bearer ${adminToken}`);
+    expect(list.status).toBe(200);
+    expect(list.body.some((r: { id: string }) => r.id === createdGlobalReqId)).toBe(true);
+    expect(list.body.some((r: { id: string }) => r.id === createdOrgReqId)).toBe(true);
+  });
+
+  it('rejects a non-admin from listing all requirement definitions (403)', async () => {
+    const res = await request(app)
+      .get('/api/v1/settings/requirements')
+      .set('Authorization', `Bearer ${orgToken}`);
+    expect(res.status).toBe(403);
+  });
+
+  it('assigns org custom requirements to a newly added member', async () => {
+    const subject = await prisma.user.findUnique({ where: { loginId: CUSTOM_REQ_STUDENT } });
+    expect(subject).toBeTruthy();
+
+    const add = await request(app)
+      .post(`/api/v1/organizations/${PADC_ORG}/members`)
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({ userId: subject!.id });
+    expect(add.status).toBe(201);
+
+    const assigned = await prisma.studentRequirement.findFirst({
+      where: {
+        studentId: subject!.id,
+        requirementId: createdOrgReqId,
+        term: { isActive: true },
+      },
+    });
+    expect(assigned).toBeTruthy();
+    expect(assigned!.status).toBe('PENDING');
+  });
+
+  it('vetoes deleting a requirement already assigned to students without force', async () => {
+    const res = await request(app)
+      .delete(`/api/v1/organizations/${PADC_ORG}/requirements/${createdOrgReqId}`)
+      .set('Authorization', `Bearer ${orgToken}`);
+    expect(res.status).toBe(409);
+    expect(res.body.usageCount).toBeGreaterThanOrEqual(1);
+  });
+
+  it('force-deletes the used org custom requirement and cascades student rows', async () => {
+    const res = await request(app)
+      .delete(`/api/v1/organizations/${PADC_ORG}/requirements/${createdOrgReqId}?force=true`)
+      .set('Authorization', `Bearer ${orgToken}`);
+    expect(res.status).toBe(200);
+
+    const orphan = await prisma.studentRequirement.findFirst({
+      where: { requirementId: createdOrgReqId },
+    });
+    expect(orphan).toBeNull();
+  });
+
+  it('lets the admin delete the unused global requirement', async () => {
+    const res = await request(app)
+      .delete(`/api/v1/settings/requirements/${createdGlobalReqId}`)
+      .set('Authorization', `Bearer ${adminToken}`);
+    expect(res.status).toBe(200);
   });
 });
 

@@ -115,6 +115,12 @@ studentsRouter.get('/:id', authenticateToken, async (req: Request, res: Response
     const id = String(req.params.id);
     const activeTerm = await prisma.academicTerm.findFirst({ where: { isActive: true } });
 
+    // Resolve acting org so we can scope violations (null for Admin / Student actors)
+    const actorOrg =
+      req.user?.role === UserRole.ORGANIZATION
+        ? await prisma.organization.findFirst({ where: { userId: req.user.userId } })
+        : null;
+
     const student = await prisma.user.findFirst({
       where: {
         OR: [{ id }, { loginId: id }],
@@ -131,6 +137,9 @@ studentsRouter.get('/:id', authenticateToken, async (req: Request, res: Response
           include: { organization: true },
         },
         violations: {
+          // Org users only see their own org's violations; admin sees all
+          where: actorOrg ? { orgId: actorOrg.id } : undefined,
+          include: { org: true },
           orderBy: { incidentDate: 'desc' },
         },
       },
@@ -195,6 +204,9 @@ studentsRouter.get('/:id', authenticateToken, async (req: Request, res: Response
         resolutionNotes: v.resolutionNotes,
         isResolved: v.isResolved,
         resolvedAt: v.resolvedAt ? v.resolvedAt.toISOString() : null,
+        orgId: v.orgId,
+        orgCode: v.org?.orgCode ?? null,
+        orgName: v.org?.orgName ?? null,
       })),
       goodMoralEvaluation: await RuleEngineService.evaluateGoodMoralEligibility(student.id),
     });

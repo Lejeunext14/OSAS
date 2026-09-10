@@ -3,47 +3,49 @@ import { Button, Label, TextInput, Select } from "flowbite-react";
 import { ClipboardList } from "lucide-react";
 import CustomModal from "../shared/CustomModal";
 
-export interface Requirement {
-  id: string;
+export interface OrgRequirementForm {
   name: string;
-  type: string;
   description: string;
 }
 
 interface AddRequirementModalProps {
   show: boolean;
   onClose: () => void;
-  onAdd: (requirement: Omit<Requirement, 'id'>) => void;
-  editRequirement?: Requirement | null;
+  onSave: (data: OrgRequirementForm) => void;
+  editRequirement?: {
+    id: string;
+    name: string;
+    description?: string | null;
+  } | null;
+  saving?: boolean;
 }
 
-const AddRequirementModal: React.FC<AddRequirementModalProps> = ({ show, onClose, onAdd, editRequirement }) => {
-  const [formData, setFormData] = useState({
+const TYPE_OPTIONS = ["Document", "Digital ID", "Payment Receipt", "Form Entry"];
+
+const AddRequirementModal: React.FC<AddRequirementModalProps> = ({ show, onClose, onSave, editRequirement, saving = false }) => {
+  const [form, setForm] = useState({
     name: "",
     type: "Document",
-    description: "Required for student requirements check"
+    notes: "",
   });
 
   React.useEffect(() => {
-    if (editRequirement) {
+    if (show) {
       // eslint-disable-next-line react-hooks/set-state-in-effect
-      setFormData({
-        name: editRequirement.name,
-        type: editRequirement.type,
-        description: editRequirement.description
-      });
-    } else {
-      setFormData({
-        name: "",
-        type: "Document",
-        description: "Required for student requirements check"
-      });
+      setForm(
+        editRequirement
+          ? { name: editRequirement.name, type: "Document", notes: editRequirement.description ?? "" }
+          : { name: "", type: "Document", notes: "" }
+      );
     }
   }, [editRequirement, show]);
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    onAdd(formData);
+    const desc = form.notes.trim()
+      ? `${form.type} — ${form.notes.trim()}`
+      : form.type;
+    onSave({ name: form.name.trim(), description: desc });
     onClose();
   };
 
@@ -52,44 +54,42 @@ const AddRequirementModal: React.FC<AddRequirementModalProps> = ({ show, onClose
       show={show}
       onClose={onClose}
       title={editRequirement ? "Edit Requirement" : "New Requirement"}
-      subtitle={editRequirement ? "Update requirements rule" : "Define mandatory document"}
+      subtitle={editRequirement ? "Update requirements rule" : "Define mandatory file"}
       icon={ClipboardList}
     >
       <form onSubmit={handleSubmit} className="space-y-8">
         <div className="space-y-6 text-left">
           <div className="space-y-3">
             <Label className="text-[10px] font-black uppercase tracking-widest text-gray-400 dark:text-gray-500 ml-1">Requirement Name</Label>
-            <TextInput 
-              placeholder="e.g. Student ID Copy" 
-              required 
-              value={formData.name}
-              onChange={(e) => setFormData({...formData, name: e.target.value})}
+            <TextInput
+              placeholder="e.g. Student ID Copy"
+              required
+              value={form.name}
+              onChange={(e) => setForm({ ...form, name: e.target.value })}
               className="[&>div>input]:rounded-2xl [&>div>input]:border-gray-100 [&>div>input]:bg-gray-50/50 [&>div>input]:p-4 [&>div>input]:text-sm [&>div>input]:font-bold dark:[&>div>input]:bg-gray-800/50 dark:[&>div>input]:border-gray-700 dark:[&>div>input]:text-gray-100"
             />
           </div>
 
           <div className="space-y-3">
             <Label className="text-[10px] font-black uppercase tracking-widest text-gray-400 dark:text-gray-500 ml-1">Type</Label>
-            <Select 
+            <Select
               required
-              value={formData.type}
-              onChange={(e) => setFormData({...formData, type: e.target.value})}
+              value={form.type}
+              onChange={(e) => setForm({ ...form, type: e.target.value })}
               className="[&>div>select]:rounded-2xl [&>div>select]:border-none [&>div>select]:bg-gray-50 [&>div>select]:p-4 [&>div>select]:text-sm [&>div>select]:font-bold dark:[&>div>select]:bg-gray-800 dark:[&>div>select]:text-gray-100"
             >
-              <option>Document</option>
-              <option>Digital ID</option>
-              <option>Payment Receipt</option>
-              <option>Form Entry</option>
+              {TYPE_OPTIONS.map((t) => (
+                <option key={t}>{t}</option>
+              ))}
             </Select>
           </div>
 
           <div className="space-y-3">
             <Label className="text-[10px] font-black uppercase tracking-widest text-gray-400 dark:text-gray-500 ml-1">Instructions / Description</Label>
-            <TextInput 
-              placeholder="Provide context for students..." 
-              required 
-              value={formData.description}
-              onChange={(e) => setFormData({...formData, description: e.target.value})}
+            <TextInput
+              placeholder="Provide context for students..."
+              value={form.notes}
+              onChange={(e) => setForm({ ...form, notes: e.target.value })}
               className="[&>div>input]:rounded-2xl [&>div>input]:border-gray-100 [&>div>input]:bg-gray-50/50 [&>div>input]:p-4 [&>div>input]:text-sm [&>div>input]:font-bold dark:[&>div>input]:bg-gray-800/50 dark:[&>div>input]:border-gray-700 dark:[&>div>input]:text-gray-100"
             />
           </div>
@@ -105,9 +105,10 @@ const AddRequirementModal: React.FC<AddRequirementModalProps> = ({ show, onClose
           </Button>
           <Button
             type="submit"
+            disabled={saving}
             className="flex-1 bg-primary-900 hover:bg-black rounded-2xl uppercase text-[10px] font-black tracking-widest h-12 shadow-lg shadow-primary-900/20"
           >
-            {editRequirement ? "Update" : "Create"}
+            {saving ? "Saving..." : editRequirement ? "Update" : "Create"}
           </Button>
         </div>
       </form>

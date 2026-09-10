@@ -21,6 +21,7 @@ import DataIntegration from "./views/admin/DataIntegration";
 import DatabaseBackup from "./views/admin/DatabaseBackup";
 import Calendar from "./views/admin/Calendar";
 import Analytics from "./views/admin/Analytics";
+import AdminSettings from "./views/admin/Settings";
 import StudentDashboard from "./views/StudentDashboard";
 import OrgDashboard from "./views/OrgDashboard";
 import OrgStudents from "./views/org/Students";
@@ -70,6 +71,7 @@ function App() {
 									/>
 									<Route path="/admin/calendar" element={<Calendar />} />
 									<Route path="/admin/analytics" element={<Analytics />} />
+									<Route path="/admin/settings" element={<AdminSettings />} />
 								</Route>
 
 								{/* Student Routes */}

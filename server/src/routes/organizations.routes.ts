@@ -1,9 +1,10 @@
 import { Router, Request, Response } from 'express';
 import { prisma } from '../lib/prisma.js';
 import { authenticateToken, requireRoles } from '../middleware/auth.middleware.js';
-import { UserRole, ReqStatus, OrgStatus } from '@prisma/client';
+import { UserRole, ReqStatus, OrgStatus, ReqCategory } from '@prisma/client';
 import { resolveOrganizationRequirementDef, getOrgClearanceChecklist } from '../services/orgClearance.service.js';
 import { buildOrgChecklistWorkbook } from '../services/reports.service.js';
+import { RuleEngineService } from '../services/ruleEngine.service.js';
 
 export const organizationsRouter = Router();
 
@@ -386,6 +387,259 @@ organizationsRouter.post(
   }
 );
 
+// ─────────────────────────────────────────────────────────────
+// Org-Custom Requirement Definition CRUD
+// ─────────────────────────────────────────────────────────────
+
+// GET /api/v1/organizations/:id/requirements - List custom requirement definitions for this org
+organizationsRouter.get(
+  '/:id/requirements',
+  authenticateToken,
+  requireRoles(UserRole.ADMIN, UserRole.ORGANIZATION),
+  async (req: Request, res: Response) => {
+    try {
+      const id = String(req.params.id);
+      const org = await prisma.organization.findFirst({
+        where: { OR: [{ id }, { orgCode: id }] },
+      });
+      if (!org) {
+        res.status(404).json({ error: 'Organization not found' });
+        return;
+      }
+      if (req.user?.role === UserRole.ORGANIZATION && org.userId !== req.user?.userId) {
+        res.status(403).json({ error: 'Organizations can only view their own requirements' });
+        return;
+      }
+
+      const defs = await prisma.requirementDefinition.findMany({
+        where: { orgId: org.id },
+        orderBy: { orderIndex: 'asc' },
+      });
+
+      res.json(defs.map((d) => ({
+        id: d.id,
+        code: d.code,
+        name: d.name,
+        description: d.description,
+        category: d.category,
+        targetCourse: d.targetCourse,
+        isMandatory: d.isMandatory,
+        orderIndex: d.orderIndex,
+        orgId: d.orgId,
+        createdAt: d.createdAt,
+      })));
+    } catch (error) {
+      console.error('Fetch org requirements error:', error);
+      res.status(500).json({ error: 'Failed to retrieve org requirements' });
+    }
+  }
+);
+
+// POST /api/v1/organizations/:id/requirements - Create a custom requirement for this org
+organizationsRouter.post(
+  '/:id/requirements',
+  authenticateToken,
+  requireRoles(UserRole.ADMIN, UserRole.ORGANIZATION),
+  async (req: Request, res: Response) => {
+    try {
+      const id = String(req.params.id);
+      const org = await prisma.organization.findFirst({
+        where: { OR: [{ id }, { orgCode: id }] },
+      });
+      if (!org) {
+        res.status(404).json({ error: 'Organization not found' });
+        return;
+      }
+      if (req.user?.role === UserRole.ORGANIZATION && org.userId !== req.user?.userId) {
+        res.status(403).json({ error: 'Organizations can only manage their own requirements' });
+        return;
+      }
+
+      const { name, description } = req.body;
+      if (!name || typeof name !== 'string' || name.trim().length === 0) {
+        res.status(400).json({ error: 'Name is required' });
+        return;
+      }
+      if (name.length > 200) {
+        res.status(400).json({ error: 'Name must be 200 characters or less' });
+        return;
+      }
+
+      // Generate a unique code based on org code and timestamp
+      const code = `req_${org.orgCode.toLowerCase()}_custom_${Date.now()}`;
+
+      // Determine next orderIndex for this org
+      const maxOrder = await prisma.requirementDefinition.aggregate({
+        where: { orgId: org.id },
+        _max: { orderIndex: true },
+      });
+
+      const def = await prisma.requirementDefinition.create({
+        data: {
+          code,
+          name: name.trim(),
+          description: description?.trim() || null,
+          category: ReqCategory.ORGANIZATION,
+          isMandatory: true,
+          orderIndex: (maxOrder._max.orderIndex ?? 0) + 1,
+          orgId: org.id,
+        },
+      });
+
+      res.status(201).json({
+        id: def.id,
+        code: def.code,
+        name: def.name,
+        description: def.description,
+        category: def.category,
+        isMandatory: def.isMandatory,
+        orderIndex: def.orderIndex,
+        orgId: def.orgId,
+        createdAt: def.createdAt,
+      });
+    } catch (error) {
+      console.error('Create org requirement error:', error);
+      res.status(500).json({ error: 'Failed to create org requirement' });
+    }
+  }
+);
+
+// PATCH /api/v1/organizations/:id/requirements/:reqId - Update a custom requirement
+organizationsRouter.patch(
+  '/:id/requirements/:reqId',
+  authenticateToken,
+  requireRoles(UserRole.ADMIN, UserRole.ORGANIZATION),
+  async (req: Request, res: Response) => {
+    try {
+      const id = String(req.params.id);
+      const reqId = String(req.params.reqId);
+      const org = await prisma.organization.findFirst({
+        where: { OR: [{ id }, { orgCode: id }] },
+      });
+      if (!org) {
+        res.status(404).json({ error: 'Organization not found' });
+        return;
+      }
+      if (req.user?.role === UserRole.ORGANIZATION && org.userId !== req.user?.userId) {
+        res.status(403).json({ error: 'Organizations can only manage their own requirements' });
+        return;
+      }
+
+      const existing = await prisma.requirementDefinition.findFirst({
+        where: { id: reqId, orgId: org.id },
+      });
+      if (!existing) {
+        res.status(404).json({ error: 'Requirement definition not found' });
+        return;
+      }
+
+      const { name, description, isMandatory } = req.body;
+      if (name !== undefined && (typeof name !== 'string' || name.trim().length === 0)) {
+        res.status(400).json({ error: 'Name cannot be empty' });
+        return;
+      }
+      if (name && name.length > 200) {
+        res.status(400).json({ error: 'Name must be 200 characters or less' });
+        return;
+      }
+
+      const updated = await prisma.requirementDefinition.update({
+        where: { id: reqId },
+        data: {
+          ...(name !== undefined && { name: name.trim() }),
+          ...(description !== undefined && { description: description?.trim() || null }),
+          ...(isMandatory !== undefined && { isMandatory: Boolean(isMandatory) }),
+        },
+      });
+
+      res.json({
+        id: updated.id,
+        code: updated.code,
+        name: updated.name,
+        description: updated.description,
+        category: updated.category,
+        isMandatory: updated.isMandatory,
+        orderIndex: updated.orderIndex,
+        orgId: updated.orgId,
+        createdAt: updated.createdAt,
+      });
+    } catch (error) {
+      console.error('Update org requirement error:', error);
+      res.status(500).json({ error: 'Failed to update org requirement' });
+    }
+  }
+);
+
+// DELETE /api/v1/organizations/:id/requirements/:reqId - Delete a custom requirement
+organizationsRouter.delete(
+  '/:id/requirements/:reqId',
+  authenticateToken,
+  requireRoles(UserRole.ADMIN, UserRole.ORGANIZATION),
+  async (req: Request, res: Response) => {
+    try {
+      const id = String(req.params.id);
+      const reqId = String(req.params.reqId);
+      const org = await prisma.organization.findFirst({
+        where: { OR: [{ id }, { orgCode: id }] },
+      });
+      if (!org) {
+        res.status(404).json({ error: 'Organization not found' });
+        return;
+      }
+      if (req.user?.role === UserRole.ORGANIZATION && org.userId !== req.user?.userId) {
+        res.status(403).json({ error: 'Organizations can only delete their own requirements' });
+        return;
+      }
+
+      const existing = await prisma.requirementDefinition.findFirst({
+        where: { id: reqId, orgId: org.id },
+      });
+      if (!existing) {
+        res.status(404).json({ error: 'Requirement definition not found' });
+        return;
+      }
+
+      // Prevent deleting seeded/global requirements from org route
+      if (!existing.orgId) {
+        res.status(403).json({ error: 'Cannot delete system-level requirements from organization route' });
+        return;
+      }
+
+      // Check how many StudentRequirement rows exist
+      const usageCount = await prisma.studentRequirement.count({
+        where: { requirementId: reqId },
+      });
+
+      const force = req.query.force === 'true';
+      if (usageCount > 0 && !force) {
+        res.status(409).json({
+          error: `This requirement is assigned to ${usageCount} student record(s). Pass ?force=true to delete anyway (this will cascade).`,
+          usageCount,
+        });
+        return;
+      }
+
+      await prisma.requirementDefinition.delete({ where: { id: reqId } });
+
+      // Audit log
+      await prisma.auditLog.create({
+        data: {
+          actorId: req.user?.userId,
+          action: 'REQUIREMENT_DELETE',
+          targetEntity: 'RequirementDefinition',
+          targetId: reqId,
+          payloadDelta: { orgCode: org.orgCode, deletedCode: existing.code, usageCount },
+        },
+      });
+
+      res.json({ message: 'Requirement definition deleted', id: reqId });
+    } catch (error) {
+      console.error('Delete org requirement error:', error);
+      res.status(500).json({ error: 'Failed to delete org requirement' });
+    }
+  }
+);
+
 // POST /api/v1/organizations/:id/members - Add a student member to the organization
 organizationsRouter.post(
   '/:id/members',
@@ -456,6 +710,12 @@ organizationsRouter.post(
           },
         }),
       ]);
+
+      // Assign any org-custom requirements the new member must fulfill for the active term.
+      const activeTerm = await prisma.academicTerm.findFirst({ where: { isActive: true } });
+      if (activeTerm) {
+        await RuleEngineService.syncOrgCustomRequirements(target.id, org.id, activeTerm.id);
+      }
 
       res.status(201).json({
         id: membership.id,

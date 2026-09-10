@@ -1,21 +1,89 @@
 import { Router, Request, Response } from 'express';
 import { prisma } from '../lib/prisma.js';
 import { authenticateToken, requireRoles } from '../middleware/auth.middleware.js';
-import { UserRole, ViolationSeverity, ViolationStatus, Prisma } from '@prisma/client';
+import { UserRole, ViolationSeverity, ViolationStatus, Prisma, Organization } from '@prisma/client';
 import { RuleEngineService } from '../services/ruleEngine.service.js';
 
 export const violationsRouter = Router();
 
-// GET /api/v1/violations - List all violations with optional filtering
+/**
+ * Resolve the Organization record for the currently authenticated ORGANIZATION
+ * user. Returns null for Admin actors (they are not org-scoped).
+ */
+async function resolveActorOrg(req: Request): Promise<Organization | null> {
+  if (req.user?.role !== UserRole.ORGANIZATION) return null;
+  const org = await prisma.organization.findFirst({
+    where: { userId: req.user.userId },
+  });
+  return org;
+}
+
+/**
+ * Format a StudentViolation DB row into the API response shape.
+ */
+function formatViolation(v: Prisma.StudentViolationGetPayload<{
+  include: {
+    student: { include: { profile: true } };
+    encodedBy: { include: { profile: true } };
+    org: true;
+  };
+}>) {
+  return {
+    id: v.id,
+    caseNumber: v.caseNumber,
+    offenseTitle: v.offenseTitle,
+    description: v.description,
+    severity: v.severity,
+    status: v.status,
+    incidentDate: v.incidentDate.toISOString(),
+    sanctionDetails: v.sanctionDetails,
+    resolutionNotes: v.resolutionNotes,
+    isResolved: v.isResolved,
+    resolvedAt: v.resolvedAt ? v.resolvedAt.toISOString() : null,
+    orgId: v.orgId,
+    orgCode: v.org?.orgCode ?? null,
+    orgName: v.org?.orgName ?? null,
+    student: {
+      id: v.student.id,
+      loginId: v.student.loginId,
+      schoolId: v.student.profile?.schoolId || v.student.loginId,
+      name: `${v.student.profile?.firstName || ''} ${v.student.profile?.lastName || ''}`.trim(),
+      course: v.student.profile?.course,
+      yearLevel: v.student.profile?.yearLevel,
+      section: v.student.profile?.section,
+    },
+    encodedBy: v.encodedBy
+      ? {
+          id: v.encodedBy.id,
+          name: `${v.encodedBy.profile?.firstName || ''} ${v.encodedBy.profile?.lastName || ''}`.trim(),
+        }
+      : null,
+    createdAt: v.createdAt.toISOString(),
+    updatedAt: v.updatedAt.toISOString(),
+  };
+}
+
+// ---------------------------------------------------------------------------
+// GET /api/v1/violations
+// Admin: all violations, filterable by studentId/severity/status/search
+// Organization: only violations filed by their own org
+// ---------------------------------------------------------------------------
 violationsRouter.get(
   '/',
   authenticateToken,
-  requireRoles(UserRole.ADMIN),
+  requireRoles(UserRole.ADMIN, UserRole.ORGANIZATION),
   async (req: Request, res: Response) => {
     try {
       const { studentId, severity, status, search } = req.query;
+      const actorOrg = await resolveActorOrg(req);
 
       const where: Prisma.StudentViolationWhereInput = {};
+
+      // Orgs can only see their own violations
+      if (actorOrg) {
+        where.orgId = actorOrg.id;
+      }
+
       if (studentId) where.studentId = String(studentId);
       if (severity && Object.values(ViolationSeverity).includes(severity as ViolationSeverity)) {
         where.severity = severity as ViolationSeverity;
@@ -38,52 +106,14 @@ violationsRouter.get(
       const violations = await prisma.studentViolation.findMany({
         where,
         include: {
-          student: {
-            include: {
-              profile: true,
-            },
-          },
-          encodedBy: {
-            include: {
-              profile: true,
-            },
-          },
+          student: { include: { profile: true } },
+          encodedBy: { include: { profile: true } },
+          org: true,
         },
         orderBy: { incidentDate: 'desc' },
       });
 
-      const formatted = violations.map((v) => ({
-        id: v.id,
-        caseNumber: v.caseNumber,
-        offenseTitle: v.offenseTitle,
-        description: v.description,
-        severity: v.severity,
-        status: v.status,
-        incidentDate: v.incidentDate.toISOString(),
-        sanctionDetails: v.sanctionDetails,
-        resolutionNotes: v.resolutionNotes,
-        isResolved: v.isResolved,
-        resolvedAt: v.resolvedAt ? v.resolvedAt.toISOString() : null,
-        student: {
-          id: v.student.id,
-          loginId: v.student.loginId,
-          schoolId: v.student.profile?.schoolId || v.student.loginId,
-          name: `${v.student.profile?.firstName || ''} ${v.student.profile?.lastName || ''}`.trim(),
-          course: v.student.profile?.course,
-          yearLevel: v.student.profile?.yearLevel,
-          section: v.student.profile?.section,
-        },
-        encodedBy: v.encodedBy
-          ? {
-              id: v.encodedBy.id,
-              name: `${v.encodedBy.profile?.firstName || ''} ${v.encodedBy.profile?.lastName || ''}`.trim(),
-            }
-          : null,
-        createdAt: v.createdAt.toISOString(),
-        updatedAt: v.updatedAt.toISOString(),
-      }));
-
-      res.json(formatted);
+      res.json(violations.map(formatViolation));
     } catch (error) {
       console.error('Fetch violations error:', error);
       res.status(500).json({ error: 'Failed to fetch violation records' });
@@ -91,11 +121,16 @@ violationsRouter.get(
   }
 );
 
-// POST /api/v1/violations - Create a new violation record (SAS Admin only)
+// ---------------------------------------------------------------------------
+// POST /api/v1/violations
+// Admin: create violation for any student, no orgId set
+// Organization: create violation scoped to their org; membership check applies
+//   (SSG is exempt — they cover all students)
+// ---------------------------------------------------------------------------
 violationsRouter.post(
   '/',
   authenticateToken,
-  requireRoles(UserRole.ADMIN),
+  requireRoles(UserRole.ADMIN, UserRole.ORGANIZATION),
   async (req: Request, res: Response) => {
     try {
       const {
@@ -114,7 +149,10 @@ violationsRouter.post(
         return;
       }
 
-      // Check student existence
+      // Resolve the acting org (null for admins)
+      const actorOrg = await resolveActorOrg(req);
+
+      // Verify the student exists
       const student = await prisma.user.findFirst({
         where: {
           OR: [{ id: studentId }, { loginId: studentId }],
@@ -127,9 +165,30 @@ violationsRouter.post(
         return;
       }
 
-      // Generate caseNumber if not explicitly provided
+      // For org users: enforce membership check (SSG is exempt — campus-wide)
+      if (actorOrg) {
+        const isSSG = actorOrg.orgCode.toUpperCase() === 'SSG';
+        if (!isSSG) {
+          const membership = await prisma.orgMembership.findFirst({
+            where: {
+              orgId: actorOrg.id,
+              userId: student.id,
+              status: 'ACTIVE',
+            },
+          });
+          if (!membership) {
+            res.status(403).json({
+              error: `Student is not an active member of ${actorOrg.orgName}`,
+            });
+            return;
+          }
+        }
+      }
+
+      // Auto-generate case number if not provided
       const finalCaseNumber =
-        caseNumber || `CASE-${new Date().getFullYear()}-${Math.floor(1000 + Math.random() * 9000)}`;
+        caseNumber ||
+        `CASE-${new Date().getFullYear()}-${String(Math.floor(1000 + Math.random() * 9000))}${actorOrg ? `-${actorOrg.orgCode}` : ''}`;
 
       const violation = await prisma.studentViolation.create({
         data: {
@@ -142,15 +201,16 @@ violationsRouter.post(
           incidentDate: incidentDate ? new Date(incidentDate) : new Date(),
           sanctionDetails,
           encodedById: req.user?.userId,
+          orgId: actorOrg?.id ?? null,
         },
         include: {
-          student: {
-            include: { profile: true },
-          },
+          student: { include: { profile: true } },
+          encodedBy: { include: { profile: true } },
+          org: true,
         },
       });
 
-      // Audit log entry
+      // Audit log
       await prisma.auditLog.create({
         data: {
           actorId: req.user?.userId,
@@ -162,6 +222,8 @@ violationsRouter.post(
             offenseTitle: violation.offenseTitle,
             severity: violation.severity,
             studentId: student.id,
+            orgId: actorOrg?.id ?? null,
+            orgCode: actorOrg?.orgCode ?? null,
           },
         },
       });
@@ -170,7 +232,7 @@ violationsRouter.post(
       const goodMoral = await RuleEngineService.evaluateGoodMoralEligibility(student.id);
 
       res.status(201).json({
-        violation,
+        violation: formatViolation(violation),
         goodMoralEvaluation: goodMoral,
       });
     } catch (error) {
@@ -188,11 +250,16 @@ violationsRouter.post(
   }
 );
 
-// PATCH /api/v1/violations/:id - Update or resolve violation record
+// ---------------------------------------------------------------------------
+// PATCH /api/v1/violations/:id
+// Admin: update any violation
+// Organization: update only their own violations (orgId === actorOrg.id)
+//   Orgs may set status to DISMISSED but cannot expunge (delete)
+// ---------------------------------------------------------------------------
 violationsRouter.patch(
   '/:id',
   authenticateToken,
-  requireRoles(UserRole.ADMIN),
+  requireRoles(UserRole.ADMIN, UserRole.ORGANIZATION),
   async (req: Request, res: Response) => {
     try {
       const id = String(req.params.id);
@@ -206,12 +273,16 @@ violationsRouter.patch(
         description,
       } = req.body;
 
-      const existing = await prisma.studentViolation.findUnique({
-        where: { id },
-      });
-
+      const existing = await prisma.studentViolation.findUnique({ where: { id } });
       if (!existing) {
         res.status(404).json({ error: 'Violation record not found' });
+        return;
+      }
+
+      // Org users can only edit their own violations
+      const actorOrg = await resolveActorOrg(req);
+      if (actorOrg && existing.orgId !== actorOrg.id) {
+        res.status(403).json({ error: 'You can only update violations filed by your organization' });
         return;
       }
 
@@ -239,13 +310,12 @@ violationsRouter.patch(
         where: { id },
         data: updateData,
         include: {
-          student: {
-            include: { profile: true },
-          },
+          student: { include: { profile: true } },
+          encodedBy: { include: { profile: true } },
+          org: true,
         },
       });
 
-      // Audit log entry
       await prisma.auditLog.create({
         data: {
           actorId: req.user?.userId,
@@ -256,11 +326,10 @@ violationsRouter.patch(
         },
       });
 
-      // Recalculate Good Moral status
       const goodMoral = await RuleEngineService.evaluateGoodMoralEligibility(updated.studentId);
 
       res.json({
-        violation: updated,
+        violation: formatViolation(updated),
         goodMoralEvaluation: goodMoral,
       });
     } catch (error) {
@@ -270,7 +339,9 @@ violationsRouter.patch(
   }
 );
 
-// DELETE /api/v1/violations/:id - Expunge or remove violation (SAS Admin only)
+// ---------------------------------------------------------------------------
+// DELETE /api/v1/violations/:id — Admin only (expunge)
+// ---------------------------------------------------------------------------
 violationsRouter.delete(
   '/:id',
   authenticateToken,
@@ -278,9 +349,7 @@ violationsRouter.delete(
   async (req: Request, res: Response) => {
     try {
       const id = String(req.params.id);
-      const existing = await prisma.studentViolation.findUnique({
-        where: { id },
-      });
+      const existing = await prisma.studentViolation.findUnique({ where: { id } });
 
       if (!existing) {
         res.status(404).json({ error: 'Violation record not found' });
@@ -298,6 +367,7 @@ violationsRouter.delete(
             payloadDelta: {
               caseNumber: existing.caseNumber,
               studentId: existing.studentId,
+              orgId: existing.orgId,
             },
           },
         }),

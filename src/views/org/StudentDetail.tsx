@@ -12,11 +12,13 @@ import {
     ShieldAlert,
     Building2,
     AlertTriangle,
-    Download
+    Download,
+    Plus,
 } from "lucide-react";
 import { Card, Badge } from "flowbite-react";
-import { api, type StudentDetailResponse } from "../../services/api";
+import { api, type StudentDetailResponse, type ViolationRecord } from "../../services/api";
 import { useAuth } from "../../context/AuthContext";
+import LogViolationModal from "../../components/org/LogViolationModal";
 
 // Mirrors server/src/services/orgClearance.service.ts so the org view can
 // highlight the student's status on THIS organization's clearance requirement.
@@ -39,6 +41,8 @@ const OrgStudentDetail: React.FC = () => {
     const [loading, setLoading] = useState(true);
     const [downloading, setDownloading] = useState(false);
     const [slipError, setSlipError] = useState<string | null>(null);
+    const [showLogViolation, setShowLogViolation] = useState(false);
+    const [violations, setViolations] = useState<ViolationRecord[]>([]);
 
     const orgCode = currentUser?.profile.orgCode || "";
     const orgName = currentUser?.profile.orgName || "Organization";
@@ -51,6 +55,7 @@ const OrgStudentDetail: React.FC = () => {
                 const res = await api.students.getById(id);
                 if (!cancelled) {
                     setDetail(res);
+                    setViolations(res.violations ?? []);
                     setError(null);
                 }
             } catch (err) {
@@ -280,22 +285,84 @@ const OrgStudentDetail: React.FC = () => {
 
                 {/* Violation Records Section */}
                 <Card className="border-none shadow-sm bg-white dark:bg-gray-900 p-6 rounded-4xl">
-                    <div className="flex items-center gap-3 mb-8 text-left">
-                        <div className="p-2 rounded-xl bg-red-50 dark:bg-red-900/20 text-red-600 dark:text-red-400">
-                            <ShieldAlert size={20} />
+                    <div className="flex items-center justify-between mb-8">
+                        <div className="flex items-center gap-3 text-left">
+                            <div className="p-2 rounded-xl bg-red-50 dark:bg-red-900/20 text-red-600 dark:text-red-400">
+                                <ShieldAlert size={20} />
+                            </div>
+                            <h3 className="text-lg font-black text-gray-900 dark:text-white uppercase tracking-tight">Organization Violations</h3>
                         </div>
-                        <h3 className="text-lg font-black text-gray-900 dark:text-white uppercase tracking-tight">Organization Violations</h3>
+                        <button
+                            type="button"
+                            onClick={() => setShowLogViolation(true)}
+                            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-2xl bg-red-600 hover:bg-red-700 dark:bg-red-700 dark:hover:bg-red-600 text-white text-[10px] font-black uppercase tracking-widest shadow-lg shadow-red-600/20 transition-all active:scale-95"
+                        >
+                            <Plus size={14} />
+                            Log Violation
+                        </button>
                     </div>
 
-                    <div className="flex flex-col items-center gap-4 py-10 text-center">
-                        <div className="p-5 rounded-full bg-gray-50 dark:bg-gray-800 text-gray-300 dark:text-gray-600">
-                            <ShieldAlert size={28} />
+                    {violations.length === 0 ? (
+                        <div className="flex flex-col items-center gap-4 py-10 text-center">
+                            <div className="p-5 rounded-full bg-gray-50 dark:bg-gray-800 text-gray-300 dark:text-gray-600">
+                                <ShieldAlert size={28} />
+                            </div>
+                            <p className="text-sm font-black text-gray-900 dark:text-gray-100 uppercase tracking-tight">No violation records</p>
+                            <p className="text-xs font-bold text-gray-400 dark:text-gray-500 uppercase tracking-widest">
+                                No violations filed by {orgName} against this member
+                            </p>
                         </div>
-                        <p className="text-sm font-black text-gray-900 dark:text-gray-100 uppercase tracking-tight">No violation records</p>
-                        <p className="text-xs font-bold text-gray-400 dark:text-gray-500 uppercase tracking-widest">
-                            Violation tracking isn't available in the system yet.
-                        </p>
-                    </div>
+                    ) : (
+                        <div className="space-y-3">
+                            {violations.map((v) => {
+                                const severityStyles: Record<string, string> = {
+                                    MINOR: "bg-yellow-50 text-yellow-700 ring-yellow-600/20 dark:bg-yellow-900/20 dark:text-yellow-400",
+                                    MODERATE: "bg-orange-50 text-orange-700 ring-orange-600/20 dark:bg-orange-900/20 dark:text-orange-400",
+                                    MAJOR: "bg-red-50 text-red-700 ring-red-600/20 dark:bg-red-900/20 dark:text-red-400",
+                                    GRAVE: "bg-rose-100 text-rose-900 ring-rose-800/20 dark:bg-rose-900/30 dark:text-rose-300",
+                                };
+                                const statusStyles: Record<string, string> = {
+                                    UNDER_INVESTIGATION: "bg-amber-50 text-amber-700 ring-amber-600/20 dark:bg-amber-900/20 dark:text-amber-400",
+                                    ACTIVE_RECORD: "bg-red-50 text-red-700 ring-red-600/20 dark:bg-red-900/20 dark:text-red-400",
+                                    RESOLVED: "bg-green-50 text-green-700 ring-green-600/20 dark:bg-green-900/20 dark:text-green-400",
+                                    DISMISSED: "bg-gray-50 text-gray-500 ring-gray-400/20 dark:bg-gray-800 dark:text-gray-400",
+                                    EXPUNGED: "bg-gray-50 text-gray-400 ring-gray-300/20 dark:bg-gray-800/50 dark:text-gray-500",
+                                };
+                                return (
+                                    <div
+                                        key={v.id}
+                                        className="flex flex-col sm:flex-row sm:items-start justify-between gap-4 p-5 rounded-3xl bg-gray-50/50 dark:bg-gray-800/50 border border-gray-100 dark:border-gray-800"
+                                    >
+                                        <div className="flex-1 space-y-2 text-left">
+                                            <div className="flex flex-wrap items-center gap-2">
+                                                <span className={`inline-flex rounded-xl px-3 py-1 text-[9px] font-black uppercase tracking-widest ring-1 ring-inset ${severityStyles[v.severity] || ""}`}>
+                                                    {v.severity}
+                                                </span>
+                                                <span className={`inline-flex rounded-xl px-3 py-1 text-[9px] font-black uppercase tracking-widest ring-1 ring-inset ${statusStyles[v.status] || ""}`}>
+                                                    {v.status.replace(/_/g, " ")}
+                                                </span>
+                                            </div>
+                                            <p className="text-sm font-black text-gray-900 dark:text-gray-100 uppercase tracking-tight">{v.offenseTitle}</p>
+                                            <p className="text-xs font-medium text-gray-500 dark:text-gray-400 line-clamp-2">{v.description}</p>
+                                            {v.sanctionDetails && (
+                                                <p className="text-[10px] font-bold text-gray-400 dark:text-gray-500 uppercase tracking-wider">
+                                                    Sanction: {v.sanctionDetails}
+                                                </p>
+                                            )}
+                                        </div>
+                                        <div className="shrink-0 text-right space-y-1">
+                                            <p className="text-[9px] font-black text-gray-400 dark:text-gray-500 uppercase tracking-widest">
+                                                {new Date(v.incidentDate).toLocaleDateString("en-PH", { year: "numeric", month: "short", day: "numeric" })}
+                                            </p>
+                                            <p className="text-[9px] font-bold text-gray-300 dark:text-gray-600 uppercase tracking-widest font-mono">
+                                                {v.caseNumber}
+                                            </p>
+                                        </div>
+                                    </div>
+                                );
+                            })}
+                        </div>
+                    )}
                 </Card>
             </div>
 
@@ -320,6 +387,25 @@ const OrgStudentDetail: React.FC = () => {
                     </div>
                 </div>
             </div>
+
+            {/* Log Violation Modal */}
+            {detail && (
+                <LogViolationModal
+                    show={showLogViolation}
+                    onClose={() => setShowLogViolation(false)}
+                    studentId={detail.id}
+                    studentName={`${studentInfo.firstName} ${studentInfo.lastName}`.trim()}
+                    onViolationLogged={async () => {
+                        // Refresh violations list from the backend after a new one is filed
+                        try {
+                            const refreshed = await api.students.getById(detail.id);
+                            setViolations(refreshed.violations ?? []);
+                        } catch {
+                            // non-critical refresh failure — violations will show next hard reload
+                        }
+                    }}
+                />
+            )}
         </div>
     );
 };
