@@ -27,6 +27,7 @@ import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 import { api, type AcademicTermRecord } from '../services/api';
 import CustomModal from '../components/shared/CustomModal';
+import { pushNotifications } from '../services/pushNotification.service';
 
 
 const Settings: React.FC = () => {
@@ -67,7 +68,27 @@ const Settings: React.FC = () => {
     };
   });
 
-  const handleToggleNotif = (key: string) => {
+  const handleToggleNotif = async (key: string) => {
+    if (key === 'browser' && !notifs.browser) {
+      if (!pushNotifications.supported) {
+        toast.error('Not Supported', 'Push notifications are not supported on this browser/device.');
+        return;
+      }
+      try {
+        const permission = await pushNotifications.requestPermission();
+        if (permission !== 'granted') {
+          toast.warning('Permission Denied', 'Please allow notifications in your browser/system settings to receive push alerts.');
+          return;
+        }
+        await pushNotifications.send('OMSC Sync Alerts Enabled', {
+          body: 'You will now receive notifications for clearance updates and urgent reviews.',
+        });
+      } catch (err) {
+        toast.error('Notification Error', err instanceof Error ? err.message : 'Could not enable push notifications.');
+        return;
+      }
+    }
+
     setNotifs((prev: typeof notifs) => {
       const updated = { ...prev, [key]: !prev[key as keyof typeof prev] };
       try {
@@ -934,13 +955,33 @@ const Settings: React.FC = () => {
               <div className="divide-y divide-gray-50 dark:divide-gray-800">
                 {[
                   { id: 'email', label: 'Email Notifications', desc: 'Receive requirements updates via email' },
-                  { id: 'browser', label: 'Push Notifications', desc: 'Desktop alerts for urgent reviews' },
+                  { id: 'browser', label: 'Push Notifications', desc: 'Desktop & Mobile device push alerts for urgent reviews and updates' },
                   { id: 'security', label: 'Security Alerts', desc: 'Alerts for logins from new devices' },
                   { id: 'updates', label: 'System Updates', desc: 'News about OMSC Sync platform' },
                 ].map((item) => (
                   <div key={item.id} className="py-6 flex items-center justify-between first:pt-0 last:pb-0">
                     <div className="space-y-1">
-                      <p className="text-sm font-black text-gray-900 dark:text-gray-100 uppercase tracking-tight">{item.label}</p>
+                      <div className="flex items-center gap-3">
+                        <p className="text-sm font-black text-gray-900 dark:text-gray-100 uppercase tracking-tight">{item.label}</p>
+                        {item.id === 'browser' && notifs.browser && (
+                          <button
+                            type="button"
+                            onClick={async () => {
+                              const sent = await pushNotifications.send('OMSC Sync Push Test', {
+                                body: 'Push notification received successfully on this device!',
+                              });
+                              if (sent) {
+                                toast.success('Test Push Sent', 'Check your device notifications.');
+                              } else {
+                                toast.error('Notification Blocked', 'Check browser/OS permissions.');
+                              }
+                            }}
+                            className="px-2.5 py-1 rounded-lg text-[9px] font-black uppercase tracking-wider bg-primary-50 text-primary-900 hover:bg-primary-100 dark:bg-primary-900/20 dark:text-primary-400 dark:hover:bg-primary-900/30 transition-all cursor-pointer"
+                          >
+                            Send Test Alert
+                          </button>
+                        )}
+                      </div>
                       <p className="text-xs text-gray-500 dark:text-gray-400">{item.desc}</p>
                     </div>
                     <CustomSwitch 
