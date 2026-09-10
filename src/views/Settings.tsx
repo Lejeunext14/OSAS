@@ -191,13 +191,30 @@ const Settings: React.FC = () => {
 
   const termLabel = (t: string): string => t.replaceAll('_', ' ').toLowerCase();
 
+  const MONTH_OPTIONS = [
+    { value: '01', label: 'January' },
+    { value: '02', label: 'February' },
+    { value: '03', label: 'March' },
+    { value: '04', label: 'April' },
+    { value: '05', label: 'May' },
+    { value: '06', label: 'June' },
+    { value: '07', label: 'July' },
+    { value: '08', label: 'August' },
+    { value: '09', label: 'September' },
+    { value: '10', label: 'October' },
+    { value: '11', label: 'November' },
+    { value: '12', label: 'December' },
+  ];
+
   const startEditingTerm = (term: AcademicTermRecord) => {
+    const startStr = term.startDate ? new Date(term.startDate).toISOString() : '';
+    const endStr = term.endDate ? new Date(term.endDate).toISOString() : '';
     setEditTerm({
       id: term.id,
       academicYear: term.academicYear,
       term: term.term,
-      startDate: term.startDate.slice(0, 7),
-      endDate: term.endDate.slice(0, 7),
+      startDate: startStr ? startStr.slice(5, 7) : '',
+      endDate: endStr ? endStr.slice(5, 7) : '',
     });
   };
 
@@ -210,8 +227,30 @@ const Settings: React.FC = () => {
       setTermsError('Academic year and semester are required.');
       return;
     }
-    const startDate = editTerm.startDate ? new Date(`${editTerm.startDate}-01T00:00:00.000Z`) : undefined;
-    const endDate = editTerm.endDate ? new Date(`${editTerm.endDate}-01T00:00:00.000Z`) : undefined;
+
+    // Determine year components for start and end months
+    const [startYearStr, endYearStr] = editTerm.academicYear.split('-').map((s) => s.trim());
+    const startYearNum = parseInt(startYearStr || '', 10) || new Date().getFullYear();
+    const endYearNum = parseInt(endYearStr || '', 10) || (startYearNum + 1);
+
+    let startDate: Date | undefined;
+    let endDate: Date | undefined;
+
+    if (editTerm.startDate) {
+      const monthNum = parseInt(editTerm.startDate, 10);
+      // Months Aug-Dec typically belong to the start year, Jan-Jul to the end year
+      const yearForStart = monthNum >= 8 ? startYearNum : endYearNum;
+      startDate = new Date(Date.UTC(yearForStart, monthNum - 1, 1));
+    }
+
+    if (editTerm.endDate) {
+      const monthNum = parseInt(editTerm.endDate, 10);
+      const yearForEnd = monthNum >= 8 ? startYearNum : endYearNum;
+      // Get the last day of the selected month
+      const lastDay = new Date(Date.UTC(yearForEnd, monthNum, 0)).getUTCDate();
+      endDate = new Date(Date.UTC(yearForEnd, monthNum - 1, lastDay, 23, 59, 59));
+    }
+
     setSavingTerm(true);
     setTermsError(null);
     setTermsMessage(null);
@@ -438,21 +477,33 @@ const Settings: React.FC = () => {
                 </div>
                 <div className="space-y-3">
                   <Label className={labelClass}>Start Month</Label>
-                  <input
-                    type="month"
+                  <select
                     value={editTerm.startDate}
                     onChange={(e) => setEditTerm({ ...editTerm, startDate: e.target.value })}
-                    className="w-full rounded-2xl border-gray-100 bg-gray-50/50 p-4 text-sm font-bold dark:border-gray-700 dark:bg-gray-800/50 dark:text-gray-100 focus:ring-2 focus:ring-primary-900/10"
-                  />
+                    className="w-full text-center text-center-last rounded-2xl border-none bg-gray-50/50 p-4 text-sm font-bold dark:bg-gray-800/50 dark:text-gray-100 focus:ring-2 focus:ring-primary-900/10 transition-all cursor-pointer"
+                  >
+                    <option value="">Select start month</option>
+                    {MONTH_OPTIONS.map((m) => (
+                      <option key={m.value} value={m.value}>
+                        {m.label}
+                      </option>
+                    ))}
+                  </select>
                 </div>
                 <div className="space-y-3">
                   <Label className={labelClass}>End Month</Label>
-                  <input
-                    type="month"
+                  <select
                     value={editTerm.endDate}
                     onChange={(e) => setEditTerm({ ...editTerm, endDate: e.target.value })}
-                    className="w-full rounded-2xl border-gray-100 bg-gray-50/50 p-4 text-sm font-bold dark:border-gray-700 dark:bg-gray-800/50 dark:text-gray-100 focus:ring-2 focus:ring-primary-900/10"
-                  />
+                    className="w-full text-center text-center-last rounded-2xl border-none bg-gray-50/50 p-4 text-sm font-bold dark:bg-gray-800/50 dark:text-gray-100 focus:ring-2 focus:ring-primary-900/10 transition-all cursor-pointer"
+                  >
+                    <option value="">Select end month</option>
+                    {MONTH_OPTIONS.map((m) => (
+                      <option key={m.value} value={m.value}>
+                        {m.label}
+                      </option>
+                    ))}
+                  </select>
                 </div>
               </div>
 
