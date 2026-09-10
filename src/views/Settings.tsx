@@ -24,7 +24,7 @@ import { useTheme, type Theme } from '../context/ThemeContext';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 import { api, type AcademicTermRecord } from '../services/api';
-import RequirementDefinitionsPanel from '../components/admin/RequirementDefinitionsPanel';
+
 
 const Settings: React.FC = () => {
   const { theme, setTheme } = useTheme();
@@ -301,11 +301,6 @@ const Settings: React.FC = () => {
 
   // Add Admin-only menu items
   if (isAdmin) {
-    menuItems.unshift({
-      id: 'requirements',
-      label: 'Requirement Definitions',
-      icon: ClipboardList,
-    });
     menuItems.push({
       id: 'system',
       label: 'System Management',
@@ -315,12 +310,6 @@ const Settings: React.FC = () => {
 
   const renderContent = () => {
     switch (activeTab) {
-      case 'requirements':
-        return (
-          <div className="space-y-8 animate-in slide-in-from-right-4 duration-500 text-left">
-            <RequirementDefinitionsPanel showAccountLink={false} />
-          </div>
-        );
 
       case 'organization':
         return <OrgSettingsTab />;
