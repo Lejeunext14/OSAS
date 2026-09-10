@@ -39,6 +39,7 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
             }
 
             try {
+                if (!storedToken) throw new Error('no-session');
                 const currentUser = await api.auth.getMe();
                 if (currentUser) {
                     setUser(currentUser);
