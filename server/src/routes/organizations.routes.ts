@@ -455,7 +455,7 @@ organizationsRouter.post(
         return;
       }
 
-      const { name, description } = req.body;
+      const { name, description, targetCourse, isMandatory } = req.body;
       if (!name || typeof name !== 'string' || name.trim().length === 0) {
         res.status(400).json({ error: 'Name is required' });
         return;
@@ -480,7 +480,8 @@ organizationsRouter.post(
           name: name.trim(),
           description: description?.trim() || null,
           category: ReqCategory.ORGANIZATION,
-          isMandatory: true,
+          isMandatory: isMandatory !== undefined ? Boolean(isMandatory) : true,
+          targetCourse,
           orderIndex: (maxOrder._max.orderIndex ?? 0) + 1,
           orgId: org.id,
         },
@@ -533,7 +534,7 @@ organizationsRouter.patch(
         return;
       }
 
-      const { name, description, isMandatory } = req.body;
+      const { name, description, targetCourse, isMandatory } = req.body;
       if (name !== undefined && (typeof name !== 'string' || name.trim().length === 0)) {
         res.status(400).json({ error: 'Name cannot be empty' });
         return;
@@ -548,6 +549,7 @@ organizationsRouter.patch(
         data: {
           ...(name !== undefined && { name: name.trim() }),
           ...(description !== undefined && { description: description?.trim() || null }),
+          ...(targetCourse !== undefined && { targetCourse }),
           ...(isMandatory !== undefined && { isMandatory: Boolean(isMandatory) }),
         },
       });
@@ -732,6 +734,349 @@ organizationsRouter.post(
     } catch (error) {
       console.error('Add organization member error:', error);
       res.status(500).json({ error: 'Failed to add organization member' });
+    }
+  }
+);
+
+// DELETE /api/v1/organizations/:id/members/:userId - Remove a student member from the organization
+organizationsRouter.delete(
+  '/:id/members/:userId',
+  authenticateToken,
+  requireRoles(UserRole.ADMIN, UserRole.ORGANIZATION),
+  async (req: Request, res: Response) => {
+    try {
+      const id = String(req.params.id);
+      const userId = String(req.params.userId);
+
+      const org = await prisma.organization.findFirst({
+        where: {
+          OR: [{ id }, { orgCode: id }],
+        },
+      });
+
+      if (!org) {
+        res.status(404).json({ error: 'Organization not found' });
+        return;
+      }
+
+      // Organization accounts may only remove members from their own organization.
+      if (req.user?.role === UserRole.ORGANIZATION && org.userId !== req.user?.userId) {
+        res.status(403).json({ error: 'Organizations can only manage their own members' });
+        return;
+      }
+
+      const membership = await prisma.orgMembership.findUnique({
+        where: { orgId_userId: { orgId: org.id, userId } },
+      });
+
+      if (!membership) {
+        res.status(404).json({ error: 'Member not found in this organization' });
+        return;
+      }
+
+      await prisma.orgMembership.delete({
+        where: { id: membership.id },
+      });
+
+      // Create audit log
+      await prisma.auditLog.create({
+        data: {
+          actorId: req.user?.userId,
+          action: 'MEMBER_REMOVE',
+          targetEntity: 'OrgMembership',
+          targetId: org.id,
+          payloadDelta: { orgCode: org.orgCode, userId },
+        },
+      });
+
+      res.json({ message: 'Member removed successfully', userId });
+    } catch (error) {
+      console.error('Remove organization member error:', error);
+      res.status(500).json({ error: 'Failed to remove organization member' });
+    }
+  }
+);
+
+// PATCH /api/v1/organizations/:id/members/:userId - Update member role/status
+organizationsRouter.patch(
+  '/:id/members/:userId',
+  authenticateToken,
+  requireRoles(UserRole.ADMIN, UserRole.ORGANIZATION),
+  async (req: Request, res: Response) => {
+    try {
+      const id = String(req.params.id);
+      const userId = String(req.params.userId);
+      const { role, status } = req.body;
+
+      const org = await prisma.organization.findFirst({
+        where: {
+          OR: [{ id }, { orgCode: id }],
+        },
+      });
+
+      if (!org) {
+        res.status(404).json({ error: 'Organization not found' });
+        return;
+      }
+
+      // Organization accounts may only update members of their own organization.
+      if (req.user?.role === UserRole.ORGANIZATION && org.userId !== req.user?.userId) {
+        res.status(403).json({ error: 'Organizations can only manage their own members' });
+        return;
+      }
+
+      const membership = await prisma.orgMembership.findUnique({
+        where: { orgId_userId: { orgId: org.id, userId } },
+      });
+
+      if (!membership) {
+        res.status(404).json({ error: 'Member not found in this organization' });
+        return;
+      }
+
+      // Fetch user details
+      const user = await prisma.user.findUnique({
+        where: { id: membership.userId },
+        include: { profile: true },
+      });
+
+      const updated = await prisma.orgMembership.update({
+        where: { id: membership.id },
+        data: {
+          ...(role !== undefined && { role }),
+          ...(status !== undefined && { status }),
+        },
+      });
+
+      // Create audit log
+      await prisma.auditLog.create({
+        data: {
+          actorId: req.user?.userId,
+          action: 'MEMBER_UPDATE',
+          targetEntity: 'OrgMembership',
+          targetId: org.id,
+          payloadDelta: { orgCode: org.orgCode, userId, role: updated.role, status: updated.status },
+        },
+      });
+
+      res.json({
+        id: updated.id,
+        userId: updated.userId,
+        studentId: user?.profile?.schoolId || user?.loginId,
+        name: `${user?.profile?.firstName || ''} ${user?.profile?.lastName || ''}`.trim(),
+        course: user?.profile?.course,
+        year: user?.profile?.yearLevel,
+        section: user?.profile?.section,
+        role: updated.role,
+        status: updated.status,
+        joinedAt: updated.joinedAt,
+      });
+    } catch (error) {
+      console.error('Update organization member error:', error);
+      res.status(500).json({ error: 'Failed to update organization member' });
+    }
+  }
+);
+
+// POST /api/v1/organizations/:id/requirements/reorder - Reorder custom requirements
+organizationsRouter.post(
+  '/:id/requirements/reorder',
+  authenticateToken,
+  requireRoles(UserRole.ADMIN, UserRole.ORGANIZATION),
+  async (req: Request, res: Response) => {
+    try {
+      const id = String(req.params.id);
+      const { orderIds } = req.body;
+
+      const org = await prisma.organization.findFirst({
+        where: { OR: [{ id }, { orgCode: id }] },
+      });
+      if (!org) {
+        res.status(404).json({ error: 'Organization not found' });
+        return;
+      }
+      if (req.user?.role === UserRole.ORGANIZATION && org.userId !== req.user?.userId) {
+        res.status(403).json({ error: 'Organizations can only manage their own requirements' });
+        return;
+      }
+
+      if (!Array.isArray(orderIds) || orderIds.length === 0) {
+        res.status(400).json({ error: 'orderIds array is required' });
+        return;
+      }
+
+      // Update orderIndex for each requirement in the provided order
+      const updatePromises = orderIds.map((reqId: string, index: number) =>
+        prisma.requirementDefinition.update({
+          where: { id: reqId },
+          data: { orderIndex: index + 1 },
+        })
+      );
+
+      await Promise.all(updatePromises);
+
+      // Create audit log
+      await prisma.auditLog.create({
+        data: {
+          actorId: req.user?.userId,
+          action: 'REQUIREMENT_REORDER',
+          targetEntity: 'RequirementDefinition',
+          targetId: org.id,
+          payloadDelta: { orgCode: org.orgCode, newOrder: orderIds },
+        },
+      });
+
+      res.json({ message: 'Requirements reordered successfully', orderIds });
+    } catch (error) {
+      console.error('Reorder requirements error:', error);
+      res.status(500).json({ error: 'Failed to reorder requirements' });
+    }
+  }
+);
+
+// GET /api/v1/organizations/:id/reports/summary - Org compliance summary
+organizationsRouter.get(
+  '/:id/reports/summary',
+  authenticateToken,
+  requireRoles(UserRole.ADMIN, UserRole.ORGANIZATION),
+  async (req: Request, res: Response) => {
+    try {
+      const id = String(req.params.id);
+
+      const org = await prisma.organization.findFirst({
+        where: { OR: [{ id }, { orgCode: id }] },
+      });
+      if (!org) {
+        res.status(404).json({ error: 'Organization not found' });
+        return;
+      }
+      if (req.user?.role === UserRole.ORGANIZATION && org.userId !== req.user?.userId) {
+        res.status(403).json({ error: 'Organizations can only view their own reports' });
+        return;
+      }
+
+      const activeTerm = await prisma.academicTerm.findFirst({ where: { isActive: true } });
+      if (!activeTerm) {
+        res.status(400).json({ error: 'No active academic term configured' });
+        return;
+      }
+
+      const reqDef = await resolveOrganizationRequirementDef(org);
+
+      if (!reqDef) {
+        res.status(404).json({ error: 'Requirement definition for organization not found' });
+        return;
+      }
+
+      // Get all students in this org
+      const students = await prisma.orgMembership.findMany({
+        where: { orgId: org.id, status: 'ACTIVE' },
+        include: { user: { include: { profile: true } } },
+      });
+
+      const studentIds = students.map((m) => m.userId);
+
+      // Get student requirements for the active term
+      const studentRequirements = await prisma.studentRequirement.findMany({
+        where: {
+          studentId: { in: studentIds },
+          termId: activeTerm.id,
+          requirementId: reqDef.id,
+        },
+        include: { student: { include: { profile: true } } },
+      });
+
+      // Calculate compliance stats
+      const totalStudents = studentIds.length;
+      const clearedCount = studentRequirements.filter((r) => r.status === ReqStatus.CLEARED).length;
+      const pendingCount = studentRequirements.filter((r) => r.status === ReqStatus.PENDING).length;
+      const complianceRate = totalStudents > 0 ? Math.round((clearedCount / totalStudents) * 100) : 0;
+
+      res.json({
+        organization: org.orgName,
+        orgCode: org.orgCode,
+        activeTerm: activeTerm.academicYear,
+        totalStudents,
+        clearedCount,
+        pendingCount,
+        complianceRate,
+      });
+    } catch (error) {
+      console.error('Org reports summary error:', error);
+      res.status(500).json({ error: 'Failed to retrieve org reports summary' });
+    }
+  }
+);
+
+// GET /api/v1/organizations/:id/reports/analytics - Org violation analytics
+organizationsRouter.get(
+  '/:id/reports/analytics',
+  authenticateToken,
+  requireRoles(UserRole.ADMIN, UserRole.ORGANIZATION),
+  async (req: Request, res: Response) => {
+    try {
+      const id = String(req.params.id);
+
+      const org = await prisma.organization.findFirst({
+        where: { OR: [{ id }, { orgCode: id }] },
+      });
+      if (!org) {
+        res.status(404).json({ error: 'Organization not found' });
+        return;
+      }
+      if (req.user?.role === UserRole.ORGANIZATION && org.userId !== req.user?.userId) {
+        res.status(403).json({ error: 'Organizations can only view their own reports' });
+        return;
+      }
+
+      const activeTerm = await prisma.academicTerm.findFirst({ where: { isActive: true } });
+      if (!activeTerm) {
+        res.status(400).json({ error: 'No active academic term configured' });
+        return;
+      }
+
+      const reqDef = await resolveOrganizationRequirementDef(org);
+
+      if (!reqDef) {
+        res.status(404).json({ error: 'Requirement definition for organization not found' });
+        return;
+      }
+
+      // Get all students in this org
+      const students = await prisma.orgMembership.findMany({
+        where: { orgId: org.id, status: 'ACTIVE' },
+        include: { user: { include: { profile: true } } },
+      });
+
+      const studentIds = students.map((m) => m.userId);
+
+      // Get violations for students in this org
+      const violations = await prisma.studentViolation.findMany({
+        where: {
+          studentId: { in: studentIds },
+          orgId: org.id,
+        },
+        include: { org: true },
+      });
+
+      // Calculate violation stats
+      const totalViolations = violations.length;
+      const majorViolations = violations.filter((v) => v.severity === 'MAJOR').length;
+      const minorViolations = violations.filter((v) => v.severity === 'MINOR').length;
+      const activeViolations = violations.filter((v) => v.status === 'ACTIVE_RECORD').length;
+
+      res.json({
+        organization: org.orgName,
+        orgCode: org.orgCode,
+        activeTerm: activeTerm.academicYear,
+        totalViolations,
+        majorViolations,
+        minorViolations,
+        activeViolations,
+      });
+    } catch (error) {
+      console.error('Org reports analytics error:', error);
+      res.status(500).json({ error: 'Failed to retrieve org reports analytics' });
     }
   }
 );

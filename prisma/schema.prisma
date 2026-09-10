@@ -142,6 +142,8 @@ model Profile {
   status          StudentStatus   @default(ACTIVE)
   goodMoralStatus GoodMoralStatus @default(ELIGIBLE)
   academicHistory Json?           // Array of past snapshots: [{ year, department, section, semester, academicYear }]
+  normalizedName  String?       @db.Text  // Lowercased, stripped punctuation for fuzzy matching
+  aliasList       Json?           // Array of previous names/aliases for cross-departmental matching
   
   createdAt       DateTime        @default(now())
   updatedAt       DateTime        @updatedAt

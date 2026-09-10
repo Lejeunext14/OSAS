@@ -9,9 +9,11 @@ import {
     Calendar as CalendarIcon,
     Edit3,
     Trash2,
-    AlertTriangle
+    AlertTriangle,
+    Upload
 } from "lucide-react";
 import CustomModal from "../../components/shared/CustomModal";
+import AttendanceImportModal from "../../components/shared/AttendanceImportModal";
 import { api, type CalendarEventItem } from "../../services/api";
 import { useAuth } from "../../context/AuthContext";
 import { useToast } from "../../context/ToastContext";
@@ -77,6 +79,7 @@ const Calendar: React.FC = () => {
     const [saving, setSaving] = useState(false);
     const [formError, setFormError] = useState<string | null>(null);
     const [actionError, setActionError] = useState<string | null>(null);
+    const [importEvent, setImportEvent] = useState<CalendarEventItem | null>(null);
 
     useEffect(() => {
         const load = async () => {
@@ -312,6 +315,13 @@ const Calendar: React.FC = () => {
                                                     >
                                                         <Trash2 size={14} />
                                                     </button>
+                                                    <button
+                                                        onClick={() => setImportEvent(event)}
+                                                        className="p-1.5 rounded-lg hover:bg-primary-50 dark:hover:bg-primary-900/20 text-gray-400 hover:text-primary-900 dark:hover:text-primary-400 transition-colors"
+                                                        title="Import attendance"
+                                                    >
+                                                        <Upload size={14} />
+                                                    </button>
                                                 </div>
                                             ) : null}
                                         </div>
@@ -347,9 +357,15 @@ const Calendar: React.FC = () => {
                 </div>
             </div>
 
+            {/* Attendance Import Modal */}
+            <AttendanceImportModal
+                show={!!importEvent}
+                event={importEvent}
+                onClose={() => setImportEvent(null)}
+            />
+
             {/* Add / Edit Event Modal */}
-            <CustomModal
-                show={showAddModal || showEditModal}
+            <CustomModal                show={showAddModal || showEditModal}
                 onClose={closeModals}
                 title={editingEvent ? "Edit Event" : "Schedule Event"}
                 subtitle="Calendar Entry"

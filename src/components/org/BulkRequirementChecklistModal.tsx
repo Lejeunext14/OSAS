@@ -28,6 +28,7 @@ const BulkRequirementChecklistModal: React.FC<BulkRequirementChecklistModalProps
 	const [isSyncing, setIsSyncing] = useState(false);
 	const [syncMessage, setSyncMessage] = useState<string | null>(null);
 	const [checkedStates, setCheckedStates] = useState<CheckedStates>({});
+	const [selectAll, setSelectAll] = useState(false);
 
 	useEffect(() => {
 		if (!show) return;
@@ -44,6 +45,7 @@ const BulkRequirementChecklistModal: React.FC<BulkRequirementChecklistModalProps
 						initialStates[item.studentId] = item.status === "CLEARED";
 					});
 					setCheckedStates(initialStates);
+					setSelectAll(res.checklist.length > 0 ? res.checklist.every((item) => item.status === "CLEARED") : false);
 				}
 			} catch (err) {
 				console.warn("Live checklist fetch failed:", err);
@@ -76,6 +78,21 @@ const BulkRequirementChecklistModal: React.FC<BulkRequirementChecklistModalProps
 			...prev,
 			[studentId]: !prev[studentId],
 		}));
+		setSelectAll(false);
+	};
+
+const handleSelectAllChange = () => {
+		setSelectAll((prev) => {
+			const newValue = !prev;
+			setCheckedStates(() => {
+				const updated: CheckedStates = {};
+				liveData?.checklist.forEach((item) => {
+					updated[item.studentId] = newValue;
+				});
+				return updated;
+			});
+			return newValue;
+		});
 	};
 
 	const labelClass = "text-[10px] font-black uppercase tracking-[0.2em] text-gray-400 dark:text-gray-500 ml-1";
@@ -150,7 +167,19 @@ const BulkRequirementChecklistModal: React.FC<BulkRequirementChecklistModalProps
 							<thead>
 								<tr className="bg-gray-50/80 dark:bg-gray-800/80">
 									<th className="px-8 py-5 text-[10px] font-black uppercase tracking-widest text-gray-400">Student Info</th>
-									<th className="px-8 py-5 text-[10px] font-black uppercase tracking-widest text-gray-400 text-center">{liveData.requirementName}</th>
+									<th className="px-8 py-5 text-[10px] font-black uppercase tracking-widest text-center">{liveData.requirementName}</th>
+									<th className="px-8 py-5 text-[10px] font-black uppercase tracking-widest text-center">
+										<div className="flex items-center gap-2">
+											<input
+												type="checkbox"
+												checked={selectAll}
+												onChange={handleSelectAllChange}
+												className="h-4 w-4 rounded border-primary-600 cursor-pointer accent-primary-600"
+												id="select-all-toggle"
+											/>
+											<span className="text-[9px] font-black text-gray-600 dark:text-gray-300 uppercase tracking-widest">Select All</span>
+										</div>
+									</th>
 								</tr>
 							</thead>
 							<tbody className="divide-y divide-gray-50 dark:divide-gray-800">
@@ -208,19 +237,21 @@ const BulkRequirementChecklistModal: React.FC<BulkRequirementChecklistModalProps
 							setIsSyncing(true);
 							setSyncMessage(null);
 							try {
-								const clearedIds = Object.entries(checkedStates)
+								const selectedIds = Object.entries(checkedStates)
 									.filter(([, isChecked]) => isChecked)
 									.map(([studentId]) => studentId);
 
-								if (clearedIds.length > 0) {
+								if (selectedIds.length > 0) {
+									const status = selectAll ? 'PENDING' : 'CLEARED';
 									const result = await api.organizations.bulkUpdateClearance(
 										orgCode,
-										clearedIds,
-										'CLEARED',
-										`Bulk signed off by ${orgName}`
+										selectedIds,
+										status,
+										`Bulk ${status.toLowerCase()} signed off by ${orgName}`
 									);
-									setSyncMessage(`Successfully updated ${result.updatedCount} student${result.updatedCount === 1 ? "" : "s"}.`);
-									toast.success("Clearance Updated", `${result.updatedCount} student(s) signed off`);
+									const statusText = status === 'CLEARED' ? 'cleared' : 'set to pending';
+									setSyncMessage(`Successfully updated ${result.updatedCount} student${result.updatedCount === 1 ? "" : "s"} ${statusText}.`);
+									toast.success("Clearance Updated", `${result.updatedCount} student(s) ${statusText}`);
 								}
 								onClose();
 							} catch (err) {

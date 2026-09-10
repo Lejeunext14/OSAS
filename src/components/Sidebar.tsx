@@ -1,10 +1,9 @@
 import React from "react";
-import { NavLink, useLocation } from "react-router-dom";
+import { NavLink } from "react-router-dom";
 import {
 	LayoutDashboard,
 	Users,
 	Building2,
-	ChevronDown,
 	ClipboardList,
 	FileText,
 	Upload,
@@ -46,16 +45,6 @@ const AppSidebar: React.FC<AppSidebarProps> = ({
 	const { user, logout } = useAuth();
 	const { theme, setTheme } = useTheme();
 	const [themeSpinning, setThemeSpinning] = React.useState(false);
-	const location = useLocation();
-	const isPaymentsRoute = location.pathname.startsWith("/student/my-payments");
-	const [paymentsOpen, setPaymentsOpen] = React.useState(isPaymentsRoute);
-
-	React.useEffect(() => {
-		if (isPaymentsRoute) {
-			// eslint-disable-next-line react-hooks/set-state-in-effect
-			setPaymentsOpen(true);
-		}
-	}, [isPaymentsRoute]);
 
 	if (!user) return null;
 
@@ -106,11 +95,6 @@ const AppSidebar: React.FC<AppSidebarProps> = ({
 						icon: BarChart3,
 						label: "Clearance Analytics",
 					},
-{
-						to: "/admin/analytics",
-						icon: BarChart3,
-						label: "Clearance Analytics",
-					},
 					{
 						to: "/admin/settings",
 						icon: Settings,
@@ -148,13 +132,12 @@ const AppSidebar: React.FC<AppSidebarProps> = ({
 					},
 					{ to: "/org/report", icon: FileText, label: "Reports" },
 					{ to: "/org/calendar", icon: CalendarDays, label: "Calendar" },
-					]
-					: []),
-					// { to: "/profile", icon: UserCircle, label: "Profile" },
-					...(isAdmin
-						? []
-						: [{ to: "/settings", icon: Settings, label: "Settings" }]),
-					];
+				]
+			: []),
+		...(isAdmin
+			? []
+			: [{ to: "/settings", icon: Settings, label: "Settings" }]),
+	];
 	return (
 		<aside
 			className={`${
@@ -213,8 +196,6 @@ const AppSidebar: React.FC<AppSidebarProps> = ({
 			<div className="flex-1 px-3 overflow-y-auto overflow-x-hidden space-y-6 pt-4">
 				<nav className="space-y-1">
 					{navItems.map((item) => {
-						const isPaymentsItem = item.to === "/student/my-payments";
-
 						return (
 							<React.Fragment key={item.to}>
 								<NavLink
@@ -222,21 +203,15 @@ const AppSidebar: React.FC<AppSidebarProps> = ({
 									end
 									aria-label={item.label}
 									onClick={() => {
-										if (isPaymentsItem) {
-											setPaymentsOpen((current) => !current);
-										}
 										if (isMobile && onCloseMobile) {
 											onCloseMobile();
 										}
 									}}
 									className={({ isActive }) => {
-										const itemActive =
-											isActive || (isPaymentsItem && isPaymentsRoute);
-
 										return `
 											flex items-center relative rounded-xl transition-all duration-200 group mb-1
 										${
-											itemActive
+											isActive
 												? "bg-primary-900 text-white shadow-lg shadow-primary-900/20 font-semibold"
 												: "text-gray-500 dark:text-gray-400 hover:bg-gray-50 dark:hover:bg-gray-800 hover:text-gray-900 dark:hover:text-gray-100"
 										}
@@ -256,13 +231,6 @@ const AppSidebar: React.FC<AppSidebarProps> = ({
 											{item.label}
 										</span>
 									)}
-									{isPaymentsItem && !isCollapsed && (
-										<ChevronDown
-											className={`ml-auto h-4 w-4 transition-transform ${
-												paymentsOpen ? "rotate-180" : ""
-											}`}
-										/>
-									)}
 									{/* Tooltip for collapsed state */}
 									{isCollapsed && (
 										<div className="absolute left-full ml-4 scale-0 group-hover:scale-100 transition-all duration-200 origin-left bg-gray-900 dark:bg-black text-white text-[10px] font-bold uppercase tracking-wider rounded-lg px-3 py-2 z-50 pointer-events-none whitespace-nowrap shadow-xl">
@@ -279,8 +247,10 @@ const AppSidebar: React.FC<AppSidebarProps> = ({
 			{/* Bottom Controls */}
 			<div className="shrink-0 border-t border-gray-100 dark:border-gray-800 p-3 space-y-2">
 				{/* Profile Section */}
-				<div
-					className={`flex items-center ${isCollapsed ? "justify-center" : "gap-3 px-1 py-1"}`}
+				<NavLink
+					to="/profile"
+					title="View Profile"
+					className={`flex items-center rounded-xl hover:bg-gray-50 dark:hover:bg-gray-800 transition-all ${isCollapsed ? "justify-center p-1" : "gap-3 px-2 py-1.5"}`}
 				>
 					<div className="relative shrink-0">
 						<div className="h-9 w-9 rounded-xl bg-linear-to-br from-primary-700 to-primary-900 flex items-center justify-center text-white font-bold text-xs shadow-sm transition-transform duration-200 hover:scale-105">
@@ -289,7 +259,7 @@ const AppSidebar: React.FC<AppSidebarProps> = ({
 						<span className="absolute -bottom-0.5 -right-0.5 h-2.5 w-2.5 rounded-full border-2 border-white dark:border-gray-900 bg-green-500" />
 					</div>
 					{!isCollapsed && (
-						<div className="flex-1 min-w-0">
+						<div className="flex-1 min-w-0 text-left">
 							<p className="text-xs font-bold text-gray-900 dark:text-gray-100 truncate tracking-tight">
 								{displayName}
 							</p>
@@ -298,7 +268,7 @@ const AppSidebar: React.FC<AppSidebarProps> = ({
 							</p>
 						</div>
 					)}
-				</div>
+				</NavLink>
 
 				{/* Action Buttons Row */}
 				<div

@@ -20,17 +20,6 @@ import { api, type StudentDetailResponse, type ViolationRecord } from "../../ser
 import { useAuth } from "../../context/AuthContext";
 import LogViolationModal from "../../components/org/LogViolationModal";
 
-// Mirrors server/src/services/orgClearance.service.ts so the org view can
-// highlight the student's status on THIS organization's clearance requirement.
-const ORG_REQ_CODE: Record<string, string> = {
-    "SSG": "req_ssg",
-    "PADC": "req_padc",
-    "OM": "req_joes",
-    "FM": "req_jfms",
-    "BEEd": "req_ymo",
-    "BSOA": "req_oeas",
-};
-
 const OrgStudentDetail: React.FC = () => {
     const { id } = useParams<{ id: string }>();
     const navigate = useNavigate();
@@ -73,8 +62,18 @@ const OrgStudentDetail: React.FC = () => {
 
     const orgReq = useMemo(() => {
         if (!detail) return undefined;
-        const code = ORG_REQ_CODE[orgCode];
-        return detail.requirements.find((r) => r.code === code);
+        // Dynamically find the org's clearance requirement from the student's requirements.
+        // Try matching by code pattern (req_<orgCode>) first, then fall back to any org-type requirement.
+        const patternCode = `req_${orgCode.toLowerCase()}`;
+        const matched = detail.requirements.find(
+            (r) => r.code === patternCode || r.code === orgCode
+        );
+        if (matched) return matched;
+
+        // Fallback: find any requirement with organization category or that matches orgCode in name
+        return detail.requirements.find(
+            (r) => r.category === 'ORGANIZATION' || r.name?.includes(orgCode)
+        );
     }, [detail, orgCode]);
 
     if (loading) {

@@ -32,82 +32,180 @@ const handleUploadError: (
 
 // GET /api/v1/students - List students with search, filters, pagination
 studentsRouter.get(
-  '/',
-  authenticateToken,
-  requireRoles(UserRole.ADMIN, UserRole.ORGANIZATION),
-  async (req: Request, res: Response) => {
-  try {
-    const { search, course, year, section, status, campus } = req.query;
+   '/',
+   authenticateToken,
+   requireRoles(UserRole.ADMIN, UserRole.ORGANIZATION),
+   async (req: Request, res: Response) => {
+   try {
+     const { search, course, year, section, status, campus, goodMoralStatus, disciplinaryStanding, orgAffiliation, enrollmentType } = req.query;
 
-    const whereClause: Prisma.UserWhereInput = {
-      role: UserRole.STUDENT,
-    };
+     const whereClause: Prisma.UserWhereInput = {
+       role: UserRole.STUDENT,
+     };
 
-    const profileWhere: Prisma.ProfileWhereInput = {};
-    if (course) profileWhere.course = String(course);
-    if (year) profileWhere.yearLevel = String(year);
-    if (section) profileWhere.section = String(section);
-    if (campus) profileWhere.campus = String(campus);
-    if (status) profileWhere.status = String(status) as StudentStatus;
+     const profileWhere: Prisma.ProfileWhereInput = {};
+     if (course) profileWhere.course = String(course);
+     if (year) profileWhere.yearLevel = String(year);
+     if (section) profileWhere.section = String(section);
+     if (campus) profileWhere.campus = String(campus);
+     if (status) profileWhere.status = String(status) as StudentStatus;
 
-    if (search) {
-      const searchStr = String(search);
-      profileWhere.OR = [
-        { firstName: { contains: searchStr, mode: 'insensitive' } },
-        { lastName: { contains: searchStr, mode: 'insensitive' } },
-        { schoolId: { contains: searchStr, mode: 'insensitive' } },
-      ];
-    }
+     if (search) {
+       const searchStr = String(search);
+       profileWhere.OR = [
+         { firstName: { contains: searchStr, mode: 'insensitive' } },
+         { lastName: { contains: searchStr, mode: 'insensitive' } },
+         { schoolId: { contains: searchStr, mode: 'insensitive' } },
+       ];
+     }
 
-    if (Object.keys(profileWhere).length > 0) {
-      whereClause.profile = profileWhere;
-    }
+     if (Object.keys(profileWhere).length > 0) {
+       whereClause.profile = profileWhere;
+     }
 
-    const activeTerm = await prisma.academicTerm.findFirst({ where: { isActive: true } });
+     const activeTerm = await prisma.academicTerm.findFirst({ where: { isActive: true } });
 
-    const students = await prisma.user.findMany({
-      where: whereClause,
-      include: {
-        profile: true,
-        requirements: {
-          where: activeTerm ? { termId: activeTerm.id } : undefined,
-          include: { requirement: true },
-        },
-      },
-      orderBy: { createdAt: 'desc' },
-    });
+     const students = await prisma.user.findMany({
+       where: whereClause,
+       include: {
+         profile: true,
+         requirements: {
+           where: activeTerm ? { termId: activeTerm.id } : undefined,
+           include: { requirement: true },
+         },
+         memberships: {
+           include: { organization: true },
+         },
+         violations: {
+           include: { org: true },
+           orderBy: { incidentDate: 'desc' },
+         },
+         enrollments: {
+           where: activeTerm ? { termId: activeTerm.id } : undefined,
+         },
+       },
+       orderBy: { createdAt: 'desc' },
+     });
 
-    const formatted = students.map((st) => {
-      const totalReqs = st.requirements.length;
-      const clearedReqs = st.requirements.filter((r) => r.status === ReqStatus.CLEARED).length;
-      const progress = totalReqs > 0 ? Math.round((clearedReqs / totalReqs) * 100) : 0;
-      const overallStatus = totalReqs > 0 && clearedReqs === totalReqs ? 'Completed' : progress > 50 ? 'Partially Cleared' : 'Not Cleared';
+     // Apply post-fetch filters for computed fields
+     let filteredStudents = students;
+     
+     // Good Moral Status filter
+     if (goodMoralStatus && goodMoralStatus !== 'All') {
+       const evaluations = await Promise.all(
+         filteredStudents.map(st => RuleEngineService.evaluateGoodMoralEligibility(st.id))
+       );
+       const allowedIds = new Set(
+         filteredStudents
+           .filter((_, i) => evaluations[i].status === goodMoralStatus)
+           .map(st => st.id)
+       );
+       filteredStudents = filteredStudents.filter(st => allowedIds.has(st.id));
+     }
 
-      return {
-        id: st.id,
-        loginId: st.loginId,
-        studentId: st.profile?.schoolId || st.loginId,
-        name: `${st.profile?.firstName || ''} ${st.profile?.lastName || ''}`.trim(),
-        course: st.profile?.course,
-        department: st.profile?.department,
-        year: st.profile?.yearLevel,
-        section: st.profile?.section,
-        campus: st.profile?.campus,
-        status: st.profile?.status,
-        progress,
-        overallStatus,
-        totalRequirements: totalReqs,
-        clearedRequirements: clearedReqs,
-        updatedAt: st.updatedAt,
-      };
-    });
+     // Disciplinary Standing filter
+     if (disciplinaryStanding && disciplinaryStanding !== 'All') {
+       filteredStudents = filteredStudents.filter(st => {
+         const activeViolations = st.violations.filter(v => 
+           v.status === 'UNDER_INVESTIGATION' || v.status === 'ACTIVE_RECORD'
+         );
+         const hasViolations = st.violations.length > 0;
+         
+         if (disciplinaryStanding === 'Clean Record') return !hasViolations;
+         if (disciplinaryStanding === 'With Past Record') return hasViolations && activeViolations.length === 0;
+         if (disciplinaryStanding === 'Active Sanction') return activeViolations.length > 0;
+         return true;
+       });
+     }
 
-    res.json(formatted);
-  } catch (error) {
-    console.error('Fetch students error:', error);
-    res.status(500).json({ error: 'Failed to retrieve students' });
-  }
-});
+     // Organization Affiliation filter
+     if (orgAffiliation && orgAffiliation !== 'All') {
+       if (orgAffiliation === 'None') {
+         filteredStudents = filteredStudents.filter(st => st.memberships.length === 0);
+       } else {
+         filteredStudents = filteredStudents.filter(st => 
+           st.memberships.some(m => m.organization.orgCode === orgAffiliation)
+         );
+       }
+     }
+
+     // Enrollment Type filter
+     if (enrollmentType && enrollmentType !== 'All') {
+       filteredStudents = filteredStudents.filter(st => {
+         const enrollment = st.enrollments[0];
+         if (!enrollment) return enrollmentType === 'Not Enrolled';
+         return enrollment.enrollmentType === enrollmentType;
+       });
+     }
+
+     // Process students to add computed fields for frontend
+     const processedStudents = await Promise.all(
+       filteredStudents.map(async (st) => {
+         const totalReqs = st.requirements.length;
+         const clearedReqs = st.requirements.filter((r) => r.status === ReqStatus.CLEARED).length;
+         const progress = totalReqs > 0 ? Math.round((clearedReqs / totalReqs) * 100) : 0;
+         const overallStatus = totalReqs > 0 && clearedReqs === totalReqs ? 'Completed' : progress > 50 ? 'Partially Cleared' : 'Not Cleared';
+         
+         // Compute good moral status
+         const goodMoralEval = await RuleEngineService.evaluateGoodMoralEligibility(st.id);
+         
+         // Compute disciplinary standing
+         const activeViolations = st.violations.filter(v => 
+           v.status === 'UNDER_INVESTIGATION' || v.status === 'ACTIVE_RECORD'
+         );
+         const hasViolations = st.violations.length > 0;
+         let disciplinaryStandingValue = 'Clean Record';
+         if (hasViolations) {
+           if (activeViolations.length === 0) {
+             disciplinaryStandingValue = 'With Past Record';
+           } else {
+             disciplinaryStandingValue = 'Active Sanction';
+           }
+         }
+         
+         // Compute org affiliation
+         const orgAffiliationValue = st.memberships.length > 0 ? st.memberships[0].organization.orgCode : 'None';
+         
+         // Compute enrollment type
+         const enrollmentTypeValue = st.enrollments[0]?.enrollmentType || 'Not Enrolled';
+
+         return {
+           id: st.id,
+           loginId: st.loginId,
+           studentId: st.profile?.schoolId || st.loginId,
+           name: `${st.profile?.firstName || ''} ${st.profile?.lastName || ''}`.trim(),
+           course: st.profile?.course,
+           department: st.profile?.department,
+           year: st.profile?.yearLevel,
+           section: st.profile?.section,
+           campus: st.profile?.campus,
+           status: st.profile?.status,
+           progress,
+           overallStatus,
+           totalRequirements: totalReqs,
+           clearedRequirements: clearedReqs,
+           updatedAt: st.updatedAt,
+           // Add computed fields for the frontend filters
+           goodMoralStatus: goodMoralEval.status,
+           disciplinaryStanding: disciplinaryStandingValue,
+           orgAffiliation: orgAffiliationValue,
+           enrollmentType: enrollmentTypeValue,
+           memberships: st.memberships.map(m => ({
+             orgCode: m.organization.orgCode,
+             orgName: m.organization.orgName,
+             role: m.role,
+             status: m.status,
+           })),
+         };
+       })
+     );
+
+     res.json(processedStudents);
+   } catch (error) {
+     console.error('Fetch students error:', error);
+     res.status(500).json({ error: 'Failed to retrieve students' });
+   }
+ });
 
 // GET /api/v1/students/:id - Get full student record
 studentsRouter.get('/:id', authenticateToken, async (req: Request, res: Response) => {
@@ -186,6 +284,8 @@ studentsRouter.get('/:id', authenticateToken, async (req: Request, res: Response
         remarks: r.remarks,
         verifiedBy: r.verifiedBy?.profile?.firstName ? `${r.verifiedBy.profile.firstName} ${r.verifiedBy.profile.lastName || ''}`.trim() : null,
         verifiedAt: r.verifiedAt,
+        fileName: r.fileName ?? null,
+        proofDocumentUrl: r.proofDocumentUrl ?? null,
       })),
       organizations: student.memberships.map((m) => ({
         orgCode: m.organization.orgCode,

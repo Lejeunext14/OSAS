@@ -1,6 +1,6 @@
 import React from 'react';
 import { Card } from 'flowbite-react';
-import { User, Shield, BadgeCheck, Mail, IdCard, Building, Tags } from 'lucide-react';
+import { User, Shield, BadgeCheck, IdCard, Building, Tags } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 
 const Profile: React.FC = () => {
@@ -24,7 +24,7 @@ const Profile: React.FC = () => {
     { icon: User, label: 'First Name', value: profile?.firstName },
     { icon: User, label: 'Last Name', value: profile?.lastName },
     { icon: Building, label: 'Department', value: profile?.department },
-    { icon: Mail, label: 'Student Number', value: profile?.schoolId },
+    { icon: IdCard, label: 'Student Number', value: profile?.schoolId },
   ];
 
   return (

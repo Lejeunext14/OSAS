@@ -10,6 +10,7 @@ import {
   buildFullReportWorkbook,
   type ImportBatchDetail,
 } from '../services/reports.service.js';
+import { RuleEngineService } from '../services/ruleEngine.service.js';
 
 export const reportsRouter = Router();
 
@@ -47,6 +48,44 @@ reportsRouter.get(
     } catch (error) {
       console.error('Reports analytics error:', error);
       res.status(500).json({ error: 'Failed to compute clearance analytics' });
+    }
+  }
+);
+
+// GET /api/v1/reports/attendance-compliance/:studentId - Attendance compliance for a student
+reportsRouter.get(
+  '/attendance-compliance/:studentId',
+  authenticateToken,
+  requireRoles(UserRole.ADMIN),
+  async (req: Request, res: Response) => {
+    try {
+      const studentId = String(req.params.studentId);
+      const compliance = await RuleEngineService.computeAttendanceCompliance(studentId);
+      res.json(compliance);
+    } catch (error) {
+      console.error('Attendance compliance error:', error);
+      res.status(500).json({ error: 'Failed to compute attendance compliance' });
+    }
+  }
+);
+
+// GET /api/v1/reports/attendance-compliance/batch - Batch attendance compliance for multiple students
+reportsRouter.post(
+  '/attendance-compliance/batch',
+  authenticateToken,
+  requireRoles(UserRole.ADMIN),
+  async (req: Request, res: Response) => {
+    try {
+      const { studentIds } = req.body;
+      if (!Array.isArray(studentIds) || studentIds.length === 0) {
+        res.status(400).json({ error: 'studentIds array is required' });
+        return;
+      }
+      const compliance = await RuleEngineService.computeAttendanceComplianceBatch(studentIds);
+      res.json(compliance);
+    } catch (error) {
+      console.error('Batch attendance compliance error:', error);
+      res.status(500).json({ error: 'Failed to compute batch attendance compliance' });
     }
   }
 );

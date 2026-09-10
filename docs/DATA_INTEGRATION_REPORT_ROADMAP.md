@@ -49,41 +49,43 @@ suggestMapping()       name-discrepancy         + DATA_IMPORT_BATCH audit
 | Export | `GET /reports/export` → `buildSasWorkbook` (`reports.service.ts:119, reports.routes.ts:47`) | 3-sheet XLSX: Summary, Department Clearance Status, Student List | ✅ |
 | Org export | `buildOrgChecklistWorkbook` (`reports.service.ts:187`) | Org clearance checklist XLSX via org routes | ✅ |
 | FE: import UI | `src/views/admin/DataIntegration.tsx` | File pick → validate file → show validation modal → execute import → live history list + alerts | ✅ |
-| FE: report page | `src/views/admin/Report.tsx` | **NOTE:** currently shows **submitted document reports** (org uploads) via `ReportViewerModal`, NOT the compliance roster | ⚠️ gap |
+| FE: report page | `src/views/admin/Report.tsx` | Tabbed: Organization Archive (kept verbatim) + Masterlist grand tables + Student Clearance List (roster) + Imported File Content (batch → rows drill-down). Built via `GrandTable` primitive + `getLedgers()`/`getImportBatches()` (see `REPORT_GRAND_TABLE_ARCHITECTURE.md`) | ✅ |
 | FE: overview | `src/views/admin/Overview.tsx` | SAS metrics from `/reports/summary` + `/reports/export` download button | ✅ |
 | FE: analytics | `src/views/admin/Analytics.tsx` | Weekly clearance chart from `/reports/analytics` | ✅ |
 
 ## 3. Gaps / Planned Work (in dependency order)
 
-### P1 — Make imported records visible on the Report page (highest priority)
+> **Status (2026-09-10):** P1 **done** — roster + imports landed on the Report page via the Grand-Table architecture (R1–R7). P2/P3/P4/P5 partially satisfied by that work; the specific items below are what remain.
+
+### P1 — Make imported records visible on the Report page (highest priority) — DONE
 - **Problem:** imported students appear in `Overview` (summary) and in `GET /students`, but the admin *Report* page (`src/views/admin/Report.tsx`) is framed around submitted document reports, with approval-status cards — it does not expose the compliance roster that `/reports/summary` computes (roster: 300+ lines are still in the summary payload but un-rendered).
 - **Work items:**
-  1. Add a roster tab/table to `src/views/admin/Report.tsx` rendering `summary.roster` (schoolId, name, course, department, year, section, progress, status) — reuse the `ComplianceRosterRow` type from `server/src/services/reports.service.ts:5`.
-  2. Add a "Last N imports" section on the same page sourced from `GET /data-integration/history`, so a freshly imported batch is immediately visible and linkable to roster rows.
-  3. Keep the existing document-submissions view as a separate tab (it already works; do not delete).
+  1. Add a roster tab/table to `src/views/admin/Report.tsx` rendering `summary.roster` (schoolId, name, course, department, year, section, progress, status) — reuse the `ComplianceRosterRow` type from `server/src/services/reports.service.ts:5`. — done (`Student Clearance List` tab)
+  2. Add a "Last N imports" section on the same page sourced from `GET /data-integration/history`, so a freshly imported batch is immediately visible and linkable to roster rows. — done (`Imported File Content` tab, drill-down to batch rows)
+  3. Keep the existing document-submissions view as a separate tab (it already works; do not delete). — done (Tab 1 Organization Archive kept verbatim)
 
-### P2 — Report page filters & drilling
+### P2 — Report page filters & drilling — PARTIAL
 - **Work items:**
-  1. Frontend-only filters on the roster tab: course, department, year level, section, overall status (mirror the options used in `StudentManagement.tsx`).
-  2. Row click → deep-link to `/admin/students/:id` (StudentDetail) so an imported student's profile + requirement matrix are reachable from the report.
-  3. Give `GET /reports/summary` optional `?course=&department=&yearLevel=&section=&status=` query filters (server-side), backed by the same `prisma.user.findMany` where-clause builders; extend today's single-shot fetch in `src/services/api.ts:611`.
+  1. Frontend-only filters on the roster tab: course, department, year level, section, overall status (mirror the options used in `StudentManagement.tsx`). — PARTIAL: GrandTable provides column sort + search + the Masterlist "Filter Record Type" dropdown; full multi-select filters not replicated
+  2. Row click → deep-link to `/admin/students/:id` (StudentDetail) so an imported student's profile + requirement matrix are reachable from the report. — outstanding
+  3. Give `GET /reports/summary` optional `?course=&department=&yearLevel=&section=&status=` query filters (server-side), backed by the same `prisma.user.findMany` where-clause builders; extend today's single-shot fetch in `src/services/api.ts:611`. — outstanding
 
-### P3 — Import provenance on the report
+### P3 — Import provenance on the report — PARTIAL
 - **Work items:**
-  1. Ensure every imported student is attributable: `DATA_IMPORT_BATCH` already stores `payloadDelta.fileName` + `importedCount` + `term` (see `dataIntegration.service.ts:566`). Add `importedAt` / `importBatchId` on the profile (or a join via audit log) so the roster can show "Imported from <file> on <date>".
-  2. Surface that column in the report roster tab and in the student dossier (`StudentDetail.tsx`).
+  1. Ensure every imported student is attributable: `DATA_IMPORT_BATCH` already stores `payloadDelta.fileName` + `importedCount` + `term` (see `dataIntegration.service.ts:566`). Add `importedAt` / `importBatchId` on the profile (or a join via audit log) so the roster can show "Imported from <file> on <date>". — PARTIAL: batch → rows linkage exists on the Imported File Content tab; per-student attribution column on the roster is outstanding
+  2. Surface that column in the report roster tab and in the student dossier (`StudentDetail.tsx`). — outstanding
 
-### P4 — Analytics depth (import-aware)
+### P4 — Analytics depth (import-aware) — OUTSTANDING
 - **Work items:**
   1. Extend `/reports/analytics` with an "imported vs. pre-existing" breakdown (students created via `DATA_IMPORT_BATCH` vs. seeded/manual) so SAS can see batch-driven growth.
   2. Add department-level weekly series to the analytics payload (mirror `departmentStats` bucketing from `computeComplianceSummary`).
   3. Render the new series in `src/views/admin/Analytics.tsx`.
 
-### P5 — Export parity
+### P5 — Export parity — PARTIAL
 - **Work items:**
-  1. Add the roster + department filters (P2) into `buildSasWorkbook` so `/reports/export` honors the same filters as the page.
-  2. Add an "Import History" sheet to the workbook (`GET /data-integration/history` data).
-  3. Add `/reports/export` variant that accepts a `reportType` query for the org-checklist export path, or document that org exports remain at `buildOrgChecklistWorkbook`.
+  1. Add the roster + department filters (P2) into `buildSasWorkbook` so `/reports/export` honors the same filters as the page. — DONE via `buildFullReportWorkbook` (`reports.routes.ts:107`) which bundles the summary + all grand-table ledgers
+  2. Add an "Import History" sheet to the workbook (`GET /data-integration/history` data). — outstanding
+  3. Add `/reports/export` variant that accepts a `reportType` query for the org-checklist export path, or document that org exports remain at `buildOrgChecklistWorkbook`. — outstanding
 
 ## 4. Verification Checklist
 

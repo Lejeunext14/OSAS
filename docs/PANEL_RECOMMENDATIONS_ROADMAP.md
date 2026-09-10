@@ -42,10 +42,12 @@ Based on the research panel recommendations, **OMSCSync** is transitioning from 
 ## 3. Comprehensive Feature Checklist
 
 ### Phase A: Data Modeling & Schema Expansion (Prisma / Database)
-- [ ] **A1. Disciplinary & Violation Module**
-  - [ ] Define enum `ViolationSeverity` (`MINOR`, `MODERATE`, `MAJOR`, `GRAVE`).
-  - [ ] Define enum `ViolationStatus` (`PENDING_REVIEW`, `RESOLVED`, `ACTIVE_RECORD`, `DISMISSED`, `EXPUNGED`).
-  - [ ] Create table `student_violations`:
+> **Status (2026-09-10):** A1, A2, A3, A4 complete and pushed to prod. A5 (name normalization) outstanding.
+
+- [x] **A1. Disciplinary & Violation Module**
+  - [x] Define enum `ViolationSeverity` (`MINOR`, `MODERATE`, `MAJOR`, `GRAVE`).
+  - [x] Define enum `ViolationStatus` (`PENDING_REVIEW`, `RESOLVED`, `ACTIVE_RECORD`, `DISMISSED`, `EXPUNGED`).
+  - [x] Create table `student_violations`:
     - `id` (UUID, Primary Key)
     - `studentId` (Foreign Key to `User`)
     - `caseNumber` (String, Unique)
@@ -58,12 +60,12 @@ Based on the research panel recommendations, **OMSCSync** is transitioning from 
     - `appealStatus` (String, Nullable)
     - `encodedById` (Foreign Key to `User`)
     - `createdAt`, `updatedAt`
-- [ ] **A2. Good Moral Eligibility Schema & Flags**
-  - [ ] Define enum `GoodMoralStatus` (`ELIGIBLE`, `REQUIRES_INTERVIEW`, `DISQUALIFIED`, `IN_SETTLEMENT`).
-  - [ ] Add optional `goodMoralCachedStatus` or real-time computed structure in API.
-- [ ] **A3. Event Attendance Record Model**
-  - [ ] Define enum `AttendanceStatus` (`PRESENT`, `LATE`, `EXCUSED`, `ABSENT`).
-  - [ ] Create table `event_attendance`:
+- [x] **A2. Good Moral Eligibility Schema & Flags**
+  - [x] Define enum `GoodMoralStatus` (`ELIGIBLE`, `REQUIRES_INTERVIEW`, `DISQUALIFIED`, `IN_SETTLEMENT`).
+  - [x] Add optional `goodMoralCachedStatus` or real-time computed structure in API. — real-time computed via `evaluateGoodMoralEligibility` + `goodMoralStatus` field on `Profile`
+- [x] **A3. Event Attendance Record Model**
+  - [x] Define enum `AttendanceStatus` (`PRESENT`, `LATE`, `EXCUSED`, `ABSENT`).
+  - [x] Create table `event_attendance`:
     - `id` (UUID, Primary Key)
     - `eventId` (Foreign Key to `CalendarEvent`)
     - `studentId` (Foreign Key to `User`)
@@ -71,9 +73,9 @@ Based on the research panel recommendations, **OMSCSync** is transitioning from 
     - `checkInMethod` (`MANUAL`, `BARCODE_SCAN`, `CSV_IMPORT`)
     - `status` (AttendanceStatus)
     - Unique constraint on `[eventId, studentId]`
-- [ ] **A4. Formalized Enrollment History Model**
-  - [ ] Define enum `EnrollmentType` (`REGULAR`, `IRREGULAR`, `TRANSFEREE`, `RETURNEE`, `SHIFTER`).
-  - [ ] Create table `enrollment_records`:
+- [x] **A4. Formalized Enrollment History Model**
+  - [x] Define enum `EnrollmentType` (`REGULAR`, `IRREGULAR`, `TRANSFEREE`, `RETURNEE`, `SHIFTER`).
+  - [x] Create table `enrollment_records`: — `verifiedAt` not yet present; add when the SAS verification step lands
     - `id` (UUID, Primary Key)
     - `studentId` (Foreign Key to `User`)
     - `termId` (Foreign Key to `AcademicTerm`)
@@ -91,12 +93,14 @@ Based on the research panel recommendations, **OMSCSync** is transitioning from 
 ---
 
 ### Phase B: Backend Services & Rule Validation Engine (Express)
-- [ ] **B1. Disciplinary Management Service (`violations.service.ts` & `violations.routes.ts`)**
-  - [ ] Create, update, resolve, and expunge student violation entries.
-  - [ ] Role-based security check: strictly SAS Admin / Officer authorized.
-  - [ ] Comprehensive audit logging on every disciplinary record modification.
-- [ ] **B2. Good Moral Validation Engine (`ruleEngine.service.ts`)**
-  - [ ] Function `evaluateGoodMoralEligibility(studentId: string, termId?: string)`:
+> **Status (2026-09-10):** B1, B2 complete. B3 discrepancy *detection* live (Dice similarity) — interactive resolution UI outstanding (C4). B4 check-in endpoints live; compliance-rate calculations outstanding.
+
+- [x] **B1. Disciplinary Management Service (`violations.service.ts` & `violations.routes.ts`)** — implemented in `violations.routes.ts` (no separate service file)
+  - [x] Create, update, resolve, and expunge student violation entries.
+  - [x] Role-based security check: strictly SAS Admin / Officer authorized. — `ADMIN` + `ORGANIZATION` (org auto-scoped; orgs may not delete)
+  - [x] Comprehensive audit logging on every disciplinary record modification.
+- [x] **B2. Good Moral Validation Engine (`ruleEngine.service.ts`)** — implemented, `RuleEngineService.evaluateGoodMoralEligibility` (with unit tests)
+  - [x] Function `evaluateGoodMoralEligibility(studentId: string, termId?: string)`:
     - Checks for unresolved violations.
     - Evaluates severity thresholds agreed upon by the SAS Director (e.g., any `MAJOR`/`GRAVE` offense blocks issuance; resolved `MINOR` offenses require community service proof).
     - Checks for pending clearance hold tags.
@@ -111,24 +115,25 @@ Based on the research panel recommendations, **OMSCSync** is transitioning from 
       }
       ```
 - [ ] **B3. Advanced Name Normalization & Deduplication (`dataIntegration.service.ts`)**
-  - [ ] Implement string similarity algorithm (e.g., Levenshtein distance / Jaro-Winkler) for imported records.
-  - [ ] Detect discrepancies like:
+  - [x] Implement string similarity algorithm (e.g., Levenshtein distance / Jaro-Winkler) for imported records. — bigram Dice similarity on import validation
+  - [x] Detect discrepancies like:
     - `"DE LA CRUZ, JUAN"` vs `"DELA CRUZ, JUAN JR."`
     - Inconsistent middle initials or typos in student ID numbers.
-  - [ ] Provide an interactive "Discrepancy Resolution" preview during batch import.
+  - [ ] Provide an interactive "Discrepancy Resolution" preview during batch import. — outstanding (see C4)
 - [ ] **B4. Event Attendance Service (`attendance.service.ts` & `calendar.routes.ts`)**
-  - [ ] Endpoints for bulk attendance upload via CSV.
-  - [ ] Single student check-in endpoint for SAS desk/event scanners.
-  - [ ] Attendance compliance rate calculations per student and per recognized organization.
+  - [x] Endpoints for bulk attendance upload via CSV. — `POST /calendar/events/:id/attendance` accepts a batch `attendees` array
+  - [x] Single student check-in endpoint for SAS desk/event scanners. — same route, `studentId` single record
+  - [ ] Attendance compliance rate calculations per student and per recognized organization. — outstanding
 
 ---
 
 ### Phase C: Staff Interface & Decision Support (React SPA)
-- [ ] **C1. Student Detail View Enhancements (`StudentDetail.tsx`)**
-  - [ ] **Good Moral Eligibility Banner:** Dynamic status card at top of profile with instant visual indicator (Green/Yellow/Red) and one-click "Generate Evaluation Summary".
-  - [ ] **Disciplinary & Case History Tab:** Dedicated timeline of violations, sanction status, and hearing notes.
-  - [ ] **Organization Indicator Chips:** Visual badges showing registered student organizations, leadership roles (President, Officer, Member), and active standing.
-  - [ ] **Event Attendance Log:** History of student attendance in mandatory school events and SAS assemblies.
+> **Status (2026-09-10):** C1 complete — admin `StudentDetail.tsx` now renders live Good Moral banner, disciplinary timeline, org chips, and attendance log (mock violations/payments removed). C2/C3/C4 remain; C3/C4 are the highest demo-risk group.
+- [x] **C1. Student Detail View Enhancements (`StudentDetail.tsx`)**
+  - [x] **Good Moral Eligibility Banner:** Dynamic status card at top of profile with instant visual indicator (Green/Yellow/Red) and one-click "Generate Evaluation Summary".
+  - [x] **Disciplinary & Case History Tab:** Dedicated timeline of violations, sanction status, and hearing notes.
+  - [x] **Organization Indicator Chips:** Visual badges showing registered student organizations, leadership roles (President, Officer, Member), and active standing.
+  - [x] **Event Attendance Log:** History of student attendance in mandatory school events and SAS assemblies.
 - [ ] **C2. Student Management Table Filters (`StudentManagement.tsx`)**
   - [ ] Add filter by:
     - Good Moral Status (`Eligible`, `Flagged`, `Under Review`).
@@ -147,6 +152,7 @@ Based on the research panel recommendations, **OMSCSync** is transitioning from 
 ---
 
 ### Phase D: Institutional Coordination & Research Documentation
+> **Status (2026-09-10):** not started. Defense-specific; requires SAS Director + MIS coordination. 6-week runway to late-Oct defense.
 - [ ] **D1. Thesis Manuscript Realignment**
   - [ ] Revise Chapter 1 (Background and Objectives) to focus on the pre-processing and validation problem within the SAS office.
   - [ ] Define the distinct operational boundaries of the SAS office versus Registrar and Accounting.

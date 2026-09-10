@@ -40,22 +40,26 @@ function statusTextFor(status: number): string {
 }
 
 export interface StudentListItem {
-  id: string;
-  loginId: string;
-  studentId: string;
-  name: string;
-  course: string;
-  department: string;
-  year: string;
-  section: string;
-  campus: string;
-  status: string;
-  progress: number;
-  overallStatus: string;
-  totalRequirements: number;
-  clearedRequirements: number;
-  updatedAt: string;
-}
+   id: string;
+   loginId: string;
+   studentId: string;
+   name: string;
+   course: string;
+   department: string;
+   year: string;
+   section: string;
+   campus: string;
+   status: string;
+   progress: number;
+   overallStatus: string;
+   totalRequirements: number;
+   clearedRequirements: number;
+   updatedAt: string;
+   goodMoralStatus?: string;
+   disciplinaryStanding?: string;
+   orgAffiliation?: string;
+   enrollmentType?: string;
+ }
 
 export interface StudentDetailResponse {
   id: string;
@@ -182,6 +186,22 @@ export interface UpdateRequirementDefinitionPayload {
   targetCourse?: string | null;
   isMandatory?: boolean;
   orderIndex?: number;
+}
+
+export interface StudentAttendanceRecord {
+  id: string;
+  status: 'PRESENT' | 'LATE' | 'EXCUSED' | 'ABSENT';
+  checkInTime: string;
+  remarks?: string | null;
+  event: {
+    id: string;
+    title: string;
+    date: string;
+    time: string;
+    location: string;
+    type: string;
+    organization: string;
+  };
 }
 
 export interface ViolationRecord {
@@ -415,6 +435,13 @@ export interface CalendarEventItem {
   type: string;
   color: string;
   date: string;
+}
+
+export interface AttendanceImportResult {
+  message: string;
+  processed: number;
+  skipped: number;
+  errors: Array<{ schoolId: string; reason: string }>;
 }
 
 export interface DataIntegrationPreviewResponse {
@@ -676,6 +703,10 @@ class ApiClient {
     }> => {
       return this.request(`/students/${studentId}/good-moral`);
     },
+
+    getAttendance: async (studentId: string): Promise<StudentAttendanceRecord[]> => {
+      return this.request<StudentAttendanceRecord[]>(`/students/${studentId}/attendance`);
+    },
   };
 
   // Organizations Endpoints
@@ -721,6 +752,19 @@ class ApiClient {
       });
     },
 
+    deleteMember: async (id: string, userId: string): Promise<{ message: string; userId: string }> => {
+      return this.request<{ message: string; userId: string }>(`/organizations/${id}/members/${userId}`, {
+        method: 'DELETE',
+      });
+    },
+
+    updateMember: async (id: string, userId: string, data: { role?: string; status?: string }): Promise<OrgMemberListItem> => {
+      return this.request<OrgMemberListItem>(`/organizations/${id}/members/${userId}`, {
+        method: 'PATCH',
+        body: JSON.stringify(data),
+      });
+    },
+
     getCustomRequirements: async (id: string): Promise<RequirementDefinitionItem[]> => {
       return this.request<RequirementDefinitionItem[]>(`/organizations/${id}/requirements`);
     },
@@ -746,8 +790,23 @@ class ApiClient {
       });
     },
 
+    reorderCustomRequirements: async (id: string, orderIds: string[]): Promise<{ message: string; orderIds: string[] }> => {
+      return this.request<{ message: string; orderIds: string[] }>(`/organizations/${id}/requirements/reorder`, {
+        method: 'POST',
+        body: JSON.stringify({ orderIds }),
+      });
+    },
+
     exportClearanceChecklist: async (id: string): Promise<void> => {
       return this.downloadBinary(`/organizations/${id}/clearance-checklist/export`, 'omsc-checklist.xlsx');
+    },
+
+    getOrgReportSummary: async (id: string): Promise<{ organization: string; orgCode: string; activeTerm: string; totalStudents: number; clearedCount: number; pendingCount: number; complianceRate: number }> => {
+      return this.request(`/organizations/${id}/reports/summary`);
+    },
+
+    getOrgReportAnalytics: async (id: string): Promise<{ organization: string; orgCode: string; activeTerm: string; totalViolations: number; majorViolations: number; minorViolations: number; activeViolations: number }> => {
+      return this.request(`/organizations/${id}/reports/analytics`);
     },
   };
 
@@ -1030,6 +1089,15 @@ class ApiClient {
         this.rejectIfAuthExpired(response, errorData);
         throw buildRequestError(errorData, response.status);
       }
+    },
+
+    importAttendance: async (eventId: string, file: File): Promise<AttendanceImportResult> => {
+      const formData = new FormData();
+      formData.append('file', file);
+      return this.requestMultipart<AttendanceImportResult>(
+        `/calendar/events/${eventId}/attendance/import`,
+        formData
+      );
     },
   };
 }

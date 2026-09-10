@@ -255,15 +255,38 @@ export class DataIntegrationService {
     return KNOWN_COURSES.has(normalized);
   }
 
+/**
+     * Cleans a name string: lowercase, strips punctuation/special chars, normalizes spaces.
+     */
+    static cleanName(name: string): string {
+      return (name || '')
+        .toLowerCase()
+        .replace(/[^a-z0-9\s]/g, '')
+        .replace(/\s+/g, ' ')
+        .trim();
+    }
+
   /**
-   * Cleans a name string: lowercase, strips punctuation/special chars, normalizes spaces.
+   * Computes normalized full name for fuzzy matching and alias tracking.
    */
-  static cleanName(name: string): string {
-    return (name || '')
-      .toLowerCase()
-      .replace(/[^a-z0-9\s]/g, '')
-      .replace(/\s+/g, ' ')
-      .trim();
+  static computeNormalizedName(firstName: string, lastName: string): string {
+    return this.cleanName(`${firstName} ${lastName}`);
+  }
+
+  /**
+   * Updates a student's alias list with a previous name if it differs from current.
+   * Returns the updated alias list as a JSON array.
+   */
+  static updateAliasList(existingAliases: unknown | null, previousName: string, currentName: string): string[] {
+    const aliases = Array.isArray(existingAliases) ? [...existingAliases] : [];
+    if (previousName && previousName !== currentName) {
+      const normalizedPrev = this.cleanName(previousName);
+      const normalizedCurr = this.cleanName(currentName);
+      if (normalizedPrev !== normalizedCurr && !aliases.some(a => this.cleanName(String(a)) === normalizedPrev)) {
+        aliases.unshift(previousName);
+      }
+    }
+    return aliases.slice(0, 10); // Cap at 10 aliases
   }
 
   /**
@@ -557,12 +580,12 @@ export class DataIntegrationService {
             where: { loginId: { in: newRecords.map((r) => r.schoolId) } },
           });
 
-          // 3) Bulk insert profiles (one statement)
-          await tx.profile.createMany({
-            data: users.map((u) => {
-              const rec = newRecords.find((r) => r.schoolId === u.loginId)!;
-              return {
-                userId: u.id,
+           // 3) Bulk insert profiles (one statement)
+           await tx.profile.createMany({
+             data: users.map((u) => {
+               const rec = newRecords.find((r) => r.schoolId === u.loginId)!;
+               return {
+                 userId: u.id,
                 schoolId: rec.schoolId,
                 firstName: rec.firstName,
                 lastName: rec.lastName,
@@ -572,6 +595,8 @@ export class DataIntegrationService {
                 department: rec.department,
                 campus: rec.campus,
                 status: StudentStatus.ACTIVE,
+                normalizedName: this.computeNormalizedName(rec.firstName, rec.lastName),
+                aliasList: [],
                 academicHistory: [
                   {
                     academicYear: activeTerm?.academicYear ?? '2025-2026',
@@ -609,19 +634,19 @@ export class DataIntegrationService {
         // 5) Layer/update existing students in place (name already verified to
         // match during validation). course/year/section/department/campus are
         // overwritten with the file's current values; academicHistory gains a
-        // snapshot of this term.
+        // snapshot of this term. aliasList is updated if name differs.
         let updated = 0;
         if (knownRecords.length > 0) {
           const knownUsers = await tx.user.findMany({
             where: { loginId: { in: knownRecords.map((r) => r.schoolId) } },
-            select: { id: true, loginId: true, profile: { select: { id: true } } },
+            select: { id: true, loginId: true, profile: { select: { id: true, firstName: true, lastName: true, aliasList: true } } },
           });
 
           for (const u of knownUsers) {
             const rec = knownRecords.find((r) => r.schoolId === u.loginId)!;
             const existing = await tx.profile.findUnique({
               where: { userId: u.id },
-              select: { academicHistory: true },
+              select: { academicHistory: true, firstName: true, lastName: true, aliasList: true },
             });
             const history = Array.isArray(existing?.academicHistory)
               ? (existing?.academicHistory as Array<Record<string, unknown>>)
@@ -639,6 +664,9 @@ export class DataIntegrationService {
               department: rec.department,
               course: rec.course,
             };
+            const previousName = `${existing?.firstName || ''} ${existing?.lastName || ''}`.trim();
+            const currentName = `${rec.firstName} ${rec.lastName}`.trim();
+            const updatedAliasList = this.updateAliasList(existing?.aliasList, previousName, currentName);
 
             await tx.profile.update({
               where: { userId: u.id },
@@ -648,6 +676,8 @@ export class DataIntegrationService {
                 section: rec.section,
                 department: rec.department,
                 campus: rec.campus,
+                normalizedName: this.computeNormalizedName(rec.firstName, rec.lastName),
+                aliasList: updatedAliasList as Prisma.InputJsonValue,
                 academicHistory: [...history, snapshot] as Prisma.InputJsonValue,
               },
             });

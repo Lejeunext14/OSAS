@@ -29,7 +29,7 @@ import OrgRequirements from "./views/org/Requirements";
 import OrgUploads from "./views/org/Uploads";
 import OrgReports from "./views/org/Reports";
 import OrgStudentDetail from "./views/org/StudentDetail";
-// import Profile from "./views/Profile";
+import Profile from "./views/Profile";
 import Settings from "./views/Settings";
 import Contact from "./views/Contact";
 
@@ -103,7 +103,7 @@ function App() {
 								</Route>
 
 								{/* Common Protected Routes */}
-								{/* <Route path="/profile" element={<Profile />} /> */}
+								<Route path="/profile" element={<Profile />} />
 								<Route path="/settings" element={<Settings />} />
 								<Route path="/contact" element={<Contact />} />
 							</Route>

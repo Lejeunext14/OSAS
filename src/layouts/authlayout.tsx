@@ -1,11 +1,13 @@
 import React, { useState, useEffect } from "react";
 import { Outlet, useLocation, useNavigate } from "react-router-dom";
-import { Menu, X, Bell, Search as SearchIcon, Settings } from "lucide-react";
+import { Menu, X, Bell, Search as SearchIcon, Settings, User } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
 
 import AppSidebar from "../components/Sidebar";
 import LegalModal from "../components/shared/LegalModal";
-import { MOCK_NOTIFICATIONS } from "../services/dataMocks";
+// No real notifications endpoint; using empty list as placeholder
+type MockNotification = { id: string; color: string; icon: React.FC<{ size: number }>; title: string; desc: string; time: string };
+const MOCK_NOTIFICATIONS: MockNotification[] = []; // placeholder for future API integration
 
 const AuthLayout: React.FC = () => {
   const { user, isLoading } = useAuth();
@@ -19,6 +21,32 @@ const AuthLayout: React.FC = () => {
 
   const [showNotifications, setShowNotifications] = useState(false);
   const [showUserMenu, setShowUserMenu] = useState(false);
+  const [searchQuery, setSearchQuery] = useState('');
+  const notificationCount = MOCK_NOTIFICATIONS.length;
+
+  const handleSearchKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
+    if (e.key === 'Enter') {
+      const query = searchQuery.trim().toLowerCase();
+      const routeMap: Record<string, string> = {
+        dashboard: '/student',
+        students: '/student',
+        requirements: '/org/requirements',
+        events: '/student/calendar',
+        calendar: '/student/calendar',
+        report: '/admin/report',
+        settings: '/settings',
+        profile: '/profile',
+      };
+      const target = routeMap[query] || Object.entries(routeMap).find(([k]) => k.includes(query))?.[1];
+      if (target) {
+        navigate(target);
+        setShowSearch(false);
+      } else {
+        // simple fallback UI
+        alert('No matching page found');
+      }
+    }
+  };
   const [showSearch, setShowSearch] = useState(false);
 
   // The "Welcome back" greeting shows once per login session: on the first
@@ -58,6 +86,9 @@ const AuthLayout: React.FC = () => {
           autoFocus
           placeholder="Search for requirements, events, or files..."
           className="w-full pl-11 sm:pl-14 pr-4 sm:pr-6 py-3 sm:py-4 bg-gray-50 dark:bg-gray-800 border-none rounded-xl sm:rounded-2xl text-sm font-bold text-gray-900 dark:text-gray-100 placeholder-gray-400 focus:ring-2 focus:ring-primary-900/10"
+          value={searchQuery}
+          onChange={e => setSearchQuery(e.target.value)}
+          onKeyDown={handleSearchKeyDown}
         />
       </div>
     </div>
@@ -98,6 +129,12 @@ const AuthLayout: React.FC = () => {
         <p className="text-[10px] font-bold text-gray-400 uppercase tracking-widest mt-1">{user?.role}</p>
       </div>
       <div className="space-y-1">
+        <button
+          onClick={() => { navigate('/profile'); setShowUserMenu(false); }}
+          className="w-full flex items-center gap-3 px-4 py-3 rounded-2xl text-[10px] font-black uppercase tracking-widest text-gray-500 hover:text-primary-900 hover:bg-primary-50 dark:hover:bg-primary-900/10 transition-all cursor-pointer"
+        >
+          <User size={14} /> Profile
+        </button>
         <button
           onClick={() => { navigate('/settings'); setShowUserMenu(false); }}
           className="w-full flex items-center gap-3 px-4 py-3 rounded-2xl text-[10px] font-black uppercase tracking-widest text-gray-500 hover:text-primary-900 hover:bg-primary-50 dark:hover:bg-primary-900/10 transition-all cursor-pointer"
@@ -262,16 +299,18 @@ const AuthLayout: React.FC = () => {
 
                 {/* Notifications Action */}
                 <div className="relative">
-                  <button 
+                  <button
                     onClick={() => { setShowNotifications(!showNotifications); setShowUserMenu(false); setShowSearch(false); }}
                     className={`p-3 rounded-2xl border transition-all shadow-sm group relative ${
-                      showNotifications 
-                      ? "bg-primary-900 text-white border-primary-900" 
+                      showNotifications
+                      ? "bg-primary-900 text-white border-primary-900"
                       : "bg-white dark:bg-gray-900 border-gray-200 dark:border-gray-800 text-gray-400 hover:text-primary-900"
                     }`}
                   >
                     <Bell size={20} className="group-hover:scale-110 transition-transform" />
-                    <span className="absolute top-2 right-2 h-2.5 w-2.5 bg-red-500 border-2 border-white dark:border-gray-900 rounded-full animate-pulse" />
+                    {notificationCount > 0 && (
+                      <span className="absolute top-2 right-2 h-2.5 w-2.5 bg-red-500 border-2 border-white dark:border-gray-900 rounded-full animate-pulse" />
+                    )}
                   </button>
                   {showNotifications && renderNotificationsPanel("absolute right-0 top-[calc(100%+0.75rem)]")}
                 </div>

@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { Card, Button, Label, TextInput } from 'flowbite-react';
 import { 
   Lock, 
@@ -13,12 +14,17 @@ import {
   EyeOff,
   FileText,
   ChevronRight,
-  CalendarDays
+  CalendarDays,
+  Building2,
+  ClipboardList,
+  Users,
+  ArrowRight
 } from 'lucide-react';
 import { useTheme, type Theme } from '../context/ThemeContext';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 import { api, type AcademicTermRecord } from '../services/api';
+import RequirementDefinitionsPanel from '../components/admin/RequirementDefinitionsPanel';
 
 const Settings: React.FC = () => {
   const { theme, setTheme } = useTheme();
@@ -26,9 +32,12 @@ const Settings: React.FC = () => {
   const toast = useToast();
   
   const isAdmin = user?.role === 'Admin' || user?.role === 'SuperAdmin';
+  const isOrg = user?.role === 'Organization';
   
   // Tab State
-  const [activeTab, setActiveTab] = useState('appearance');
+  const [activeTab, setActiveTab] = useState<string>(() =>
+    isAdmin ? 'requirements' : isOrg ? 'organization' : 'appearance'
+  );
 
   // Form States
   const [showPassword, setShowPassword] = useState(false);
@@ -213,24 +222,47 @@ const Settings: React.FC = () => {
   const inputClass = "[&>div>input]:rounded-2xl [&>div>input]:border-gray-100 [&>div>input]:bg-gray-50/50 [&>div>input]:p-4 [&>div>input]:text-sm [&>div>input]:font-bold dark:[&>div>input]:bg-gray-800/50 dark:[&>div>input]:border-gray-700 dark:[&>div>input]:text-gray-100 dark:[&>div>input]:placeholder-gray-500";
 
   const menuItems = [
-    { id: 'appearance', label: 'Appearance', icon: Sun, desc: 'Themes and visuals' },
-    { id: 'security', label: 'Security', icon: Lock, desc: 'Password and 2FA' },
-    { id: 'notifications', label: 'Notifications', icon: Bell, desc: 'Alerts and updates' },
-    { id: 'privacy', label: 'Privacy & Data', icon: ShieldCheck, desc: 'History and records' },
+    { id: 'appearance', label: 'Appearance', icon: Sun },
+    { id: 'security', label: 'Security', icon: Lock },
+    { id: 'notifications', label: 'Notifications', icon: Bell },
+    { id: 'privacy', label: 'Privacy & Data', icon: ShieldCheck },
   ];
+
+  // Add Organization-only menu item
+  if (isOrg) {
+    menuItems.unshift({
+      id: 'organization',
+      label: 'Organization',
+      icon: Building2,
+    });
+  }
 
   // Add Admin-only menu items
   if (isAdmin) {
-    menuItems.push({ 
-      id: 'system', 
-      label: 'System Management', 
-      icon: Monitor, 
-      desc: 'Semester and Term settings' 
+    menuItems.unshift({
+      id: 'requirements',
+      label: 'Requirement Definitions',
+      icon: ClipboardList,
+    });
+    menuItems.push({
+      id: 'system',
+      label: 'System Management',
+      icon: Monitor,
     });
   }
 
   const renderContent = () => {
     switch (activeTab) {
+      case 'requirements':
+        return (
+          <div className="space-y-8 animate-in slide-in-from-right-4 duration-500 text-left">
+            <RequirementDefinitionsPanel showAccountLink={false} />
+          </div>
+        );
+
+      case 'organization':
+        return <OrgSettingsTab />;
+
       case 'system':
         return (
           <div className="space-y-8 animate-in slide-in-from-right-4 duration-500 text-left">
@@ -688,9 +720,6 @@ const Settings: React.FC = () => {
                     <p className={`text-xs font-black uppercase tracking-widest ${activeTab === item.id ? 'text-white' : 'text-gray-900 dark:text-gray-100'}`}>
                       {item.label}
                     </p>
-                    <p className={`text-[10px] font-bold uppercase tracking-tight ${activeTab === item.id ? 'text-white/60' : 'text-gray-400'}`}>
-                      {item.desc}
-                    </p>
                   </div>
                 </button>
               ))}
@@ -723,6 +752,150 @@ const Settings: React.FC = () => {
           {renderContent()}
         </main>
       </div>
+    </div>
+  );
+};
+
+const OrgSettingsTab: React.FC = () => {
+  const { user } = useAuth();
+  const orgCode = user?.profile.orgCode || user?.orgId || '';
+
+  const [detail, setDetail] = useState<{
+    orgName?: string;
+    orgCode?: string;
+    category?: string;
+    status?: string;
+    members?: unknown[];
+  } | null>(null);
+  const [customCount, setCustomCount] = useState<number | null>(null);
+  const [globalCount, setGlobalCount] = useState<number | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!orgCode) return;
+    let active = true;
+    (async () => {
+      try {
+        const [org, custom, globals] = await Promise.all([
+          api.organizations.getById(orgCode),
+          api.organizations.getCustomRequirements(orgCode),
+          api.settings.getGlobalRequirements(),
+        ]);
+        if (!active) return;
+        setDetail(org as typeof detail);
+        setCustomCount(custom.length);
+        setGlobalCount(globals.length);
+      } catch (err) {
+        if (active) setError(err instanceof Error ? err.message : 'Could not load organization profile');
+      } finally {
+        if (active) setLoading(false);
+      }
+    })();
+    return () => { active = false; };
+  }, [orgCode]);
+
+  const statCards = [
+    { label: 'Members', value: Array.isArray(detail?.members) ? detail!.members!.length : '—', icon: Users },
+    { label: 'Custom Requirements', value: customCount ?? '—', icon: ClipboardList },
+    { label: 'SAS Global Requirements', value: globalCount ?? '—', icon: ShieldCheck },
+  ];
+
+  return (
+    <div className="space-y-8 animate-in slide-in-from-right-4 duration-500 text-left">
+      <div className="space-y-1">
+        <h3 className="text-2xl font-black text-gray-900 dark:text-gray-100 uppercase tracking-tight">Organization</h3>
+        <p className="text-sm font-bold text-gray-400 dark:text-gray-500 uppercase tracking-widest">Organization profile and roster</p>
+      </div>
+
+      {!orgCode ? (
+        <Card className="border-none shadow-sm p-8 bg-white dark:bg-gray-900">
+          <p className="text-xs font-black text-red-600 dark:text-red-400 uppercase tracking-wider">
+            No organization is linked to this account.
+          </p>
+        </Card>
+      ) : loading ? (
+        <Card className="border-none shadow-sm p-8 bg-white dark:bg-gray-900">
+          <p className="text-sm font-bold text-gray-400 uppercase tracking-widest">Loading organization profile…</p>
+        </Card>
+      ) : error ? (
+        <Card className="border-none shadow-sm p-8 bg-white dark:bg-gray-900">
+          <p className="text-xs font-black text-red-600 dark:text-red-400 uppercase tracking-wider">{error}</p>
+        </Card>
+      ) : detail ? (
+        <>
+          <Card className="border-none shadow-sm p-8 bg-white dark:bg-gray-900">
+            <div className="flex flex-col gap-6 sm:flex-row sm:items-center sm:justify-between">
+              <div className="flex items-center gap-4">
+                <div className="p-4 rounded-2xl bg-primary-50 dark:bg-primary-900/20 text-primary-900 dark:text-primary-400">
+                  <Building2 size={28} />
+                </div>
+                <div className="text-left">
+                  <h2 className="text-xl font-black text-gray-900 dark:text-gray-100 tracking-tight uppercase">
+                    {detail.orgName || 'Unnamed Organization'}
+                  </h2>
+                  <p className="text-[10px] font-bold text-gray-400 uppercase tracking-widest">
+                    {detail.orgCode || user?.orgId || ''}
+                  </p>
+                </div>
+              </div>
+              <div className="flex items-center gap-2">
+                {detail.category ? (
+                  <span className="px-3 py-1 rounded-lg bg-amber-50 dark:bg-amber-900/20 text-[9px] font-black uppercase tracking-widest text-amber-600 dark:text-amber-400 border border-amber-100 dark:border-amber-900/30">
+                    {detail.category}
+                  </span>
+                ) : null}
+                {detail.status ? (
+                  <span className={`px-3 py-1 rounded-lg text-[9px] font-black uppercase tracking-widest border ${
+                    detail.status === 'ACTIVE'
+                      ? 'bg-green-50 dark:bg-green-900/20 text-green-600 dark:text-green-400 border-green-100 dark:border-green-900/30'
+                      : 'bg-gray-50 dark:bg-gray-800 text-gray-500 dark:text-gray-400 border-gray-100 dark:border-gray-700'
+                  }`}>
+                    {detail.status}
+                  </span>
+                ) : null}
+              </div>
+            </div>
+          </Card>
+
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            {statCards.map((stat) => (
+              <Card key={stat.label} className="border-none shadow-sm p-6 bg-white dark:bg-gray-900">
+                <div className="flex items-center gap-4">
+                  <div className="p-3 rounded-2xl bg-primary-50 dark:bg-primary-900/20 text-primary-900 dark:text-primary-400">
+                    <stat.icon size={20} />
+                  </div>
+                  <div className="text-left">
+                    <p className="text-[10px] font-black uppercase tracking-widest text-gray-400">{stat.label}</p>
+                    <p className="text-3xl font-black text-gray-900 dark:text-gray-100 tracking-tighter">{stat.value}</p>
+                  </div>
+                </div>
+              </Card>
+            ))}
+          </div>
+
+          <Card className="border-none shadow-sm p-6 bg-primary-900 dark:bg-primary-950 text-left relative overflow-hidden">
+            <div className="relative z-10 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+              <div className="flex items-center gap-4">
+                <div className="p-3 rounded-2xl bg-white/10 text-white">
+                  <ClipboardList size={22} />
+                </div>
+                <div className="text-left">
+                  <p className="text-[10px] font-black text-primary-200 uppercase tracking-[0.2em]">Members only</p>
+                  <p className="text-sm font-black text-white uppercase tracking-tight mt-1">Manage requirements assigned to your members</p>
+                </div>
+              </div>
+              <Link
+                to="/org/requirements"
+                className="inline-flex items-center gap-2 rounded-2xl bg-white px-6 py-3 text-[10px] font-black uppercase tracking-widest text-primary-900 hover:bg-primary-50 transition-colors"
+              >
+                Manage Requirements
+                <ArrowRight size={14} />
+              </Link>
+            </div>
+          </Card>
+        </>
+      ) : null}
     </div>
   );
 };

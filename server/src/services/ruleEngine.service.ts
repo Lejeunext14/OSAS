@@ -21,6 +21,27 @@ export interface GoodMoralEvaluation {
   evaluatedAt: string;
 }
 
+export interface AttendanceCompliance {
+  studentId: string;
+  totalEvents: number;
+  attendedEvents: number;
+  missedEvents: number;
+  complianceRate: number;
+  orgBreakdown: Array<{
+    orgId: string;
+    orgCode: string;
+    orgName: string;
+    totalEvents: number;
+    attendedEvents: number;
+    complianceRate: number;
+  }>;
+  mandatoryEvents: {
+    total: number;
+    attended: number;
+    complianceRate: number;
+  };
+}
+
 const COURSE_REQUIREMENT_CODES: Record<string, string[]> = {
   'BSIT': ['req_padc', 'req_it_club'],
   'BEEd': ['req_ymo', 'req_edu_club'],
@@ -290,6 +311,99 @@ export class RuleEngineService {
       recommendedAction,
       evaluatedAt: new Date().toISOString(),
     };
+  }
+
+  /**
+   * Computes attendance compliance rate for a student across all events and per organization.
+   * Includes mandatory events (MANDATORY, ADMINISTRATIVE) and org-specific events.
+   */
+  static async computeAttendanceCompliance(
+    studentId: string,
+    db: Prisma.TransactionClient | typeof prisma = prisma
+  ): Promise<AttendanceCompliance> {
+    // Get all events the student could attend (MANDATORY + ADMINISTRATIVE + org events for their memberships)
+    const memberships = await db.orgMembership.findMany({
+      where: { userId: studentId, status: 'ACTIVE' },
+      select: { orgId: true },
+    });
+    const orgIds = memberships.map(m => m.orgId);
+
+    // Fetch all relevant events
+    const events = await db.calendarEvent.findMany({
+      where: {
+        OR: [
+          { type: 'MANDATORY' },
+          { type: 'ADMINISTRATIVE' },
+          { orgId: { in: orgIds } },
+        ],
+      },
+      select: { id: true, type: true, orgId: true, organization: { select: { orgCode: true, orgName: true } } },
+    });
+
+    // Fetch student's attendance records
+    const attendance = await db.eventAttendance.findMany({
+      where: { studentId },
+      select: { eventId: true, status: true },
+    });
+
+    const attendanceMap = new Map(attendance.map(a => [a.eventId, a.status]));
+
+    // Compute overall compliance
+    const totalEvents = events.length;
+    const attendedEvents = events.filter(e => attendanceMap.get(e.id) === 'PRESENT').length;
+    const missedEvents = totalEvents - attendedEvents;
+    const complianceRate = totalEvents > 0 ? Math.round((attendedEvents / totalEvents) * 100) : 100;
+
+    // Compute mandatory events compliance
+    const mandatoryEvents = events.filter(e => e.type === 'MANDATORY' || e.type === 'ADMINISTRATIVE');
+    const attendedMandatory = mandatoryEvents.filter(e => attendanceMap.get(e.id) === 'PRESENT').length;
+    const mandatoryRate = mandatoryEvents.length > 0 ? Math.round((attendedMandatory / mandatoryEvents.length) * 100) : 100;
+
+    // Compute per-org breakdown
+    const orgBreakdown = [];
+    for (const orgId of orgIds) {
+      const orgEvents = events.filter(e => e.orgId === orgId);
+      if (orgEvents.length === 0) continue;
+      const orgAttendance = orgEvents.filter(e => attendanceMap.get(e.id) === 'PRESENT').length;
+      const org = orgEvents[0].organization;
+      orgBreakdown.push({
+        orgId,
+        orgCode: org?.orgCode || 'UNKNOWN',
+        orgName: org?.orgName || 'Unknown Organization',
+        totalEvents: orgEvents.length,
+        attendedEvents: orgAttendance,
+        complianceRate: Math.round((orgAttendance / orgEvents.length) * 100),
+      });
+    }
+
+    return {
+      studentId,
+      totalEvents,
+      attendedEvents,
+      missedEvents,
+      complianceRate,
+      orgBreakdown,
+      mandatoryEvents: {
+        total: mandatoryEvents.length,
+        attended: attendedMandatory,
+        complianceRate: mandatoryRate,
+      },
+    };
+  }
+
+  /**
+   * Batch computes attendance compliance for multiple students.
+   * Useful for org-level analytics and reporting.
+   */
+  static async computeAttendanceComplianceBatch(
+    studentIds: string[],
+    db: Prisma.TransactionClient | typeof prisma = prisma
+  ): Promise<AttendanceCompliance[]> {
+    const results: AttendanceCompliance[] = [];
+    for (const studentId of studentIds) {
+      results.push(await this.computeAttendanceCompliance(studentId, db));
+    }
+    return results;
   }
 }
 

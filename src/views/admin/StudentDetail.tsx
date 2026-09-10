@@ -13,14 +13,18 @@ import {
     Clock,
     Activity,
     ShieldAlert,
+    ShieldCheck,
+    ScrollText,
     Users,
-    CreditCard,
+    CalendarCheck,
+    Building2,
     Download
 } from "lucide-react";
-import { api } from "../../services/api";
+import { api, type ViolationRecord, type StudentAttendanceRecord, type StudentDetailResponse } from "../../services/api";
 import { Card, Badge, TextInput, Select } from "flowbite-react";
 import { COURSE_OPTIONS, COURSE_NAMES } from "../../constants/courses";
 import { useToast } from "../../context/ToastContext";
+import CustomModal from "../../components/shared/CustomModal";
 
 interface Requirement {
     id: string;
@@ -28,25 +32,47 @@ interface Requirement {
     status: 'Checked' | 'Pending';
 }
 
-interface Violation {
-    id: string;
-    title: string;
-    date: string;
-    status: 'Settled' | 'Pending';
-}
-
-interface Payment {
-    id: string;
-    receiptNo: string;
-    date: string;
-    status: 'PAID' | 'NOT PAID';
-}
-
 interface OrgMembership {
     id: string;
-    name: string;
+    orgCode: string;
+    orgName: string;
     role: string;
 }
+
+const GOOD_MORAL_STATUS: Record<string, { label: string; text: string; bg: string; border: string }> = {
+    ELIGIBLE: { label: "Eligible", text: "text-green-600 dark:text-green-400", bg: "bg-green-50 dark:bg-green-900/20", border: "border-green-100 dark:border-green-900/30" },
+    REQUIRES_INTERVIEW: { label: "Requires Interview", text: "text-amber-600 dark:text-amber-400", bg: "bg-amber-50 dark:bg-amber-900/20", border: "border-amber-100 dark:border-amber-900/30" },
+    IN_SETTLEMENT: { label: "In Settlement", text: "text-violet-600 dark:text-violet-400", bg: "bg-violet-50 dark:bg-violet-900/20", border: "border-violet-100 dark:border-violet-900/30" },
+    DISQUALIFIED: { label: "Disqualified", text: "text-red-600 dark:text-red-400", bg: "bg-red-50 dark:bg-red-900/20", border: "border-red-100 dark:border-red-900/30" },
+};
+
+const SEVERITY_BADGE: Record<string, string> = {
+    MINOR: "bg-gray-50 dark:bg-gray-800 text-gray-500 dark:text-gray-400 border border-gray-100 dark:border-gray-700",
+    MODERATE: "bg-amber-50 dark:bg-amber-900/20 text-amber-600 dark:text-amber-400 border border-amber-100 dark:border-amber-900/30",
+    MAJOR: "bg-orange-50 dark:bg-orange-900/20 text-orange-600 dark:text-orange-400 border border-orange-100 dark:border-orange-900/30",
+    GRAVE: "bg-red-50 dark:bg-red-900/20 text-red-600 dark:text-red-400 border border-red-100 dark:border-red-900/30",
+};
+
+const VIOLATION_STATUS_BADGE: Record<string, string> = {
+    UNDER_INVESTIGATION: "bg-amber-50 dark:bg-amber-900/20 text-amber-600 dark:text-amber-400 border border-amber-100 dark:border-amber-900/30",
+    ACTIVE_RECORD: "bg-red-50 dark:bg-red-900/20 text-red-600 dark:text-red-400 border border-red-100 dark:border-red-900/30",
+    RESOLVED: "bg-green-50 dark:bg-green-900/20 text-green-600 dark:text-green-400 border border-green-100 dark:border-green-900/30",
+    DISMISSED: "bg-gray-50 dark:bg-gray-800 text-gray-500 dark:text-gray-400 border border-gray-100 dark:border-gray-700",
+    EXPUNGED: "bg-violet-50 dark:bg-violet-900/20 text-violet-600 dark:text-violet-400 border border-violet-100 dark:border-violet-900/30",
+};
+
+const ATTENDANCE_BADGE: Record<string, string> = {
+    PRESENT: "bg-green-50 dark:bg-green-900/20 text-green-600 dark:text-green-400 border border-green-100 dark:border-green-900/30",
+    LATE: "bg-amber-50 dark:bg-amber-900/20 text-amber-600 dark:text-amber-400 border border-amber-100 dark:border-amber-900/30",
+    EXCUSED: "bg-blue-50 dark:bg-blue-900/20 text-blue-600 dark:text-blue-400 border border-blue-100 dark:border-blue-900/30",
+    ABSENT: "bg-red-50 dark:bg-red-900/20 text-red-600 dark:text-red-400 border border-red-100 dark:border-red-900/30",
+};
+
+const ROLE_BADGE: Record<string, string> = {
+    PRESIDENT: "bg-violet-50 dark:bg-violet-900/20 text-violet-600 dark:text-violet-400 border border-violet-100 dark:border-violet-900/30",
+    OFFICER: "bg-blue-50 dark:bg-blue-900/20 text-blue-600 dark:text-blue-400 border border-blue-100 dark:border-blue-900/30",
+    MEMBER: "bg-gray-50 dark:bg-gray-800 text-gray-500 dark:text-gray-400 border border-gray-100 dark:border-gray-700",
+};
 
 function formatTerm(term: string): string {
     const map: Record<string, string> = {
@@ -82,15 +108,10 @@ const StudentDetail: React.FC = () => {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const [formData, setFormData] = useState<any>({});
     const [requirements, setRequirements] = useState<Requirement[]>([]);
-    const [violations, setViolations] = useState<Violation[]>([
-        { id: "v1", title: "Late Submission (Major Project)", date: "2024-05-15", status: "Pending" },
-        { id: "v2", title: "Dress Code Violation", date: "2024-03-10", status: "Settled" },
-    ]);
-    const [payments, setPayments] = useState<Payment[]>([
-        { id: "p1", receiptNo: "SSG", date: "2025-08-15", status: "PAID" },
-        { id: "p2", receiptNo: "PADC", date: "2025-08-15", status: "NOT PAID" },
-        { id: "p3", receiptNo: "SciMath Club", date: "2025-08-15", status: "PAID" },
-    ]);
+    const [violations, setViolations] = useState<ViolationRecord[]>([]);
+    const [goodMoral, setGoodMoral] = useState<StudentDetailResponse["goodMoralEvaluation"] | null>(null);
+    const [attendance, setAttendance] = useState<StudentAttendanceRecord[]>([]);
+    const [showEvalSummary, setShowEvalSummary] = useState(false);
     const [organizations, setOrganizations] = useState<OrgMembership[]>([]);
     const [loadError, setLoadError] = useState<string | null>(null);
     const [activeYear, setActiveYear] = useState<string>("");
@@ -168,10 +189,18 @@ const StudentDetail: React.FC = () => {
                 setOrganizations(
                     (liveData.organizations ?? []).map((o, idx) => ({
                         id: `org_${idx}`,
-                        name: o.orgName || o.orgCode,
-                        role: o.role || 'Member',
+                        orgCode: o.orgCode,
+                        orgName: o.orgName,
+                        role: o.role || 'MEMBER',
                     }))
                 );
+
+                setViolations(liveData.violations ?? []);
+                setGoodMoral(liveData.goodMoralEvaluation ?? null);
+
+                api.students.getAttendance(id)
+                    .then(setAttendance)
+                    .catch(() => { /* Attendance log is display-only; ignore failures. */ });
             } catch (err) {
                 setLoadError(err instanceof Error ? err.message : "Could not load this student's record.");
             }
@@ -207,12 +236,9 @@ const StudentDetail: React.FC = () => {
     };
 
     const overallClearance = useMemo(() => {
-        const allReqsCleared = requirements.every(r => r.status === 'Checked');
-        const allViolationsSettled = violations.every(v => v.status === 'Settled');
-        const allPaymentsComplete = payments.every(p => p.status === 'PAID');
-        
-        return allReqsCleared && allViolationsSettled && allPaymentsComplete ? 'CLEARED' : 'PENDING';
-    }, [requirements, violations, payments]);
+        const allReqsCleared = requirements.length > 0 && requirements.every(r => r.status === 'Checked');
+        return allReqsCleared ? 'CLEARED' : 'PENDING';
+    }, [requirements]);
 
     const handleSave = async () => {
         let passwordToSend: string | undefined;
@@ -318,10 +344,13 @@ const StudentDetail: React.FC = () => {
                     setOrganizations(
                         (liveData.organizations ?? []).map((o, idx) => ({
                             id: `org_${idx}`,
-                            name: o.orgName || o.orgCode,
-                            role: o.role || 'Member',
+                            orgCode: o.orgCode,
+                            orgName: o.orgName,
+                            role: o.role || 'MEMBER',
                         }))
                     );
+                    setViolations(liveData.violations ?? []);
+                    setGoodMoral(liveData.goodMoralEvaluation ?? null);
                 }
             } catch {
                 // Keep the current lists if the refresh fails.
@@ -466,6 +495,44 @@ const StudentDetail: React.FC = () => {
             </div>
 
             <div className="space-y-8">
+                {/* Good Moral Eligibility Banner */}
+                {goodMoral ? (() => {
+                    const gm = GOOD_MORAL_STATUS[goodMoral.status] ?? GOOD_MORAL_STATUS.REQUIRES_INTERVIEW;
+                    return (
+                        <div className={`rounded-4xl border ${gm.border} ${gm.bg} p-6 md:p-8 relative overflow-hidden`}>
+                            <div className="flex flex-col md:flex-row md:items-center gap-6">
+                                <div className="p-4 rounded-2xl bg-white/60 dark:bg-gray-900/40">
+                                    <ShieldCheck className={gm.text} size={32} />
+                                </div>
+                                <div className="flex-1 text-left">
+                                    <p className="text-[10px] font-black uppercase tracking-[0.2em] text-gray-400 dark:text-gray-500">
+                                        Good Moral Eligibility
+                                    </p>
+                                    <div className="flex flex-wrap items-center gap-3 mt-2">
+                                        <h3 className={`text-2xl font-black uppercase tracking-tight ${gm.text}`}>
+                                            {gm.label}
+                                        </h3>
+                                        <span className={`px-3 py-1 rounded-lg text-[9px] font-black uppercase tracking-widest border ${gm.border} ${gm.text}`}>
+                                            {goodMoral.isEligible ? "Auto-approve path" : goodMoral.activeViolationsCount > 0 ? `${goodMoral.activeViolationsCount} active violation${goodMoral.activeViolationsCount > 1 ? "s" : ""}` : "Flagged"}
+                                        </span>
+                                    </div>
+                                    <p className="text-xs font-bold text-gray-500 dark:text-gray-400 uppercase tracking-widest mt-2">
+                                        {goodMoral.recommendedAction}
+                                    </p>
+                                </div>
+                                <button
+                                    type="button"
+                                    onClick={() => setShowEvalSummary(true)}
+                                    className="inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-2xl bg-gray-900 dark:bg-white text-white dark:text-gray-900 text-[10px] font-black uppercase tracking-widest hover:bg-black dark:hover:bg-gray-100 transition-colors shrink-0"
+                                >
+                                    <ScrollText size={16} />
+                                    Generate Evaluation Summary
+                                </button>
+                            </div>
+                        </div>
+                    );
+                })() : null}
+
                 {/* Information Section */}
                 <Card className="border-none shadow-sm bg-white dark:bg-gray-900 p-6 rounded-4xl">
                     <div className="flex items-center gap-3 mb-8">
@@ -620,117 +687,210 @@ const StudentDetail: React.FC = () => {
                     </div>
                 </Card>
 
-                {/* Violation Records Section */}
+                {/* Disciplinary & Case History */}
                 <Card className="border-none shadow-sm bg-white dark:bg-gray-900 p-6 rounded-4xl">
                     <div className="flex items-center gap-3 mb-8">
                         <div className="p-2 rounded-xl bg-primary-50 dark:bg-primary-900/20 text-primary-900 dark:text-primary-400">
                             <ShieldAlert size={20} />
                         </div>
-                        <h3 className="text-lg font-black text-gray-900 dark:text-white uppercase tracking-tight">Violation Records</h3>
+                        <div>
+                            <h3 className="text-lg font-black text-gray-900 dark:text-white uppercase tracking-tight">Disciplinary & Case History</h3>
+                            <p className="text-[10px] font-bold text-gray-400 dark:text-gray-500 uppercase tracking-widest mt-1">
+                                {violations.length} case{violations.length === 1 ? "" : "s"} on record
+                            </p>
+                        </div>
                     </div>
 
-                    <div className="overflow-x-auto">
-                        <table className="w-full text-left">
-                            <thead>
-                                <tr className="border-b border-gray-100 dark:border-gray-800">
-                                    <th className="pb-4 text-[10px] font-black text-gray-400 uppercase tracking-[0.2em]">Offense</th>
-                                    <th className="pb-4 text-[10px] font-black text-gray-400 uppercase tracking-[0.2em]">Date</th>
-                                    <th className="pb-4 text-[10px] font-black text-gray-400 uppercase tracking-[0.2em]">Status</th>
-                                </tr>
-                            </thead>
-                            <tbody className="divide-y divide-gray-50 dark:divide-gray-800">
-                                {violations.map((v) => (
-                                    <tr key={v.id} className="group">
-                                        <td className="py-4">
-                                            <p className="text-sm font-bold text-gray-900 dark:text-white uppercase">{v.title}</p>
-                                        </td>
-                                        <td className="py-4">
-                                            <p className="text-xs font-medium text-gray-500">{v.date}</p>
-                                        </td>
-                                        <td className="py-4">
-                                            {isEditing ? (
-                                                <Select 
-                                                    value={v.status} 
-                                                    onChange={(e) => setViolations((prev: Violation[]) => prev.map((item: Violation) => item.id === v.id ? { ...item, status: e.target.value as 'Settled' | 'Pending' } : item))}
-                                                    sizing="sm"
-                                                >
-                                                    <option value="Pending">Pending</option>
-                                                    <option value="Settled">Settled</option>
-                                                </Select>
-                                            ) : (
-                                                <Badge color={v.status === 'Settled' ? 'success' : 'failure'} size="xs" className="rounded-full uppercase text-[9px] font-black px-3">
-                                                    {v.status}
-                                                </Badge>
-                                            )}
-                                        </td>
-                                    </tr>
-                                ))}
-                            </tbody>
-                        </table>
-                    </div>
+                    {violations.length === 0 ? (
+                        <div className="py-16 text-center">
+                            <ShieldCheck size={40} className="mx-auto mb-4 text-gray-300 dark:text-gray-600" />
+                            <p className="text-sm font-black text-gray-400 dark:text-gray-500 uppercase tracking-widest">No disciplinary cases on file</p>
+                            <p className="text-[10px] font-bold text-gray-400 dark:text-gray-500 uppercase tracking-widest mt-1">Clean discipline record</p>
+                        </div>
+                    ) : (
+                        <div className="space-y-4">
+                            {violations.map((v) => {
+                                const sev = SEVERITY_BADGE[v.severity] ?? SEVERITY_BADGE.MINOR;
+                                const vStat = VIOLATION_STATUS_BADGE[v.status] ?? VIOLATION_STATUS_BADGE.UNDER_INVESTIGATION;
+                                return (
+                                    <div key={v.id} className="p-5 rounded-3xl bg-gray-50/50 dark:bg-gray-800/50 border border-gray-100 dark:border-gray-800 text-left">
+                                        <div className="flex flex-wrap items-center gap-2">
+                                            <span className={`px-2.5 py-1 rounded-lg text-[9px] font-black uppercase tracking-widest ${sev}`}>{v.severity}</span>
+                                            <span className={`px-2.5 py-1 rounded-lg text-[9px] font-black uppercase tracking-widest ${vStat}`}>{v.status}</span>
+                                            {v.orgName ? (
+                                                <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-purple-50 dark:bg-purple-900/20 text-[9px] font-black uppercase text-purple-600 dark:text-purple-400 tracking-widest border border-purple-100 dark:border-purple-900/30">
+                                                    <Building2 size={11} />
+                                                    {v.orgName}
+                                                </span>
+                                            ) : null}
+                                            <span className="ml-auto font-mono text-[10px] font-black text-gray-400 uppercase tracking-widest">{v.caseNumber}</span>
+                                        </div>
+                                        <h4 className="mt-3 text-sm font-black text-gray-900 dark:text-white uppercase tracking-tight">{v.offenseTitle}</h4>
+                                        {v.description ? (
+                                            <p className="mt-1.5 text-xs font-bold text-gray-500 dark:text-gray-400 tracking-wide leading-relaxed">{v.description}</p>
+                                        ) : null}
+                                        <div className="mt-3 flex flex-wrap items-center gap-x-6 gap-y-1 text-[10px] font-bold text-gray-400 dark:text-gray-500 uppercase tracking-widest">
+                                            <span className="inline-flex items-center gap-1.5">
+                                                <CalendarIcon size={11} />
+                                                {new Date(v.incidentDate).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}
+                                            </span>
+                                            {v.sanctionDetails ? (
+                                                <span className="inline-flex items-center gap-1.5">
+                                                    <Activity size={11} />
+                                                    Sanction: {v.sanctionDetails}
+                                                </span>
+                                            ) : null}
+                                            {v.resolvedAt ? (
+                                                <span className="inline-flex items-center gap-1.5">
+                                                    <CheckCircle2 size={11} />
+                                                    Resolved {new Date(v.resolvedAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}
+                                                </span>
+                                            ) : null}
+                                        </div>
+                                    </div>
+                                );
+                            })}
+                        </div>
+                    )}
                 </Card>
 
-                {/* Organizations Section */}
+                {/* Organization Membership Chips */}
                 <Card className="border-none shadow-sm bg-white dark:bg-gray-900 p-6 rounded-4xl">
                     <div className="flex items-center gap-3 mb-8">
                         <div className="p-2 rounded-xl bg-primary-50 dark:bg-primary-900/20 text-primary-900 dark:text-primary-400">
                             <Users size={20} />
                         </div>
-                        <h3 className="text-lg font-black text-gray-900 dark:text-white uppercase tracking-tight">Organization Memberships</h3>
+                        <div>
+                            <h3 className="text-lg font-black text-gray-900 dark:text-white uppercase tracking-tight">Organization Memberships</h3>
+                            <p className="text-[10px] font-bold text-gray-400 dark:text-gray-500 uppercase tracking-widest mt-1">Registered organizations and leadership roles</p>
+                        </div>
                     </div>
 
-                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                        {organizations.map((org) => (
-                            <div key={org.id} className="p-5 rounded-3xl bg-gray-50 dark:bg-gray-800/50 border border-gray-100 dark:border-gray-800 flex items-center gap-4">
-                                <div className="h-12 w-12 rounded-2xl bg-white dark:bg-gray-900 flex items-center justify-center text-primary-900 dark:text-primary-400 shadow-sm">
-                                    <BookOpen size={20} />
+                    {organizations.length === 0 ? (
+                        <div className="py-12 text-center">
+                            <Users size={36} className="mx-auto mb-4 text-gray-300 dark:text-gray-600" />
+                            <p className="text-sm font-black text-gray-400 dark:text-gray-500 uppercase tracking-widest">Not affiliated with any organization</p>
+                        </div>
+                    ) : (
+                        <div className="flex flex-wrap gap-3">
+                            {organizations.map((org) => (
+                                <div key={org.id} className="inline-flex items-center gap-3 pl-3 pr-4 py-2.5 rounded-2xl bg-gray-50 dark:bg-gray-800/50 border border-gray-100 dark:border-gray-800">
+                                    <BookOpen size={16} className="text-primary-900 dark:text-primary-400" />
+                                    <div className="text-left">
+                                        <p className="text-xs font-black text-gray-900 dark:text-white uppercase tracking-tight">{org.orgName}</p>
+                                        <p className="text-[9px] font-black text-gray-400 uppercase tracking-widest">{org.orgCode}</p>
+                                    </div>
+                                    <span className={`px-2.5 py-1 rounded-lg text-[9px] font-black uppercase tracking-widest ${ROLE_BADGE[org.role] ?? ROLE_BADGE.MEMBER}`}>{org.role}</span>
                                 </div>
-                                <div className="text-left">
-                                    <h4 className="text-sm font-black text-gray-900 dark:text-white uppercase tracking-tight">{org.name}</h4>
-                                    <p className="text-[10px] font-bold text-gray-400 uppercase tracking-widest">{org.role}</p>
-                                </div>
-                            </div>
-                        ))}
-                    </div>
+                            ))}
+                        </div>
+                    )}
                 </Card>
 
-                {/* Payment History Section */}
-                <Card className="border-none shadow-sm bg-white dark:bg-gray-900 p-8 rounded-4xl">
-                    <div className="flex items-center gap-4 mb-8 text-left">
-                        <div className="p-3 rounded-2xl bg-green-50 dark:bg-green-900/20 text-green-600 dark:text-green-400">
-                            <CreditCard size={20} />
+                {/* Event Attendance Log */}
+                <Card className="border-none shadow-sm bg-white dark:bg-gray-900 p-6 rounded-4xl">
+                    <div className="flex items-center gap-3 mb-8">
+                        <div className="p-2 rounded-xl bg-primary-50 dark:bg-primary-900/20 text-primary-900 dark:text-primary-400">
+                            <CalendarCheck size={20} />
                         </div>
-                        <h3 className="text-lg font-black text-gray-900 dark:text-white uppercase tracking-tight">Payment History</h3>
+                        <div>
+                            <h3 className="text-lg font-black text-gray-900 dark:text-white uppercase tracking-tight">Event Attendance Log</h3>
+                            <p className="text-[10px] font-bold text-gray-400 dark:text-gray-500 uppercase tracking-widest mt-1">Mandatory school events and SAS assemblies</p>
+                        </div>
                     </div>
 
-                    <div className="space-y-6">
-                        {payments.map((p) => (
-                            <div key={p.id} className="flex items-center justify-between group p-2 text-left">
-                                <div>
-                                    <p className="text-[10px] font-black text-gray-400 uppercase tracking-widest mb-1">{p.receiptNo}</p>
-                                </div>
-                                <div className="flex items-center gap-4">
-                                    {isEditing ? (
-                                        <Select 
-                                            value={p.status} 
-                                            onChange={(e) => setPayments((prev: Payment[]) => prev.map((item: Payment) => item.id === p.id ? { ...item, status: e.target.value as 'PAID' | 'NOT PAID' } : item))}
-                                            sizing="sm"
-                                            className="min-w-[120px]"
-                                        >
-                                            <option value="NOT PAID">NOT PAID</option>
-                                            <option value="PAID">PAID</option>
-                                        </Select>
-                                    ) : (
-                                        <Badge color={p.status === 'PAID' ? 'success' : 'warning'} className="rounded-full px-3 py-1 text-[8px] font-black uppercase tracking-widest">
-                                            {p.status}
-                                        </Badge>
-                                    )}
-                                </div>
-                            </div>
-                        ))}
-                    </div>
+                    {attendance.length === 0 ? (
+                        <div className="py-16 text-center">
+                            <CalendarCheck size={40} className="mx-auto mb-4 text-gray-300 dark:text-gray-600" />
+                            <p className="text-sm font-black text-gray-400 dark:text-gray-500 uppercase tracking-widest">No attendance records on file</p>
+                            <p className="text-[10px] font-bold text-gray-400 dark:text-gray-500 uppercase tracking-widest mt-1">Check-ins will appear once scanned or recorded</p>
+                        </div>
+                    ) : (
+                        <div className="space-y-4">
+                            {attendance.map((a) => {
+                                const aStat = ATTENDANCE_BADGE[a.status] ?? ATTENDANCE_BADGE.PRESENT;
+                                return (
+                                    <div key={a.id} className="flex flex-col sm:flex-row sm:items-center gap-4 p-5 rounded-3xl bg-gray-50/50 dark:bg-gray-800/50 border border-gray-100 dark:border-gray-800 text-left">
+                                        <div className={`p-3 rounded-2xl bg-white dark:bg-gray-900 shadow-sm shrink-0 ${aStat.split(" ").find(c => c.startsWith("text-")) ?? ""}`}>
+                                            <CalendarCheck size={20} />
+                                        </div>
+                                        <div className="flex-1 min-w-0">
+                                            <p className="text-sm font-black text-gray-900 dark:text-white uppercase tracking-tight">{a.event.title}</p>
+                                            <p className="text-[10px] font-bold text-gray-400 dark:text-gray-500 uppercase tracking-widest mt-1">
+                                                {new Date(a.event.date).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}
+                                                {a.event.time ? ` at ${a.event.time}` : ""} · {a.event.location}
+                                            </p>
+                                            {a.checkInTime ? (
+                                                <p className="text-[9px] font-bold text-gray-400 dark:text-gray-500 uppercase tracking-widest mt-0.5">
+                                                    Checked in {new Date(a.checkInTime).toLocaleString('en-US', { month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit' })} · {a.event.organization}
+                                                </p>
+                                            ) : null}
+                                        </div>
+                                        <span className={`px-3 py-1.5 rounded-lg text-[9px] font-black uppercase tracking-widest shrink-0 ${aStat}`}>{a.status}</span>
+                                    </div>
+                                );
+                            })}
+                        </div>
+                    )}
                 </Card>
             </div>
+
+            {/* Good Moral Evaluation Summary Modal */}
+            <CustomModal
+                show={showEvalSummary}
+                onClose={() => setShowEvalSummary(false)}
+                title="Evaluation Summary"
+                subtitle="Good Moral eligibility pre-check"
+                icon={ScrollText}
+                iconColor="text-green-600"
+            >
+                {goodMoral ? (() => {
+                    const gmStatus = GOOD_MORAL_STATUS[goodMoral.status] ?? GOOD_MORAL_STATUS.REQUIRES_INTERVIEW;
+                    return (
+                    <div className="space-y-6">
+                        <div className="grid grid-cols-3 gap-4">
+                            <div className="p-5 rounded-3xl bg-gray-50 dark:bg-gray-800/50 border border-gray-100 dark:border-gray-800 text-center">
+                                <p className="text-[9px] font-black text-gray-400 uppercase tracking-widest">Status</p>
+                                <p className={`mt-2 text-xs font-black uppercase tracking-tight ${gmStatus.text}`}>{gmStatus.label}</p>
+                            </div>
+                            <div className="p-5 rounded-3xl bg-gray-50 dark:bg-gray-800/50 border border-gray-100 dark:border-gray-800 text-center">
+                                <p className="text-[9px] font-black text-gray-400 uppercase tracking-widest">Active Violations</p>
+                                <p className="mt-2 text-2xl font-black text-gray-900 dark:text-white tracking-tighter">{goodMoral.activeViolationsCount}</p>
+                            </div>
+                            <div className="p-5 rounded-3xl bg-gray-50 dark:bg-gray-800/50 border border-gray-100 dark:border-gray-800 text-center">
+                                <p className="text-[9px] font-black text-gray-400 uppercase tracking-widest">Resolved</p>
+                                <p className="mt-2 text-2xl font-black text-gray-900 dark:text-white tracking-tighter">{goodMoral.resolvedViolationsCount}</p>
+                            </div>
+                        </div>
+
+                        <div className="p-5 rounded-3xl bg-gray-50 dark:bg-gray-800/50 border border-gray-100 dark:border-gray-800">
+                            <p className="text-[9px] font-black text-gray-400 uppercase tracking-widest mb-2">Recommended Action</p>
+                            <p className="text-sm font-bold text-gray-900 dark:text-white leading-relaxed">{goodMoral.recommendedAction}</p>
+                        </div>
+
+                        <div className="p-5 rounded-3xl bg-gray-50 dark:bg-gray-800/50 border border-gray-100 dark:border-gray-800">
+                            <p className="text-[9px] font-black text-gray-400 uppercase tracking-widest mb-3">Eligibility Flags</p>
+                            {goodMoral.flags.length === 0 ? (
+                                <p className="text-sm font-bold text-green-600 dark:text-green-400">No flags raised. Student meets Good Moral criteria.</p>
+                            ) : (
+                                <ul className="space-y-2.5">
+                                    {goodMoral.flags.map((flag, idx) => (
+                                        <li key={idx} className="flex items-start gap-2.5 text-left">
+                                            <ShieldAlert size={15} className="mt-0.5 shrink-0 text-amber-500" />
+                                            <span className="text-xs font-bold text-gray-600 dark:text-gray-300 leading-relaxed">{flag}</span>
+                                        </li>
+                                    ))}
+                                </ul>
+                            )}
+                        </div>
+
+                        <p className="text-[9px] font-bold text-gray-400 uppercase tracking-widest text-right">
+                            Evaluated {goodMoral.evaluatedAt ? new Date(goodMoral.evaluatedAt).toLocaleString('en-US', { month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit' }) : ""}
+                        </p>
+                    </div>
+                    );
+                })() : null}
+            </CustomModal>
 
             {/* Sticky Footer Actions */}
             <div className="sticky bottom-0 z-30 bg-white/80 dark:bg-gray-950/80 backdrop-blur-xl border-t border-gray-100 dark:border-gray-800 p-6 flex justify-center -mx-6 md:-mx-10 lg:-mx-16 -mb-6 md:-mb-10 lg:-mb-16">

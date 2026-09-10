@@ -21,24 +21,26 @@ import { useToast } from "../../context/ToastContext";
 import CustomModal from "../../components/shared/CustomModal";
 
 const DataIntegration: React.FC = () => {
-	const toast = useToast();
-	const fileInputRef = useRef<HTMLInputElement | null>(null);
-	const [selectedFileName, setSelectedFileName] = useState<string>("");
-	const [isImporting, setIsImporting] = useState<boolean>(false);
-	const [validationResult, setValidationResult] = useState<DataIntegrationValidationResponse | null>(null);
-	const [showValidationModal, setShowValidationModal] = useState<boolean>(false);
-	const [liveHistory, setLiveHistory] = useState<DataIntegrationHistoryItem[] | null>(null);
-	const [historyLoading, setHistoryLoading] = useState(true);
-	const [historyError, setHistoryError] = useState<string | null>(null);
-	const [errorMessage, setErrorMessage] = useState<string | null>(null);
-	const [importIssues, setImportIssues] = useState<Array<{ rowNumber: number; schoolId: string; errors: string[] }> | null>(null);
-	const [successMessage, setSuccessMessage] = useState<string | null>(null);
+  const toast = useToast();
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const [selectedFileName, setSelectedFileName] = useState<string>("");
+  const [isImporting, setIsImporting] = useState<boolean>(false);
+  const [validationResult, setValidationResult] = useState<DataIntegrationValidationResponse | null>(null);
+  const [showValidationModal, setShowValidationModal] = useState<boolean>(false);
+  const [liveHistory, setLiveHistory] = useState<DataIntegrationHistoryItem[] | null>(null);
+  const [historyLoading, setHistoryLoading] = useState(true);
+  const [historyError, setHistoryError] = useState<string | null>(null);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [importIssues, setImportIssues] = useState<Array<{ rowNumber: number; schoolId: string; errors: string[] }> | null>(null);
+  const [successMessage, setSuccessMessage] = useState<string | null>(null);
+  const [skipDuplicates, setSkipDuplicates] = useState(true); // default to skipping duplicates
+  const [skipExisting, setSkipExisting] = useState(false);   // default to updating existing
 
-	const clearFeedback = () => {
-		setErrorMessage(null);
-		setImportIssues(null);
-		setSuccessMessage(null);
-	};
+  const clearFeedback = () => {
+    setErrorMessage(null);
+    setImportIssues(null);
+    setSuccessMessage(null);
+  };
 
 	const loadHistory = async () => {
 		setHistoryLoading(true);
@@ -75,67 +77,89 @@ const DataIntegration: React.FC = () => {
 		}
 	};
 
-	const handleExecuteImport = async () => {
-		if (!validationResult) return;
-		setIsImporting(true);
-		clearFeedback();
+const handleExecuteImport = async () => {
+  if (!validationResult) return;
+  setIsImporting(true);
+  clearFeedback();
 
-		// Keep a parallel list that maps each sent payload row back to its
-		// original spreadsheet row number so server-side rejections can name
-		// the exact spreadsheet rows to fix.
-		const payloadRows = validationResult.records
-			.filter((r) => r.isValid)
-			.map((r) => ({
-				rowNumber: r.rowNumber,
-				schoolId: r.schoolId,
-				record: {
-					schoolId: r.schoolId,
-					firstName: r.firstName,
-					lastName: r.lastName,
-					course: r.course,
-					yearLevel: r.yearLevel,
-					section: r.section,
-					department: r.department,
-					campus: r.campus,
-				},
-			}));
+  // Keep a parallel list that maps each sent payload row back to its
+  // original spreadsheet row number so server-side rejections can name
+  // the exact spreadsheet rows to fix.
+  const payloadRows = validationResult.records
+    .filter((r) => r.isValid)
+    .map((r) => ({
+      rowNumber: r.rowNumber,
+      schoolId: r.schoolId,
+      record: {
+        schoolId: r.schoolId,
+        firstName: r.firstName,
+        lastName: r.lastName,
+        course: r.course,
+        yearLevel: r.yearLevel,
+        section: r.section,
+        department: r.department,
+        campus: r.campus,
+      },
+    }));
 
-		try {
-			const validRecords = payloadRows.map((p) => p.record);
+  // Filter records based on user selections for discrepancy resolution
+  const filteredRecords = payloadRows.filter(record => {
+    // Skip duplicates if user selected to skip them
+    if (skipDuplicates && validationResult.records.some((r, i) => 
+      r.rowNumber === record.rowNumber && 
+      validationResult.records.slice(0, i).some(prev => prev.schoolId === r.schoolId)
+    )) {
+      return false;
+    }
+    
+    // Skip existing records if user selected to skip them
+    if (skipExisting && record.record.schoolId && 
+        validationResult.records.some(r => 
+          r.schoolId === record.record.schoolId && 
+          r.isExistingInDb
+        )) {
+      return false;
+    }
+    
+    return true;
+  });
 
-			const res = await api.dataIntegration.executeImport({
-				validRecords,
-				fileName: selectedFileName || 'imported_students.csv',
-			});
+  try {
+    const validRecords = filteredRecords.map((p) => p.record);
 
-			setShowValidationModal(false);
-			setValidationResult(null);
-			setSuccessMessage(res.message || `Successfully imported ${res.importedCount} student records.`);
-			loadHistory();
-			const created = res.importedCount ?? 0;
-			const updated = res.updatedCount ?? 0;
-			toast.success("Import Complete", created > 0 ? `${created} student(s) imported` : `${updated} student(s) updated`);
-		} catch (err) {
-			if (err instanceof DataImportError) {
-				const issues = err.invalidRecords
-					.map((issue) => {
-						const original = payloadRows[issue.index];
-						return {
-							rowNumber: original?.rowNumber ?? issue.index,
-							schoolId: issue.schoolId || original?.schoolId || "",
-							errors: issue.errors,
-						};
-					})
-					.filter((i) => i.schoolId);
-				setImportIssues(issues);
-				setErrorMessage(err.message);
-			} else {
-				setErrorMessage(err instanceof Error ? err.message : "Batch import execution failed.");
-			}
-		} finally {
-			setIsImporting(false);
-		}
-	};
+    const res = await api.dataIntegration.executeImport({
+      validRecords,
+      fileName: selectedFileName || 'imported_students.csv',
+    });
+
+    setShowValidationModal(false);
+    setValidationResult(null);
+    setSuccessMessage(res.message || `Successfully imported ${res.importedCount} student records.`);
+    loadHistory();
+    const created = res.importedCount ?? 0;
+    const updated = res.updatedCount ?? 0;
+    toast.success("Import Complete", created > 0 ? `${created} student(s) imported` : `${updated} student(s) updated`);
+  } catch (err) {
+    if (err instanceof DataImportError) {
+      const issues = err.invalidRecords
+        .map((issue) => {
+          const original = payloadRows[issue.index];
+          return {
+            rowNumber: original?.rowNumber ?? issue.index,
+            schoolId: issue.schoolId || original?.schoolId || "",
+            errors: issue.errors,
+          };
+        })
+        .filter((i) => i.schoolId);
+      setImportIssues(issues);
+      setErrorMessage(err.message);
+    } else {
+      setErrorMessage(err instanceof Error ? err.message : "Batch import execution failed.");
+    }
+  } finally {
+    setIsImporting(false);
+  }
+};
 
 	const importMethods = [
 		{
@@ -465,6 +489,136 @@ const DataIntegration: React.FC = () => {
 								<p className="text-2xl font-black text-blue-700 dark:text-blue-400 mt-1">{validationResult.existingCount}</p>
 							</div>
 						</div>
+
+						{/* Discrepancy Resolution */}
+						{(validationResult.duplicateCount > 0 || validationResult.existingCount > 0 || validationResult.validCount < validationResult.totalRecords) && (
+							<div className="mt-6 p-4 bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-xl">
+								<h3 className="text-lg font-bold text-red-800 dark:text-red-200 mb-2">
+									Discrepancy Resolution
+								</h3>
+								<p className="mb-4 text-sm text-gray-600 dark:text-gray-400">
+									Resolve the following discrepancies before importing to ensure data integrity.
+								</p>
+								<div className="space-y-4">
+									{/* Resolution Controls */}
+									<div className="bg-white dark:bg-gray-800 rounded-xl p-4 mb-4">
+										<h4 className="text-sm font-bold text-gray-700 dark:text-gray-300 uppercase tracking-wider mb-2">
+											How to handle discrepancies
+										</h4>
+										<div className="space-y-3">
+											{validationResult.duplicateCount > 0 && (
+												<div className="flex items-center gap-3">
+													<AlertCircle className="h-4 w-4 text-red-600" />
+													<div className="flex-1">
+														<p className="text-sm font-medium text-gray-700 dark:text-gray-300">
+															{validationResult.duplicateCount} duplicate row(s) within the file
+														</p>
+														<p className="text-xs text-gray-500 dark:text-gray-400">
+															Duplicates will be skipped during import
+														</p>
+													</div>
+													<div className="flex-shrink-0">
+														<label className="flex items-center gap-2 text-xs font-medium text-gray-700 dark:text-gray-300">
+															<input
+																type="checkbox"
+																checked={skipDuplicates}
+																onChange={(e) => setSkipDuplicates(e.target.checked)}
+																className="h-4 w-4 text-primary-600 focus:ring-primary-500 border-gray-300 rounded"
+															/>
+															Skip duplicates
+														</label>
+													</div>
+												</div>
+											)}
+											{validationResult.existingCount > 0 && (
+												<div className="flex items-center gap-3">
+													<AlertCircle className="h-4 w-4 text-orange-600" />
+													<div className="flex-1">
+														<p className="text-sm font-medium text-gray-700 dark:text-gray-300">
+															{validationResult.existingCount} record(s) already exist in the database
+														</p>
+														<p className="text-xs text-gray-500 dark:text-gray-400">
+															Existing records will be updated with new data
+														</p>
+													</div>
+													<div className="flex-shrink-0">
+														<label className="flex items-center gap-2 text-xs font-medium text-gray-700 dark:text-gray-300">
+															<input
+																type="checkbox"
+																checked={!skipExisting}
+																onChange={(e) => setSkipExisting(!e.target.checked)}
+																className="h-4 w-4 text-primary-600 focus:ring-primary-500 border-gray-300 rounded"
+															/>
+															Update existing records
+														</label>
+													</div>
+												</div>
+											)}
+										</div>
+									</div>
+									{/* Discrepancy Details */}
+									<div className="space-y-3">
+										{validationResult.duplicateCount > 0 && (
+											<div className="flex items-center gap-3">
+												<AlertCircle className="h-5 w-5 text-red-600" />
+												<div>
+													<p className="font-medium text-gray-700 dark:text-gray-300">
+														{validationResult.duplicateCount} duplicate row(s) within the file
+													</p>
+													<Button
+														size="xs"
+														color="red"
+														onClick={() => {
+															toast.info("Duplicate resolution modal would open here");
+														}}
+													>
+														Review Duplicates
+													</Button>
+												</div>
+											</div>
+										)}
+										{validationResult.existingCount > 0 && (
+											<div className="flex items-center gap-3">
+												<AlertCircle className="h-5 w-5 text-orange-600" />
+												<div>
+													<p className="font-medium text-gray-700 dark:text-gray-300">
+														{validationResult.existingCount} record(s) already exist in the database
+													</p>
+													<Button
+														size="xs"
+														color="orange"
+														onClick={() => {
+															toast.info("Update resolution modal would open here");
+														}}
+													>
+														Review Updates
+													</Button>
+												</div>
+											</div>
+										)}
+										{(validationResult.validCount < validationResult.totalRecords) && (
+											<div className="flex items-center gap-3">
+												<AlertCircle className="h-5 w-5 text-yellow-600" />
+												<div>
+													<p className="font-medium text-gray-700 dark:text-gray-300">
+														{validationResult.totalRecords - validationResult.validCount} row(s) have validation errors
+													</p>
+													<Button
+														size="xs"
+														color="yellow"
+														onClick={() => {
+															toast.info("Error resolution modal would open here");
+														}}
+													>
+														Fix Errors
+													</Button>
+												</div>
+											</div>
+										)}
+									</div>
+								</div>
+							</div>
+						)}
 
 						{/* Validation Table Preview */}
 						<div className="max-h-72 overflow-y-auto border border-gray-100 dark:border-gray-800 rounded-2xl">

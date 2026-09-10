@@ -1,9 +1,132 @@
-import { Router, Request, Response } from 'express';
+import { Router, Request, Response, NextFunction } from 'express';
+import multer from 'multer';
+import ExcelJS from 'exceljs';
 import { prisma } from '../lib/prisma.js';
 import { authenticateToken, requireRoles } from '../middleware/auth.middleware.js';
 import { UserRole, CalendarEventType, AttendanceStatus, Prisma } from '@prisma/client';
 
 export const calendarRouter = Router();
+
+// ---------------------------------------------------------------------------
+// Attendance import — multer + parsers
+// ---------------------------------------------------------------------------
+
+const attendanceUpload = multer({
+  storage: multer.memoryStorage(),
+  limits: { fileSize: 10 * 1024 * 1024 }, // 10 MB
+  fileFilter: (_req, file, cb) => {
+    const name = file.originalname.toLowerCase();
+    if (name.endsWith('.xls')) {
+      cb(new Error('.xls files are not supported. Convert to .xlsx or upload a .csv file.'));
+      return;
+    }
+    if (!/\.(csv|txt|xlsx)$/i.test(name)) {
+      cb(new Error('Unsupported file type. Upload a .csv or .xlsx file.'));
+      return;
+    }
+    cb(null, true);
+  },
+});
+
+function handleAttendanceUploadError(
+  err: unknown,
+  _req: Request,
+  res: Response,
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  _next: NextFunction
+): void {
+  const message = err instanceof Error ? err.message : 'File upload failed';
+  res.status(400).json({ error: message });
+}
+
+/** Parse a plain CSV/TXT buffer into header-keyed row objects. */
+function parseCsvBuffer(buffer: Buffer): Record<string, string>[] {
+  const text = buffer.toString('utf-8').replace(/^\uFEFF/, '').trim();
+  if (!text) return [];
+
+  const lines: string[] = [];
+  let cur = '';
+  let inQ = false;
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
+    const n = text[i + 1];
+    if (c === '"' && inQ && n === '"') { cur += '"'; i++; }
+    else if (c === '"') { inQ = !inQ; }
+    else if ((c === '\r' || c === '\n') && !inQ) {
+      if (cur.trim()) lines.push(cur);
+      cur = '';
+      if (c === '\r' && n === '\n') i++;
+    } else { cur += c; }
+  }
+  if (cur.trim()) lines.push(cur);
+  if (lines.length === 0) return [];
+
+  const split = (line: string): string[] => {
+    const fields: string[] = [];
+    let f = '';
+    let inside = false;
+    for (const c of line) {
+      if (c === '"') { inside = !inside; }
+      else if (c === ',' && !inside) { fields.push(f.trim()); f = ''; }
+      else { f += c; }
+    }
+    fields.push(f.trim());
+    return fields;
+  };
+
+  const headers = split(lines[0]);
+  return lines.slice(1).map((line) => {
+    const vals = split(line);
+    const row: Record<string, string> = {};
+    headers.forEach((h, i) => { row[h] = vals[i] ?? ''; });
+    return row;
+  }).filter((r) => Object.values(r).some((v) => v !== ''));
+}
+
+/** Parse an XLSX buffer into header-keyed row objects (first sheet). */
+async function parseXlsxBuffer(buffer: Buffer): Promise<Record<string, string>[]> {
+  const wb = new ExcelJS.Workbook();
+  type LoadInput = Parameters<typeof wb.xlsx.load>[0];
+  await wb.xlsx.load(buffer as unknown as LoadInput);
+  const ws = wb.worksheets[0];
+  if (!ws) return [];
+
+  const rows: Record<string, string>[] = [];
+  let headers: string[] = [];
+  ws.eachRow({ includeEmpty: false }, (row, rowNum) => {
+    const vals = (row.values as Array<unknown>)
+      .slice(1)
+      .map((v) => String(v === null || v === undefined ? '' : v).trim());
+    if (rowNum === 1) { headers = vals; return; }
+    const obj: Record<string, string> = {};
+    headers.forEach((h, i) => { obj[h] = vals[i] ?? ''; });
+    if (Object.values(obj).some((v) => v !== '')) rows.push(obj);
+  });
+  return rows;
+}
+
+/**
+ * Normalise a raw status string to AttendanceStatus.
+ * Accepts case-insensitive variants: "present", "P", "late", "L",
+ * "excused", "E", "absent", "A". Defaults to PRESENT when blank/unknown.
+ */
+function parseAttendanceStatus(raw: string | undefined): AttendanceStatus {
+  const v = (raw ?? '').trim().toUpperCase();
+  if (v === 'LATE' || v === 'L') return AttendanceStatus.LATE;
+  if (v === 'EXCUSED' || v === 'E') return AttendanceStatus.EXCUSED;
+  if (v === 'ABSENT' || v === 'A') return AttendanceStatus.ABSENT;
+  return AttendanceStatus.PRESENT; // default / "PRESENT" / "P" / ""
+}
+
+/** Case-insensitive header lookup across possible column name variants. */
+function findColumn(row: Record<string, string>, ...candidates: string[]): string | undefined {
+  const keys = Object.keys(row);
+  for (const candidate of candidates) {
+    const match = keys.find((k) => k.trim().toLowerCase() === candidate.toLowerCase());
+    if (match !== undefined) return row[match];
+  }
+  return undefined;
+}
 
 const EVENT_TYPES = new Set<string>(Object.values(CalendarEventType));
 
@@ -540,6 +663,124 @@ calendarRouter.post(
     } catch (error) {
       console.error('Record event attendance error:', error);
       res.status(500).json({ error: 'Failed to record event attendance' });
+    }
+  }
+);
+
+// POST /api/v1/calendar/events/:id/attendance/import
+// Accepts a CSV or XLSX file with columns: studentId, [status], [remarks]
+// Resolves each schoolId → User.id, upserts EventAttendance, returns summary.
+calendarRouter.post(
+  '/events/:id/attendance/import',
+  authenticateToken,
+  requireRoles(UserRole.ADMIN, UserRole.ORGANIZATION),
+  attendanceUpload.single('file'),
+  handleAttendanceUploadError,
+  async (req: Request, res: Response) => {
+    try {
+      const eventId = String(req.params.id);
+
+      const event = await prisma.calendarEvent.findUnique({
+        where: { id: eventId },
+        include: { organization: true },
+      });
+
+      if (!event) {
+        res.status(404).json({ error: 'Event not found' });
+        return;
+      }
+
+      // Org users may only import for their own org's events
+      if (req.user?.role === UserRole.ORGANIZATION) {
+        const org = await resolveOwnOrg(req.user.userId);
+        if (!org || event.orgId !== org.id) {
+          res.status(403).json({ error: 'You can only import attendance for your own organization\'s events' });
+          return;
+        }
+      }
+
+      const file = req.file;
+      if (!file) {
+        res.status(400).json({ error: 'A file is required (multipart field "file")' });
+        return;
+      }
+
+      // Parse file into rows
+      let rows: Record<string, string>[];
+      const name = file.originalname.toLowerCase();
+      if (name.endsWith('.xlsx')) {
+        rows = await parseXlsxBuffer(file.buffer);
+      } else {
+        rows = parseCsvBuffer(file.buffer);
+      }
+
+      if (rows.length === 0) {
+        res.status(400).json({ error: 'No data rows found in the uploaded file' });
+        return;
+      }
+
+      let processed = 0;
+      const skipped: Array<{ schoolId: string; reason: string }> = [];
+
+      for (const row of rows) {
+        // Accept: studentId, schoolId, student_id, school_id
+        const rawId = findColumn(row, 'studentId', 'schoolId', 'student_id', 'school_id', 'id');
+        if (!rawId || !rawId.trim()) {
+          skipped.push({ schoolId: '(blank)', reason: 'Missing studentId column value' });
+          continue;
+        }
+
+        const schoolId = rawId.trim();
+
+        const student = await prisma.user.findFirst({
+          where: {
+            OR: [{ id: schoolId }, { loginId: schoolId }],
+            role: UserRole.STUDENT,
+          },
+        });
+
+        if (!student) {
+          skipped.push({ schoolId, reason: 'Student not found' });
+          continue;
+        }
+
+        const rawStatus = findColumn(row, 'status', 'attendance', 'attendance_status');
+        const status = parseAttendanceStatus(rawStatus);
+        const remarks = findColumn(row, 'remarks', 'notes', 'note') ?? null;
+
+        await prisma.eventAttendance.upsert({
+          where: { eventId_studentId: { eventId, studentId: student.id } },
+          create: { eventId, studentId: student.id, status, remarks: remarks || null },
+          update: { status, remarks: remarks || null },
+        });
+
+        processed++;
+      }
+
+      await prisma.auditLog.create({
+        data: {
+          actorId: req.user?.userId,
+          action: 'ATTENDANCE_IMPORT',
+          targetEntity: 'CalendarEvent',
+          targetId: eventId,
+          payloadDelta: {
+            fileName: file.originalname,
+            eventTitle: event.title,
+            processed,
+            skipped: skipped.length,
+          },
+        },
+      });
+
+      res.status(201).json({
+        message: `Processed ${processed} attendance record(s).`,
+        processed,
+        skipped: skipped.length,
+        errors: skipped,
+      });
+    } catch (error) {
+      console.error('Attendance import error:', error);
+      res.status(500).json({ error: 'Failed to import attendance records' });
     }
   }
 );

@@ -30,7 +30,11 @@ const StudentManagement: React.FC = () => {
 	const [filters, setFilters] = useState({
 		year: "All Years",
 		section: "All Sections",
-		department: "All Departments"
+		department: "All Departments",
+		goodMoralStatus: "All",
+		disciplinaryStanding: "All",
+		orgAffiliation: "All",
+		enrollmentType: "All"
 	});
 	const [showAddModal, setShowAddModal] = useState(false);
 	const [liveStudents, setLiveStudents] = useState<StudentListItem[] | null>(null);
@@ -69,8 +73,29 @@ const StudentManagement: React.FC = () => {
 			const matchesYear = filters.year === "All Years" || st.year === filters.year;
 			const matchesSection = filters.section === "All Sections" || st.section === filters.section;
 			const matchesDept = filters.department === "All Departments" || st.department === filters.department;
+			
+			// Good Moral Status filter
+			const matchesGoodMoral = 
+				filters.goodMoralStatus === "All" || 
+				st.goodMoralStatus === filters.goodMoralStatus;
+			
+			// Disciplinary Standing filter (placeholder - would need to be computed from violations)
+			const matchesDisciplinary = 
+				filters.disciplinaryStanding === "All" || 
+				st.disciplinaryStanding === filters.disciplinaryStanding;
+			
+			// Org Affiliation filter (placeholder - would need to be computed from memberships)
+			const matchesOrgAffiliation = 
+				filters.orgAffiliation === "All" || 
+				(st.orgAffiliation === filters.orgAffiliation);
+			
+			// Enrollment Type filter (placeholder - would need to be computed from enrollments)
+			const matchesEnrollmentType = 
+				filters.enrollmentType === "All" || 
+				(st.enrollmentType === filters.enrollmentType);
 
-			return matchesSearch && matchesStatus && matchesYear && matchesSection && matchesDept;
+			return matchesSearch && matchesStatus && matchesYear && matchesSection && matchesDept && 
+			       matchesGoodMoral && matchesDisciplinary && matchesOrgAffiliation && matchesEnrollmentType;
 		}).map((st) => ({
 			id: st.id,
 			studentId: st.studentId || st.loginId,
@@ -86,6 +111,11 @@ const StudentManagement: React.FC = () => {
 				section: st.section,
 				campus: st.campus,
 				status: normalizeStatus(st.status),
+				// Add the new fields to the profile object
+				goodMoralStatus: st.goodMoralStatus || "ELIGIBLE",
+				disciplinaryStanding: st.disciplinaryStanding || "Clean Record",
+				orgAffiliation: st.orgAffiliation || "None",
+				enrollmentType: st.enrollmentType || "REGULAR"
 			},
 		}));
 	}, [searchTerm, selectedStatuses, filters, liveStudents]);
@@ -189,7 +219,7 @@ const StudentManagement: React.FC = () => {
 					</div>
 
 					{/* Row 2: Advanced Category Filters */}
-					<div className="grid grid-cols-1 md:grid-cols-3 gap-6 pt-4 border-t border-gray-50 dark:border-gray-800/50">
+					<div className="grid grid-cols-1 md:grid-cols-6 gap-6 pt-4 border-t border-gray-50 dark:border-gray-800/50">
 						<div className="space-y-3 text-left">
 							<label className="flex items-center gap-2 text-[10px] font-black text-gray-400 dark:text-gray-500 uppercase tracking-[0.2em] ml-1">
 								Academic Year
@@ -241,6 +271,76 @@ const StudentManagement: React.FC = () => {
 								<option>College of Business Administration</option>
 								<option>College of Education</option>
 								<option>College of Arts and Sciences</option>
+							</select>
+						</div>
+						
+						<div className="space-y-3 text-left">
+							<label className="flex items-center gap-2 text-[10px] font-black text-gray-400 dark:text-gray-500 uppercase tracking-[0.2em] ml-1">
+								Good Moral
+							</label>
+							<select 
+								name="goodMoralStatus"
+								value={filters.goodMoralStatus}
+								onChange={handleFilterChange}
+								className="w-full h-14 rounded-2xl border-none bg-gray-50 dark:bg-gray-800 text-sm font-bold text-gray-700 dark:text-gray-200 px-6 focus:ring-2 focus:ring-primary-900/10 transition-all appearance-none cursor-pointer"
+							>
+								<option>All</option>
+								<option>ELIGIBLE</option>
+								<option>REQUIRES_INTERVIEW</option>
+								<option>IN_SETTLEMENT</option>
+								<option>DISQUALIFIED</option>
+							</select>
+						</div>
+						
+						<div className="space-y-3 text-left">
+							<label className="flex items-center gap-2 text-[10px] font-black text-gray-400 dark:text-gray-500 uppercase tracking-[0.2em] ml-1">
+								Disciplinary Standing
+							</label>
+							<select 
+								name="disciplinaryStanding"
+								value={filters.disciplinaryStanding}
+								onChange={handleFilterChange}
+								className="w-full h-14 rounded-2xl border-none bg-gray-50 dark:bg-gray-800 text-sm font-bold text-gray-700 dark:text-gray-200 px-6 focus:ring-2 focus:ring-primary-900/10 transition-all appearance-none cursor-pointer"
+							>
+								<option>All</option>
+								<option>Clean Record</option>
+								<option>With Past Record</option>
+								<option>Active Sanction</option>
+							</select>
+						</div>
+						
+						<div className="space-y-3 text-left">
+							<label className="flex items-center gap-2 text-[10px] font-black text-gray-400 dark:text-gray-500 uppercase tracking-[0.2em] ml-1">
+								Org Affiliation
+							</label>
+							<select 
+								name="orgAffiliation"
+								value={filters.orgAffiliation}
+								onChange={handleFilterChange}
+								className="w-full h-14 rounded-2xl border-none bg-gray-50 dark:bg-gray-800 text-sm font-bold text-gray-700 dark:text-gray-200 px-6 focus:ring-2 focus:ring-primary-900/10 transition-all appearance-none cursor-pointer"
+							>
+								<option>All</option>
+								<option>None</option>
+							</select>
+						</div>
+						
+						<div className="space-y-3 text-left">
+							<label className="flex items-center gap-2 text-[10px] font-black text-gray-400 dark:text-gray-500 uppercase tracking-[0.2em] ml-1">
+								Enrollment Type
+							</label>
+							<select 
+								name="enrollmentType"
+								value={filters.enrollmentType}
+								onChange={handleFilterChange}
+								className="w-full h-14 rounded-2xl border-none bg-gray-50 dark:bg-gray-800 text-sm font-bold text-gray-700 dark:text-gray-200 px-6 focus:ring-2 focus:ring-primary-900/10 transition-all appearance-none cursor-pointer"
+							>
+								<option>All</option>
+								<option>REGULAR</option>
+								<option>IRREGULAR</option>
+								<option>TRANSFEREE</option>
+								<option>SHIFTER</option>
+								<option>RETURNEE</option>
+								<option>Not Enrolled</option>
 							</select>
 						</div>
 					</div>

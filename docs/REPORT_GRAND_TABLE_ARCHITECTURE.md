@@ -3,6 +3,7 @@
 > **Document Type:** Architecture + roadmap for the admin Report page.
 > **Scope:** Re-design `src/views/admin/Report.tsx` into a multi-section report with **two table types**: (1) imported-file content ledgers and (2) a master grand table — while **keeping the existing Organization Archive + ReportViewerModal untouched**.
 > **Data model:** All 6 reference tables from the Data Integration "Supported Data Types Reference" (Student Records, Organization Members, Violation Records, Submitted Documents, Receipt Records, Clearance Status).
+> **Status: IMPLEMENTED** (`1aaf650` + `e585a71`). R1–R7 complete; R5 (Receipts) deliberately deferred per the resolved open questions.
 > **Date:** 2026-09-09
 
 ---
