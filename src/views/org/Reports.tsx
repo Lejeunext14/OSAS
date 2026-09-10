@@ -73,8 +73,10 @@ const Reports: React.FC = () => {
         };
     }, [orgCode]);
 
+    const [showExportModal, setShowExportModal] = useState(false);
+
     const handleExportSheets = () => {
-        alert("Export Sheets clicked - under development");
+        setShowExportModal(true);
     };
 
     const handleGeneratePDF = () => {
@@ -240,8 +242,8 @@ const Reports: React.FC = () => {
             </div>
 
             <ExportConfigModal
-                show={!!orgCode}
-                onClose={() => {}}
+                show={showExportModal}
+                onClose={() => setShowExportModal(false)}
                 reportName={orgCode || ""}
             />
         </div>
