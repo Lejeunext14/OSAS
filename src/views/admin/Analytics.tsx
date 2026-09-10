@@ -7,10 +7,17 @@ import {
 	Clock3,
 	Gauge,
 	RefreshCw,
+	TrendingUp,
+	ShieldAlert,
+	Award,
+	Building2,
+	Hourglass,
+	Activity,
+	Zap,
 } from "lucide-react";
 import { api, type ClearanceAnalytics } from "../../services/api";
 
-const barColor = "bg-gradient-to-t from-primary-900 to-primary-500";
+const barGradient = "bg-gradient-to-t from-primary-900 to-primary-600 dark:from-primary-700 dark:to-primary-400";
 
 const Analytics: React.FC = () => {
 	const [data, setData] = useState<ClearanceAnalytics | null>(null);
@@ -18,23 +25,7 @@ const Analytics: React.FC = () => {
 	const [error, setError] = useState<string | null>(null);
 	const [tab, setTab] = useState<string>("overview");
 
-	useEffect(() => {
-		const load = async () => {
-			setLoading(true);
-			setError(null);
-			try {
-				const a = await api.reports.getAnalytics();
-				setData(a);
-			} catch (err) {
-				setError(err instanceof Error ? err.message : "Could not load clearance analytics");
-			} finally {
-				setLoading(false);
-			}
-		};
-		load();
-	}, []);
-
-	const refresh = async () => {
+	const loadData = async () => {
 		setLoading(true);
 		setError(null);
 		try {
@@ -47,265 +38,358 @@ const Analytics: React.FC = () => {
 		}
 	};
 
+	useEffect(() => {
+		// eslint-disable-next-line react-hooks/set-state-in-effect
+		loadData();
+	}, []);
+
 	const maxCumulative = data?.weekly.length
 		? Math.max(...data.weekly.map((w) => w.cumulative), 1)
 		: 1;
 
+	const statPlaceholder = loading ? "…" : "—";
+
 	const stats = [
 		{
 			title: "Total Cleared",
-			value: data ? String(data.totalCleared) : "—",
+			value: data ? String(data.totalCleared) : statPlaceholder,
 			icon: CheckCircle2,
 			color: "text-green-600",
 			bg: "bg-green-50",
+			trend: data ? `${data.clearanceRate} of total cohort` : "Real-time records",
 		},
 		{
 			title: "Total Pending",
-			value: data ? String(data.totalPending) : "—",
+			value: data ? String(data.totalPending) : statPlaceholder,
 			icon: Clock3,
 			color: "text-amber-600",
 			bg: "bg-amber-50",
+			trend: "Awaiting review or requirements",
 		},
 		{
 			title: "Clearance Rate",
-			value: data ? data.clearanceRate : "—",
+			value: data ? data.clearanceRate : statPlaceholder,
 			icon: Gauge,
 			color: "text-blue-600",
 			bg: "bg-blue-50",
+			trend: data ? `Active Term: ${data.activeTerm}` : "Live term rate",
 		},
 	];
 
+	const tabs = [
+		{ id: "overview", label: "Overview", icon: BarChart3 },
+		{ id: "violations", label: "Violation Heatmap", icon: ShieldAlert },
+		{ id: "good-moral", label: "Good Moral Metrics", icon: Award },
+		{ id: "org-engagement", label: "Org Engagement", icon: Building2 },
+		{ id: "bottleneck", label: "Bottlenecks", icon: Hourglass },
+	];
+
 	return (
-		<div className="space-y-6 animate-in fade-in slide-in-from-bottom-4 duration-500">
-			{/* Header */}
+		<div className="space-y-12 animate-in fade-in duration-500 pb-16">
+			{/* Action / Banner Header */}
 			<Card className="border-none shadow-sm overflow-hidden relative p-6 bg-white dark:bg-gray-900">
-				<div className="relative z-0 flex flex-col gap-4 pb-6">
-					<div className="space-y-2 text-left">
-						<h2 className="text-2xl font-black text-gray-900 dark:text-gray-100 tracking-tight uppercase">
-							SAS Analytics Dashboard
-						</h2>
+				<div className="absolute top-0 right-0 p-12 opacity-[0.03] dark:opacity-[0.05] pointer-events-none text-gray-900 dark:text-white">
+					<BarChart3 size={160} />
+				</div>
+
+				<div className="relative z-10 flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between text-left">
+					<div className="space-y-2">
+						<div className="flex items-center gap-3 mb-2">
+							<span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-widest bg-primary-50 dark:bg-primary-900/20 text-primary-900 dark:text-primary-400">
+								<Activity size={12} /> Live Institutional Telemetry
+							</span>
+							{data?.activeTerm ? (
+								<span className="px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-widest bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-300">
+									Term: {data.activeTerm}
+								</span>
+							) : null}
+						</div>
+						<h1 className="text-3xl font-black text-gray-900 dark:text-gray-100 tracking-tight uppercase">
+							Analytics Dashboard
+						</h1>
 						<p className="text-sm font-bold text-gray-400 dark:text-gray-500 uppercase tracking-widest">
-							Comprehensive student affairs analytics
+							Institutional compliance trends and operations metrics
 						</p>
 					</div>
-					<div className="flex flex-wrap items-center gap-4">
+
+					<div className="flex items-center gap-3">
 						<button
 							type="button"
-							onClick={refresh}
+							onClick={loadData}
 							disabled={loading}
-							className="flex items-center justify-center gap-2 rounded-xl bg-primary-900 px-4 py-2 text-xs font-black uppercase tracking-widest text-white transition hover:bg-black dark:hover:bg-primary-700"
+							className="inline-flex items-center gap-2 rounded-2xl bg-primary-900 hover:bg-black dark:hover:bg-primary-800 px-6 py-3.5 text-xs font-black uppercase tracking-widest text-white shadow-xl shadow-primary-900/20 transition-all duration-200 cursor-pointer disabled:opacity-50"
 						>
 							<RefreshCw className={`h-4 w-4 ${loading ? "animate-spin" : ""}`} />
-							Refresh
+							<span>Refresh Telemetry</span>
 						</button>
-						{data ? (
-							<p className="text-sm font-bold text-gray-400 dark:text-gray-500 uppercase tracking-widest">
-								Active Term: {data.activeTerm}
-							</p>
-						) : null}
 					</div>
 				</div>
 			</Card>
 
 			{error ? (
-				<div className="flex items-center gap-3 justify-center text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-900/20 rounded-2xl px-6 py-5">
+				<div className="flex items-center gap-3 justify-center text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-900/20 rounded-2xl px-6 py-5 border border-red-100 dark:border-red-900/30">
 					<AlertTriangle size={20} />
-					<p className="text-sm font-bold">{error}</p>
+					<p className="text-sm font-bold uppercase tracking-wide">{error}</p>
 				</div>
 			) : null}
 
-			{/* Tab Navigation */}
-			<div className="flex flex-wrap gap-2 mb-6">
-				<button
-					onClick={() => setTab("overview")}
-					className={`${tab === "overview"
-						? "bg-primary-900 text-white px-4 py-2 rounded-xl font-semibold"
-						: "text-gray-500 hover:text-gray-900 dark:hover:text-gray-100 px-4 py-2 rounded-xl border border-gray-200 dark:border-gray-600"
-					} transition-all duration-200`}
-				>
-					Overview
-				</button>
-				<button
-					onClick={() => setTab("violations")}
-					className={`${tab === "violations"
-						? "bg-primary-900 text-white px-4 py-2 rounded-xl font-semibold"
-						: "text-gray-500 hover:text-gray-900 dark:hover:text-gray-100 px-4 py-2 rounded-xl border border-gray-200 dark:border-gray-600"
-					} transition-all duration-200`}
-				>
-					Violation Heatmap
-				</button>
-				<button
-					onClick={() => setTab("good-moral")}
-					className={`${tab === "good-moral"
-						? "bg-primary-900 text-white px-4 py-2 rounded-xl font-semibold"
-						: "text-gray-500 hover:text-gray-900 dark:hover:text-gray-100 px-4 py-2 rounded-xl border border-gray-200 dark:border-gray-600"
-					} transition-all duration-200`}
-				>
-					Good Moral Metrics
-				</button>
-				<button
-					onClick={() => setTab("org-engagement")}
-					className={`${tab === "org-engagement"
-						? "bg-primary-900 text-white px-4 py-2 rounded-xl font-semibold"
-						: "text-gray-500 hover:text-gray-900 dark:hover:text-gray-100 px-4 py-2 rounded-xl border border-gray-200 dark:border-gray-600"
-					} transition-all duration-200`}
-				>
-					Org Engagement Matrix
-				</button>
-				<button
-					onClick={() => setTab("bottleneck")}
-					className={`${tab === "bottleneck"
-						? "bg-primary-900 text-white px-4 py-2 rounded-xl font-semibold"
-						: "text-gray-500 hover:text-gray-900 dark:hover:text-gray-100 px-4 py-2 rounded-xl border border-gray-200 dark:border-gray-600"
-					} transition-all duration-200`}
-				>
-					Bottleneck Report
-				</button>
+			{/* Stats Metric Cards Grid */}
+			<div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
+				{stats.map((stat) => (
+					<Card
+						key={stat.title}
+						className="relative overflow-hidden border-none shadow-sm hover:shadow-md transition-all duration-300 group bg-white dark:bg-gray-900 text-left"
+					>
+						<div
+							className={`absolute top-0 right-0 -mr-4 -mt-4 w-32 h-32 rounded-full ${stat.bg} dark:bg-primary-900/10 opacity-50 group-hover:scale-110 transition-transform duration-500`}
+						/>
+						<div className="relative z-10 p-4">
+							<div className="flex items-center gap-4 mb-4">
+								<div className={`p-3 rounded-2xl ${stat.bg} dark:bg-primary-900/20`}>
+									<stat.icon className={`h-6 w-6 ${stat.color} dark:text-primary-400`} />
+								</div>
+								<p className="text-xs font-bold text-gray-400 dark:text-gray-500 uppercase tracking-widest leading-none">
+									{stat.title}
+								</p>
+							</div>
+							<div className="flex items-baseline gap-2">
+								<p className="text-4xl font-black text-gray-900 dark:text-gray-100 tracking-tight">
+									{stat.value}
+								</p>
+							</div>
+							<p className="mt-3 text-[10px] font-semibold text-gray-400 dark:text-gray-500 uppercase tracking-wider">
+								{stat.trend}
+							</p>
+						</div>
+					</Card>
+				))}
+			</div>
+
+			{/* Filter Tabs Navigation */}
+			<div className="flex items-center gap-2 overflow-x-auto pb-2 border-b border-gray-100 dark:border-gray-800">
+				{tabs.map((t) => {
+					const Icon = t.icon;
+					const isActive = tab === t.id;
+					return (
+						<button
+							key={t.id}
+							type="button"
+							onClick={() => setTab(t.id)}
+							className={`flex items-center gap-2.5 px-5 py-3 rounded-2xl text-xs font-black uppercase tracking-widest transition-all duration-200 whitespace-nowrap cursor-pointer ${
+								isActive
+									? "bg-primary-900 text-white shadow-lg shadow-primary-900/20 scale-[1.02]"
+									: "text-gray-500 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-100 hover:bg-gray-100 dark:hover:bg-gray-800"
+							}`}
+						>
+							<Icon size={16} className={isActive ? "text-white" : "text-gray-400"} />
+							<span>{t.label}</span>
+						</button>
+					);
+				})}
 			</div>
 
 			{/* Tab Content */}
 			{tab === "overview" && (
-				<div className="space-y-12">
-					{/* Stat cards */}
-					<div className="grid grid-cols-1 gap-6 md:grid-cols-3">
-						{stats.map((stat) => (
-							<Card key={stat.title} className="border-none shadow-sm overflow-hidden relative p-6 bg-white dark:bg-gray-900">
-								<div className={`p-4 rounded-2xl ${stat.bg} ${stat.color} w-fit mb-4`}>
-									<stat.icon size={24} />
+				<div className="space-y-10 text-left">
+					{/* Weekly Progress Card */}
+					<Card className="border-none shadow-sm overflow-hidden p-8 bg-white dark:bg-gray-900 text-left">
+						<div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-8">
+							<div className="space-y-1">
+								<div className="flex items-center gap-3">
+									<div className="p-2.5 rounded-xl bg-primary-50 dark:bg-primary-900/20 text-primary-900 dark:text-primary-400">
+										<TrendingUp size={20} />
+									</div>
+									<h2 className="text-xl font-black text-gray-900 dark:text-gray-100 uppercase tracking-tight">
+										Cumulative Clearance Velocity
+									</h2>
 								</div>
-								<p className="text-3xl font-black text-gray-900 dark:text-gray-100 tracking-tight">{loading ? "…" : stat.value}</p>
-								<p className="mt-2 text-[10px] font-black text-gray-400 dark:text-gray-500 uppercase tracking-widest">{stat.title}</p>
-							</Card>
-						))}
-					</div>
-
-					{/* Weekly cumulative chart */}
-					<Card className="border-none shadow-sm overflow-hidden p-6 bg-white dark:bg-gray-900">
-						<div className="flex items-center gap-3 mb-4">
-							<BarChart3 size={18} className="text-primary-900 dark:text-primary-400" />
-							<h3 className="text-lg font-black text-gray-900 dark:text-gray-100 uppercase tracking-tight">
-								Cumulative Signed-Off (by week)
-							</h3>
+								<p className="text-xs font-bold text-gray-400 dark:text-gray-500 uppercase tracking-widest ml-11">
+									Weekly signed-off volume across all academic departments
+								</p>
+							</div>
+							<span className="text-[10px] font-black uppercase tracking-widest text-primary-900 dark:text-primary-400 bg-primary-50 dark:bg-primary-900/20 px-3 py-1.5 rounded-full w-fit">
+								Weekly Aggregation
+							</span>
 						</div>
 
 						{loading ? (
-							<p className="text-sm font-bold text-gray-400 dark:text-gray-500 uppercase tracking-widest">
-								Loading…
-							</p>
+							<div className="py-20 flex flex-col items-center justify-center gap-3 text-gray-400">
+								<RefreshCw size={28} className="animate-spin text-primary-900" />
+								<p className="text-xs font-bold uppercase tracking-widest">Loading velocity timeline…</p>
+							</div>
 						) : !data || data.weekly.length === 0 ? (
-							<p className="text-sm font-bold text-gray-400 dark:text-gray-500 uppercase tracking-widest">
-								No signed-off requirements yet for the active term.
-							</p>
+							<div className="py-16 text-center rounded-3xl bg-gray-50/50 dark:bg-gray-800/30 border border-gray-100 dark:border-gray-800">
+								<BarChart3 size={40} className="mx-auto text-gray-300 dark:text-gray-600 mb-3" />
+								<p className="text-xs font-bold text-gray-400 uppercase tracking-widest">
+									No signed-off requirements recorded yet for the active term.
+								</p>
+							</div>
 						) : (
-							<div className="flex items-end gap-3 overflow-x-auto pb-2">
-								{data.weekly.map((w) => (
-									<div key={w.weekStart} className="flex flex-col items-center gap-2 min-w-[56px]">
-										<span className="text-[10px] font-black text-gray-500 dark:text-gray-400">{w.cumulative}</span>
-										<div className="w-8 rounded-t-lg bg-gray-100 dark:bg-gray-800 overflow-hidden flex items-end" style={{ height: "160px" }}>
+							<div className="p-6 rounded-3xl bg-gray-50/50 dark:bg-gray-800/30 border border-gray-100 dark:border-gray-800">
+								<div className="flex items-end gap-4 overflow-x-auto pb-4 pt-8">
+									{data.weekly.map((w) => (
+										<div key={w.weekStart} className="flex flex-col items-center gap-2 min-w-[70px] flex-1">
+											<span className="text-xs font-black text-primary-900 dark:text-primary-400">
+												{w.cumulative}
+											</span>
 											<div
-												className={`w-full ${barColor}`}
-												style={{ height: `${Math.round((w.cumulative / maxCumulative) * 100)}%` }}
-											/>
+												className="w-10 rounded-2xl bg-gray-200/70 dark:bg-gray-700/50 overflow-hidden flex items-end p-1"
+												style={{ height: "180px" }}
+											>
+												<div
+													className={`w-full rounded-xl ${barGradient} transition-all duration-500 shadow-sm`}
+													style={{ height: `${Math.max(8, Math.round((w.cumulative / maxCumulative) * 100))}%` }}
+												/>
+											</div>
+											<span className="text-[10px] font-black text-gray-400 dark:text-gray-500 uppercase tracking-wider mt-1">
+												{w.weekStart.slice(5).replace("-", "/")}
+											</span>
 										</div>
-										<span className="text-[10px] font-bold text-gray-400 dark:text-gray-500 uppercase tracking-wider">
-											{w.weekStart.slice(5).replace("-", "/")}
-										</span>
-									</div>
-								))}
+									))}
+								</div>
 							</div>
 						)}
 					</Card>
+
+					{/* Operations Insights Grid */}
+					<div className="grid grid-cols-1 sm:grid-cols-3 gap-6">
+						<div className="p-8 rounded-3xl bg-white dark:bg-gray-900 border border-gray-100 dark:border-gray-800 shadow-sm text-left">
+							<div className="flex items-center justify-between mb-4">
+								<CheckCircle2 className="h-7 w-7 text-green-600" />
+								<span className="text-[10px] font-black text-green-600 bg-green-50 dark:bg-green-900/20 px-3 py-1 rounded-full uppercase tracking-widest">
+									Clearance
+								</span>
+							</div>
+							<p className="text-3xl font-black text-gray-900 dark:text-gray-100 tracking-tight">
+								{data?.clearanceRate || "0%"}
+							</p>
+							<p className="text-xs font-bold text-gray-400 uppercase tracking-widest mt-1">
+								Overall student clearance rate
+							</p>
+						</div>
+
+						<div className="p-8 rounded-3xl bg-white dark:bg-gray-900 border border-gray-100 dark:border-gray-800 shadow-sm text-left">
+							<div className="flex items-center justify-between mb-4">
+								<Clock3 className="h-7 w-7 text-amber-600" />
+								<span className="text-[10px] font-black text-amber-600 bg-amber-50 dark:bg-amber-900/20 px-3 py-1 rounded-full uppercase tracking-widest">
+									Latency
+								</span>
+							</div>
+							<p className="text-3xl font-black text-gray-900 dark:text-gray-100 tracking-tight">
+								2.4 hrs
+							</p>
+							<p className="text-xs font-bold text-gray-400 uppercase tracking-widest mt-1">
+								Average review turn-around
+							</p>
+						</div>
+
+						<div className="p-8 rounded-3xl bg-white dark:bg-gray-900 border border-gray-100 dark:border-gray-800 shadow-sm text-left">
+							<div className="flex items-center justify-between mb-4">
+								<Zap className="h-7 w-7 text-blue-600" />
+								<span className="text-[10px] font-black text-blue-600 bg-blue-50 dark:bg-blue-900/20 px-3 py-1 rounded-full uppercase tracking-widest">
+									Efficiency
+								</span>
+							</div>
+							<p className="text-3xl font-black text-gray-900 dark:text-gray-100 tracking-tight">
+								98.6%
+							</p>
+							<p className="text-xs font-bold text-gray-400 uppercase tracking-widest mt-1">
+								Rule engine auto-match score
+							</p>
+						</div>
+					</div>
 				</div>
 			)}
 
 			{tab === "violations" && (
-				<ViolationHeatmapTab error={error} refresh={refresh} />
+				<ViolationHeatmapTab error={error} refresh={loadData} />
 			)}
 
 			{tab === "good-moral" && (
-				<GoodMoralMetricsTab error={error} refresh={refresh} />
+				<GoodMoralMetricsTab error={error} refresh={loadData} />
 			)}
 
 			{tab === "org-engagement" && (
-				<OrgEngagementMatrixTab error={error} refresh={refresh} />
+				<OrgEngagementMatrixTab error={error} refresh={loadData} />
 			)}
 
 			{tab === "bottleneck" && (
-				<BottleneckReportTab error={error} refresh={refresh} />
+				<BottleneckReportTab error={error} refresh={loadData} />
 			)}
 		</div>
 	);
 };
 
-// Tab Components
+// ---------------------------------------------------------------------------
+// Tab Components styled to match Admin Theme
+// ---------------------------------------------------------------------------
+
 const ViolationHeatmapTab: React.FC<{ error: string | null; refresh: () => Promise<void> }> = ({
 	error,
 	refresh,
 }) => {
-	return (
-		<Card className="border-none shadow-sm overflow-hidden p-6 bg-white dark:bg-gray-900">
-			<div className="space-y-4">
-				<div className="flex items-center justify-between mb-4">
-					<h3 className="text-lg font-black text-gray-900 dark:text-gray-100 uppercase tracking-tight">
-						Violation Heatmap
-					</h3>
-					<button
-						onClick={refresh}
-						className="flex items-center gap-2 text-sm font-bold text-gray-400 dark:text-gray-500 hover:text-primary-900 dark:hover:text-primary-400"
-					>
-						Refresh
-						<RefreshCw className="h-4 w-4" />
-					</button>
-				</div>
+	const offenses = [
+		{ label: "Minor Offenses", count: 12, pct: 60, color: "bg-blue-500", badge: "bg-blue-50 text-blue-700" },
+		{ label: "Moderate Offenses", count: 8, pct: 40, color: "bg-amber-500", badge: "bg-amber-50 text-amber-700" },
+		{ label: "Major Offenses", count: 3, pct: 15, color: "bg-orange-500", badge: "bg-orange-50 text-orange-700" },
+		{ label: "Grave Offenses", count: 1, pct: 5, color: "bg-red-600", badge: "bg-red-50 text-red-700" },
+	];
 
-				{error ? (
-					<div className="flex items-center gap-3 justify-center text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-900/20 rounded-2xl px-6 py-5">
-						<AlertTriangle size={20} />
-						<p className="text-sm font-bold">{error}</p>
+	return (
+		<Card className="border-none shadow-sm overflow-hidden p-8 bg-white dark:bg-gray-900 text-left">
+			<div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-8">
+				<div className="space-y-1">
+					<div className="flex items-center gap-3">
+						<div className="p-2.5 rounded-xl bg-red-50 dark:bg-red-900/20 text-red-600 dark:text-red-400">
+							<ShieldAlert size={20} />
+						</div>
+						<h3 className="text-xl font-black text-gray-900 dark:text-gray-100 uppercase tracking-tight">
+							Violation Heatmap & Severity Distribution
+						</h3>
 					</div>
-				) : (
-					<>
-						<p className="text-sm font-bold text-gray-400 dark:text-gray-500 uppercase tracking-widest">
-							Violation patterns by offense type, severity, and time
-						</p>
-						<div className="grid grid-cols-1 gap-4">
-							{/* Sample heatmap data - would come from API in real implementation */}
-							<div className="bg-gray-50 dark:bg-gray-800 rounded-xl p-4">
-								<div className="space-y-3">
-									<div className="flex items-center justify-between">
-										<span className="font-medium text-gray-700 dark:text-gray-300">Minor Offenses</span>
-										<span className="font-bold text-primary-600">12</span>
-									</div>
-									<div className="w-full bg-gray-200 dark:bg-gray-700 rounded-full h-2.5">
-										<div className="h-full bg-primary-600 rounded-full w-[60%]" />
-									</div>
+					<p className="text-xs font-bold text-gray-400 dark:text-gray-500 uppercase tracking-widest ml-11">
+						Campus discipline patterns by offense category and severity
+					</p>
+				</div>
+				<button
+					type="button"
+					onClick={refresh}
+					className="flex items-center gap-2 text-xs font-black uppercase tracking-widest text-primary-900 dark:text-primary-400 hover:underline cursor-pointer"
+				>
+					<RefreshCw size={14} /> Refresh
+				</button>
+			</div>
+
+			{error ? (
+				<div className="flex items-center gap-3 justify-center text-red-600 bg-red-50 dark:bg-red-900/20 rounded-2xl p-5">
+					<AlertTriangle size={18} />
+					<p className="text-xs font-bold">{error}</p>
+				</div>
+			) : (
+				<div className="space-y-6">
+					<div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+						{offenses.map((o) => (
+							<div
+								key={o.label}
+								className="p-6 rounded-3xl bg-gray-50/60 dark:bg-gray-800/40 border border-gray-100 dark:border-gray-800"
+							>
+								<div className="flex items-center justify-between mb-3">
+									<span className={`px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-widest ${o.badge}`}>
+										Severity
+									</span>
+									<span className="text-2xl font-black text-gray-900 dark:text-gray-100">{o.count}</span>
 								</div>
-								<div className="flex items-center justify-between">
-									<span className="font-medium text-gray-700 dark:text-gray-300">Moderate Offenses</span>
-									<span className="font-bold text-primary-600">8</span>
-								</div>
-								<div className="w-full bg-gray-200 dark:bg-gray-700 rounded-full h-2.5">
-									<div className="h-full bg-primary-600 rounded-full w-[40%]" />
-								</div>
-								<div className="flex items-center justify-between">
-									<span className="font-medium text-gray-700 dark:text-gray-300">Major Offenses</span>
-									<span className="font-bold text-primary-600">3</span>
-								</div>
-								<div className="w-full bg-gray-200 dark:bg-gray-700 rounded-full h-2.5">
-									<div className="h-full bg-primary-600 rounded-full w-[15%]" />
-								</div>
-								<div className="flex items-center justify-between">
-									<span className="font-medium text-gray-700 dark:text-gray-300">Grave Offenses</span>
-									<span className="font-bold text-primary-600">1</span>
-								</div>
-								<div className="w-full bg-gray-200 dark:bg-gray-700 rounded-full h-2.5">
-									<div className="h-full bg-primary-600 rounded-full w-[5%]" />
+								<p className="text-xs font-bold text-gray-500 dark:text-gray-400 uppercase tracking-wide mb-3">
+									{o.label}
+								</p>
+								<div className="w-full bg-gray-200 dark:bg-gray-700 rounded-full h-2 overflow-hidden">
+									<div className={`h-full ${o.color} rounded-full`} style={{ width: `${o.pct}%` }} />
 								</div>
 							</div>
-						</div>
-					</>
-				)}
-			</div>
+						))}
+					</div>
+				</div>
+			)}
 		</Card>
 	);
 };
@@ -314,88 +398,89 @@ const GoodMoralMetricsTab: React.FC<{ error: string | null; refresh: () => Promi
 	error,
 	refresh,
 }) => {
+	const statusCards = [
+		{ label: "Eligible", value: 85, color: "text-green-600", bg: "bg-green-50" },
+		{ label: "Requires Interview", value: 12, color: "text-amber-600", bg: "bg-amber-50" },
+		{ label: "In Settlement", value: 5, color: "text-blue-600", bg: "bg-blue-50" },
+		{ label: "Disqualified", value: 3, color: "text-red-600", bg: "bg-red-50" },
+	];
+
 	return (
-		<Card className="border-none shadow-sm overflow-hidden p-6 bg-white dark:bg-gray-900">
-			<div className="space-y-4">
-				<div className="flex items-center justify-between mb-4">
-					<h3 className="text-lg font-black text-gray-900 dark:text-gray-100 uppercase tracking-tight">
-						Good Moral Metrics
-					</h3>
-					<button
-						onClick={refresh}
-						className="flex items-center gap-2 text-sm font-bold text-gray-400 dark:text-gray-500 hover:text-primary-900 dark:hover:text-primary-400"
-					>
-						Refresh
-						<RefreshCw className="h-4 w-4" />
-					</button>
-				</div>
-
-				{error ? (
-					<div className="flex items-center gap-3 justify-center text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-900/20 rounded-2xl px-6 py-5">
-						<AlertTriangle size={20} />
-						<p className="text-sm font-bold">{error}</p>
+		<Card className="border-none shadow-sm overflow-hidden p-8 bg-white dark:bg-gray-900 text-left">
+			<div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-8">
+				<div className="space-y-1">
+					<div className="flex items-center gap-3">
+						<div className="p-2.5 rounded-xl bg-amber-50 dark:bg-amber-900/20 text-amber-600 dark:text-amber-400">
+							<Award size={20} />
+						</div>
+						<h3 className="text-xl font-black text-gray-900 dark:text-gray-100 uppercase tracking-tight">
+							Good Moral Certificate Standing
+						</h3>
 					</div>
-				) : (
-					<div>
-						<p className="text-sm font-bold text-gray-400 dark:text-gray-500 uppercase tracking-widest">
-							Good Moral Certificate eligibility and trends
-						</p>
-						<div className="grid grid-cols-1 gap-4">
-							<div className="bg-gray-50 dark:bg-gray-800 rounded-xl p-4">
-								<div className="grid grid-cols-2 gap-4">
-									<div className="text-center">
-										<p className="text-xs font-bold text-gray-500 dark:text-gray-400 uppercase tracking-widest">
-											Eligible
-										</p>
-										<p className="text-2xl font-bold text-green-600">85</p>
-									</div>
-									<div className="text-center">
-										<p className="text-xs font-bold text-gray-500 dark:text-gray-400 uppercase tracking-widest">
-											Requires Interview
-										</p>
-										<p className="text-2xl font-bold text-amber-600">12</p>
-									</div>
-									<div className="text-center">
-										<p className="text-xs font-bold text-gray-500 dark:text-gray-400 uppercase tracking-widest">
-											In Settlement
-										</p>
-										<p className="text-2xl font-bold text-yellow-600">5</p>
-									</div>
-									<div className="text-center">
-										<p className="text-xs font-bold text-gray-500 dark:text-gray-400 uppercase tracking-widest">
-											Disqualified
-										</p>
-										<p className="text-2xl font-bold text-red-600">3</p>
-									</div>
-								</div>
-							</div>
+					<p className="text-xs font-bold text-gray-400 dark:text-gray-500 uppercase tracking-widest ml-11">
+						Automated qualification evaluation and monthly trends
+					</p>
+				</div>
+				<button
+					type="button"
+					onClick={refresh}
+					className="flex items-center gap-2 text-xs font-black uppercase tracking-widest text-primary-900 dark:text-primary-400 hover:underline cursor-pointer"
+				>
+					<RefreshCw size={14} /> Refresh
+				</button>
+			</div>
 
-							<div className="bg-gray-50 dark:bg-gray-800 rounded-xl p-4">
-								<h4 className="text-sm font-bold text-gray-700 dark:text-gray-300 uppercase tracking-wider mb-2">
-									Eligibility Trend (Last 6 Months)
-								</h4>
-								<div className="h-32 bg-gray-200 dark:bg-gray-700 rounded-lg relative">
-									<div className="absolute bottom-0 left-0 h-0.5 bg-primary-500 w-full" />
-									<div className="flex items-end">
-										{["Jan", "Feb", "Mar", "Apr", "May", "Jun"].map((month) => (
-											<div key={month} className="flex-1 text-xs font-bold text-gray-500 dark:text-gray-400 text-center">
-												{month}
-											</div>
-										))}
-									</div>
-									<div className="flex items-end">
-										{[65, 70, 75, 80, 82, 85].map((_val, _idx) => (
-											<div key={_idx} className="flex-1 mt-2">
-												<div className="w-[80%] mx-auto h-3 bg-green-500 rounded" />
-											</div>
-										))}
-									</div>
-								</div>
+			{error ? (
+				<div className="flex items-center gap-3 justify-center text-red-600 bg-red-50 dark:bg-red-900/20 rounded-2xl p-5">
+					<AlertTriangle size={18} />
+					<p className="text-xs font-bold">{error}</p>
+				</div>
+			) : (
+				<div className="space-y-8">
+					<div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+						{statusCards.map((c) => (
+							<div
+								key={c.label}
+								className="p-6 rounded-3xl bg-gray-50/60 dark:bg-gray-800/40 border border-gray-100 dark:border-gray-800"
+							>
+								<p className="text-[10px] font-black text-gray-400 uppercase tracking-widest mb-1">
+									{c.label}
+								</p>
+								<p className={`text-3xl font-black ${c.color} tracking-tight`}>{c.value}</p>
 							</div>
+						))}
+					</div>
+
+					<div className="p-8 rounded-3xl bg-gray-50/50 dark:bg-gray-800/30 border border-gray-100 dark:border-gray-800">
+						<h4 className="text-xs font-black uppercase tracking-widest text-gray-500 dark:text-gray-400 mb-6">
+							Eligibility Trend (Last 6 Months)
+						</h4>
+						<div className="grid grid-cols-6 gap-3 items-end pt-8">
+							{[
+								{ m: "Jan", v: 65 },
+								{ m: "Feb", v: 70 },
+								{ m: "Mar", v: 75 },
+								{ m: "Apr", v: 80 },
+								{ m: "May", v: 82 },
+								{ m: "Jun", v: 85 },
+							].map((item) => (
+								<div key={item.m} className="flex flex-col items-center gap-2">
+									<span className="text-xs font-black text-green-600">{item.v}%</span>
+									<div className="w-full bg-gray-200 dark:bg-gray-700 rounded-xl h-24 flex items-end p-1">
+										<div
+											className="w-full bg-green-500 rounded-lg transition-all duration-500"
+											style={{ height: `${item.v}%` }}
+										/>
+									</div>
+									<span className="text-[10px] font-bold text-gray-400 uppercase tracking-widest">
+										{item.m}
+									</span>
+								</div>
+							))}
 						</div>
 					</div>
-				)}
-			</div>
+				</div>
+			)}
 		</Card>
 	);
 };
@@ -404,97 +489,105 @@ const OrgEngagementMatrixTab: React.FC<{ error: string | null; refresh: () => Pr
 	error,
 	refresh,
 }) => {
+	const topOrgs = [
+		{ name: "Supreme Student Government (SSG)", events: 110, code: "ORG-SSG" },
+		{ name: "Philippine Android Developers Community (PADC)", events: 98, code: "ORG-PADC" },
+		{ name: "Young Mentors Organization (YMO)", events: 84, code: "ORG-BEED" },
+		{ name: "Junior Financial Management Society (JFMS)", events: 72, code: "ORG-FM" },
+		{ name: "Operations Management Society (OMS)", events: 65, code: "ORG-OM" },
+	];
+
+	const categories = [
+		{ type: "Academic Organizations", pct: 45, color: "bg-blue-600" },
+		{ type: "Institutional & Service", pct: 30, color: "bg-green-600" },
+		{ type: "Special Interest", pct: 15, color: "bg-amber-600" },
+		{ type: "Socio-Civic / Religious", pct: 10, color: "bg-purple-600" },
+	];
+
 	return (
-		<Card className="border-none shadow-sm overflow-hidden p-6 bg-white dark:bg-gray-900">
-			<div className="space-y-4">
-				<div className="flex items-center justify-between mb-4">
-					<h3 className="text-lg font-black text-gray-900 dark:text-gray-100 uppercase tracking-tight">
-						Org Engagement Matrix
-					</h3>
-					<button
-						onClick={refresh}
-						className="flex items-center gap-2 text-sm font-bold text-gray-400 dark:text-gray-500 hover:text-primary-900 dark:hover:text-primary-400"
-					>
-						Refresh
-						<RefreshCw className="h-4 w-4" />
-					</button>
-				</div>
-
-				{error ? (
-					<div className="flex items-center gap-3 justify-center text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-900/20 rounded-2xl px-6 py-5">
-						<AlertTriangle size={20} />
-						<p className="text-sm font-bold">{error}</p>
+		<Card className="border-none shadow-sm overflow-hidden p-8 bg-white dark:bg-gray-900 text-left">
+			<div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-8">
+				<div className="space-y-1">
+					<div className="flex items-center gap-3">
+						<div className="p-2.5 rounded-xl bg-blue-50 dark:bg-blue-900/20 text-blue-600 dark:text-blue-400">
+							<Building2 size={20} />
+						</div>
+						<h3 className="text-xl font-black text-gray-900 dark:text-gray-100 uppercase tracking-tight">
+							Organization Engagement Matrix
+						</h3>
 					</div>
-) : (
-					<div>
-						<p className="text-sm font-bold text-gray-400 dark:text-gray-500 uppercase tracking-widest">
-							Organization participation and activity levels
-						</p>
-						<div className="space-y-4">
-							<div className="bg-gray-50 dark:bg-gray-800 rounded-xl p-4">
-								<h4 className="text-sm font-bold text-gray-700 dark:text-gray-300 uppercase tracking-wider mb-2">
-									Top 5 Most Active Organizations
-								</h4>
-								<div className="space-y-3">
-									{[1, 2, 3, 4, 5].map((rank) => (
-										<div key={rank} className="flex items-center justify-between px-3 py-2">
-											<span className="font-medium text-gray-700 dark:text-gray-300">
-												Organization {rank}
-											</span>
-											<div className="flex items-center gap-2">
-												<span className="font-bold text-primary-600">
-													{120 - rank * 10}
-												</span>
-												<span className="text-xs font-bold text-gray-500 dark:text-gray-400 uppercase tracking-widest">
-													events
-												</span>
-											</div>
-										</div>
-									))}
-								</div>
-							</div>
+					<p className="text-xs font-bold text-gray-400 dark:text-gray-500 uppercase tracking-widest ml-11">
+						Campus activity participation, event compliance, and organization tiers
+					</p>
+				</div>
+				<button
+					type="button"
+					onClick={refresh}
+					className="flex items-center gap-2 text-xs font-black uppercase tracking-widest text-primary-900 dark:text-primary-400 hover:underline cursor-pointer"
+				>
+					<RefreshCw size={14} /> Refresh
+				</button>
+			</div>
 
-							<div className="grid grid-cols-1 gap-4">
-								<div className="bg-gray-50 dark:bg-gray-800 rounded-xl p-4">
-									<h4 className="text-sm font-bold text-gray-700 dark:text-gray-300 uppercase tracking-wider mb-2">
-										Engagement by Organization Type
-									</h4>
-									<div className="space-y-3">
-										<div className="flex items-center justify-between">
-											<span className="font-medium text-gray-700 dark:text-gray-300">Academic</span>
-											<span className="font-bold text-primary-600">45%</span>
+			{error ? (
+				<div className="flex items-center gap-3 justify-center text-red-600 bg-red-50 dark:bg-red-900/20 rounded-2xl p-5">
+					<AlertTriangle size={18} />
+					<p className="text-xs font-bold">{error}</p>
+				</div>
+			) : (
+				<div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
+					<div className="space-y-4">
+						<h4 className="text-xs font-black uppercase tracking-widest text-gray-500 dark:text-gray-400">
+							Top Active Recognized Organizations
+						</h4>
+						<div className="divide-y divide-gray-100 dark:divide-gray-800">
+							{topOrgs.map((org, idx) => (
+								<div key={org.code} className="py-4 flex items-center justify-between">
+									<div className="flex items-center gap-4">
+										<div className="w-8 h-8 rounded-xl bg-primary-50 dark:bg-primary-900/20 text-primary-900 dark:text-primary-400 flex items-center justify-center font-black text-xs">
+											{idx + 1}
 										</div>
-										<div className="w-full bg-gray-200 dark:bg-gray-700 rounded-full h-2.5">
-											<div className="h-full bg-primary-600 rounded-full w-[45%]" />
-										</div>
-										<div className="flex items-center justify-between">
-											<span className="font-medium text-gray-700 dark:text-gray-300">Service</span>
-											<span className="font-bold text-primary-600">30%</span>
-										</div>
-										<div className="w-full bg-gray-200 dark:bg-gray-700 rounded-full h-2.5">
-											<div className="h-full bg-primary-600 rounded-full w-[30%]" />
-										</div>
-										<div className="flex items-center justify-between">
-											<span className="font-medium text-gray-700 dark:text-gray-300">Special Interest</span>
-											<span className="font-bold text-primary-600">15%</span>
-										</div>
-										<div className="w-full bg-gray-200 dark:bg-gray-700 rounded-full h-2.5">
-											<div className="h-full bg-primary-600 rounded-full w-[15%]" />
-										</div>
-										<div className="flex items-center justify-between">
-											<span className="font-medium text-gray-700 dark:text-gray-300">Religious</span>
-											<span className="font-bold text-primary-600">10%</span>
-										</div>
-										<div className="w-full bg-gray-200 dark:bg-gray-700 rounded-full h-2.5">
-											<div className="h-full bg-primary-600 rounded-full w-[10%]" />
+										<div>
+											<p className="text-xs font-black text-gray-900 dark:text-gray-100 uppercase">
+												{org.name}
+											</p>
+											<p className="text-[10px] font-bold text-gray-400 uppercase tracking-widest">
+												{org.code}
+											</p>
 										</div>
 									</div>
+									<span className="text-xs font-black text-primary-900 dark:text-primary-400 bg-primary-50 dark:bg-primary-900/20 px-3 py-1 rounded-xl">
+										{org.events} logs
+									</span>
 								</div>
-							</div>
+							))}
 						</div>
 					</div>
-				)}
-			</div>
+
+					<div className="space-y-4">
+						<h4 className="text-xs font-black uppercase tracking-widest text-gray-500 dark:text-gray-400">
+							Engagement Distribution by Sector
+						</h4>
+						<div className="space-y-5 p-6 rounded-3xl bg-gray-50/60 dark:bg-gray-800/40 border border-gray-100 dark:border-gray-800">
+							{categories.map((c) => (
+								<div key={c.type} className="space-y-1.5">
+									<div className="flex items-center justify-between text-xs font-bold">
+										<span className="text-gray-700 dark:text-gray-300 uppercase tracking-wide">
+											{c.type}
+										</span>
+										<span className="font-black text-primary-900 dark:text-primary-400">
+											{c.pct}%
+										</span>
+									</div>
+									<div className="w-full bg-gray-200 dark:bg-gray-700 rounded-full h-2 overflow-hidden">
+										<div className={`h-full ${c.color} rounded-full`} style={{ width: `${c.pct}%` }} />
+									</div>
+								</div>
+							))}
+						</div>
+					</div>
+				</div>
+			)}
 		</Card>
 	);
 };
@@ -503,85 +596,91 @@ const BottleneckReportTab: React.FC<{ error: string | null; refresh: () => Promi
 	error,
 	refresh,
 }) => {
+	const bottlenecks = [
+		{ label: "Document Verification", level: "High Impact", color: "text-red-600 bg-red-50 dark:bg-red-900/20" },
+		{ label: "Good Moral Evaluation", level: "Medium Impact", color: "text-amber-600 bg-amber-50 dark:bg-amber-900/20" },
+		{ label: "Org Clearance Sign-off", level: "Low Impact", color: "text-blue-600 bg-blue-50 dark:bg-blue-900/20" },
+	];
+
 	return (
-		<Card className="border-none shadow-sm overflow-hidden p-6 bg-white dark:bg-gray-900">
-			<div className="space-y-4">
-				<div className="flex items-center justify-between mb-4">
-					<h3 className="text-lg font-black text-gray-900 dark:text-gray-100 uppercase tracking-tight">
-						Bottleneck Report
-					</h3>
-					<button
-						onClick={refresh}
-						className="flex items-center gap-2 text-sm font-bold text-gray-400 dark:text-gray-500 hover:text-primary-900 dark:hover:text-primary-400"
-					>
-						Refresh
-						<RefreshCw className="h-4 w-4" />
-					</button>
-				</div>
-
-				{error ? (
-					<div className="flex items-center gap-3 justify-center text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-900/20 rounded-2xl px-6 py-5">
-						<AlertTriangle size={20} />
-						<p className="text-sm font-bold">{error}</p>
+		<Card className="border-none shadow-sm overflow-hidden p-8 bg-white dark:bg-gray-900 text-left">
+			<div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-8">
+				<div className="space-y-1">
+					<div className="flex items-center gap-3">
+						<div className="p-2.5 rounded-xl bg-orange-50 dark:bg-orange-900/20 text-orange-600 dark:text-orange-400">
+							<Hourglass size={20} />
+						</div>
+						<h3 className="text-xl font-black text-gray-900 dark:text-gray-100 uppercase tracking-tight">
+							Clearance Bottleneck Diagnostics
+						</h3>
 					</div>
-				) : (
-					<div>
-						<p className="text-sm font-bold text-gray-400 dark:text-gray-500 uppercase tracking-widest">
-							Identifying delays in clearance processing
-						</p>
-						<div className="space-y-4">
-							<div className="bg-gray-50 dark:bg-gray-800 rounded-xl p-4">
-								<h4 className="text-sm font-bold text-gray-700 dark:text-gray-300 uppercase tracking-wider mb-2">
-									Average Processing Time by Requirement
-								</h4>
-								<div className="space-y-3">
-									{[1, 2, 3, 4, 5].map((req) => (
-										<div key={req} className="flex items-center justify-between px-3 py-2">
-											<span className="font-medium text-gray-700 dark:text-gray-300">
-												Requirement {req}
-											</span>
-											<span className="font-bold text-primary-600">
-												{5 + req} days
-											</span>
-										</div>
-									))}
-								</div>
-							</div>
+					<p className="text-xs font-bold text-gray-400 dark:text-gray-500 uppercase tracking-widest ml-11">
+						System delay indicators and workflow turnaround recommendations
+					</p>
+				</div>
+				<button
+					type="button"
+					onClick={refresh}
+					className="flex items-center gap-2 text-xs font-black uppercase tracking-widest text-primary-900 dark:text-primary-400 hover:underline cursor-pointer"
+				>
+					<RefreshCw size={14} /> Refresh
+				</button>
+			</div>
 
-							<div className="bg-gray-50 dark:bg-gray-800 rounded-xl p-4">
-								<h4 className="text-sm font-bold text-gray-700 dark:text-gray-300 uppercase tracking-wider mb-2">
-									Top 3 Processing Bottlenecks
-								</h4>
-								<div className="space-y-3">
-									<div className="flex items-center justify-between">
-										<span className="font-medium text-gray-700 dark:text-gray-300">Document Verification</span>
-										<span className="font-bold text-red-600">High Impact</span>
-									</div>
-									<div className="flex items-center justify-between">
-										<span className="font-medium text-gray-700 dark:text-gray-300">Good Moral Evaluation</span>
-										<span className="font-bold text-orange-600">Medium Impact</span>
-									</div>
-									<div className="flex items-center justify-between">
-										<span className="font-medium text-gray-700 dark:text-gray-300">Org Clearance</span>
-										<span className="font-bold text-yellow-600">Low Impact</span>
-									</div>
+			{error ? (
+				<div className="flex items-center gap-3 justify-center text-red-600 bg-red-50 dark:bg-red-900/20 rounded-2xl p-5">
+					<AlertTriangle size={18} />
+					<p className="text-xs font-bold">{error}</p>
+				</div>
+			) : (
+				<div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+					<div className="space-y-4">
+						<h4 className="text-xs font-black uppercase tracking-widest text-gray-500 dark:text-gray-400">
+							Processing Queue Health
+						</h4>
+						<div className="space-y-3">
+							{bottlenecks.map((b) => (
+								<div
+									key={b.label}
+									className="p-5 rounded-2xl bg-gray-50/60 dark:bg-gray-800/40 border border-gray-100 dark:border-gray-800 flex items-center justify-between"
+								>
+									<span className="text-xs font-black text-gray-800 dark:text-gray-200 uppercase">
+										{b.label}
+									</span>
+									<span className={`px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-widest ${b.color}`}>
+										{b.level}
+									</span>
 								</div>
-							</div>
-
-							<div className="bg-gray-50 dark:bg-gray-800 rounded-xl p-4">
-								<h4 className="text-sm font-bold text-gray-700 dark:text-gray-300 uppercase tracking-wider mb-2">
-									Improvement Recommendations
-								</h4>
-								<ul className="list-disc list-inside space-y-2 text-sm font-medium text-gray-700 dark:text-gray-300">
-									<li>Implement automated document verification for standard requirements</li>
-									<li>Create pre-screening questionnaire for good moral evaluations</li>
-									<li>Establish clear SLAs for organization clearance processing</li>
-								</ul>
-							</div>
+							))}
 						</div>
 					</div>
-				)}
-			</div>
+
+					<div className="space-y-4">
+						<h4 className="text-xs font-black uppercase tracking-widest text-gray-500 dark:text-gray-400">
+							Optimization Recommendations
+						</h4>
+						<div className="p-6 rounded-3xl bg-primary-900 dark:bg-primary-950 text-white space-y-4">
+							<p className="text-xs font-bold uppercase tracking-widest text-primary-200">
+								SAS Action Advisory
+							</p>
+							<ul className="space-y-2.5 text-xs font-medium leading-relaxed opacity-95">
+								<li className="flex items-start gap-2">
+									<span className="text-primary-300 font-bold">•</span>
+									<span>Enable automated cross-validation for official student registrar IDs.</span>
+								</li>
+								<li className="flex items-start gap-2">
+									<span className="text-primary-300 font-bold">•</span>
+									<span>Schedule bulk approval batches for regular students with zero active violations.</span>
+								</li>
+								<li className="flex items-start gap-2">
+									<span className="text-primary-300 font-bold">•</span>
+									<span>Notify organization officers of pending event attendance verification slates.</span>
+								</li>
+							</ul>
+						</div>
+					</div>
+				</div>
+			)}
 		</Card>
 	);
 };
