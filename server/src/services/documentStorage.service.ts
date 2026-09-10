@@ -97,3 +97,23 @@ export async function downloadRequirementDocument(url: string): Promise<Buffer> 
   const storage = await resolveStorage();
   return storage.download(keyFromDocumentUrl(url));
 }
+
+export function archiveDocumentKey(fileName: string): string {
+  return `archive/${randomUUID()}-${sanitizeFileName(fileName)}`;
+}
+
+export async function storeArchiveDocument(
+  fileName: string,
+  body: Buffer,
+  contentType?: string
+): Promise<StoredDocument> {
+  const safe = sanitizeFileName(fileName);
+  const storage = await resolveStorage();
+  const { url } = await storage.upload(archiveDocumentKey(safe), body, contentType);
+  return { url, fileName: safe, storage: isDocStorageConfigured() ? 's3' : 'local' };
+}
+
+export async function downloadArchiveDocument(url: string): Promise<Buffer> {
+  const storage = await resolveStorage();
+  return storage.download(keyFromDocumentUrl(url));
+}

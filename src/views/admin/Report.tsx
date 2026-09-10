@@ -1,10 +1,12 @@
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import { Card, Select, Badge } from "flowbite-react";
-import { Download, FileBarChart, FileText, Search, Filter, ExternalLink, FileInput, Database, ChevronLeft, Loader2 } from "lucide-react";
+import { Download, FileBarChart, FileText, Search, Filter, ExternalLink, FileInput, Database, ChevronLeft, Loader2, UploadCloud } from "lucide-react";
 import ReportViewerModal from "../../components/admin/ReportViewerModal";
 import GrandTable, { type GrandTableColumn } from "../../components/admin/report/GrandTable";
+import { useAuth } from "../../context/AuthContext";
 import {
 	api,
+	type ArchiveDocumentItem,
 	type ComplianceRosterRow,
 	type ReportLedgerClearance,
 	type ReportLedgerDocSubmission,
@@ -19,6 +21,7 @@ import {
 
 interface OrganizationReport {
 	id: string;
+	sourceId: string;
 	name: string;
 	orgName: string;
 	category: string;
@@ -28,42 +31,6 @@ interface OrganizationReport {
 	status: string;
 	description: string;
 }
-
-const orgReports: OrganizationReport[] = [
-	{
-		id: "DOC-2026-001",
-		name: "Annual Activity Proposal",
-		orgName: "SSG",
-		category: "Student Government",
-		uploadDate: "May 24, 2026",
-		fileSize: "2.4 MB",
-		fileType: "PDF",
-		status: "Verified",
-		description: "Comprehensive breakdown of planned campus-wide events and budget allocations for the upcoming academic year.",
-	},
-	{
-		id: "DOC-2026-002",
-		name: "IT Workshop Liquidation",
-		orgName: "PADC",
-		category: "BSIT",
-		uploadDate: "May 22, 2026",
-		fileSize: "1.1 MB",
-		fileType: "XLSX",
-		status: "Pending",
-		description: "Financial report and receipt documentation for the 'Cloud Fundamentals' seminar held at the Multi-purpose Hall.",
-	},
-	{
-		id: "DOC-2026-003",
-		name: "Membership Registry Update",
-		orgName: "OM",
-		category: "BSBA-OM",
-		uploadDate: "May 20, 2026",
-		fileSize: "850 KB",
-		fileType: "PDF",
-		status: "Verified",
-		description: "Updated list of active officers and registered members for the second semester of 2026.",
-	},
-];
 
 const statusStyles: Record<string, string> = {
 	Verified: "bg-green-50 text-green-700 ring-green-600/20 dark:bg-green-900/20 dark:text-green-500 dark:ring-green-400/20",
@@ -126,6 +93,38 @@ function formatDate(iso: string | null): string {
 	return d.toLocaleDateString(undefined, { year: "numeric", month: "short", day: "numeric" });
 }
 
+function formatBytes(bytes: number | null | undefined): string {
+	if (!bytes) return "—";
+	const kb = bytes / 1024;
+	if (kb < 1024) return `${kb.toFixed(0)} KB`;
+	return `${(kb / 1024).toFixed(1)} MB`;
+}
+
+function fileExtension(name: string): string {
+	const dot = name.lastIndexOf(".");
+	return dot >= 0 ? name.slice(dot + 1).toUpperCase() : "FILE";
+}
+
+function baseName(name: string): string {
+	const dot = name.lastIndexOf(".");
+	return dot > 0 ? name.slice(0, dot) : name;
+}
+
+function archiveToReport(doc: ArchiveDocumentItem): OrganizationReport {
+	return {
+		id: doc.id.slice(0, 8).toUpperCase(),
+		sourceId: doc.id,
+		name: baseName(doc.originalName),
+		orgName: doc.origin.type === "organization" ? (doc.origin.orgCode ?? "Organization") : "SAS",
+		category: doc.category ?? "—",
+		uploadDate: formatDate(doc.uploadedAt),
+		fileSize: formatBytes(doc.fileSize),
+		fileType: fileExtension(doc.originalName),
+		status: doc.status === "VERIFIED" ? "Verified" : "Pending",
+		description: doc.description ?? "",
+	};
+}
+
 const OrganizationArchiveSection: React.FC<{
 	searchTerm: string;
 	setSearchTerm: (v: string) => void;
@@ -134,19 +133,52 @@ const OrganizationArchiveSection: React.FC<{
 	summary: ReportsSummaryResponse | null;
 	summaryLoading: boolean;
 	summaryError: string | null;
+	documents: ArchiveDocumentItem[];
+	documentsLoading: boolean;
+	documentsError: string | null;
+	refreshing: boolean;
+	canUpload: boolean;
+	uploading: boolean;
+	onRefresh: () => void;
+	onUploadClick: () => void;
 	onInspect: (r: OrganizationReport) => void;
-}> = ({ searchTerm, setSearchTerm, selectedCategory, setSelectedCategory, summary, summaryLoading, summaryError, onInspect }) => {
-	const categories = ["All", "Student Government", "BSIT", "BSBA-OM", "BSBA-FM", "BEeD"];
+}> = ({
+	searchTerm,
+	setSearchTerm,
+	selectedCategory,
+	setSelectedCategory,
+	summary,
+	summaryLoading,
+	summaryError,
+	documents,
+	documentsLoading,
+	documentsError,
+	refreshing,
+	canUpload,
+	uploading,
+	onRefresh,
+	onUploadClick,
+	onInspect,
+}) => {
+	const reportRows = useMemo(() => documents.map(archiveToReport), [documents]);
+
+	const categories = useMemo(() => {
+		const set = new Set<string>();
+		documents.forEach((d) => {
+			if (d.category) set.add(d.category);
+		});
+		return ["All", ...Array.from(set).sort()];
+	}, [documents]);
 
 	const filteredReports = useMemo(() => {
-		return orgReports.filter(report => {
-			const matchesSearch = report.name.toLowerCase().includes(searchTerm.toLowerCase()) || 
+		return reportRows.filter(report => {
+			const matchesSearch = report.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
 								 report.orgName.toLowerCase().includes(searchTerm.toLowerCase()) ||
 								 report.id.toLowerCase().includes(searchTerm.toLowerCase());
 			const matchesCategory = selectedCategory === "All" || report.category === selectedCategory;
 			return matchesSearch && matchesCategory;
 		});
-	}, [searchTerm, selectedCategory]);
+	}, [searchTerm, selectedCategory, reportRows]);
 
 	const statCards = useMemo(() => {
 		const base = [
@@ -207,25 +239,37 @@ const OrganizationArchiveSection: React.FC<{
 						</div>
 					</div>
 
-					<div className="flex flex-col sm:flex-row items-stretch gap-6">
-						<div className="flex flex-col justify-end gap-3 text-left min-w-[240px]">
-							<div className="flex items-center gap-2 text-[10px] font-black text-gray-400 dark:text-gray-500 uppercase tracking-[0.2em] ml-1">
-								<Filter size={12} />
-								Filter Category
-							</div>
-							<Select
-								value={selectedCategory}
-								onChange={(e) => setSelectedCategory(e.target.value)}
-								className="[&>div>select]:rounded-2xl [&>div>select]:border-gray-100 [&>div>select]:bg-gray-50 dark:[&>div>select]:bg-gray-800 dark:[&>div>select]:border-gray-700 [&>div>select]:p-4 [&>div>select]:text-xs [&>div>select]:font-black [&>div>select]:uppercase [&>div>select]:tracking-widest"
-							>
-								{categories.map(cat => (
-									<option key={cat} value={cat} className="dark:bg-gray-900">
-										{cat === "All" ? "All Categories" : cat}
-									</option>
-								))}
-							</Select>
+<div className="flex flex-col sm:flex-row items-stretch gap-6">
+					<div className="flex flex-col justify-end gap-3 text-left min-w-[240px]">
+						<div className="flex items-center gap-2 text-[10px] font-black text-gray-400 dark:text-gray-500 uppercase tracking-[0.2em] ml-1">
+							<Filter size={12} />
+							Filter Category
 						</div>
+						<Select
+							value={selectedCategory}
+							onChange={(e) => setSelectedCategory(e.target.value)}
+							className="[&>div>select]:rounded-2xl [&>div>select]:border-gray-100 [&>div>select]:bg-gray-50 dark:[&>div>select]:bg-gray-800 dark:[&>div>select]:border-gray-700 [&>div>select]:p-4 [&>div>select]:text-xs [&>div>select]:font-black [&>div>select]:uppercase [&>div>select]:tracking-widest"
+						>
+							{categories.map(cat => (
+								<option key={cat} value={cat} className="dark:bg-gray-900">
+									{cat === "All" ? "All Categories" : cat}
+								</option>
+							))}
+						</Select>
 					</div>
+					{canUpload ? (
+						<div className="flex flex-col justify-end">
+							<button
+								onClick={onUploadClick}
+								disabled={uploading}
+								className="inline-flex items-center justify-center gap-2 px-6 py-4 rounded-2xl uppercase text-[10px] font-black tracking-widest border border-primary-900 bg-primary-900 text-white shadow-lg shadow-primary-900/20 transition-all hover:opacity-90 disabled:opacity-60 disabled:cursor-not-allowed"
+							>
+								<UploadCloud className="h-4 w-4" />
+								{uploading ? "Uploading..." : "Upload Document"}
+							</button>
+						</div>
+					) : null}
+				</div>
 				</div>
 
 				<div className="overflow-x-auto">
@@ -240,49 +284,87 @@ const OrganizationArchiveSection: React.FC<{
 							</tr>
 						</thead>
 						<tbody className="divide-y divide-gray-50 dark:divide-gray-800 bg-white dark:bg-gray-900">
-							{filteredReports.map((report) => (
-								<tr 
-									key={report.id} 
-									onClick={() => onInspect(report)}
-									className="group hover:bg-primary-50/30 dark:hover:bg-primary-900/5 transition-colors cursor-pointer"
-								>
-									<td className="whitespace-nowrap px-10 py-6">
-										<div className="flex items-center gap-6">
-											<div className="h-12 w-12 rounded-2xl bg-primary-900/5 dark:bg-primary-400/10 flex items-center justify-center text-primary-900 dark:text-primary-400 group-hover:bg-primary-900 dark:group-hover:bg-primary-400 group-hover:text-white dark:group-hover:text-black transition-all">
-												<FileText size={20} />
-											</div>
-											<div>
-												<p className="text-base font-black text-gray-900 dark:text-gray-100 uppercase tracking-tight group-hover:text-primary-900 dark:group-hover:text-primary-400 transition-colors">
-													{report.name}
-												</p>
-												<p className="text-[10px] font-bold text-gray-400 dark:text-gray-500 uppercase tracking-widest mt-1 font-mono">
-													#{report.id} • {report.fileType}
-												</p>
-											</div>
-										</div>
-									</td>
-									<td className="whitespace-nowrap px-10 py-6">
-										<p className="text-sm font-bold text-gray-700 dark:text-gray-300 tracking-tight uppercase">{report.orgName}</p>
-										<p className="text-[10px] font-black text-gray-400 dark:text-gray-500 uppercase tracking-widest mt-1">{report.uploadDate}</p>
-									</td>
-									<td className="whitespace-nowrap px-10 py-6">
-										<span className="inline-flex items-center px-3 py-1.5 rounded-xl bg-gray-50 dark:bg-gray-800 text-[10px] font-bold text-gray-600 dark:text-gray-400 border border-gray-100 dark:border-gray-700">
-											{report.category}
-										</span>
-									</td>
-									<td className="whitespace-nowrap px-10 py-6">
-										<span className={`inline-flex rounded-2xl px-4 py-1.5 text-[10px] font-black uppercase tracking-widest ring-1 ring-inset ${statusStyles[report.status]}`}>
-											{report.status}
-										</span>
-									</td>
-									<td className="whitespace-nowrap px-10 py-6 text-right">
-										<div className="inline-flex items-center gap-2 px-5 py-2.5 rounded-2xl bg-white dark:bg-gray-800 border border-gray-100 dark:border-gray-700 text-[10px] font-black uppercase tracking-widest text-gray-600 dark:text-gray-400 group-hover:border-primary-900 dark:group-hover:border-primary-400 group-hover:text-primary-900 dark:group-hover:text-primary-400 transition-all">
-											<ExternalLink className="h-4 w-4" />
-											Inspect
+							{documentsLoading || refreshing ? (
+								<tr>
+									<td colSpan={5}>
+										<div className="py-24 flex flex-col items-center justify-center gap-4">
+											<Loader2 className="h-8 w-8 animate-spin text-primary-900 dark:text-primary-400" />
+											<p className="text-xs font-black text-gray-400 uppercase tracking-widest">{refreshing ? "Refreshing archive..." : "Loading archive..."}</p>
 										</div>
 									</td>
 								</tr>
-							))}
+							) : documentsError ? (
+								<tr>
+									<td colSpan={5}>
+										<div className="py-16 flex flex-col items-center justify-center gap-4 text-center">
+											<p className="text-sm font-bold text-red-600 dark:text-red-400">{documentsError}</p>
+											<button
+												onClick={onRefresh}
+												className="text-[10px] font-black uppercase tracking-widest text-primary-900 dark:text-primary-400"
+											>
+												Refetch
+											</button>
+										</div>
+									</td>
+								</tr>
+							) : filteredReports.length === 0 ? (
+								<tr>
+									<td colSpan={5}>
+										<div className="py-16 flex flex-col items-center justify-center gap-4 text-center">
+											<div className="h-12 w-12 rounded-2xl bg-gray-50 dark:bg-gray-800 flex items-center justify-center text-gray-400 dark:text-gray-500">
+												<FileText size={22} />
+											</div>
+											<p className="text-sm font-bold text-gray-400 dark:text-gray-500 uppercase tracking-widest">
+												{documents.length === 0 ? "No documents uploaded yet" : "No documents match your filters"}
+											</p>
+										</div>
+									</td>
+								</tr>
+							) : (
+								filteredReports.map((report) => (
+									<tr 
+										key={report.id} 
+										onClick={() => onInspect(report)}
+										className="group hover:bg-primary-50/30 dark:hover:bg-primary-900/5 transition-colors cursor-pointer"
+									>
+										<td className="whitespace-nowrap px-10 py-6">
+											<div className="flex items-center gap-6">
+												<div className="h-12 w-12 rounded-2xl bg-primary-900/5 dark:bg-primary-400/10 flex items-center justify-center text-primary-900 dark:text-primary-400 group-hover:bg-primary-900 dark:group-hover:bg-primary-400 group-hover:text-white dark:group-hover:text-black transition-all">
+													<FileText size={20} />
+												</div>
+												<div>
+													<p className="text-base font-black text-gray-900 dark:text-gray-100 uppercase tracking-tight group-hover:text-primary-900 dark:group-hover:text-primary-400 transition-colors">
+														{report.name}
+													</p>
+													<p className="text-[10px] font-bold text-gray-400 dark:text-gray-500 uppercase tracking-widest mt-1 font-mono">
+														#{report.id} • {report.fileType}
+													</p>
+												</div>
+											</div>
+										</td>
+										<td className="whitespace-nowrap px-10 py-6">
+											<p className="text-sm font-bold text-gray-700 dark:text-gray-300 tracking-tight uppercase">{report.orgName}</p>
+											<p className="text-[10px] font-black text-gray-400 dark:text-gray-500 uppercase tracking-widest mt-1">{report.uploadDate}</p>
+										</td>
+										<td className="whitespace-nowrap px-10 py-6">
+											<span className="inline-flex items-center px-3 py-1.5 rounded-xl bg-gray-50 dark:bg-gray-800 text-[10px] font-bold text-gray-600 dark:text-gray-400 border border-gray-100 dark:border-gray-700">
+												{report.category}
+											</span>
+										</td>
+										<td className="whitespace-nowrap px-10 py-6">
+											<span className={`inline-flex rounded-2xl px-4 py-1.5 text-[10px] font-black uppercase tracking-widest ring-1 ring-inset ${statusStyles[report.status]}`}>
+												{report.status}
+											</span>
+										</td>
+										<td className="whitespace-nowrap px-10 py-6 text-right">
+											<div className="inline-flex items-center gap-2 px-5 py-2.5 rounded-2xl bg-white dark:bg-gray-800 border border-gray-100 dark:border-gray-700 text-[10px] font-black uppercase tracking-widest text-gray-600 dark:text-gray-400 group-hover:border-primary-900 dark:group-hover:border-primary-400 group-hover:text-primary-900 dark:group-hover:text-primary-400 transition-all">
+												<ExternalLink className="h-4 w-4" />
+												Inspect
+											</div>
+										</td>
+									</tr>
+								))
+							)}
 						</tbody>
 					</table>
 				</div>
@@ -440,6 +522,75 @@ const Report: React.FC = () => {
 
 	const [exporting, setExporting] = useState(false);
 	const [exportError, setExportError] = useState<string | null>(null);
+
+	const { user } = useAuth();
+	const canUpload = user?.role === "Admin" || user?.role === "SuperAdmin";
+
+	const [documents, setDocuments] = useState<ArchiveDocumentItem[]>([]);
+	const [documentsLoading, setDocumentsLoading] = useState(true);
+	const [documentsError, setDocumentsError] = useState<string | null>(null);
+	const [refreshing, setRefreshing] = useState(false);
+	const [uploading, setUploading] = useState(false);
+	const [uploadError, setUploadError] = useState<string | null>(null);
+	const fileInputRef = useRef<HTMLInputElement>(null);
+
+	const loadDocuments = async (): Promise<void> => {
+		try {
+			const data = await api.documents.list();
+			setDocuments(data);
+			setDocumentsError(null);
+		} catch (e) {
+			setDocumentsError(e instanceof Error ? e.message : "Could not load archive documents");
+		} finally {
+			setDocumentsLoading(false);
+			setRefreshing(false);
+		}
+	};
+
+	useEffect(() => {
+		const load = async () => {
+			await loadDocuments();
+		};
+		load();
+	}, []);
+
+	const refreshDocuments = () => {
+		setRefreshing(true);
+		setUploadError(null);
+		setDocumentsLoading(true);
+		loadDocuments();
+	};
+
+	const handleUploadFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
+		const file = e.target.files?.[0];
+		e.target.value = "";
+		if (!file) return;
+		setUploading(true);
+		setUploadError(null);
+		try {
+			await api.documents.upload(file);
+			refreshDocuments();
+		} catch (err) {
+			setUploadError(err instanceof Error ? err.message : "Upload failed");
+		} finally {
+			setUploading(false);
+		}
+	};
+
+	const handleVerify = async (docId: string) => {
+		try {
+			await api.documents.verify(docId);
+			refreshDocuments();
+		} catch (err) {
+			setUploadError(err instanceof Error ? err.message : "Verification failed");
+		}
+	};
+
+	const handleDownload = (docId: string) => {
+		api.documents.download(docId).catch((err) => {
+			setUploadError(err instanceof Error ? err.message : "Download failed");
+		});
+	};
 
 	const needsLedgers = activeTab === "records" && recordType !== "imports";
 	const needsBatches = activeTab === "records" && recordType === "imports";
@@ -772,21 +923,43 @@ const Report: React.FC = () => {
 
 			{/* Organization Archive (tab 1) — preserved */}
 			{activeTab === "archive" ? (
-				<OrganizationArchiveSection
-					searchTerm={searchTerm}
-					setSearchTerm={setSearchTerm}
-					selectedCategory={selectedCategory}
-					setSelectedCategory={setSelectedCategory}
-					summary={summary}
-					summaryLoading={summaryLoading}
-					summaryError={summaryError}
-					onInspect={(r) => setSelectedStudent(r)}
-				/>
+				<>
+					{uploadError ? (
+						<p className="text-xs font-bold text-red-600 dark:text-red-400">{uploadError}</p>
+					) : null}
+					<input
+						ref={fileInputRef}
+						type="file"
+						className="hidden"
+						accept=".pdf,.doc,.docx,.xls,.xlsx,.csv,.png,.jpg,.jpeg,.zip"
+						onChange={handleUploadFile}
+					/>
+					<OrganizationArchiveSection
+						searchTerm={searchTerm}
+						setSearchTerm={setSearchTerm}
+						selectedCategory={selectedCategory}
+						setSelectedCategory={setSelectedCategory}
+						summary={summary}
+						summaryLoading={summaryLoading}
+						summaryError={summaryError}
+						documents={documents}
+						documentsLoading={documentsLoading}
+						documentsError={documentsError}
+						refreshing={refreshing}
+						canUpload={canUpload}
+						uploading={uploading}
+						onRefresh={refreshDocuments}
+						onUploadClick={() => fileInputRef.current?.click()}
+						onInspect={(r) => setSelectedStudent(r)}
+					/>
+				</>
 			) : null}
 
 			<ReportViewerModal
 				report={selectedReport}
 				onClose={() => setSelectedStudent(null)}
+				onDownload={selectedReport ? handleDownload.bind(null, selectedReport.sourceId) : undefined}
+				onVerify={selectedReport ? handleVerify.bind(null, selectedReport.sourceId) : undefined}
 			/>
 		</div>
 	);

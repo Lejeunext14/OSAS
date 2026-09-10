@@ -14,12 +14,12 @@ export interface Submission {
 interface InitiateUploadModalProps {
   show: boolean;
   onClose: () => void;
-  onUpload: (submission: Omit<Submission, 'id' | 'timestamp' | 'status'>) => void;
+  onUpload: (submission: { file: File; destination: string }) => void;
 }
 
 const InitiateUploadModal: React.FC<InitiateUploadModalProps> = ({ show, onClose, onUpload }) => {
-  const [formData, setFormData] = useState({
-    file: "",
+  const [formData, setFormData] = useState<{ file: File | null; destination: string }>({
+    file: null,
     destination: "SAS"
   });
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -27,13 +27,13 @@ const InitiateUploadModal: React.FC<InitiateUploadModalProps> = ({ show, onClose
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!formData.file) return;
-    onUpload(formData);
+    onUpload({ file: formData.file, destination: formData.destination });
     onClose();
   };
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
-    if (file) setFormData({...formData, file: file.name});
+    if (file) setFormData({...formData, file});
   };
 
   return (
@@ -71,10 +71,10 @@ const InitiateUploadModal: React.FC<InitiateUploadModalProps> = ({ show, onClose
                     <CheckCircle2 size={32} />
                   </div>
                   <div>
-                    <p className="text-sm font-black text-gray-900 dark:text-gray-100 uppercase tracking-tight truncate px-4">{formData.file}</p>
+                    <p className="text-sm font-black text-gray-900 dark:text-gray-100 uppercase tracking-tight truncate px-4">{formData.file.name}</p>
                     <button 
                       type="button"
-                      onClick={(e) => { e.stopPropagation(); setFormData({...formData, file: ""}); }}
+                      onClick={(e) => { e.stopPropagation(); setFormData({...formData, file: null}); }}
                       className="mt-2 text-[10px] font-black text-red-500 uppercase tracking-widest flex items-center gap-1 mx-auto hover:text-red-600"
                     >
                       <X size={12} /> Remove File

@@ -119,6 +119,8 @@ model User {
   attendances  EventAttendance[]
   enrollments  EnrollmentRecord[]
   auditLogs    AuditLog[]
+  archiveUploaded ArchiveDocument[] @relation("ArchiveUploaders")
+  archiveVerified ArchiveDocument[] @relation("ArchiveVerifiers")
 
   @@map("users")
 }
@@ -160,6 +162,7 @@ model Organization {
   
   memberships  OrgMembership[]
   events       CalendarEvent[]
+  archiveDocuments ArchiveDocument[]
   createdAt    DateTime        @default(now())
   updatedAt    DateTime        @updatedAt
 
@@ -285,6 +288,33 @@ model BackupRecord {
   createdAt DateTime     @default(now())
 
   @@map("backup_records")
+}
+
+model ArchiveDocument {
+  id             String        @id @default(uuid())
+  uploadedById   String
+  uploadedBy     User          @relation("ArchiveUploaders", fields: [uploadedById], references: [id], onDelete: Cascade)
+  organizationId String?
+  organization   Organization? @relation(fields: [organizationId], references: [id], onDelete: SetNull)
+
+  originalName String    // Display name (original filename from uploader)
+  storageUrl   String    // Object storage key/url or local fallback path
+  mimeType     String?
+  fileSize     Int?
+  category     String?   // Organization category (Student Government, Academic, ...) or free-form
+  description  String?   @db.Text
+  status       String    @default("PENDING") // PENDING, VERIFIED
+
+  verifiedById String?
+  verifiedBy   User?     @relation("ArchiveVerifiers", fields: [verifiedById], references: [id], onDelete: SetNull)
+  verifiedAt   DateTime?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([organizationId])
+  @@index([status])
+  @@map("archive_documents")
 }
 
 model ImportBatch {

@@ -319,6 +319,23 @@ export interface BackupRestoreResponse {
   error?: string;
 }
 
+export interface ArchiveDocumentItem {
+  id: string;
+  originalName: string;
+  mimeType: string | null;
+  fileSize: number | null;
+  category: string | null;
+  description: string | null;
+  status: 'PENDING' | 'VERIFIED';
+  uploadedBy: string;
+  uploadedAt: string;
+  origin: {
+    type: 'organization' | 'sas';
+    orgCode?: string | null;
+    orgName?: string | null;
+  };
+}
+
 export interface CalendarEventItem {
   id: string;
   title: string;
@@ -756,6 +773,33 @@ class ApiClient {
 
     restore: async (id: string, dryRun: boolean): Promise<BackupRestoreResponse> => {
       return this.request<BackupRestoreResponse>(`/backups/${id}/restore?dryRun=${dryRun}`, { method: 'POST' });
+    },
+  };
+
+  // Organization Archive documents
+  documents = {
+    list: async (): Promise<ArchiveDocumentItem[]> => {
+      return this.request<ArchiveDocumentItem[]>('/documents');
+    },
+
+    upload: async (file: File, extra?: { category?: string; description?: string }): Promise<ArchiveDocumentItem> => {
+      const formData = new FormData();
+      formData.append('file', file);
+      if (extra?.category) formData.append('category', extra.category);
+      if (extra?.description) formData.append('description', extra.description);
+      return this.requestMultipart<ArchiveDocumentItem>('/documents', formData);
+    },
+
+    download: (id: string): Promise<void> => {
+      return this.downloadBinary(`/documents/${id}/download`, 'document');
+    },
+
+    verify: async (id: string): Promise<ArchiveDocumentItem> => {
+      return this.request<ArchiveDocumentItem>(`/documents/${id}/verify`, { method: 'PATCH' });
+    },
+
+    remove: async (id: string): Promise<{ message: string; id: string }> => {
+      return this.request<{ message: string; id: string }>(`/documents/${id}`, { method: 'DELETE' });
     },
   };
 

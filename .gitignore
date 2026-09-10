@@ -53,3 +53,5 @@ conductor
 thoughts
 graphify-out
 .neon
+.vercel
+.env*

@@ -11,6 +11,7 @@ import { organizationsRouter } from './routes/organizations.routes.js';
 import { dataIntegrationRouter } from './routes/dataIntegration.routes.js';
 import { backupsRouter } from './routes/backups.routes.js';
 import { violationsRouter } from './routes/violations.routes.js';
+import { documentsRouter } from './routes/documents.routes.js';
 
 dotenv.config();
 
@@ -39,6 +40,7 @@ app.use('/api/v1/calendar', calendarRouter);
 app.use('/api/v1/data-integration', dataIntegrationRouter);
 app.use('/api/v1/backups', backupsRouter);
 app.use('/api/v1/violations', violationsRouter);
+app.use('/api/v1/documents', documentsRouter);
 
 // Healthcheck
 app.get('/health', (req, res) => {

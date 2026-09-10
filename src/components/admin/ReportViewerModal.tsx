@@ -5,6 +5,7 @@ import CustomModal from "../shared/CustomModal";
 
 interface OrganizationReport {
 	id: string;
+	sourceId: string;
 	name: string;
 	orgName: string;
 	category: string;
@@ -18,9 +19,11 @@ interface OrganizationReport {
 interface ReportViewerModalProps {
 	report: OrganizationReport | null;
 	onClose: () => void;
+	onDownload?: (id: string) => void;
+	onVerify?: (id: string) => void;
 }
 
-const ReportViewerModal: React.FC<ReportViewerModalProps> = ({ report, onClose }) => {
+const ReportViewerModal: React.FC<ReportViewerModalProps> = ({ report, onClose, onDownload, onVerify }) => {
 	if (!report) return null;
 
 	const labelClass = "text-[10px] font-black uppercase tracking-widest text-gray-400 dark:text-gray-500 ml-1";
@@ -89,6 +92,15 @@ const ReportViewerModal: React.FC<ReportViewerModalProps> = ({ report, onClose }
 
 				{/* Action Footer */}
 				<div className="pt-8 border-t border-gray-50 dark:border-gray-800 flex flex-col sm:flex-row gap-4">
+					{report.status === "Pending" && onVerify ? (
+						<Button 
+							color="light" 
+							onClick={() => onVerify(report.sourceId)} 
+							className="flex-1 rounded-2xl border-none bg-green-100 dark:bg-green-900/30 uppercase text-[10px] font-black tracking-widest text-green-700 dark:text-green-400 h-14"
+						>
+							Verify Document
+						</Button>
+					) : null}
 					<Button 
 						color="gray" 
 						onClick={onClose} 
@@ -96,9 +108,9 @@ const ReportViewerModal: React.FC<ReportViewerModalProps> = ({ report, onClose }
 					>
 						Close Preview
 					</Button>
-					<Button 
+					<Button
 						className="flex-[2] bg-primary-900 hover:bg-black rounded-2xl uppercase text-[10px] font-black tracking-widest shadow-lg shadow-primary-900/20 transition-all active:scale-95 h-14"
-						onClick={() => {}}
+						onClick={() => onDownload?.(report.sourceId)}
 					>
 						<Download className="h-4 w-4 mr-2" />
 						Download Document
