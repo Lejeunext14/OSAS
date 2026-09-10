@@ -147,12 +147,14 @@ const GoogleSheetsModal: React.FC<Props> = ({ open, onClose, onRowsFetched }) =>
   }, [processValues]);
 
   const handleConnect = () => {
+    console.log('[GoogleSheets] Connect clicked. CLIENT_ID:', CLIENT_ID ? 'configured' : 'MISSING');
     if (!CLIENT_ID) {
       setErrorMsg('VITE_GOOGLE_CLIENT_ID is not configured. Add it to your .env and restart the dev server.');
       setStep('error');
       return;
     }
 
+    console.log('[GoogleSheets] Checking window.google:', !!window.google, 'oauth2:', !!window.google?.accounts?.oauth2);
     if (!window.google?.accounts?.oauth2) {
       setErrorMsg('Google Identity Services not loaded. Check your internet connection and refresh.');
       setStep('error');
@@ -161,20 +163,35 @@ const GoogleSheetsModal: React.FC<Props> = ({ open, onClose, onRowsFetched }) =>
 
     setStep('auth');
 
-    const client = window.google.accounts.oauth2.initTokenClient({
-      client_id: CLIENT_ID,
-      scope: SCOPES,
-      callback: (response) => {
-        if (response.error || !response.access_token) {
-          setErrorMsg(response.error ?? 'Google sign-in was cancelled or failed.');
+    try {
+      const client = window.google.accounts.oauth2.initTokenClient({
+        client_id: CLIENT_ID,
+        scope: SCOPES,
+        callback: (response) => {
+          console.log('[GoogleSheets] Token callback received:', response);
+          if (response.error || !response.access_token) {
+            console.error('[GoogleSheets] OAuth error:', response.error);
+            setErrorMsg(response.error ?? 'Google sign-in was cancelled or failed.');
+            setStep('error');
+            return;
+          }
+          console.log('[GoogleSheets] Access token obtained, opening picker...');
+          openPicker(response.access_token);
+        },
+        error_callback: (nonOAuthErr) => {
+          console.error('[GoogleSheets] nonOAuthErr:', nonOAuthErr);
+          setErrorMsg(nonOAuthErr?.message || 'Google Auth popup failed to open (likely blocked popup).');
           setStep('error');
-          return;
-        }
-        openPicker(response.access_token);
-      },
-    });
+        },
+      });
 
-    client.requestAccessToken();
+      console.log('[GoogleSheets] Requesting access token popup...');
+      client.requestAccessToken();
+    } catch (err) {
+      console.error('[GoogleSheets] Exception calling initTokenClient / requestAccessToken:', err);
+      setErrorMsg(err instanceof Error ? err.message : 'Failed to launch Google auth.');
+      setStep('error');
+    }
   };
 
   const stepLabel: Record<Step, string> = {
@@ -186,22 +203,15 @@ const GoogleSheetsModal: React.FC<Props> = ({ open, onClose, onRowsFetched }) =>
   };
 
   return (
-    <CustomModal show={open} onClose={handleClose} title="Import from Google Sheets">
-      <div className="space-y-6 p-2">
-        {/* Icon header */}
-        <div className="flex items-center gap-4">
-          <div className="p-4 rounded-2xl bg-primary-50 dark:bg-primary-900/20 text-primary-900 dark:text-primary-400">
-            <Table size={28} />
-          </div>
-          <div className="text-left">
-            <p className="text-base font-black text-gray-900 dark:text-gray-100 uppercase tracking-tight">
-              Google Sheets Import
-            </p>
-            <p className="text-xs font-bold text-gray-400 dark:text-gray-500 uppercase tracking-widest mt-0.5">
-              Must match the expected column format
-            </p>
-          </div>
-        </div>
+    <CustomModal
+      show={open}
+      onClose={handleClose}
+      title="Import from Google Sheets"
+      subtitle="Select a Google Sheet from your Drive"
+      icon={Table}
+      maxWidth="max-w-xl"
+    >
+      <div className="space-y-6">
 
         {/* Status / error */}
         {step === 'error' ? (

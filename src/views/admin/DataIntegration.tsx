@@ -289,12 +289,14 @@ const handleExecuteImport = async () => {
 				{importMethods.map((method) => (
 					<Card
 						key={method.title}
-						onClick={() =>
-							method.title === 'Google Sheets'
-								? setShowSheetsModal(true)
-								: fileInputRef.current?.click()
-						}
-						className="border-none shadow-sm hover:shadow-md transition-all duration-300 group bg-white dark:bg-gray-900 cursor-pointer p-2"
+						onClick={() => {
+							if (method.title === 'Google Sheets') {
+								setShowSheetsModal(true);
+							} else {
+								fileInputRef.current?.click();
+							}
+						}}
+						className="border-none shadow-sm hover:shadow-md transition-all duration-300 group bg-white dark:bg-gray-900 cursor-pointer p-2 select-none"
 					>
 						<div className="flex items-center gap-6 p-2">
 							<div
