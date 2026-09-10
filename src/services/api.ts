@@ -554,7 +554,7 @@ class ApiClient {
       });
     },
 
-    update: async (id: string, data: Partial<UserProfile>): Promise<UserProfile> => {
+    update: async (id: string, data: Partial<UserProfile> & { password?: string }): Promise<UserProfile> => {
       return this.request<UserProfile>(`/students/${id}`, {
         method: 'PUT',
         body: JSON.stringify(data),

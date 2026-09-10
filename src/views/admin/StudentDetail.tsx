@@ -73,6 +73,8 @@ const StudentDetail: React.FC = () => {
     const toast = useToast();
     
     const [isEditing, setIsEditing] = useState(false);
+    const [newPassword, setNewPassword] = useState("");
+    const [confirmPassword, setConfirmPassword] = useState("");
     const [downloading, setDownloading] = useState(false);
     const [slipError, setSlipError] = useState<string | null>(null);
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -213,6 +215,18 @@ const StudentDetail: React.FC = () => {
     }, [requirements, violations, payments]);
 
     const handleSave = async () => {
+        let passwordToSend: string | undefined;
+        if (newPassword || confirmPassword) {
+            if (newPassword.length < 6) {
+                toast.error("Invalid Password", "New password must be at least 6 characters.");
+                return;
+            }
+            if (newPassword !== confirmPassword) {
+                toast.error("Passwords Do Not Match", "Please confirm the new password exactly.");
+                return;
+            }
+            passwordToSend = newPassword;
+        }
         if (student?.id) {
             try {
                 await api.students.update(student.id, {
@@ -225,7 +239,11 @@ const StudentDetail: React.FC = () => {
                     yearLevel: formData.yearLevel || undefined,
                     section: formData.section || undefined,
                     bio: formData.bio || undefined,
+                    ...(passwordToSend ? { password: passwordToSend } : {}),
                 });
+                if (passwordToSend) {
+                    toast.success("Password Reset", `Login for ${formData.schoolId} is now ${formData.schoolId} / ${passwordToSend}`);
+                }
                 toast.success("Student Updated", `${formData.firstName} ${formData.lastName}`);
             } catch (err) {
                 console.warn("Student update API call failed:", err);
@@ -249,6 +267,8 @@ const StudentDetail: React.FC = () => {
                 bio: formData.bio,
             }
         });
+        setNewPassword("");
+        setConfirmPassword("");
         setIsEditing(false);
     };
 
@@ -267,6 +287,8 @@ const StudentDetail: React.FC = () => {
     };
 
     const handleCancel = async () => {
+        setNewPassword("");
+        setConfirmPassword("");
         setFormData({
             firstName: student.profile.firstName || "",
             lastName: student.profile.lastName || "",
@@ -496,6 +518,52 @@ const StudentDetail: React.FC = () => {
                         ))}
                     </div>
                 </Card>
+
+                {/* Login Credentials / Reset Password (edit mode only) */}
+                {isEditing ? (
+                    <Card className="border-none shadow-sm bg-white dark:bg-gray-900 p-6 rounded-4xl">
+                        <div className="flex items-center gap-3 mb-8">
+                            <div className="p-2 rounded-xl bg-primary-50 dark:bg-primary-900/20 text-primary-900 dark:text-primary-400">
+                                <ShieldAlert size={20} />
+                            </div>
+                            <div>
+                                <h3 className="text-lg font-black text-gray-900 dark:text-white uppercase tracking-tight">Login Credentials</h3>
+                                <p className="text-xs font-semibold text-gray-400 dark:text-gray-500 uppercase tracking-widest mt-1">
+                                    Login ID: {formData.schoolId}
+                                </p>
+                            </div>
+                        </div>
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                            <div className="space-y-3 text-left">
+                                <label className="text-[10px] font-black text-gray-400 uppercase tracking-widest mb-2 block">New Password</label>
+                                <TextInput
+                                    type="password"
+                                    name="newPassword"
+                                    value={newPassword}
+                                    onChange={(e) => setNewPassword(e.target.value)}
+                                    placeholder="Minimum 6 characters"
+                                    autoComplete="new-password"
+                                    className="font-bold"
+                                />
+                            </div>
+                            <div className="space-y-3 text-left">
+                                <label className="text-[10px] font-black text-gray-400 uppercase tracking-widest mb-2 block">Confirm New Password</label>
+                                <TextInput
+                                    type="password"
+                                    name="confirmPassword"
+                                    value={confirmPassword}
+                                    onChange={(e) => setConfirmPassword(e.target.value)}
+                                    placeholder="Repeat the new password"
+                                    autoComplete="new-password"
+                                    className="font-bold"
+                                />
+                            </div>
+                        </div>
+                        <p className="text-[11px] font-semibold text-gray-400 dark:text-gray-500 mt-5 text-left">
+                            Leave empty to keep the current password. Accounts set up before the password field existed use the default <span className="font-mono font-black text-gray-600 dark:text-gray-300">password123</span>.
+                        </p>
+                    </Card>
+                ) : null}
 
                 {/* Academic Profile Section */}
                 {/* <Card className="border-none shadow-sm bg-white dark:bg-gray-900 p-6 rounded-4xl">

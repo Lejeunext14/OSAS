@@ -338,6 +338,38 @@ describe('Students API', () => {
     expect(codes.map((c) => c.requirement.code)).toContain('req_ymo');
   });
 
+  it('resets a student password via profile update', async () => {
+    const res = await request(app)
+      .put(`/api/v1/students/${ENROLLED_ID}`)
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({ password: 'NewPass#123' });
+
+    expect(res.status).toBe(200);
+
+    const user = await prisma.user.findUnique({ where: { loginId: ENROLLED_ID } });
+    expect(user?.passwordHash).toBe('NewPass#123');
+
+    const login = await request(app).post('/api/v1/auth/login').send({ loginId: ENROLLED_ID, password: 'NewPass#123' });
+    expect(login.status).toBe(200);
+    const oldLogin = await request(app).post('/api/v1/auth/login').send({ loginId: ENROLLED_ID, password: 'Enrollee#2026' });
+    expect(oldLogin.status).toBe(401);
+
+    const audit = await prisma.auditLog.findFirst({
+      where: { action: 'STUDENT_PROFILE_UPDATE', payloadDelta: { path: ['studentId'], equals: user!.id } },
+    });
+    expect(audit).toBeTruthy();
+    expect(JSON.stringify(audit?.payloadDelta)).not.toContain('password');
+  });
+
+  it('rejects a short reset password (400)', async () => {
+    const res = await request(app)
+      .put(`/api/v1/students/${ENROLLED_ID}`)
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({ password: '1234' });
+    expect(res.status).toBe(400);
+    expect(res.body.error).toMatch(/at least 6/i);
+  });
+
   it('verifies a requirement via PATCH and records an audit entry', async () => {
     const user = await prisma.user.findUnique({ where: { loginId: ENROLLED_ID } });
     const pendingReq = await prisma.studentRequirement.findFirst({

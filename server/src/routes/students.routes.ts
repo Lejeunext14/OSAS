@@ -579,6 +579,7 @@ studentsRouter.put(
         campus,
         bio,
         status,
+        password,
       } = req.body;
 
       const current = await prisma.user.findFirst({
@@ -593,6 +594,11 @@ studentsRouter.put(
 
       if (course !== undefined && course !== current.profile.course && !RuleEngineService.isKnownCourse(course)) {
         res.status(400).json({ error: `Invalid course '${course}'. Known courses: ${KNOWN_COURSES.join(', ')}` });
+        return;
+      }
+
+      if (password !== undefined && password !== null && String(password).length < 6) {
+        res.status(400).json({ error: 'Password must be at least 6 characters' });
         return;
       }
 
@@ -629,14 +635,23 @@ studentsRouter.put(
         await RuleEngineService.syncStudentRequirements(current.id, course, activeTerm.id);
       }
 
-      // Append Audit Log
+      if (password !== undefined && password !== null) {
+        await prisma.user.update({
+          where: { id: current.id },
+          data: { passwordHash: String(password) },
+        });
+      }
+
+      // Append Audit Log (never echo the password back into logs)
+      const updatedFields = { ...req.body };
+      delete updatedFields.password;
       await prisma.auditLog.create({
         data: {
           actorId: req.user?.userId,
           action: 'STUDENT_PROFILE_UPDATE',
           targetEntity: 'Profile',
           targetId: current.profile.id,
-          payloadDelta: { studentId: current.id, updatedFields: req.body },
+          payloadDelta: { studentId: current.id, updatedFields },
         },
       });
 
