@@ -66,10 +66,9 @@ Make the import file visible in reports, gated on VERIFIED.
 
 ---
 
-## Open decisions (need your input)
+## Decisions (resolved)
 
-1. **Auto-create or explicit publish?** When an import succeeds, should the archive doc appear automatically (as PENDING), or should the admin click a button to add it to the archive?
-2. **Which imports qualify?** Only fully-successful batches (`failure` count 0), or also partial ones?
-3. **Verification gate** — only `VERIFIED` imports shown (Option A) or include pending with a chip (Option B)?
-
-My recommendation: **explicit publish + only successful batches + Option A** (verified-only) — cleanest and matches your stated intent.
+1. **Auto-create on import** — Successful import batches automatically create a PENDING 'Data Import' archive document (SAS origin) at import time, appearing in the Organization Archive table immediately alongside verified org uploads. No manual publish step is required for new imports.
+2. **Which imports qualify?** Only fully-successful batches (failure count 0). Partial imports are not imported or archived.
+3. **Verification gate** — PENDING auto-imports are visible in the archive; admin verifies (→ VERIFIED) or deletes as usual.
+4. **Admin uploads** — A manual `POST /documents/publish-import` endpoint is retained for publishing legacy/historical batches, but new imports handle this automatically.

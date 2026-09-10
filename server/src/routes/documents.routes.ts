@@ -4,7 +4,7 @@ import { prisma } from '../lib/prisma.js';
 import { authenticateToken, requireRoles } from '../middleware/auth.middleware.js';
 import { UserRole } from '@prisma/client';
 import { storeArchiveDocument, downloadArchiveDocument } from '../services/documentStorage.service.js';
-import { buildImportBatchWorkbook, type ImportBatchRow } from '../services/reports.service.js';
+import { publishImportBatchToArchive } from '../services/importArchive.service.js';
 
 export const documentsRouter = Router();
 
@@ -240,46 +240,17 @@ documentsRouter.post(
         return;
       }
 
-      const workbook = await buildImportBatchWorkbook({
-        fileName: batch.fileName,
-        term: batch.term,
-        rows: Array.isArray(batch.rows) ? (batch.rows as unknown as ImportBatchRow[]) : [],
-        createdCount: batch.createdCount,
-        updatedCount: batch.updatedCount,
-      });
+      await publishImportBatchToArchive(batch, actorId);
 
-      const mime = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
-      const baseName = batch.fileName.replace(/\.(csv|txt|xlsx)$/i, '') || 'Data Import';
-      const stored = await storeArchiveDocument(
-        `${baseName}.xlsx`,
-        Buffer.from(workbook),
-        mime
-      );
-
-      const doc = await prisma.archiveDocument.create({
-        data: {
-          uploadedById: actorId,
-          originalName: stored.fileName || `${baseName}.xlsx`,
-          storageUrl: stored.url,
-          mimeType: mime,
-          fileSize: Buffer.byteLength(workbook),
-          category: 'Data Import',
-          description: `Publishing of imported student records (${batch.createdCount} created, ${batch.updatedCount} updated) for ${batch.term}.`,
-          status: 'PENDING',
-          batchId: batch.id,
-        },
+      const doc = await prisma.archiveDocument.findUnique({
+        where: { batchId: batch.id },
         include: { uploadedBy: { include: { profile: true } }, organization: true },
       });
 
-      await prisma.auditLog.create({
-        data: {
-          actorId: req.user?.userId,
-          action: 'DOCUMENT_PUBLISH_IMPORT',
-          targetEntity: 'ArchiveDocument',
-          targetId: doc.id,
-          payloadDelta: { batchId: batch.id, fileName: batch.fileName },
-        },
-      });
+      if (!doc) {
+        res.status(500).json({ error: 'Failed to publish import to the archive' });
+        return;
+      }
 
       res.status(201).json(await serializeDocument({
         id: doc.id,

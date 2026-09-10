@@ -1,6 +1,7 @@
 import { prisma } from '../lib/prisma.js';
 import { UserRole, StudentStatus, Prisma } from '@prisma/client';
 import { RuleEngineService } from './ruleEngine.service.js';
+import { publishImportBatchToArchive } from './importArchive.service.js';
 import ExcelJS from 'exceljs';
 
 const KNOWN_COURSES = new Set(['BSIT', 'BEEd', 'BSBA-OM', 'BSBA-FM', 'BSOA']);
@@ -683,7 +684,7 @@ export class DataIntegrationService {
         // 7) Snapshot the exact file contents (sanitized rows + per-row action)
         // into import_batches so Type A (Imported File Content) on the report
         // page can later show what this file contained.
-        await tx.importBatch.create({
+        const batch = await tx.importBatch.create({
           data: {
             fileName: metadata.fileName,
             term: termLabel,
@@ -694,10 +695,29 @@ export class DataIntegrationService {
           },
         });
 
-        return { created, updated };
+        return { created, updated, batchId: batch.id };
       },
       { timeout: 60_000 }
     );
+
+    // 8) Successful imports automatically land in the Organization Archive as a
+    // PENDING 'Data Import' document (SAS origin) so the reports page can show
+    // them next to organization uploads. Verification marks them official.
+    // Archive publication is best-effort: a storage hiccup must not lose the
+    // student records that were already committed.
+    await (async () => {
+      if (!metadata.actorId) {
+        console.warn('Skipping archive publish for import batch: no actor id');
+        return;
+      }
+      try {
+        const batch = await prisma.importBatch.findUnique({ where: { id: result.batchId } });
+        if (!batch) return;
+        await publishImportBatchToArchive(batch, metadata.actorId);
+      } catch (error) {
+        console.error('Auto-publish of import batch to the archive failed (import itself succeeded):', error);
+      }
+    })();
 
     const parts: string[] = [];
     if (result.created > 0) parts.push(`${result.created} new student(s) created`);

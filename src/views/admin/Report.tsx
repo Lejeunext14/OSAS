@@ -216,7 +216,7 @@ const OrganizationArchiveSection: React.FC<{
 						<div className="text-left">
 							<h2 className="text-2xl font-black text-gray-900 dark:text-gray-100 tracking-tight uppercase leading-none">Organization Archive</h2>
 							<p className="text-sm font-bold text-gray-400 dark:text-gray-500 uppercase tracking-widest mt-3">Centralized repository for group submissions</p>
-							<p className="text-xs font-medium text-gray-400 dark:text-gray-600 mt-1">Documents are submitted by organizations through their Uploads page and verified here.</p>
+							<p className="text-xs font-medium text-gray-400 dark:text-gray-600 mt-1">Uploaded organization documents and successfully imported student data appear here once verified.</p>
 						</div>
 
 						<div className="relative max-w-2xl">

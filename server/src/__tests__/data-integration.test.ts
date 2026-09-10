@@ -38,6 +38,7 @@ async function loginAs(loginId: string, password: string): Promise<string> {
 }
 
 afterAll(async () => {
+  await prisma.archiveDocument.deleteMany({ where: { category: 'Data Import' } });
   await prisma.user.deleteMany({ where: { loginId: { in: IMPORTED_IDS } } });
   await prisma.auditLog.deleteMany({
     where: { action: 'DATA_IMPORT_BATCH', payloadDelta: { path: ['fileName'], equals: IMPORT_LOG_FILE } },
@@ -239,6 +240,16 @@ describe('Data Integration API', () => {
       });
       expect(log).toBeTruthy();
       expect((log?.payloadDelta as { importedCount?: number }).importedCount).toBe(2);
+
+      // Successful imports auto-publish into the Organization Archive
+      const batch = await prisma.importBatch.findFirst({
+        where: { fileName: IMPORT_LOG_FILE },
+        include: { document: true },
+      });
+      expect(batch?.document).toBeTruthy();
+      expect(batch?.document?.category).toBe('Data Import');
+      expect(batch?.document?.status).toBe('PENDING');
+      expect(batch?.document?.mimeType).toBe('application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
     });
 
     it('creates new students and layers existing students on re-import', async () => {
