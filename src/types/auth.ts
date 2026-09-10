@@ -7,6 +7,8 @@ export interface UserProfile {
 	orgCode?: string;
 	orgId?: string;
 	category?: string;
+	targetCourse?: string;
+	orgStatus?: string;
 	schoolId?: string;
 	status?: string;
 	department?: string;

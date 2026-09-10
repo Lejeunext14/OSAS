@@ -41,12 +41,74 @@ const Settings: React.FC = () => {
 
   // Form States
   const [showPassword, setShowPassword] = useState(false);
-  const [notifs, setNotifs] = useState({
-    email: true,
-    browser: false,
-    security: true,
-    updates: false
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
+  const [currentPasswordInput, setCurrentPasswordInput] = useState('');
+  const [newPasswordInput, setNewPasswordInput] = useState('');
+  const [confirmPasswordInput, setConfirmPasswordInput] = useState('');
+  const [savingPassword, setSavingPassword] = useState(false);
+  const [passwordError, setPasswordError] = useState<string | null>(null);
+
+  const notifsStorageKey = user ? `omscsync_notifs_${user.id}` : 'omscsync_notifs';
+  const [notifs, setNotifs] = useState(() => {
+    try {
+      const saved = localStorage.getItem(notifsStorageKey);
+      if (saved) return JSON.parse(saved);
+    } catch {
+      // fallback
+    }
+    return {
+      email: true,
+      browser: false,
+      security: true,
+      updates: false,
+    };
   });
+
+  const handleToggleNotif = (key: string) => {
+    setNotifs((prev: typeof notifs) => {
+      const updated = { ...prev, [key]: !prev[key as keyof typeof prev] };
+      try {
+        localStorage.setItem(notifsStorageKey, JSON.stringify(updated));
+      } catch {
+        // ignore
+      }
+      toast.success('Preferences Updated', 'Notification preferences saved.');
+      return updated;
+    });
+  };
+
+  const handleChangePassword = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setPasswordError(null);
+
+    if (!currentPasswordInput || !newPasswordInput) {
+      setPasswordError('Please fill in both current and new password.');
+      return;
+    }
+
+    if (newPasswordInput.length < 6) {
+      setPasswordError('New password must be at least 6 characters long.');
+      return;
+    }
+
+    if (newPasswordInput !== confirmPasswordInput) {
+      setPasswordError('New password and confirm password do not match.');
+      return;
+    }
+
+    setSavingPassword(true);
+    try {
+      await api.auth.changePassword(currentPasswordInput, newPasswordInput);
+      setCurrentPasswordInput('');
+      setNewPasswordInput('');
+      setConfirmPasswordInput('');
+      toast.success('Password Updated', 'Your password has been changed successfully.');
+    } catch (err) {
+      setPasswordError(err instanceof Error ? err.message : 'Failed to update password');
+    } finally {
+      setSavingPassword(false);
+    }
+  };
 
   // Academic Term State (Admin / System Management)
   const [terms, setTerms] = useState<AcademicTermRecord[]>([]);
@@ -566,27 +628,71 @@ const Settings: React.FC = () => {
                   <Lock className="h-5 w-5 text-primary-900 dark:text-primary-400" />
                   <h2 className="text-lg font-black text-gray-900 dark:text-gray-100 tracking-tight uppercase">Update Password</h2>
                 </div>
-                <div className="space-y-6 max-w-md">
-                  <div className="space-y-3">
-                    <Label className={labelClass}>Current Password</Label>
-                    <TextInput type="password" placeholder="••••••••" className={inputClass} />
-                  </div>
-                  <div className="space-y-3">
-                    <Label className={labelClass}>New Password</Label>
-                    <div className="relative">
-                      <TextInput type={showPassword ? "text" : "password"} placeholder="Enter strong password" className={inputClass} />
-                      <button 
-                        onClick={() => setShowPassword(!showPassword)}
-                        className="absolute inset-y-0 right-0 pr-6 flex items-center text-gray-400 hover:text-gray-900 dark:hover:text-gray-100"
-                      >
-                        {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
-                      </button>
+                  <form onSubmit={handleChangePassword} className="space-y-6 max-w-md">
+                    {passwordError && (
+                      <div className="p-4 rounded-xl bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 text-xs font-bold text-red-600 dark:text-red-400">
+                        {passwordError}
+                      </div>
+                    )}
+                    <div className="space-y-3">
+                      <Label className={labelClass}>Current Password</Label>
+                      <TextInput 
+                        type="password" 
+                        placeholder="••••••••" 
+                        className={inputClass} 
+                        value={currentPasswordInput}
+                        onChange={(e) => setCurrentPasswordInput(e.target.value)}
+                        required
+                      />
                     </div>
-                  </div>
-                  <Button className="w-full bg-primary-900 hover:bg-black rounded-2xl uppercase text-[10px] font-black tracking-widest h-12">
-                    Save Changes
-                  </Button>
-                </div>
+                    <div className="space-y-3">
+                      <Label className={labelClass}>New Password</Label>
+                      <div className="relative">
+                        <TextInput 
+                          type={showPassword ? "text" : "password"} 
+                          placeholder="Enter strong password (min 6 chars)" 
+                          className={inputClass} 
+                          value={newPasswordInput}
+                          onChange={(e) => setNewPasswordInput(e.target.value)}
+                          required
+                        />
+                        <button 
+                          type="button"
+                          onClick={() => setShowPassword(!showPassword)}
+                          className="absolute inset-y-0 right-0 pr-6 flex items-center text-gray-400 hover:text-gray-900 dark:hover:text-gray-100"
+                        >
+                          {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
+                        </button>
+                      </div>
+                    </div>
+                    <div className="space-y-3">
+                      <Label className={labelClass}>Confirm New Password</Label>
+                      <div className="relative">
+                        <TextInput 
+                          type={showConfirmPassword ? "text" : "password"} 
+                          placeholder="Confirm new password" 
+                          className={inputClass} 
+                          value={confirmPasswordInput}
+                          onChange={(e) => setConfirmPasswordInput(e.target.value)}
+                          required
+                        />
+                        <button 
+                          type="button"
+                          onClick={() => setShowConfirmPassword(!showConfirmPassword)}
+                          className="absolute inset-y-0 right-0 pr-6 flex items-center text-gray-400 hover:text-gray-900 dark:hover:text-gray-100"
+                        >
+                          {showConfirmPassword ? <EyeOff size={18} /> : <Eye size={18} />}
+                        </button>
+                      </div>
+                    </div>
+                    <Button 
+                      type="submit"
+                      disabled={savingPassword}
+                      className="w-full bg-primary-900 hover:bg-black rounded-2xl uppercase text-[10px] font-black tracking-widest h-12"
+                    >
+                      {savingPassword ? 'Saving...' : 'Save Changes'}
+                    </Button>
+                  </form>
               </Card>
 
               <Card className="border-none shadow-sm p-8 bg-white dark:bg-gray-900">
@@ -636,7 +742,7 @@ const Settings: React.FC = () => {
                     </div>
                     <CustomSwitch 
                       checked={notifs[item.id as keyof typeof notifs]} 
-                      onChange={() => setNotifs({...notifs, [item.id]: !notifs[item.id as keyof typeof notifs]})} 
+                      onChange={() => handleToggleNotif(item.id)} 
                     />
                   </div>
                 ))}

@@ -73,6 +73,8 @@ authRouter.post('/login', async (req: Request, res: Response) => {
           orgCode: user.organization?.orgCode,
           orgId: user.organization?.id,
           category: user.organization?.category,
+          targetCourse: user.organization?.targetCourse,
+          orgStatus: user.organization?.status,
         },
       },
     });
@@ -127,6 +129,8 @@ authRouter.get('/me', authenticateToken, async (req: Request, res: Response) => 
         orgCode: user.organization?.orgCode,
         orgId: user.organization?.id,
         category: user.organization?.category,
+        targetCourse: user.organization?.targetCourse,
+        orgStatus: user.organization?.status,
       },
     });
   } catch (error) {
@@ -134,3 +138,60 @@ authRouter.get('/me', authenticateToken, async (req: Request, res: Response) => 
     res.status(500).json({ error: 'Internal server error' });
   }
 });
+
+// PUT /api/v1/auth/password
+authRouter.put('/password', authenticateToken, async (req: Request, res: Response) => {
+  try {
+    if (!req.user) {
+      res.status(401).json({ error: 'Unauthorized' });
+      return;
+    }
+
+    const { currentPassword, newPassword } = req.body;
+
+    if (!currentPassword || !newPassword) {
+      res.status(400).json({ error: 'Current password and new password are required' });
+      return;
+    }
+
+    if (String(newPassword).length < 6) {
+      res.status(400).json({ error: 'New password must be at least 6 characters long' });
+      return;
+    }
+
+    const user = await prisma.user.findUnique({
+      where: { id: req.user.userId },
+    });
+
+    if (!user) {
+      res.status(404).json({ error: 'User not found' });
+      return;
+    }
+
+    if (user.passwordHash !== currentPassword) {
+      res.status(400).json({ error: 'Current password is incorrect' });
+      return;
+    }
+
+    await prisma.user.update({
+      where: { id: user.id },
+      data: { passwordHash: String(newPassword) },
+    });
+
+    await prisma.auditLog.create({
+      data: {
+        actorId: user.id,
+        action: 'PASSWORD_CHANGE',
+        targetEntity: 'User',
+        targetId: user.id,
+        payloadDelta: { message: 'User updated their password' },
+      },
+    });
+
+    res.json({ message: 'Password updated successfully' });
+  } catch (error) {
+    console.error('Password update error:', error);
+    res.status(500).json({ error: 'Failed to update password' });
+  }
+});
+

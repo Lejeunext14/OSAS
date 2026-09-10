@@ -627,6 +627,13 @@ class ApiClient {
       return this.request<User>('/auth/me');
     },
 
+    changePassword: async (currentPassword: string, newPassword: string): Promise<{ message: string }> => {
+      return this.request<{ message: string }>('/auth/password', {
+        method: 'PUT',
+        body: JSON.stringify({ currentPassword, newPassword }),
+      });
+    },
+
     logout: () => {
       localStorage.removeItem(TOKEN_KEY);
       localStorage.removeItem('omscsync_session');

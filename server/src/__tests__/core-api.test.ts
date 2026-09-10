@@ -175,6 +175,47 @@ describe('Authentication', () => {
     const res = await request(app).get('/api/v1/auth/me').set('Authorization', 'Bearer not-a-real-token');
     expect(res.status).toBe(403);
   });
+
+  it('updates password with valid current password and allows login with new password', async () => {
+    // Change password for SEED_STUDENT_1 from password123 to password321
+    const updateRes = await request(app)
+      .put('/api/v1/auth/password')
+      .set('Authorization', `Bearer ${studentToken}`)
+      .send({ currentPassword: 'password123', newPassword: 'password321' });
+    expect(updateRes.status).toBe(200);
+    expect(updateRes.body.message).toMatch(/updated successfully/i);
+
+    // Login with new password
+    const newLoginRes = await request(app)
+      .post('/api/v1/auth/login')
+      .send({ loginId: SEED_STUDENT_1, password: 'password321' });
+    expect(newLoginRes.status).toBe(200);
+
+    // Revert password back to password123 for other tests
+    const revertRes = await request(app)
+      .put('/api/v1/auth/password')
+      .set('Authorization', `Bearer ${newLoginRes.body.token}`)
+      .send({ currentPassword: 'password321', newPassword: 'password123' });
+    expect(revertRes.status).toBe(200);
+  });
+
+  it('rejects password update with incorrect current password (400)', async () => {
+    const res = await request(app)
+      .put('/api/v1/auth/password')
+      .set('Authorization', `Bearer ${studentToken}`)
+      .send({ currentPassword: 'wrongpassword', newPassword: 'password999' });
+    expect(res.status).toBe(400);
+    expect(res.body.error).toMatch(/incorrect/i);
+  });
+
+  it('rejects password update if new password is too short (400)', async () => {
+    const res = await request(app)
+      .put('/api/v1/auth/password')
+      .set('Authorization', `Bearer ${studentToken}`)
+      .send({ currentPassword: 'password123', newPassword: '123' });
+    expect(res.status).toBe(400);
+    expect(res.body.error).toMatch(/at least 6 characters/i);
+  });
 });
 
 describe('Students API', () => {
