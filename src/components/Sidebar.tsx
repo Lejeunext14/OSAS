@@ -93,7 +93,7 @@ const AppSidebar: React.FC<AppSidebarProps> = ({
 					{
 						to: "/admin/analytics",
 						icon: BarChart3,
-						label: "Clearance Analytics",
+						label: "Analytics",
 					},
 					{
 						to: "/admin/settings",
