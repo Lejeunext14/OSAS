@@ -96,9 +96,9 @@ const Settings: React.FC = () => {
       } catch {
         // ignore
       }
-      toast.success('Preferences Updated', 'Notification preferences saved.');
       return updated;
     });
+    toast.success('Preferences Updated', 'Notification preferences saved.');
   };
 
   const handleChangePassword = async (e: React.FormEvent) => {
