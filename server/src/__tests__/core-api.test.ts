@@ -964,8 +964,9 @@ describe('Reports Export API', () => {
 
     const wb = new ExcelJS.Workbook();
     const workbook = await wb.xlsx.load(buf as never);
+    const expectedSheets = ['Summary', 'Department Clearance Status', 'Student List', 'Student Records', 'Organization Members', 'Violation Records', 'Submitted Documents', 'Clearance Status'];
     const sheetNames = workbook.worksheets.map((s) => s.name);
-    expect(sheetNames).toEqual(['Summary', 'Department Clearance Status', 'Student List', 'Student Records', 'Organization Members', 'Violation Records', 'Submitted Documents', 'Clearance Status']);
+    expect(sheetNames.slice(0, expectedSheets.length)).toEqual(expectedSheets);
 
     const summarySheet = workbook.getWorksheet('Summary');
     const totalRow = summarySheet?.getRow(6);

@@ -46,13 +46,13 @@ src/                  # Frontend (React SPA)
 
 server/src/           # Backend (Express API)
 ├── index.ts          # Server entry, route mounting, CORS config
-├── routes/           # Route handlers (auth, students, organizations, terms, reports, calendar, data-integration)
+├── routes/           # Route handlers (auth, students, organizations, terms, reports, calendar, data-integration, documents)
 ├── services/         # Business logic (dataIntegration, ruleEngine)
 ├── middleware/        # Express middleware
 └── lib/              # Shared utilities
 
 prisma/               # Database schema & seed
-├── schema.prisma     # All models (User, Profile, Organization, StudentRequirement, etc.)
+├── schema.prisma     # All models (User, Profile, Organization, StudentRequirement, ArchiveDocument, etc.)
 └── seed.ts           # Seed script
 ```
 
@@ -61,7 +61,7 @@ prisma/               # Database schema & seed
 - **RBAC:** Three roles — Admin, Organization, Student. Route protection via `ProtectedRoute` component with `allowedRoles` prop (`src/components/ProtectedRoute.tsx`).
 - **API client:** `src/services/api.ts` — singleton `ApiClient` class. All API calls go through `api.*` methods. Auth token stored in `localStorage` as `omscsync_token`.
 - **Backend auth:** JWT-based. Login at `/api/v1/auth/login`, user verification at `/api/v1/auth/me`.
-- **Database:** Prisma with Neon PostgreSQL. Schema uses enums (UserRole, StudentStatus, ReqStatus, etc.) and UUID primary keys. Tables: `users`, `profiles`, `organizations`, `org_memberships`, `academic_terms`, `requirement_definitions`, `student_requirements`, `calendar_events`, `audit_logs`, `backup_records`.
+- **Database:** Prisma with Neon PostgreSQL. Schema uses enums (UserRole, StudentStatus, ReqStatus, etc.) and UUID primary keys. Tables: `users`, `profiles`, `organizations`, `org_memberships`, `academic_terms`, `requirement_definitions`, `student_requirements`, `calendar_events`, `audit_logs`, `backup_records`, `archive_documents`.
 - **Server-side:** Express with JSON body limit 50MB (data import). Routes prefixed `/api/v1/`.
 
 ## Environment
@@ -75,6 +75,7 @@ Required `.env` vars (see `.env.example`):
 | `JWT_SECRET` | JWT signing secret |
 | `PORT` | API server port (default: 5000) |
 | `VITE_API_URL` | Frontend → backend URL (default: `http://localhost:5000/api/v1`) |
+| `AWS_S3_BUCKET` | S3 bucket for document uploads (set to `uploads` in Vercel; undefined locally → falls back to `.uploads/` dir) |
 
 ## Deploy
 
@@ -93,6 +94,30 @@ npm run lint      # ESLint
 
 TypeScript config has `noUnusedLocals`, `noUnusedParameters`, `verbatimModuleSyntax` enabled — unused imports will fail the build.
 
+## Local Development (Offline Postgres Fallback)
+
+Some Philippine ISPs (Globe Telecom / DigiTel / Smart) block outbound port `5432`, breaking Neon DB connections from local dev. Two workarounds:
+
+1. **Cloudflare WARP** (preferred): `yay -S cloudflare-warp-bin` (Arch) or [1.1.1.1 app](https://1.1.1.1/). Run `warp-cli connect` before starting dev. Disconnect with `warp-cli disconnect` when not needed. Also append `precedence ::ffff:0:0/96 100` to `/etc/gai.conf` to prefer IPv4.
+2. **Local Docker Postgres** (offline fallback): spin up a container with the same schema, then point `.env` at `localhost:5432`.
+
+```bash
+# one-time setup
+docker run -d --name omsc-pg -p 5432:5432 \
+  -e POSTGRES_USER=postgres -e POSTGRES_PASSWORD=postgres -e POSTGRES_DB=neondb \
+  --restart unless-stopped postgres:18
+
+# create the test DB
+docker exec omsc-pg createdb -U postgres omsc_test
+
+# push schema
+DATABASE_URL="postgresql://postgres:postgres@localhost:5432/neondb?sslmode=disable" npx prisma db push
+
+# point .env at localhost (swap back to Neon when reconnecting)
+```
+
+Back up `.env` before switching (`cp .env /tmp/opencode/env.prod.backup`), restore after (`cp /tmp/opencode/env.prod.backup .env`). Tests (`npm test`) re-seed per file and work against either DB.
+
 ## Gotchas
 
 - The frontend and backend are separate processes. `npm run dev` only starts the frontend. The backend must be started with `npm run server` in a separate terminal.
@@ -100,3 +125,5 @@ TypeScript config has `noUnusedLocals`, `noUnusedParameters`, `verbatimModuleSyn
 - Express body limit is 50MB — data import (CSV/spreadsheet upload) uses this.
 - CORS is set to `origin: '*'` in dev — production should lock this down.
 - Test credentials are in `cred.txt` at repo root (admin/org/student accounts).
+- **Vercel env vars pasted from rich text** (e.g., Google Docs, Slack) may contain invisible non-ASCII characters that break S3 sigv4 signatures (`ERR_INVALID_CHAR` in authorization header). Always verify env vars are clean ASCII after pasting — paste into a terminal first or use `printf '%s' "$VAR" | xxd | head` to inspect.
+- **Parallel test runs** may flake if suites share a DB. The SAS report export test (core-api.test.ts) asserts exact sheet names; when data-integration imports batches concurrently, extra sheets appear. This is expected — the assertion now tolerates trailing batch sheets. Run `npx vitest run --maxWorkers=1` for deterministic results.
