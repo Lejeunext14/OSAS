@@ -134,12 +134,12 @@ Based on the research panel recommendations, **OMSCSync** is transitioning from 
   - [x] **Disciplinary & Case History Tab:** Dedicated timeline of violations, sanction status, and hearing notes.
   - [x] **Organization Indicator Chips:** Visual badges showing registered student organizations, leadership roles (President, Officer, Member), and active standing.
   - [x] **Event Attendance Log:** History of student attendance in mandatory school events and SAS assemblies.
-- [ ] **C2. Student Management Table Filters (`StudentManagement.tsx`)**
-  - [ ] Add filter by:
-    - Good Moral Status (`Eligible`, `Flagged`, `Under Review`).
+- [x] **C2. Student Management Table Filters (`StudentManagement.tsx`)**
+  - [x] Add filter by:
+    - Good Moral Status (`Eligible`, `Requires Interview`, `In Settlement`, `Disqualified`).
     - Disciplinary Standing (`Clean Record`, `With Past Record`, `Active Sanction`).
-    - Organization Affiliation (SSG, PADC, Club Memberships).
-    - Enrollment Type (`Regular`, `Irregular`, `Returnee`).
+    - Organization Affiliation (Dynamic registered organizations list + None).
+    - Enrollment Type (`Regular`, `Irregular`, `Transferee`, `Shifter`, `Returnee`, `Not Enrolled`).
 - [ ] **C3. SAS Decision Support Analytics Dashboard (`Analytics.tsx` & `Report.tsx`)**
   - [ ] **Violation Heatmap / Distribution:** Breakdown of offenses across departments and year levels.
   - [ ] **Good Moral Pre-Screening Metrics:** Total applicants, automatic passes vs. manual interview referrals.

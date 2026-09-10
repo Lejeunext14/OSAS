@@ -59,6 +59,12 @@ export interface StudentListItem {
    disciplinaryStanding?: string;
    orgAffiliation?: string;
    enrollmentType?: string;
+   memberships?: Array<{
+     orgCode: string;
+     orgName: string;
+     role?: string;
+     status?: string;
+   }>;
  }
 
 export interface StudentDetailResponse {

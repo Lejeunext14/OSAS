@@ -14,6 +14,19 @@ const statusClass: Record<string, string> = {
 	Dropped: "bg-gray-100 text-gray-700 ring-gray-600/20",
 };
 
+const GOOD_MORAL_BADGES: Record<string, { label: string; badge: string }> = {
+	ELIGIBLE: { label: "Eligible", badge: "bg-green-50 text-green-700 border-green-200 dark:bg-green-900/30 dark:text-green-400 dark:border-green-800" },
+	REQUIRES_INTERVIEW: { label: "Interview Required", badge: "bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-900/30 dark:text-amber-400 dark:border-amber-800" },
+	IN_SETTLEMENT: { label: "In Settlement", badge: "bg-purple-50 text-purple-700 border-purple-200 dark:bg-purple-900/30 dark:text-purple-400 dark:border-purple-800" },
+	DISQUALIFIED: { label: "Disqualified", badge: "bg-red-50 text-red-700 border-red-200 dark:bg-red-900/30 dark:text-red-400 dark:border-red-800" },
+};
+
+const DISCIPLINARY_BADGES: Record<string, { label: string; badge: string }> = {
+	"Clean Record": { label: "Clean", badge: "text-gray-500 dark:text-gray-400" },
+	"With Past Record": { label: "Past Record", badge: "text-amber-600 dark:text-amber-400" },
+	"Active Sanction": { label: "Active Sanction", badge: "text-red-600 dark:text-red-400 font-black" },
+};
+
 const normalizeStatus = (status?: string): string =>
 	status ? status.charAt(0).toUpperCase() + status.slice(1).toLowerCase() : "Active";
 
@@ -38,6 +51,7 @@ const StudentManagement: React.FC = () => {
 	});
 	const [showAddModal, setShowAddModal] = useState(false);
 	const [liveStudents, setLiveStudents] = useState<StudentListItem[] | null>(null);
+	const [organizations, setOrganizations] = useState<Array<{ id: string; orgCode: string; orgName: string }>>([]);
 	const [loading, setLoading] = useState(true);
 	const [loadError, setLoadError] = useState<string | null>(null);
 
@@ -57,6 +71,9 @@ const StudentManagement: React.FC = () => {
 	useEffect(() => {
 		// eslint-disable-next-line react-hooks/set-state-in-effect
 		fetchStudents();
+		api.organizations.getAll()
+			.then((orgs) => setOrganizations(orgs.map((o) => ({ id: o.id, orgCode: o.orgCode, orgName: o.orgName }))))
+			.catch(() => { /* non-blocking */ });
 	}, []);
 
 	const students = useMemo(() => {
@@ -79,17 +96,19 @@ const StudentManagement: React.FC = () => {
 				filters.goodMoralStatus === "All" || 
 				st.goodMoralStatus === filters.goodMoralStatus;
 			
-			// Disciplinary Standing filter (placeholder - would need to be computed from violations)
+			// Disciplinary Standing filter
 			const matchesDisciplinary = 
 				filters.disciplinaryStanding === "All" || 
 				st.disciplinaryStanding === filters.disciplinaryStanding;
 			
-			// Org Affiliation filter (placeholder - would need to be computed from memberships)
+			// Org Affiliation filter (matches primary orgAffiliation or any membership)
 			const matchesOrgAffiliation = 
 				filters.orgAffiliation === "All" || 
-				(st.orgAffiliation === filters.orgAffiliation);
+				(filters.orgAffiliation === "None"
+					? (!st.orgAffiliation || st.orgAffiliation === "None" || (st.memberships && st.memberships.length === 0))
+					: (st.orgAffiliation === filters.orgAffiliation || (st.memberships && st.memberships.some(m => m.orgCode === filters.orgAffiliation))));
 			
-			// Enrollment Type filter (placeholder - would need to be computed from enrollments)
+			// Enrollment Type filter
 			const matchesEnrollmentType = 
 				filters.enrollmentType === "All" || 
 				(st.enrollmentType === filters.enrollmentType);
@@ -219,7 +238,7 @@ const StudentManagement: React.FC = () => {
 					</div>
 
 					{/* Row 2: Advanced Category Filters */}
-					<div className="grid grid-cols-1 md:grid-cols-6 gap-6 pt-4 border-t border-gray-50 dark:border-gray-800/50">
+					<div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-7 gap-6 pt-4 border-t border-gray-50 dark:border-gray-800/50">
 						<div className="space-y-3 text-left">
 							<label className="flex items-center gap-2 text-[10px] font-black text-gray-400 dark:text-gray-500 uppercase tracking-[0.2em] ml-1">
 								Academic Year
@@ -284,11 +303,11 @@ const StudentManagement: React.FC = () => {
 								onChange={handleFilterChange}
 								className="w-full h-14 rounded-2xl border-none bg-gray-50 dark:bg-gray-800 text-sm font-bold text-gray-700 dark:text-gray-200 px-6 focus:ring-2 focus:ring-primary-900/10 transition-all appearance-none cursor-pointer"
 							>
-								<option>All</option>
-								<option>ELIGIBLE</option>
-								<option>REQUIRES_INTERVIEW</option>
-								<option>IN_SETTLEMENT</option>
-								<option>DISQUALIFIED</option>
+								<option value="All">All Good Moral</option>
+								<option value="ELIGIBLE">Eligible</option>
+								<option value="REQUIRES_INTERVIEW">Requires Interview</option>
+								<option value="IN_SETTLEMENT">In Settlement</option>
+								<option value="DISQUALIFIED">Disqualified</option>
 							</select>
 						</div>
 						
@@ -302,10 +321,10 @@ const StudentManagement: React.FC = () => {
 								onChange={handleFilterChange}
 								className="w-full h-14 rounded-2xl border-none bg-gray-50 dark:bg-gray-800 text-sm font-bold text-gray-700 dark:text-gray-200 px-6 focus:ring-2 focus:ring-primary-900/10 transition-all appearance-none cursor-pointer"
 							>
-								<option>All</option>
-								<option>Clean Record</option>
-								<option>With Past Record</option>
-								<option>Active Sanction</option>
+								<option value="All">All Standings</option>
+								<option value="Clean Record">Clean Record</option>
+								<option value="With Past Record">With Past Record</option>
+								<option value="Active Sanction">Active Sanction</option>
 							</select>
 						</div>
 						
@@ -319,8 +338,13 @@ const StudentManagement: React.FC = () => {
 								onChange={handleFilterChange}
 								className="w-full h-14 rounded-2xl border-none bg-gray-50 dark:bg-gray-800 text-sm font-bold text-gray-700 dark:text-gray-200 px-6 focus:ring-2 focus:ring-primary-900/10 transition-all appearance-none cursor-pointer"
 							>
-								<option>All</option>
-								<option>None</option>
+								<option value="All">All Organizations</option>
+								<option value="None">No Affiliation (None)</option>
+								{organizations.map((org) => (
+									<option key={org.id} value={org.orgCode}>
+										{org.orgCode} — {org.orgName}
+									</option>
+								))}
 							</select>
 						</div>
 						
@@ -334,13 +358,13 @@ const StudentManagement: React.FC = () => {
 								onChange={handleFilterChange}
 								className="w-full h-14 rounded-2xl border-none bg-gray-50 dark:bg-gray-800 text-sm font-bold text-gray-700 dark:text-gray-200 px-6 focus:ring-2 focus:ring-primary-900/10 transition-all appearance-none cursor-pointer"
 							>
-								<option>All</option>
-								<option>REGULAR</option>
-								<option>IRREGULAR</option>
-								<option>TRANSFEREE</option>
-								<option>SHIFTER</option>
-								<option>RETURNEE</option>
-								<option>Not Enrolled</option>
+								<option value="All">All Types</option>
+								<option value="REGULAR">Regular</option>
+								<option value="IRREGULAR">Irregular</option>
+								<option value="TRANSFEREE">Transferee</option>
+								<option value="SHIFTER">Shifter</option>
+								<option value="RETURNEE">Returnee</option>
+								<option value="Not Enrolled">Not Enrolled</option>
 							</select>
 						</div>
 					</div>
@@ -401,11 +425,34 @@ const StudentManagement: React.FC = () => {
 											<div className="h-12 w-12 rounded-2xl bg-gray-100 dark:bg-gray-800 flex items-center justify-center text-gray-500 dark:text-gray-400 font-black text-sm group-hover:bg-primary-900 dark:group-hover:bg-primary-400 group-hover:text-white dark:group-hover:text-black transition-all duration-300 shadow-sm">
 												{student.profile.firstName?.[0]}{student.profile.lastName?.[0]}
 											</div>
-											<div>
+											<div className="space-y-1">
 												<p className="text-base font-black text-gray-900 dark:text-gray-100 uppercase tracking-tight">
 													{student.profile.firstName} {student.profile.lastName}
 												</p>
-												<p className="text-[10px] font-bold text-gray-400 dark:text-gray-500 uppercase tracking-widest mt-1">Enrolled Student</p>
+												<div className="flex flex-wrap items-center gap-2 pt-0.5">
+													<span className="text-[10px] font-bold text-gray-400 dark:text-gray-500 uppercase tracking-widest">
+														{student.profile.enrollmentType}
+													</span>
+													{student.profile.goodMoralStatus && (
+														<span className={`inline-flex items-center px-2 py-0.5 rounded-md text-[9px] font-bold uppercase tracking-wider border ${
+															GOOD_MORAL_BADGES[student.profile.goodMoralStatus]?.badge || "bg-gray-50 text-gray-600 border-gray-200"
+														}`}>
+															{GOOD_MORAL_BADGES[student.profile.goodMoralStatus]?.label || student.profile.goodMoralStatus}
+														</span>
+													)}
+													{student.profile.disciplinaryStanding && student.profile.disciplinaryStanding !== "Clean Record" && (
+														<span className={`text-[9px] font-bold uppercase tracking-wider ${
+															DISCIPLINARY_BADGES[student.profile.disciplinaryStanding]?.badge || "text-gray-500"
+														}`}>
+															• {student.profile.disciplinaryStanding}
+														</span>
+													)}
+													{student.profile.orgAffiliation && student.profile.orgAffiliation !== "None" && (
+														<span className="inline-flex items-center px-2 py-0.5 rounded-md text-[9px] font-black uppercase tracking-wider bg-blue-50 dark:bg-blue-900/30 text-blue-700 dark:text-blue-300 border border-blue-200 dark:border-blue-800">
+															{student.profile.orgAffiliation}
+														</span>
+													)}
+												</div>
 											</div>
 										</div>
 									</td>
