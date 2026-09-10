@@ -24,6 +24,8 @@ const ManualEnrollmentWizard: React.FC<ManualEnrollmentWizardProps> = ({ show, o
 		program: "BSIT",
 		yearLevel: "1st Year",
 		campus: "Mamburao",
+		password: "",
+		confirmPassword: "",
 	});
 
 	const handleChange = (field: string, value: string) => {
@@ -41,6 +43,18 @@ const ManualEnrollmentWizard: React.FC<ManualEnrollmentWizardProps> = ({ show, o
 			setError("First name, last name, and student number are required.");
 			return;
 		}
+		if (!formData.password) {
+			setError("A login password is required so the student can sign in.");
+			return;
+		}
+		if (formData.password.length < 6) {
+			setError("Password must be at least 6 characters.");
+			return;
+		}
+		if (formData.password !== formData.confirmPassword) {
+			setError("Passwords do not match.");
+			return;
+		}
 		setIsSubmitting(true);
 		setError(null);
 		try {
@@ -51,9 +65,10 @@ const ManualEnrollmentWizard: React.FC<ManualEnrollmentWizardProps> = ({ show, o
 				course: formData.program,
 				yearLevel: formData.yearLevel,
 				campus: formData.campus,
+				password: formData.password,
 			});
 			handleClose();
-			toast.success("Student Enrolled", `${formData.firstName} ${formData.lastName} (${formData.studentId})`);
+			toast.success("Student Enrolled", `${formData.firstName} ${formData.lastName} (${formData.studentId}) — login is ${formData.studentId} / ${formData.password}`);
 			if (onComplete) onComplete();
 		} catch (err) {
 			setError(err instanceof Error ? err.message : "Could not enroll the student.");
@@ -129,6 +144,41 @@ const ManualEnrollmentWizard: React.FC<ManualEnrollmentWizardProps> = ({ show, o
 						</div>
 						<p className="text-[9px] font-medium text-gray-400 uppercase tracking-tight ml-1 text-left">
 							Note: This student number will serve as the student's unique login ID.
+						</p>
+						<div className="grid grid-cols-2 gap-6">
+							<div className="space-y-3">
+								<Label htmlFor="password" className="text-[10px] font-black uppercase tracking-widest text-gray-400 dark:text-gray-500 ml-1">
+									Password
+								</Label>
+								<TextInput
+									id="password"
+									type="password"
+									value={formData.password}
+									onChange={(e) => handleChange("password", e.target.value)}
+									placeholder="Minimum 6 characters"
+									required
+									autoComplete="new-password"
+									className="[&>div>input]:rounded-2xl [&>div>input]:border-gray-100 [&>div>input]:bg-gray-50/50 [&>div>input]:p-4 [&>div>input]:text-sm [&>div>input]:font-bold dark:[&>div>input]:bg-gray-800/50 dark:[&>div>input]:border-gray-700 dark:[&>div>input]:text-gray-100 dark:[&>div>input]:placeholder-gray-500"
+								/>
+							</div>
+							<div className="space-y-3">
+								<Label htmlFor="confirmPassword" className="text-[10px] font-black uppercase tracking-widest text-gray-400 dark:text-gray-500 ml-1">
+									Confirm Password
+								</Label>
+								<TextInput
+									id="confirmPassword"
+									type="password"
+									value={formData.confirmPassword}
+									onChange={(e) => handleChange("confirmPassword", e.target.value)}
+									placeholder="Repeat the password"
+									required
+									autoComplete="new-password"
+									className="[&>div>input]:rounded-2xl [&>div>input]:border-gray-100 [&>div>input]:bg-gray-50/50 [&>div>input]:p-4 [&>div>input]:text-sm [&>div>input]:font-bold dark:[&>div>input]:bg-gray-800/50 dark:[&>div>input]:border-gray-700 dark:[&>div>input]:text-gray-100 dark:[&>div>input]:placeholder-gray-500"
+								/>
+							</div>
+						</div>
+						<p className="text-[9px] font-medium text-gray-400 uppercase tracking-tight ml-1 text-left">
+							Give this password to the student — it is their initial login credential.
 						</p>
 					</div>
 				) : (

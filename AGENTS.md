@@ -118,6 +118,16 @@ DATABASE_URL="postgresql://postgres:postgres@localhost:5432/neondb?sslmode=disab
 
 Back up `.env` before switching (`cp .env /tmp/opencode/env.prod.backup`), restore after (`cp /tmp/opencode/env.prod.backup .env`). Tests (`npm test`) re-seed per file and work against either DB.
 
+For fast local test runs, override **both** `DATABASE_URL` **and** `DATABASE_URL_UNPOOLED` to the local Postgres — the backup service (`backup.service.ts`) pipes `pg_dump` against `DATABASE_URL_UNPOOLED`, so leaving it at the Neon test URL makes backup tests hang/fail unless WARP is up:
+
+```bash
+DATABASE_URL="postgresql://postgres:postgres@localhost:5432/omsc_test?sslmode=disable" \
+DATABASE_URL_UNPOOLED="postgresql://postgres:postgres@localhost:5432/omsc_test?sslmode=disable" \
+npx dotenv -e .env.test -- npx vitest run --maxWorkers=1
+```
+
+(Full suite: 168 tests, ~10s against local PG.)
+
 ## Gotchas
 
 - The frontend and backend are separate processes. `npm run dev` only starts the frontend. The backend must be started with `npm run server` in a separate terminal.

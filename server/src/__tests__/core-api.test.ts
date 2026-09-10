@@ -251,6 +251,7 @@ describe('Students API', () => {
         yearLevel: '1st Year',
         section: 'A',
         campus: 'San Jose',
+        password: 'Enrollee#2026',
       });
 
     expect(res.status).toBe(201);
@@ -259,11 +260,14 @@ describe('Students API', () => {
 
     const user = await prisma.user.findUnique({ where: { loginId: ENROLLED_ID } });
     expect(user?.role).toBe('STUDENT');
+    expect(user?.passwordHash).toBe('Enrollee#2026');
     const reqCount = await prisma.studentRequirement.count({ where: { studentId: user!.id } });
     expect(reqCount).toBe(12); // 10 admin + req_padc + req_it_club
 
-    const login = await request(app).post('/api/v1/auth/login').send({ loginId: ENROLLED_ID, password: 'password123' });
+    const login = await request(app).post('/api/v1/auth/login').send({ loginId: ENROLLED_ID, password: 'Enrollee#2026' });
     expect(login.status).toBe(200);
+    const wrongPw = await request(app).post('/api/v1/auth/login').send({ loginId: ENROLLED_ID, password: 'password123' });
+    expect(wrongPw.status).toBe(401);
 
     const audit = await prisma.auditLog.findFirst({
       where: { action: 'STUDENT_MANUAL_ENROLLMENT', payloadDelta: { path: ['schoolId'], equals: ENROLLED_ID } },
