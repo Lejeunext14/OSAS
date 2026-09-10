@@ -111,7 +111,7 @@ const Login: React.FC = () => {
 								htmlFor="student-id"
 								className="block text-[11px] font-bold uppercase tracking-wider text-gray-500 dark:text-gray-400 mb-2"
 							>
-                                Account ID / Student Number
+								ID
 							</label>
 							<input
 								type="text"
