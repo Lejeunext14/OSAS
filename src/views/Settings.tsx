@@ -36,7 +36,7 @@ const Settings: React.FC = () => {
   
   // Tab State
   const [activeTab, setActiveTab] = useState<string>(() =>
-    isAdmin ? 'requirements' : isOrg ? 'organization' : 'appearance'
+    isAdmin ? 'system' : isOrg ? 'organization' : 'appearance'
   );
 
   // Form States

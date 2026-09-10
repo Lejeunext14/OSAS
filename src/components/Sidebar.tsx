@@ -96,7 +96,12 @@ const AppSidebar: React.FC<AppSidebarProps> = ({
 						label: "Analytics",
 					},
 					{
-						to: "/admin/settings",
+						to: "/admin/requirements",
+						icon: ClipboardList,
+						label: "Requirements",
+					},
+					{
+						to: "/settings",
 						icon: Settings,
 						label: "Settings",
 					},
