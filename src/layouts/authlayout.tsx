@@ -67,9 +67,9 @@ const AuthLayout: React.FC = () => {
 
   const rawTitle = location.pathname.split("/").filter(Boolean).pop() || "Dashboard";
   const pageTitle = location.pathname === "/org"
-    ? "Dashboard, Org"
+    ? "Dashboard"
     : location.pathname === "/student"
-      ? "Dashboard, Student"
+      ? "Dashboard"
       : /^\/(admin|org)\/students\/[^/]+$/.test(location.pathname)
         ? "Student Profile Viewer"
         : rawTitle
