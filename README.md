@@ -4,14 +4,15 @@
 
 ---
 
-## ⚠️ Development Mode Notice
-This project is currently in **DEVELOPMENT MODE**. 
-- Authentication is handled via a mock registry.
-- All data is currently stored in local state and does not persist across sessions.
-- **Security:** Do not enter real sensitive data. Hardcoded credentials are for testing purposes only.
+## Status: Testing + Production
 
-### 🔑 Test Credentials
-For local testing and demonstration, please refer to the [cred.txt](./cred.txt) file in the root directory. It contains Account IDs and Passwords for:
+This project is deployed and live on **Vercel**. The system is in **Testing and Production** status.
+- Authentication is JWT-based with a real Neon PostgreSQL database (production branch).
+- All data persists to the live database.
+- **Security:** Do not enter real sensitive data outside of authorized test accounts. Credentials in `cred.txt` are for authorized testing only.
+
+### Test Credentials
+For testing and demonstration, refer to [cred.txt](./cred.txt) in the root directory. It contains Account IDs and Passwords for:
 - **Admin** (Supervisory Access)
 - **Organization** (SSG, PADC, OM, FM, BEeD)
 - **Student** (Standard Resident Access)
