@@ -253,6 +253,30 @@ describe('Documents API (publish-import to archive)', () => {
     expect(batch?.documentId).toBe(pubDocId);
   });
 
+  it('exposes batchId on the archive documents list (Inspect-modal preview link)', async () => {
+    const res = await request(app).get('/api/v1/documents').set('Authorization', `Bearer ${adminToken}`);
+    expect(res.status).toBe(200);
+    const doc = res.body.find((d: { id: string }) => d.id === pubDocId);
+    expect(doc?.batchId).toBe(batchId);
+    expect(doc?.origin).toEqual({ type: 'sas', orgCode: null, orgName: null });
+  });
+
+  it('returns the import batch rows used as the modal content preview', async () => {
+    const res = await request(app)
+      .get(`/api/v1/reports/import-batches/${batchId}`)
+      .set('Authorization', `Bearer ${adminToken}`);
+    expect(res.status).toBe(200);
+    expect(res.body.rows).toHaveLength(2);
+    expect(res.body.rows[0]).toMatchObject({
+      rowNumber: 1,
+      schoolId: '903111222',
+      firstName: 'Test',
+      lastName: 'Imported',
+      action: 'CREATED',
+    });
+    expect(res.body.rows[1]).toMatchObject({ rowNumber: 2, action: 'UPDATED' });
+  });
+
   it('lets an admin verify the published import document (VERIFIED)', async () => {
     const res = await request(app).patch(`/api/v1/documents/${pubDocId}/verify`).set('Authorization', `Bearer ${adminToken}`);
     expect(res.status).toBe(200);

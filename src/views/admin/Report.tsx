@@ -21,6 +21,7 @@ import {
 interface OrganizationReport {
 	id: string;
 	sourceId: string;
+	batchId: string | null;
 	name: string;
 	orgName: string;
 	category: string;
@@ -113,6 +114,7 @@ function archiveToReport(doc: ArchiveDocumentItem): OrganizationReport {
 	return {
 		id: doc.id.slice(0, 8).toUpperCase(),
 		sourceId: doc.id,
+		batchId: doc.batchId,
 		name: baseName(doc.originalName),
 		orgName: doc.origin.type === "organization" ? (doc.origin.orgCode ?? "Organization") : "SAS",
 		category: doc.category ?? "—",

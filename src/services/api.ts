@@ -470,6 +470,7 @@ export interface ArchiveDocumentItem {
   status: 'PENDING' | 'VERIFIED';
   uploadedBy: string;
   uploadedAt: string;
+  batchId: string | null;
   origin: {
     type: 'organization' | 'sas';
     orgCode?: string | null;

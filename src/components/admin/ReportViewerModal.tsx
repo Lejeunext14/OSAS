@@ -1,11 +1,14 @@
-import React from "react";
+import React, { useEffect, useState } from "react";
 import { Button, Badge } from "flowbite-react";
-import { FileText, Download, Calendar, User, Info } from "lucide-react";
+import { FileText, Download, Calendar, User, Info, Loader2 } from "lucide-react";
 import CustomModal from "../shared/CustomModal";
+import ImportPreviewTable from "./report/ImportPreviewTable";
+import { api, type ImportBatchDetailResponse } from "../../services/api";
 
 interface OrganizationReport {
 	id: string;
 	sourceId: string;
+	batchId: string | null;
 	name: string;
 	orgName: string;
 	category: string;
@@ -24,6 +27,36 @@ interface ReportViewerModalProps {
 }
 
 const ReportViewerModal: React.FC<ReportViewerModalProps> = ({ report, onClose, onDownload, onVerify }) => {
+	const [preview, setPreview] = useState<ImportBatchDetailResponse | null>(null);
+	const [previewError, setPreviewError] = useState<string | null>(null);
+	const [previewBatchId, setPreviewBatchId] = useState<string | null>(null);
+
+	const activeBatchId = report?.batchId ?? null;
+	const previewReady = previewBatchId === activeBatchId;
+
+	useEffect(() => {
+		if (!activeBatchId) return;
+
+		let cancelled = false;
+		api.reports
+			.getImportBatch(activeBatchId)
+			.then((detail) => {
+				if (cancelled) return;
+				setPreview(detail);
+				setPreviewError(null);
+				setPreviewBatchId(activeBatchId);
+			})
+			.catch((err: Error) => {
+				if (cancelled) return;
+				setPreview(null);
+				setPreviewError(err?.message ?? "Failed to load preview");
+				setPreviewBatchId(activeBatchId);
+			});
+		return () => {
+			cancelled = true;
+		};
+	}, [activeBatchId]);
+
 	if (!report) return null;
 
 	const labelClass = "text-[10px] font-black uppercase tracking-widest text-gray-400 dark:text-gray-500 ml-1";
@@ -89,6 +122,45 @@ const ReportViewerModal: React.FC<ReportViewerModalProps> = ({ report, onClose, 
 						</div>
 					</div>
 				</div>
+
+				{/* Content Preview */}
+				{report.batchId ? (
+					<div className="space-y-4">
+						<div className="flex items-baseline justify-between flex-wrap gap-4">
+							<div className="text-left">
+								<p className="text-[10px] font-black uppercase tracking-widest text-gray-400 dark:text-gray-500 ml-1">Imported Content Preview</p>
+								{previewReady && preview ? (
+									<h5 className="text-lg font-black text-gray-900 dark:text-gray-100 uppercase tracking-tight mt-2">
+										{preview.rows.length} row{preview.rows.length === 1 ? "" : "s"} • {preview.term}
+									</h5>
+								) : null}
+							</div>
+							{previewReady && preview ? (
+								<div className="flex items-center gap-3">
+									<Badge color="success" className="rounded-full px-4 py-1.5 uppercase text-[10px] font-black tracking-widest">{preview.createdCount} created</Badge>
+									<Badge color="blue" className="rounded-full px-4 py-1.5 uppercase text-[10px] font-black tracking-widest">{preview.updatedCount} updated</Badge>
+								</div>
+							) : null}
+						</div>
+
+{!previewReady ? (
+						<div className="flex items-center justify-center gap-3 p-10 rounded-2xl bg-gray-50 dark:bg-gray-800/50 border border-gray-100 dark:border-gray-800">
+							<Loader2 className="h-6 w-6 animate-spin text-primary-900 dark:text-primary-400" />
+							<p className="text-xs font-black text-gray-400 uppercase tracking-widest">Loading preview...</p>
+						</div>
+					) : previewError ? (
+						<div className="p-10 rounded-2xl bg-gray-50 dark:bg-gray-800/50 border border-gray-100 dark:border-gray-800">
+							<p className="text-sm font-bold text-red-600 dark:text-red-400">{previewError}</p>
+						</div>
+					) : preview && preview.rows.length > 0 ? (
+						<ImportPreviewTable rows={preview.rows} />
+					) : preview ? (
+						<div className="p-10 rounded-2xl bg-gray-50 dark:bg-gray-800/50 border border-gray-100 dark:border-gray-800">
+							<p className="text-sm font-bold text-gray-500 dark:text-gray-400">This file contained no usable rows</p>
+						</div>
+					) : null}
+					</div>
+				) : null}
 
 				{/* Action Footer */}
 				<div className="pt-8 border-t border-gray-50 dark:border-gray-800 flex flex-col sm:flex-row gap-4">

@@ -49,6 +49,7 @@ async function serializeDocument(doc: {
   originType: 'organization' | 'sas';
   orgCode?: string | null;
   orgName?: string | null;
+  batchId: string | null;
 }) {
   return {
     id: doc.id,
@@ -60,6 +61,7 @@ async function serializeDocument(doc: {
     status: doc.status,
     uploadedBy: doc.uploadedByName,
     uploadedAt: doc.createdAt.toISOString(),
+    batchId: doc.batchId,
     origin: {
       type: doc.originType,
       orgCode: doc.orgCode ?? null,
@@ -97,7 +99,7 @@ documentsRouter.get(
 
       const docs = await prisma.archiveDocument.findMany({
         where,
-        include: { uploadedBy: { include: { profile: true } }, organization: true },
+        include: { uploadedBy: { include: { profile: true } }, organization: true, batch: { select: { id: true } } },
         orderBy: { createdAt: 'desc' },
       });
 
@@ -114,6 +116,7 @@ documentsRouter.get(
         originType: d.organizationId ? 'organization' : 'sas',
         orgCode: d.organization?.orgCode,
         orgName: d.organization?.orgName,
+        batchId: d.batch?.id ?? null,
       })));
 
       res.json(rows);
@@ -198,6 +201,7 @@ documentsRouter.post(
         originType: doc.organizationId ? 'organization' : 'sas',
         orgCode: doc.organization?.orgCode,
         orgName: doc.organization?.orgName,
+        batchId: null,
       }));
     } catch (error) {
       console.error('Archive upload error:', error);
@@ -265,6 +269,7 @@ documentsRouter.post(
         originType: doc.organizationId ? 'organization' : 'sas',
         orgCode: doc.organization?.orgCode,
         orgName: doc.organization?.orgName,
+        batchId: doc.batchId,
       }));
     } catch (error) {
       console.error('Archive publish-import error:', error);
@@ -352,6 +357,7 @@ documentsRouter.patch(
         originType: updated.organizationId ? 'organization' : 'sas',
         orgCode: updated.organization?.orgCode,
         orgName: updated.organization?.orgName,
+        batchId: updated.batchId,
       }));
     } catch (error) {
       console.error('Archive verify error:', error);
