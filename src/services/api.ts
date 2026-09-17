@@ -283,6 +283,50 @@ export interface ClearanceAnalytics {
   weekly: AnalyticsWeekPoint[];
 }
 
+export interface ViolationDistributionRow {
+  key: string;
+  count: number;
+}
+
+export interface ViolationAnalytics {
+  total: number;
+  bySeverity: ViolationDistributionRow[];
+  byDepartment: ViolationDistributionRow[];
+  byYearLevel: ViolationDistributionRow[];
+}
+
+export interface GoodMoralAnalytics {
+  totalStudents: number;
+  eligible: number;
+  requiresInterview: number;
+  inSettlement: number;
+  disqualified: number;
+  autoPassRate: number;
+}
+
+export interface TurnaroundDetailRow {
+  category: string;
+  count: number;
+  avgHours: number;
+  avgDays: number;
+}
+
+export interface TurnaroundAnalytics {
+  totalVerified: number;
+  avgHours: number;
+  avgDays: number;
+  fastestCategory: string | null;
+  slowestCategory: string | null;
+  byCategory: TurnaroundDetailRow[];
+}
+
+export interface DecisionSupportData {
+  activeTerm: { id: string; label: string } | null;
+  violations: ViolationAnalytics;
+  goodMoral: GoodMoralAnalytics;
+  turnaround: TurnaroundAnalytics;
+}
+
 export interface ReportLedgerStudent {
   id: string;
   schoolId: string;
@@ -1086,6 +1130,10 @@ class ApiClient {
 
     getAnalytics: async (): Promise<ClearanceAnalytics> => {
       return this.request<ClearanceAnalytics>('/reports/analytics');
+    },
+
+    getDecisionSupport: async (): Promise<DecisionSupportData> => {
+      return this.request<DecisionSupportData>('/reports/decision-support');
     },
 
     exportXlsx: async (): Promise<void> => {

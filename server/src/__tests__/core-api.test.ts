@@ -1181,6 +1181,70 @@ describe('Reports API', () => {
     const unauth = await request(app).get('/api/v1/reports/analytics');
     expect(unauth.status).toBe(401);
   });
+
+  it('returns decision-support analytics (violations, good moral, turnaround) for admin', async () => {
+    const res = await request(app)
+      .get('/api/v1/reports/decision-support')
+      .set('Authorization', `Bearer ${adminToken}`);
+    expect(res.status).toBe(200);
+    const body = res.body as {
+      activeTerm: { id: string; label: string } | null;
+      violations: {
+        total: number;
+        bySeverity: Array<{ key: string; count: number }>;
+        byDepartment: Array<{ key: string; count: number }>;
+        byYearLevel: Array<{ key: string; count: number }>;
+      };
+      goodMoral: {
+        totalStudents: number;
+        eligible: number;
+        requiresInterview: number;
+        inSettlement: number;
+        disqualified: number;
+        autoPassRate: number;
+      };
+      turnaround: {
+        totalVerified: number;
+        avgHours: number;
+        avgDays: number;
+        fastestCategory: string | null;
+        slowestCategory: string | null;
+        byCategory: Array<{ category: string; count: number; avgHours: number; avgDays: number }>;
+      };
+    };
+    expect(body.activeTerm?.label).toContain('2025-2026');
+    expect(body.violations.bySeverity.map((s) => s.key)).toEqual(
+      expect.arrayContaining(['MINOR', 'MODERATE', 'MAJOR', 'GRAVE'])
+    );
+    expect(body.violations.total).toBeGreaterThanOrEqual(0);
+    expect(Array.isArray(body.violations.byDepartment)).toBe(true);
+    expect(Array.isArray(body.violations.byYearLevel)).toBe(true);
+    expect(body.goodMoral.totalStudents).toBeGreaterThanOrEqual(5);
+    expect(
+      body.goodMoral.eligible + body.goodMoral.requiresInterview + body.goodMoral.inSettlement + body.goodMoral.disqualified
+    ).toBe(body.goodMoral.totalStudents);
+    expect(body.goodMoral.eligible).toBeGreaterThanOrEqual(5);
+    expect(body.turnaround.totalVerified).toBeGreaterThan(0);
+    expect(body.turnaround.avgHours).toBeGreaterThanOrEqual(0);
+    expect(body.turnaround.avgDays).toBeGreaterThanOrEqual(0);
+    expect(typeof body.turnaround.fastestCategory).toBe('string');
+    expect(Array.isArray(body.turnaround.byCategory)).toBe(true);
+  });
+
+  it('restricts /reports/decision-support to admins (403 student, 401 unauth)', async () => {
+    const asStudent = await request(app)
+      .get('/api/v1/reports/decision-support')
+      .set('Authorization', `Bearer ${studentToken}`);
+    expect(asStudent.status).toBe(403);
+
+    const asOrg = await request(app)
+      .get('/api/v1/reports/decision-support')
+      .set('Authorization', `Bearer ${orgToken}`);
+    expect(asOrg.status).toBe(403);
+
+    const unauth = await request(app).get('/api/v1/reports/decision-support');
+    expect(unauth.status).toBe(401);
+  });
 });
 
 describe('Reports Export API', () => {

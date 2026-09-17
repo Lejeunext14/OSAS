@@ -11,6 +11,7 @@ import {
   type ImportBatchDetail,
 } from '../services/reports.service.js';
 import { RuleEngineService } from '../services/ruleEngine.service.js';
+import { computeDecisionSupport } from '../services/decisionSupport.service.js';
 
 export const reportsRouter = Router();
 
@@ -138,6 +139,23 @@ reportsRouter.get(
     } catch (error) {
       console.error('Reports import-batch detail error:', error);
       res.status(500).json({ error: 'Failed to load import batch detail' });
+    }
+  }
+);
+
+// GET /api/v1/reports/decision-support - Violation heatmap, good moral pre-screening,
+// and operational turnaround metrics for the analytics dashboard
+reportsRouter.get(
+  '/decision-support',
+  authenticateToken,
+  requireRoles(UserRole.ADMIN),
+  async (req: Request, res: Response) => {
+    try {
+      const data = await computeDecisionSupport();
+      res.json(data);
+    } catch (error) {
+      console.error('Reports decision-support error:', error);
+      res.status(500).json({ error: 'Failed to compute decision support analytics' });
     }
   }
 );

@@ -15,7 +15,7 @@ import {
 	Activity,
 	Zap,
 } from "lucide-react";
-import { api, type ClearanceAnalytics, type AttendanceComplianceResult } from "../../services/api";
+import { api, type ClearanceAnalytics, type AttendanceComplianceResult, type DecisionSupportData } from "../../services/api";
 
 const barGradient = "bg-gradient-to-t from-primary-900 to-primary-600 dark:from-primary-700 dark:to-primary-400";
 
@@ -328,12 +328,42 @@ const ViolationHeatmapTab: React.FC<{ error: string | null; refresh: () => Promi
 	error,
 	refresh,
 }) => {
-	const offenses = [
-		{ label: "Minor Offenses", count: 12, pct: 60, color: "bg-blue-500", badge: "bg-blue-50 text-blue-700" },
-		{ label: "Moderate Offenses", count: 8, pct: 40, color: "bg-amber-500", badge: "bg-amber-50 text-amber-700" },
-		{ label: "Major Offenses", count: 3, pct: 15, color: "bg-orange-500", badge: "bg-orange-50 text-orange-700" },
-		{ label: "Grave Offenses", count: 1, pct: 5, color: "bg-red-600", badge: "bg-red-50 text-red-700" },
-	];
+	const [data, setData] = useState<DecisionSupportData | null>(null);
+	const [loading, setLoading] = useState(true);
+	const [localError, setLocalError] = useState<string | null>(null);
+
+	const load = async () => {
+		setLoading(true);
+		setLocalError(null);
+		try {
+			const d = await api.reports.getDecisionSupport();
+			setData(d);
+		} catch (err) {
+			setLocalError(err instanceof Error ? err.message : "Could not load violation analytics");
+		} finally {
+			setLoading(false);
+		}
+	};
+
+	useEffect(() => {
+		// eslint-disable-next-line react-hooks/set-state-in-effect
+		load();
+	}, []);
+
+	const severityMeta: Record<string, { label: string; pct: number; color: string; badge: string }> = {
+		MINOR: { label: "Minor Offenses", pct: 0, color: "bg-blue-500", badge: "bg-blue-50 text-blue-700" },
+		MODERATE: { label: "Moderate Offenses", pct: 0, color: "bg-amber-500", badge: "bg-amber-50 text-amber-700" },
+		MAJOR: { label: "Major Offenses", pct: 0, color: "bg-orange-500", badge: "bg-orange-50 text-orange-700" },
+		GRAVE: { label: "Grave Offenses", pct: 0, color: "bg-red-600", badge: "bg-red-50 text-red-700" },
+	};
+
+	const total = data?.violations.total ?? 0;
+	for (const r of data?.violations.bySeverity ?? []) {
+		if (severityMeta[r.key]) severityMeta[r.key].pct = total > 0 ? Math.round((r.count / total) * 100) : 0;
+	}
+
+	const maxCount = (rows: { key: string; count: number }[]) =>
+		rows.reduce((acc, r) => Math.max(acc, r.count), 0) || 1;
 
 	return (
 		<Card className="border-none shadow-sm overflow-hidden p-8 bg-white dark:bg-gray-900 text-left">
@@ -353,31 +383,45 @@ const ViolationHeatmapTab: React.FC<{ error: string | null; refresh: () => Promi
 				</div>
 				<button
 					type="button"
-					onClick={refresh}
+					onClick={() => { refresh(); load(); }}
 					className="flex items-center gap-2 text-xs font-black uppercase tracking-widest text-primary-900 dark:text-primary-400 hover:underline cursor-pointer"
 				>
 					<RefreshCw size={14} /> Refresh
 				</button>
 			</div>
 
-			{error ? (
+			{localError || error ? (
 				<div className="flex items-center gap-3 justify-center text-red-600 bg-red-50 dark:bg-red-900/20 rounded-2xl p-5">
 					<AlertTriangle size={18} />
-					<p className="text-xs font-bold">{error}</p>
+					<p className="text-xs font-bold">{localError ?? error}</p>
+				</div>
+			) : loading ? (
+				<div className="py-20 flex flex-col items-center justify-center gap-3 text-gray-400">
+					<RefreshCw size={28} className="animate-spin text-primary-900" />
+					<p className="text-xs font-bold uppercase tracking-widest">Loading violation data…</p>
+				</div>
+			) : total === 0 ? (
+				<div className="py-16 text-center rounded-3xl bg-gray-50/50 dark:bg-gray-800/30 border border-gray-100 dark:border-gray-800">
+					<ShieldAlert size={40} className="mx-auto text-gray-300 dark:text-gray-600 mb-3" />
+					<p className="text-xs font-bold text-gray-400 uppercase tracking-widest">
+						No violation records logged yet. Charts will populate as cases are recorded.
+					</p>
 				</div>
 			) : (
 				<div className="space-y-6">
 					<div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-						{offenses.map((o) => (
+						{Object.entries(severityMeta).map(([key, o]) => (
 							<div
-								key={o.label}
+								key={key}
 								className="p-6 rounded-3xl bg-gray-50/60 dark:bg-gray-800/40 border border-gray-100 dark:border-gray-800"
 							>
 								<div className="flex items-center justify-between mb-3">
 									<span className={`px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-widest ${o.badge}`}>
 										Severity
 									</span>
-									<span className="text-2xl font-black text-gray-900 dark:text-gray-100">{o.count}</span>
+									<span className="text-2xl font-black text-gray-900 dark:text-gray-100">
+										{data?.violations.bySeverity.find((r) => r.key === key)?.count ?? 0}
+									</span>
 								</div>
 								<p className="text-xs font-bold text-gray-500 dark:text-gray-400 uppercase tracking-wide mb-3">
 									{o.label}
@@ -387,6 +431,60 @@ const ViolationHeatmapTab: React.FC<{ error: string | null; refresh: () => Promi
 								</div>
 							</div>
 						))}
+					</div>
+
+					<div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+						<div className="p-6 rounded-3xl bg-gray-50/60 dark:bg-gray-800/40 border border-gray-100 dark:border-gray-800 space-y-4">
+							<h4 className="text-xs font-black uppercase tracking-widest text-gray-500 dark:text-gray-400">
+								By Department
+							</h4>
+							{(data?.violations.byDepartment ?? []).length === 0 ? (
+								<p className="text-xs font-bold text-gray-400 uppercase tracking-widest">No data</p>
+							) : (
+								(data?.violations.byDepartment ?? []).map((r) => (
+									<div key={r.key} className="space-y-1.5">
+										<div className="flex items-center justify-between text-xs font-bold">
+											<span className="text-gray-700 dark:text-gray-300 uppercase tracking-wide">
+												{r.key}
+											</span>
+											<span className="font-black text-gray-900 dark:text-gray-100">{r.count}</span>
+										</div>
+										<div className="w-full bg-gray-200 dark:bg-gray-700 rounded-full h-2 overflow-hidden">
+											<div
+												className="h-full bg-red-500 rounded-full"
+												style={{ width: `${Math.round((r.count / maxCount(data!.violations.byDepartment)) * 100)}%` }}
+											/>
+										</div>
+									</div>
+								))
+							)}
+						</div>
+
+						<div className="p-6 rounded-3xl bg-gray-50/60 dark:bg-gray-800/40 border border-gray-100 dark:border-gray-800 space-y-4">
+							<h4 className="text-xs font-black uppercase tracking-widest text-gray-500 dark:text-gray-400">
+								By Year Level
+							</h4>
+							{(data?.violations.byYearLevel ?? []).length === 0 ? (
+								<p className="text-xs font-bold text-gray-400 uppercase tracking-widest">No data</p>
+							) : (
+								(data?.violations.byYearLevel ?? []).map((r) => (
+									<div key={r.key} className="space-y-1.5">
+										<div className="flex items-center justify-between text-xs font-bold">
+											<span className="text-gray-700 dark:text-gray-300 uppercase tracking-wide">
+												{r.key}
+											</span>
+											<span className="font-black text-gray-900 dark:text-gray-100">{r.count}</span>
+										</div>
+										<div className="w-full bg-gray-200 dark:bg-gray-700 rounded-full h-2 overflow-hidden">
+											<div
+												className="h-full bg-orange-500 rounded-full"
+												style={{ width: `${Math.round((r.count / maxCount(data!.violations.byYearLevel)) * 100)}%` }}
+											/>
+										</div>
+									</div>
+								))
+							)}
+						</div>
 					</div>
 				</div>
 			)}
@@ -398,12 +496,36 @@ const GoodMoralMetricsTab: React.FC<{ error: string | null; refresh: () => Promi
 	error,
 	refresh,
 }) => {
-	const statusCards = [
-		{ label: "Eligible", value: 85, color: "text-green-600", bg: "bg-green-50" },
-		{ label: "Requires Interview", value: 12, color: "text-amber-600", bg: "bg-amber-50" },
-		{ label: "In Settlement", value: 5, color: "text-blue-600", bg: "bg-blue-50" },
-		{ label: "Disqualified", value: 3, color: "text-red-600", bg: "bg-red-50" },
-	];
+	const [data, setData] = useState<DecisionSupportData | null>(null);
+	const [loading, setLoading] = useState(true);
+	const [localError, setLocalError] = useState<string | null>(null);
+
+	const load = async () => {
+		setLoading(true);
+		setLocalError(null);
+		try {
+			const d = await api.reports.getDecisionSupport();
+			setData(d);
+		} catch (err) {
+			setLocalError(err instanceof Error ? err.message : "Could not load good moral analytics");
+		} finally {
+			setLoading(false);
+		}
+	};
+
+	useEffect(() => {
+		// eslint-disable-next-line react-hooks/set-state-in-effect
+		load();
+	}, []);
+
+	const statusCards = data
+		? [
+				{ label: "Eligible", value: data.goodMoral.eligible, color: "text-green-600", bg: "bg-green-50" },
+				{ label: "Requires Interview", value: data.goodMoral.requiresInterview, color: "text-amber-600", bg: "bg-amber-50" },
+				{ label: "In Settlement", value: data.goodMoral.inSettlement, color: "text-blue-600", bg: "bg-blue-50" },
+				{ label: "Disqualified", value: data.goodMoral.disqualified, color: "text-red-600", bg: "bg-red-50" },
+			]
+		: [];
 
 	return (
 		<Card className="border-none shadow-sm overflow-hidden p-8 bg-white dark:bg-gray-900 text-left">
@@ -418,22 +540,34 @@ const GoodMoralMetricsTab: React.FC<{ error: string | null; refresh: () => Promi
 						</h3>
 					</div>
 					<p className="text-xs font-bold text-gray-400 dark:text-gray-500 uppercase tracking-widest ml-11">
-						Automated qualification evaluation and monthly trends
+						Rule-engine evaluation across all students for the active term
 					</p>
 				</div>
 				<button
 					type="button"
-					onClick={refresh}
+					onClick={() => { refresh(); load(); }}
 					className="flex items-center gap-2 text-xs font-black uppercase tracking-widest text-primary-900 dark:text-primary-400 hover:underline cursor-pointer"
 				>
 					<RefreshCw size={14} /> Refresh
 				</button>
 			</div>
 
-			{error ? (
+			{localError || error ? (
 				<div className="flex items-center gap-3 justify-center text-red-600 bg-red-50 dark:bg-red-900/20 rounded-2xl p-5">
 					<AlertTriangle size={18} />
-					<p className="text-xs font-bold">{error}</p>
+					<p className="text-xs font-bold">{localError ?? error}</p>
+				</div>
+			) : loading ? (
+				<div className="py-20 flex flex-col items-center justify-center gap-3 text-gray-400">
+					<RefreshCw size={28} className="animate-spin text-primary-900" />
+					<p className="text-xs font-bold uppercase tracking-widest">Loading good moral data…</p>
+				</div>
+			) : !data || data.goodMoral.totalStudents === 0 ? (
+				<div className="py-16 text-center rounded-3xl bg-gray-50/50 dark:bg-gray-800/30 border border-gray-100 dark:border-gray-800">
+					<Award size={40} className="mx-auto text-gray-300 dark:text-gray-600 mb-3" />
+					<p className="text-xs font-bold text-gray-400 uppercase tracking-widest">
+						No students enrolled yet to evaluate.
+					</p>
 				</div>
 			) : (
 				<div className="space-y-8">
@@ -451,32 +585,56 @@ const GoodMoralMetricsTab: React.FC<{ error: string | null; refresh: () => Promi
 						))}
 					</div>
 
-					<div className="p-8 rounded-3xl bg-gray-50/50 dark:bg-gray-800/30 border border-gray-100 dark:border-gray-800">
-						<h4 className="text-xs font-black uppercase tracking-widest text-gray-500 dark:text-gray-400 mb-6">
-							Eligibility Trend (Last 6 Months)
-						</h4>
-						<div className="grid grid-cols-6 gap-3 items-end pt-8">
-							{[
-								{ m: "Jan", v: 65 },
-								{ m: "Feb", v: 70 },
-								{ m: "Mar", v: 75 },
-								{ m: "Apr", v: 80 },
-								{ m: "May", v: 82 },
-								{ m: "Jun", v: 85 },
-							].map((item) => (
-								<div key={item.m} className="flex flex-col items-center gap-2">
-									<span className="text-xs font-black text-green-600">{item.v}%</span>
-									<div className="w-full bg-gray-200 dark:bg-gray-700 rounded-xl h-24 flex items-end p-1">
-										<div
-											className="w-full bg-green-500 rounded-lg transition-all duration-500"
-											style={{ height: `${item.v}%` }}
-										/>
+					<div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+						<div className="p-8 rounded-3xl bg-gray-50/50 dark:bg-gray-800/30 border border-gray-100 dark:border-gray-800">
+							<h4 className="text-xs font-black uppercase tracking-widest text-gray-500 dark:text-gray-400 mb-4">
+								Status Distribution
+							</h4>
+							<div className="space-y-4">
+								{statusCards.map((c) => (
+									<div key={c.label} className="space-y-1.5">
+										<div className="flex items-center justify-between text-xs font-bold">
+											<span className="text-gray-700 dark:text-gray-300 uppercase tracking-wide">
+												{c.label}
+											</span>
+											<span className="font-black text-gray-900 dark:text-gray-100">{c.value}</span>
+										</div>
+										<div className="w-full bg-gray-200 dark:bg-gray-700 rounded-full h-2 overflow-hidden">
+											<div
+												className={`h-full ${c.bg === "bg-green-50" ? "bg-green-500" : c.bg === "bg-amber-50" ? "bg-amber-500" : c.bg === "bg-blue-50" ? "bg-blue-500" : "bg-red-500"} rounded-full`}
+												style={{ width: `${Math.round((c.value / data.goodMoral.totalStudents) * 100)}%` }}
+											/>
+										</div>
 									</div>
-									<span className="text-[10px] font-bold text-gray-400 uppercase tracking-widest">
-										{item.m}
-									</span>
+								))}
+							</div>
+						</div>
+
+						<div className="p-8 rounded-3xl bg-primary-900 dark:bg-primary-950 text-white border border-gray-100 dark:border-gray-800 flex flex-col justify-center gap-6">
+							<div>
+								<p className="text-[10px] font-black uppercase tracking-widest text-primary-200 mb-2">
+									Automatic Pass Rate
+								</p>
+								<p className="text-5xl font-black tracking-tight">{data.goodMoral.autoPassRate}%</p>
+								<p className="text-xs font-bold text-primary-200 opacity-80 mt-2 uppercase tracking-widest">
+									of {data.goodMoral.totalStudents} students can be issued certificates without manual review
+								</p>
+							</div>
+							<div className="h-px bg-white/10" />
+							<div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-center">
+								<div className="p-4 rounded-2xl bg-white/5">
+									<p className="text-2xl font-black">{data.goodMoral.eligible}</p>
+									<p className="text-[9px] font-black text-primary-200 uppercase tracking-widest mt-1">Eligible</p>
 								</div>
-							))}
+								<div className="p-4 rounded-2xl bg-white/5">
+									<p className="text-2xl font-black">{data.goodMoral.requiresInterview + data.goodMoral.inSettlement}</p>
+									<p className="text-[9px] font-black text-primary-200 uppercase tracking-widest mt-1">Manual Review</p>
+								</div>
+								<div className="p-4 rounded-2xl bg-white/5">
+									<p className="text-2xl font-black">{data.goodMoral.disqualified}</p>
+									<p className="text-[9px] font-black text-primary-200 uppercase tracking-widest mt-1">Disqualified</p>
+								</div>
+							</div>
 						</div>
 					</div>
 				</div>
@@ -685,11 +843,29 @@ const BottleneckReportTab: React.FC<{ error: string | null; refresh: () => Promi
 	error,
 	refresh,
 }) => {
-	const bottlenecks = [
-		{ label: "Document Verification", level: "High Impact", color: "text-red-600 bg-red-50 dark:bg-red-900/20" },
-		{ label: "Good Moral Evaluation", level: "Medium Impact", color: "text-amber-600 bg-amber-50 dark:bg-amber-900/20" },
-		{ label: "Org Clearance Sign-off", level: "Low Impact", color: "text-blue-600 bg-blue-50 dark:bg-blue-900/20" },
-	];
+	const [data, setData] = useState<DecisionSupportData | null>(null);
+	const [loading, setLoading] = useState(true);
+	const [localError, setLocalError] = useState<string | null>(null);
+
+	const load = async () => {
+		setLoading(true);
+		setLocalError(null);
+		try {
+			const d = await api.reports.getDecisionSupport();
+			setData(d);
+		} catch (err) {
+			setLocalError(err instanceof Error ? err.message : "Could not load turnaround analytics");
+		} finally {
+			setLoading(false);
+		}
+	};
+
+	useEffect(() => {
+		// eslint-disable-next-line react-hooks/set-state-in-effect
+		load();
+	}, []);
+
+	const maxHours = (data?.turnaround.byCategory ?? []).reduce((acc, r) => Math.max(acc, r.avgHours), 0) || 1;
 
 	return (
 		<Card className="border-none shadow-sm overflow-hidden p-8 bg-white dark:bg-gray-900 text-left">
@@ -704,41 +880,94 @@ const BottleneckReportTab: React.FC<{ error: string | null; refresh: () => Promi
 						</h3>
 					</div>
 					<p className="text-xs font-bold text-gray-400 dark:text-gray-500 uppercase tracking-widest ml-11">
-						System delay indicators and workflow turnaround recommendations
+						Average time to verify each requirement category, measured from real records
 					</p>
 				</div>
 				<button
 					type="button"
-					onClick={refresh}
+					onClick={() => { refresh(); load(); }}
 					className="flex items-center gap-2 text-xs font-black uppercase tracking-widest text-primary-900 dark:text-primary-400 hover:underline cursor-pointer"
 				>
 					<RefreshCw size={14} /> Refresh
 				</button>
 			</div>
 
-			{error ? (
+			{localError || error ? (
 				<div className="flex items-center gap-3 justify-center text-red-600 bg-red-50 dark:bg-red-900/20 rounded-2xl p-5">
 					<AlertTriangle size={18} />
-					<p className="text-xs font-bold">{error}</p>
+					<p className="text-xs font-bold">{localError ?? error}</p>
+				</div>
+			) : loading ? (
+				<div className="py-20 flex flex-col items-center justify-center gap-3 text-gray-400">
+					<RefreshCw size={28} className="animate-spin text-primary-900" />
+					<p className="text-xs font-bold uppercase tracking-widest">Loading turnaround data…</p>
+				</div>
+			) : !data || data.turnaround.totalVerified === 0 ? (
+				<div className="py-16 text-center rounded-3xl bg-gray-50/50 dark:bg-gray-800/30 border border-gray-100 dark:border-gray-800">
+					<Hourglass size={40} className="mx-auto text-gray-300 dark:text-gray-600 mb-3" />
+					<p className="text-xs font-bold text-gray-400 uppercase tracking-widest">
+						No cleared requirements recorded yet. Turnaround times will appear once documents are verified.
+					</p>
 				</div>
 			) : (
-				<div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+				<div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+					<div className="p-6 rounded-3xl bg-gray-50/60 dark:bg-gray-800/40 border border-gray-100 dark:border-gray-800">
+						<Clock3 className="h-6 w-6 text-amber-600 mb-3" />
+						<p className="text-3xl font-black text-gray-900 dark:text-gray-100 tracking-tight">
+							{data.turnaround.avgHours} hrs
+						</p>
+						<p className="text-[10px] font-black text-gray-400 uppercase tracking-widest mt-1">
+							Average verification time ({data.turnaround.avgDays} days)
+						</p>
+					</div>
+					<div className="p-6 rounded-3xl bg-gray-50/60 dark:bg-gray-800/40 border border-gray-100 dark:border-gray-800">
+						<TrendingUp className="h-6 w-6 text-green-600 mb-3" />
+						<p className="text-2xl font-black text-gray-900 dark:text-gray-100 tracking-tight truncate">
+							{data.turnaround.fastestCategory ?? "—"}
+						</p>
+						<p className="text-[10px] font-black text-gray-400 uppercase tracking-widest mt-1">
+							Fastest category to verify
+						</p>
+					</div>
+					<div className="p-6 rounded-3xl bg-gray-50/60 dark:bg-gray-800/40 border border-gray-100 dark:border-gray-800">
+						<Hourglass className="h-6 w-6 text-red-600 mb-3" />
+						<p className="text-2xl font-black text-gray-900 dark:text-gray-100 tracking-tight truncate">
+							{data.turnaround.slowestCategory ?? "—"}
+						</p>
+						<p className="text-[10px] font-black text-gray-400 uppercase tracking-widest mt-1">
+							Slowest category — the bottleneck
+						</p>
+					</div>
+				</div>
+			)}
+
+			{/* min-w-[0] is intentional to avoid flex overflow. */}
+			{!loading && !localError && !error && data && data.turnaround.byCategory.length > 0 && (
+				<div className="mt-8 grid grid-cols-1 lg:grid-cols-2 gap-8">
 					<div className="space-y-4">
 						<h4 className="text-xs font-black uppercase tracking-widest text-gray-500 dark:text-gray-400">
-							Processing Queue Health
+							Average Turnaround by Requirement Category
 						</h4>
-						<div className="space-y-3">
-							{bottlenecks.map((b) => (
-								<div
-									key={b.label}
-									className="p-5 rounded-2xl bg-gray-50/60 dark:bg-gray-800/40 border border-gray-100 dark:border-gray-800 flex items-center justify-between"
-								>
-									<span className="text-xs font-black text-gray-800 dark:text-gray-200 uppercase">
-										{b.label}
-									</span>
-									<span className={`px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-widest ${b.color}`}>
-										{b.level}
-									</span>
+						<div className="divide-y divide-gray-100 dark:divide-gray-800 border border-gray-100 dark:border-gray-800 rounded-3xl px-5">
+							{data.turnaround.byCategory.map((r) => (
+								<div key={r.category} className="py-4 space-y-2">
+									<div className="flex items-center justify-between gap-4 min-w-0">
+										<span className="text-xs font-black text-gray-800 dark:text-gray-200 uppercase truncate">
+											{r.category}
+										</span>
+										<span className="shrink-0 text-xs font-black text-orange-600 dark:text-orange-400">
+											{r.avgHours} hrs ({r.avgDays} days)
+										</span>
+									</div>
+									<div className="w-full bg-gray-200 dark:bg-gray-700 rounded-full h-2 overflow-hidden">
+										<div
+											className="h-full bg-orange-500 rounded-full"
+											style={{ width: `${Math.round((r.avgHours / maxHours) * 100)}%` }}
+										/>
+									</div>
+									<p className="text-[9px] font-bold text-gray-400 uppercase tracking-widest">
+										{r.count} verified
+									</p>
 								</div>
 							))}
 						</div>
@@ -755,7 +984,10 @@ const BottleneckReportTab: React.FC<{ error: string | null; refresh: () => Promi
 							<ul className="space-y-2.5 text-xs font-medium leading-relaxed opacity-95">
 								<li className="flex items-start gap-2">
 									<span className="text-primary-300 font-bold">•</span>
-									<span>Enable automated cross-validation for official student registrar IDs.</span>
+									<span>
+										Priority: {data.turnaround.slowestCategory ?? "review"} takes the longest to verify —
+										consider bulking its approvals.
+									</span>
 								</li>
 								<li className="flex items-start gap-2">
 									<span className="text-primary-300 font-bold">•</span>
