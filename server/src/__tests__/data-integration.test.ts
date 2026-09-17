@@ -473,12 +473,14 @@ describe('Data Integration API', () => {
     const FLAG_SID = '912399772';
     const NEW_SID = '912399773';
     const UNRESOLVED_SID = '912399774';
-    const SCRATCH_IDS = [UPDATE_SID, ALIAS_SID, FLAG_SID, NEW_SID, UNRESOLVED_SID];
+    const REALIAS_SID = '912399775';
+    const SCRATCH_IDS = [UPDATE_SID, ALIAS_SID, FLAG_SID, NEW_SID, UNRESOLVED_SID, REALIAS_SID];
     const SCRATCH_FILES = [
       'resolution_update.csv',
       'resolution_alias.csv',
       'resolution_flag.csv',
       'resolution_unresolved.csv',
+      'resolution_realias.csv',
     ];
 
     async function createStudent(schoolId: string, firstName: string, lastName: string) {
@@ -637,6 +639,42 @@ describe('Data Integration API', () => {
         where: { action: 'DATA_IMPORT_BATCH', payloadDelta: { path: ['fileName'], equals: 'resolution_unresolved.csv' } },
       });
       expect(noAudit).toBeNull();
+    });
+
+    it('does not re-flag a name that was previously recorded as an alias', async () => {
+      await createStudent(REALIAS_SID, 'Rina', 'Torres');
+
+      const firstRes = await request(app)
+        .post('/api/v1/data-integration/execute-import')
+        .set('Authorization', `Bearer ${adminToken}`)
+        .send({
+          validRecords: [row(REALIAS_SID, 'Rina', 'Torre')],
+          fileName: 'resolution_realias.csv',
+          resolutions: [{ schoolId: REALIAS_SID, action: 'KEEP_BOTH_AS_ALIAS' }],
+        });
+      expect(firstRes.status).toBe(200);
+      expect(firstRes.body.updatedCount).toBe(1);
+
+      const prof = await prisma.profile.findUnique({ where: { schoolId: REALIAS_SID } });
+      expect((prof?.aliasList as unknown as string[]) ?? []).toContain('Rina Torre');
+
+      // Re-importing the same roster file (alias name) must not block or re-flag.
+      const secondRes = await request(app)
+        .post('/api/v1/data-integration/execute-import')
+        .set('Authorization', `Bearer ${adminToken}`)
+        .send({
+          validRecords: [row(REALIAS_SID, 'Rina', 'Torre')],
+          fileName: 'resolution_realias.csv',
+        });
+
+      expect(secondRes.status).toBe(200);
+      expect(secondRes.body.updatedCount).toBe(1);
+      expect(secondRes.body.flaggedCount).toBe(0);
+
+      const after = await prisma.profile.findUnique({ where: { schoolId: REALIAS_SID } });
+      expect(after?.firstName).toBe('Rina');
+      expect(after?.lastName).toBe('Torres');
+      expect((after?.aliasList as unknown as string[]) ?? []).toContain('Rina Torre');
     });
   });
 });

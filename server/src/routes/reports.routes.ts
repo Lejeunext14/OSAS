@@ -10,7 +10,7 @@ import {
   buildFullReportWorkbook,
   type ImportBatchDetail,
 } from '../services/reports.service.js';
-import { RuleEngineService } from '../services/ruleEngine.service.js';
+import { computeStudentAttendanceCompliance, computeStudentAttendanceComplianceBatch } from '../services/attendance.service.js';
 import { computeDecisionSupport } from '../services/decisionSupport.service.js';
 
 export const reportsRouter = Router();
@@ -61,7 +61,7 @@ reportsRouter.get(
   async (req: Request, res: Response) => {
     try {
       const studentId = String(req.params.studentId);
-      const compliance = await RuleEngineService.computeAttendanceCompliance(studentId);
+      const compliance = await computeStudentAttendanceCompliance(studentId);
       res.json(compliance);
     } catch (error) {
       console.error('Attendance compliance error:', error);
@@ -82,7 +82,7 @@ reportsRouter.post(
         res.status(400).json({ error: 'studentIds array is required' });
         return;
       }
-      const compliance = await RuleEngineService.computeAttendanceComplianceBatch(studentIds);
+      const compliance = await computeStudentAttendanceComplianceBatch(studentIds);
       res.json(compliance);
     } catch (error) {
       console.error('Batch attendance compliance error:', error);

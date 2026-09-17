@@ -157,3 +157,128 @@ export async function computeAttendanceCompliance(
     organizations,
   };
 }
+
+export interface AttendanceCompliance {
+  studentId: string;
+  totalEvents: number;
+  attendedEvents: number;
+  missedEvents: number;
+  complianceRate: number;
+  orgBreakdown: Array<{
+    orgId: string;
+    orgCode: string;
+    orgName: string;
+    totalEvents: number;
+    attendedEvents: number;
+    complianceRate: number;
+  }>;
+  mandatoryEvents: {
+    total: number;
+    attended: number;
+    complianceRate: number;
+  };
+}
+
+/**
+ * Per-student attendance compliance for the active (or given) term.
+ *
+ * Same metric as the aggregate `computeAttendanceCompliance` so both the
+ * calendar and reports views tell one story: `PRESENT` or `LATE` count as
+ * attended; `EXCUSED`/`ABSENT` do not; scope is the active term by default.
+ * Eligible events are campus-wide (MANDATORY + ADMINISTRATIVE) plus the
+ * events of the student's active organizations.
+ */
+export async function computeStudentAttendanceCompliance(
+  studentId: string,
+  termId?: string
+): Promise<AttendanceCompliance> {
+  const activeTerm = termId
+    ? await prisma.academicTerm.findUnique({ where: { id: termId } })
+    : await prisma.academicTerm.findFirst({ where: { isActive: true } });
+
+  const termFilter = activeTerm ? { termId: activeTerm.id } : undefined;
+
+  const memberships = await prisma.orgMembership.findMany({
+    where: { userId: studentId, status: 'ACTIVE' },
+    select: { orgId: true },
+  });
+  const orgIds = memberships.map((m) => m.orgId);
+
+  const events = await prisma.calendarEvent.findMany({
+    where: {
+      ...(termFilter ?? {}),
+      OR: [
+        { type: CalendarEventType.MANDATORY },
+        { type: CalendarEventType.ADMINISTRATIVE },
+        { orgId: { in: orgIds } },
+      ],
+    },
+    select: { id: true, type: true, orgId: true, organization: { select: { orgCode: true, orgName: true } } },
+  });
+
+  const attendance = await prisma.eventAttendance.findMany({
+    where: { studentId },
+    select: { eventId: true, status: true },
+  });
+  const attendanceMap = new Map(attendance.map((a) => [a.eventId, a.status]));
+
+  const totalEvents = events.length;
+  const attendedEvents = events.filter(
+    (e) => attendanceMap.get(e.id) === AttendanceStatus.PRESENT || attendanceMap.get(e.id) === AttendanceStatus.LATE
+  ).length;
+  const missedEvents = totalEvents - attendedEvents;
+  const complianceRate = pct(attendedEvents, totalEvents);
+
+  const mandatoryEvents = events.filter(
+    (e) => e.type === CalendarEventType.MANDATORY || e.type === CalendarEventType.ADMINISTRATIVE
+  );
+  const attendedMandatory = mandatoryEvents.filter(
+    (e) => attendanceMap.get(e.id) === AttendanceStatus.PRESENT || attendanceMap.get(e.id) === AttendanceStatus.LATE
+  ).length;
+
+  const orgBreakdown = [];
+  for (const orgId of orgIds) {
+    const orgEvents = events.filter((e) => e.orgId === orgId);
+    if (orgEvents.length === 0) continue;
+    const orgAttendance = orgEvents.filter(
+      (e) => attendanceMap.get(e.id) === AttendanceStatus.PRESENT || attendanceMap.get(e.id) === AttendanceStatus.LATE
+    ).length;
+    const org = orgEvents[0].organization;
+    orgBreakdown.push({
+      orgId,
+      orgCode: org?.orgCode || 'UNKNOWN',
+      orgName: org?.orgName || 'Unknown Organization',
+      totalEvents: orgEvents.length,
+      attendedEvents: orgAttendance,
+      complianceRate: pct(orgAttendance, orgEvents.length),
+    });
+  }
+
+  return {
+    studentId,
+    totalEvents,
+    attendedEvents,
+    missedEvents,
+    complianceRate,
+    orgBreakdown,
+    mandatoryEvents: {
+      total: mandatoryEvents.length,
+      attended: attendedMandatory,
+      complianceRate: pct(attendedMandatory, mandatoryEvents.length),
+    },
+  };
+}
+
+/**
+ * Batch version of `computeStudentAttendanceCompliance` for the reports route.
+ */
+export async function computeStudentAttendanceComplianceBatch(
+  studentIds: string[],
+  termId?: string
+): Promise<AttendanceCompliance[]> {
+  const results: AttendanceCompliance[] = [];
+  for (const studentId of studentIds) {
+    results.push(await computeStudentAttendanceCompliance(studentId, termId));
+  }
+  return results;
+}

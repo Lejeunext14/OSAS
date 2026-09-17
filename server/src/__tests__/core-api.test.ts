@@ -1650,6 +1650,31 @@ describe('Calendar API', () => {
     });
   });
 
+  it('returns per-student attendance compliance detail for a student (reports route)', async () => {
+    const res = await request(app)
+      .get(`/api/v1/reports/attendance-compliance/${SEED_STUDENT_1}`)
+      .set('Authorization', `Bearer ${adminToken}`);
+    expect(res.status).toBe(200);
+
+    const body = res.body as {
+      studentId: string;
+      totalEvents: number;
+      attendedEvents: number;
+      missedEvents: number;
+      complianceRate: number;
+      orgBreakdown: Array<{ orgId: string; orgCode: string; orgName: string }>;
+      mandatoryEvents: { total: number; attended: number; complianceRate: number };
+    };
+    expect(body.studentId).toBe(SEED_STUDENT_1);
+    expect(body.totalEvents).toBeGreaterThanOrEqual(2);
+    expect(body.attendedEvents).toBeGreaterThanOrEqual(0);
+    expect(body.missedEvents).toBe(body.totalEvents - body.attendedEvents);
+    expect(body.complianceRate).toBeGreaterThanOrEqual(0);
+    expect(Array.isArray(body.orgBreakdown)).toBe(true);
+    // 2 campus-wide events are seeded (MANDATORY General Assembly + ADMINISTRATIVE Requirements Deadline)
+    expect(body.mandatoryEvents.total).toBe(2);
+  });
+
   it('scopes attendance compliance to own org for org users and rejects students', async () => {
     const orgRes = await request(app)
       .get('/api/v1/calendar/attendance/compliance')

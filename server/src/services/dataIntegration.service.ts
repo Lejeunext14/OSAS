@@ -399,6 +399,8 @@ export class DataIntegrationService {
           select: {
             firstName: true,
             lastName: true,
+            normalizedName: true,
+            aliasList: true,
           },
         },
       },
@@ -406,7 +408,11 @@ export class DataIntegrationService {
     const existingMap = new Map(
       existingUsers.map((u) => [
         u.loginId,
-        u.profile ? `${u.profile.firstName || ''} ${u.profile.lastName || ''}`.trim() : '',
+        {
+          name: u.profile ? `${u.profile.firstName || ''} ${u.profile.lastName || ''}`.trim() : '',
+          normalizedName: u.profile?.normalizedName ?? '',
+          aliases: Array.isArray(u.profile?.aliasList) ? (u.profile.aliasList as string[]) : [],
+        },
       ])
     );
 
@@ -438,19 +444,27 @@ export class DataIntegrationService {
         isExistingInDb = true;
         existingCount++;
 
-        const existingFullName = existingMap.get(item.schoolId) || '';
-        if (existingFullName) {
-          dbExistingName = existingFullName;
+        const existing = existingMap.get(item.schoolId)!;
+        if (existing.name) {
+          dbExistingName = existing.name;
           const incomingFullName = `${item.firstName} ${item.lastName}`.trim();
-          nameSimilarityScore = Number(this.computeNameSimilarity(incomingFullName, existingFullName).toFixed(2));
+          nameSimilarityScore = Number(this.computeNameSimilarity(incomingFullName, existing.name).toFixed(2));
 
           // Existing student + matching name: valid row, will layer/update in place.
-          // Existing student + differing name: block as a discrepancy (names don't change).
-          if (this.cleanName(incomingFullName) === this.cleanName(existingFullName)) {
+          // Existing student + differing name: block as a discrepancy (names don't
+          // change) UNLESS the incoming name matches a previously recorded alias
+          // (or the normalized profile name) — an alias was already endorsed via
+          // the "Keep Both as Alias" quick action, so re-imports of the same
+          // roster must not re-flag it.
+          const incomingNorm = this.cleanName(incomingFullName);
+          const matchesCurrent = incomingNorm === this.cleanName(existing.name);
+          const matchesNormalized = !!existing.normalizedName && incomingNorm === this.cleanName(existing.normalizedName);
+          const matchesAlias = existing.aliases.some((a) => this.cleanName(String(a)) === incomingNorm);
+          if (matchesCurrent || matchesNormalized || matchesAlias) {
             nameMatches = true;
           } else {
             hasNameDiscrepancy = true;
-            errors.push(`Name mismatch: database has "${existingFullName}" but the file says "${incomingFullName}"`);
+            errors.push(`Name mismatch: database has "${existing.name}" but the file says "${incomingFullName}"`);
           }
         }
       }
