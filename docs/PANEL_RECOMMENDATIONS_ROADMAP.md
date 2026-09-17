@@ -93,7 +93,7 @@ Based on the research panel recommendations, **OMSCSync** is transitioning from 
 ---
 
 ### Phase B: Backend Services & Rule Validation Engine (Express)
-> **Status (2026-09-10):** B1, B2 complete. B3 discrepancy *detection* live (Dice similarity) — interactive resolution UI outstanding (C4). B4 check-in endpoints live; compliance-rate calculations outstanding.
+> **Status (2026-09-17):** B1, B2 complete. B3 complete — discrepancy *detection* live (Dice similarity) + interactive resolution UI (Update / Alias / Flag) added (`485a80b`). B4 check-in endpoints live; compliance-rate calculations outstanding.
 
 - [x] **B1. Disciplinary Management Service (`violations.service.ts` & `violations.routes.ts`)** — implemented in `violations.routes.ts` (no separate service file)
   - [x] Create, update, resolve, and expunge student violation entries.
@@ -119,7 +119,7 @@ Based on the research panel recommendations, **OMSCSync** is transitioning from 
   - [x] Detect discrepancies like:
     - `"DE LA CRUZ, JUAN"` vs `"DELA CRUZ, JUAN JR."`
     - Inconsistent middle initials or typos in student ID numbers.
-  - [ ] Provide an interactive "Discrepancy Resolution" preview during batch import. — outstanding (see C4)
+  - [x] Provide an interactive "Discrepancy Resolution" preview during batch import. — done (C4)
 - [ ] **B4. Event Attendance Service (`attendance.service.ts` & `calendar.routes.ts`)**
   - [x] Endpoints for bulk attendance upload via CSV. — `POST /calendar/events/:id/attendance` accepts a batch `attendees` array
   - [x] Single student check-in endpoint for SAS desk/event scanners. — same route, `studentId` single record
@@ -128,7 +128,7 @@ Based on the research panel recommendations, **OMSCSync** is transitioning from 
 ---
 
 ### Phase C: Staff Interface & Decision Support (React SPA)
-> **Status (2026-09-10):** C1 complete — admin `StudentDetail.tsx` now renders live Good Moral banner, disciplinary timeline, org chips, and attendance log (mock violations/payments removed). C2/C3/C4 remain; C3/C4 are the highest demo-risk group.
+> **Status (2026-09-17):** C1–C4 complete and pushed to prod (`17c55e8`, `a09fe40`, `485a80b`). C2 was already done. C3 added real decision-support charts (violations heatmap, good-moral metrics, org engagement, bottleneck turnaround). C4 added per-row name-mismatch quick actions (Update Profile Name / Keep Both as Alias / Flag for SAS Review) to the import pre-flight modal, plus server-side resolution + audit entries.
 - [x] **C1. Student Detail View Enhancements (`StudentDetail.tsx`)**
   - [x] **Good Moral Eligibility Banner:** Dynamic status card at top of profile with instant visual indicator (Green/Yellow/Red) and one-click "Generate Evaluation Summary".
   - [x] **Disciplinary & Case History Tab:** Dedicated timeline of violations, sanction status, and hearing notes.
@@ -140,14 +140,14 @@ Based on the research panel recommendations, **OMSCSync** is transitioning from 
     - Disciplinary Standing (`Clean Record`, `With Past Record`, `Active Sanction`).
     - Organization Affiliation (Dynamic registered organizations list + None).
     - Enrollment Type (`Regular`, `Irregular`, `Transferee`, `Shifter`, `Returnee`, `Not Enrolled`).
-- [ ] **C3. SAS Decision Support Analytics Dashboard (`Analytics.tsx` & `Report.tsx`)**
-  - [ ] **Violation Heatmap / Distribution:** Breakdown of offenses across departments and year levels.
-  - [ ] **Good Moral Pre-Screening Metrics:** Total applicants, automatic passes vs. manual interview referrals.
-  - [ ] **Organization Engagement Matrix:** Attendance percentages across mandatory campus assemblies.
-  - [ ] **Operational Bottleneck Report:** Average turnaround time for requirement validation and transaction clearance.
-- [ ] **C4. Data Import Discrepancy Modal (`DataIntegration.tsx`)**
-  - [ ] Visual alert highlighting students with name differences between imported registrar sheets and system profiles.
-  - [ ] Quick-action buttons: `Update Profile Name`, `Keep Both as Alias`, or `Flag for SAS Review`.
+- [x] **C3. SAS Decision Support Analytics Dashboard (`Analytics.tsx` & `Report.tsx`)**
+  - [x] **Violation Heatmap / Distribution:** Breakdown of offenses across departments and year levels. — `GET /reports/decision-support` → `computeDecisionSupport` (`decisionSupport.service.ts`)
+  - [x] **Good Moral Pre-Screening Metrics:** Total applicants, automatic passes vs. manual interview referrals. — real-time via rule engine + auto-pass rate
+  - [x] **Organization Engagement Matrix:** Attendance percentages across mandatory campus assemblies. — from attendance compliance (item 1)
+  - [x] **Operational Bottleneck Report:** Average turnaround time for requirement validation and transaction clearance. — avg hours/days by category + fastest/slowest category
+- [x] **C4. Data Import Discrepancy Modal (`DataIntegration.tsx`)**
+  - [x] Visual alert highlighting students with name differences between imported registrar sheets and system profiles. — rendered per row in the import pre-flight modal
+  - [x] Quick-action buttons: `Update Profile Name`, `Keep Both as Alias`, or `Flag for SAS Review`. — per-row selector; UPDATE/ALIAS applied in-transaction (`executeBatchImport`), FLAG excluded + audited (`NAME_DISCREPANCY_FLAGGED`), old name kept in `aliasList`; unresolved mismatches still block with 400
 
 ---
 
