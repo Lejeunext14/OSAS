@@ -20,7 +20,7 @@ declare global {
             scope: string;
             callback: (response: { access_token?: string; error?: string }) => void;
             error_callback?: (error: { message?: string; type?: string }) => void;
-          }) => { requestAccessToken: () => void };
+          }) => { requestAccessToken: (overrideConfig?: { prompt?: string }) => void };
         };
       };
       picker?: unknown;
@@ -181,13 +181,18 @@ const GoogleSheetsModal: React.FC<Props> = ({ open, onClose, onRowsFetched }) =>
         },
         error_callback: (nonOAuthErr) => {
           console.error('[GoogleSheets] nonOAuthErr:', nonOAuthErr);
-          setErrorMsg(nonOAuthErr?.message || 'Google Auth popup failed to open (likely blocked popup).');
+          const isPopupBlocked = nonOAuthErr?.type === 'popup_failed_to_open' || nonOAuthErr?.message?.toLowerCase().includes('popup');
+          setErrorMsg(
+            isPopupBlocked
+              ? 'Your browser blocked the Google sign-in popup. Please allow popups for this site (click the popup blocker icon in your browser address bar) and try again.'
+              : (nonOAuthErr?.message || 'Google Auth popup failed to open.')
+          );
           setStep('error');
         },
       });
 
       console.log('[GoogleSheets] Requesting access token popup...');
-      client.requestAccessToken();
+      client.requestAccessToken({ prompt: '' });
     } catch (err) {
       console.error('[GoogleSheets] Exception calling initTokenClient / requestAccessToken:', err);
       setErrorMsg(err instanceof Error ? err.message : 'Failed to launch Google auth.');
