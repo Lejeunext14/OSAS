@@ -272,7 +272,7 @@ Body limit applies globally; file uploads use `multipart/form-data` via multer (
 
 - [ ] Review the API reference (§5) and confirm the data-exchange boundary (SAS ↔ Registrar ↔ MIS ↔ Accounting).
 - [ ] Freeze the formal rule parameters for Good Moral eligibility with the SAS Director (D2 form) — the thresholds currently live in `ruleEngine.service.ts`.
-- [ ] Decide the institution identity provider strategy: OMS OAuth (Google) for staff, or JWT login for all — the API supports both; Google OAuth is used for the Google Sheets import feature.
+- [ ] Decide the institution identity provider strategy: OMS OAuth (Google) for staff, or JWT login for all — the API supports both; Google OAuth is used for the Google Sheets import feature. **Handler caveat:** the OAuth flow opens a popup; desktop browsers with strict popup/third-party-cookie blocking report Google's *popup_failed_to_open* — a client/browser limitation, not a server defect (works on mobile and when popups are allowed).
 - [x] Lock down `CORS_ORIGINS` to the official frontend origin before non-dev traffic. — **verified live 2026-09-17:** prod echoes `access-control-allow-origin: https://omsc-sync.vercel.app` and denies other origins; already locked, no action needed.
 - [ ] Confirm serverless body-limit constraints for registrar batch uploads; if >4.5MB payloads are expected, move large ingestion to a long-running runner or chunked endpoint (Neon Functions noted as the fallback).
 - [ ] Produce institutional backup SLAs: automated `pg_dump` + object-storage retention policy via `GET /backups`.
