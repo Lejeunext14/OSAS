@@ -156,6 +156,20 @@ const AuthLayout: React.FC = () => {
     setMobileSidebarOpen(false);
   }, [location.pathname]);
 
+  useEffect(() => {
+    if (!mobileSidebarOpen) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setMobileSidebarOpen(false);
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener("keydown", onKeyDown);
+    };
+  }, [mobileSidebarOpen]);
+
   if (isLoading) {
     return (
       <div className="flex items-center justify-center min-h-screen bg-gray-50">
@@ -183,13 +197,13 @@ const AuthLayout: React.FC = () => {
       {/* Mobile Sidebar (Fixed Overlay + Backdrop) */}
       {mobileSidebarOpen && (
         <div
-          className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs transition-opacity sm:hidden"
+          className="fixed inset-0 z-[60] bg-black/60 backdrop-blur-xs transition-opacity sm:hidden"
           onClick={() => setMobileSidebarOpen(false)}
           aria-hidden="true"
         />
       )}
       <div
-        className={`fixed inset-y-0 left-0 z-50 w-72 bg-white dark:bg-gray-900 border-r border-gray-200 dark:border-gray-800 shadow-2xl transform transition-transform duration-300 ease-in-out sm:hidden flex flex-col ${
+        className={`fixed inset-y-0 left-0 z-[70] w-72 bg-white dark:bg-gray-900 border-r border-gray-200 dark:border-gray-800 shadow-2xl transform transition-transform duration-300 ease-in-out sm:hidden flex flex-col ${
           mobileSidebarOpen ? "translate-x-0" : "-translate-x-full"
         }`}
       >
