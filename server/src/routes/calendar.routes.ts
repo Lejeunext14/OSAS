@@ -4,8 +4,35 @@ import ExcelJS from 'exceljs';
 import { prisma } from '../lib/prisma.js';
 import { authenticateToken, requireRoles } from '../middleware/auth.middleware.js';
 import { UserRole, CalendarEventType, AttendanceStatus, Prisma } from '@prisma/client';
+import { computeAttendanceCompliance, type AttendanceComplianceResult } from '../services/attendance.service.js';
 
 export const calendarRouter = Router();
+
+// GET /api/v1/calendar/attendance/compliance - term-scoped attendance
+// compliance per student (campus-wide events) and per organization (own events).
+// Admins see the full breakdown; organizations only see their own org row.
+calendarRouter.get(
+  '/attendance/compliance',
+  authenticateToken,
+  requireRoles(UserRole.ADMIN, UserRole.ORGANIZATION),
+  async (req: Request, res: Response) => {
+    try {
+      const termId = req.query.termId ? String(req.query.termId) : undefined;
+      const result: AttendanceComplianceResult = await computeAttendanceCompliance(termId);
+
+      if (req.user?.role === UserRole.ORGANIZATION) {
+        const org = await resolveOwnOrg(req.user.userId);
+        result.students = [];
+        result.organizations = result.organizations.filter((o) => o.orgId === org?.id);
+      }
+
+      res.json(result);
+    } catch (error) {
+      console.error('Fetch attendance compliance error:', error);
+      res.status(500).json({ error: 'Failed to fetch attendance compliance' });
+    }
+  }
+);
 
 // ---------------------------------------------------------------------------
 // Attendance import — multer + parsers

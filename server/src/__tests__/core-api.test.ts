@@ -1531,6 +1531,78 @@ describe('Calendar API', () => {
     });
     expect(delAudit).toBeTruthy();
   });
+
+  it('returns attendance compliance per student and per organization (role-scoped)', async () => {
+    const campus = await request(app)
+      .get('/api/v1/calendar?type=MANDATORY')
+      .set('Authorization', `Bearer ${adminToken}`);
+    const mandatoryEventId = (campus.body as Array<{ id: string }>)[0].id;
+
+    const padcWorkshop = await request(app)
+      .get('/api/v1/calendar?type=ORGANIZATION')
+      .set('Authorization', `Bearer ${adminToken}`);
+    const padcEventId = (padcWorkshop.body as Array<{ id: string }>)[0].id;
+    expect(padcEventId).toBeTruthy();
+
+    // Seed_Student_1 attended the mandatory assembly (PRESENT) and one PADC event (PRESENT)
+    const recordMandatory = await request(app)
+      .post(`/api/v1/calendar/events/${mandatoryEventId}/attendance`)
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({ studentId: SEED_STUDENT_1, status: 'PRESENT' });
+    expect(recordMandatory.status).toBe(201);
+
+    const recordOrg = await request(app)
+      .post(`/api/v1/calendar/events/${padcEventId}/attendance`)
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({ studentId: SEED_STUDENT_1, status: 'PRESENT' });
+    expect(recordOrg.status).toBe(201);
+
+    // Admin sees full breakdown
+    const adminRes = await request(app)
+      .get('/api/v1/calendar/attendance/compliance')
+      .set('Authorization', `Bearer ${adminToken}`);
+    expect(adminRes.status).toBe(200);
+    const adminBody = adminRes.body as {
+      activeTerm: { label: string } | null;
+      students: Array<{ schoolId: string; eventsHeld: number; attendedCount: number; complianceRate: number }>;
+      organizations: Array<{ orgId: string; orgCode: string; eventsHeld: number; attendedSlots: number }>;
+    };
+    expect(adminBody.activeTerm).toBeTruthy();
+    // 2 campus-wide events are seeded (MANDATORY General Assembly + ADMINISTRATIVE Requirements Deadline)
+    const row = adminBody.students.find((s) => s.schoolId === SEED_STUDENT_1);
+    expect(row).toBeTruthy();
+    expect(row!.eventsHeld).toBe(2);
+    expect(row!.attendedCount).toBe(1);
+    expect(row!.complianceRate).toBe(50);
+
+    const padcOrg = adminBody.organizations.find((o) => o.orgId === padcOrgId);
+    expect(padcOrg).toBeTruthy();
+    expect(padcOrg!.eventsHeld).toBeGreaterThanOrEqual(1);
+    expect(padcOrg!.attendedSlots).toBeGreaterThanOrEqual(1);
+
+    // Clean up records created by this test
+    await prisma.eventAttendance.deleteMany({
+      where: { studentId: SEED_STUDENT_1, eventId: { in: [mandatoryEventId, padcEventId] } },
+    });
+  });
+
+  it('scopes attendance compliance to own org for org users and rejects students', async () => {
+    const orgRes = await request(app)
+      .get('/api/v1/calendar/attendance/compliance')
+      .set('Authorization', `Bearer ${orgToken}`);
+    expect(orgRes.status).toBe(200);
+    const orgBody = orgRes.body as {
+      students: unknown[];
+      organizations: Array<{ orgId: string }>;
+    };
+    expect(orgBody.students).toHaveLength(0);
+    expect(orgBody.organizations.every((o) => o.orgId === padcOrgId)).toBe(true);
+
+    const studentRes = await request(app)
+      .get('/api/v1/calendar/attendance/compliance')
+      .set('Authorization', `Bearer ${studentToken}`);
+    expect(studentRes.status).toBe(403);
+  });
 });
 
 describe('Clearance Slip API', () => {

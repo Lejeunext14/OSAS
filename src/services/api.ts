@@ -450,6 +450,38 @@ export interface AttendanceImportResult {
   errors: Array<{ schoolId: string; reason: string }>;
 }
 
+export interface StudentAttendanceComplianceRow {
+  studentId: string;
+  schoolId: string;
+  name: string;
+  course: string | null;
+  yearLevel: string | null;
+  section: string | null;
+  eventsHeld: number;
+  attendedCount: number;
+  excusedCount: number;
+  absentCount: number;
+  complianceRate: number;
+}
+
+export interface OrgAttendanceComplianceRow {
+  orgId: string;
+  orgCode: string;
+  orgName: string;
+  category: string;
+  memberCount: number;
+  eventsHeld: number;
+  attendedSlots: number;
+  possibleSlots: number;
+  complianceRate: number;
+}
+
+export interface AttendanceComplianceResult {
+  activeTerm: { id: string; label: string } | null;
+  students: StudentAttendanceComplianceRow[];
+  organizations: OrgAttendanceComplianceRow[];
+}
+
 export interface DataIntegrationPreviewResponse {
   fileName?: string | null;
   headers: string[];
@@ -1117,6 +1149,11 @@ class ApiClient {
         `/calendar/events/${eventId}/attendance/import`,
         formData
       );
+    },
+
+    getAttendanceCompliance: async (termId?: string): Promise<AttendanceComplianceResult> => {
+      const query = termId ? `?${new URLSearchParams({ termId }).toString()}` : '';
+      return this.request<AttendanceComplianceResult>(`/calendar/attendance/compliance${query}`);
     },
   };
 }

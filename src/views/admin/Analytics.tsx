@@ -15,7 +15,7 @@ import {
 	Activity,
 	Zap,
 } from "lucide-react";
-import { api, type ClearanceAnalytics } from "../../services/api";
+import { api, type ClearanceAnalytics, type AttendanceComplianceResult } from "../../services/api";
 
 const barGradient = "bg-gradient-to-t from-primary-900 to-primary-600 dark:from-primary-700 dark:to-primary-400";
 
@@ -489,20 +489,53 @@ const OrgEngagementMatrixTab: React.FC<{ error: string | null; refresh: () => Pr
 	error,
 	refresh,
 }) => {
-	const topOrgs = [
-		{ name: "Supreme Student Government (SSG)", events: 110, code: "ORG-SSG" },
-		{ name: "Philippine Android Developers Community (PADC)", events: 98, code: "ORG-PADC" },
-		{ name: "Young Mentors Organization (YMO)", events: 84, code: "ORG-BEED" },
-		{ name: "Junior Financial Management Society (JFMS)", events: 72, code: "ORG-FM" },
-		{ name: "Operations Management Society (OMS)", events: 65, code: "ORG-OM" },
+	const [compliance, setCompliance] = useState<AttendanceComplianceResult | null>(null);
+	const [loading, setLoading] = useState(true);
+	const [localError, setLocalError] = useState<string | null>(null);
+
+	const load = async () => {
+		setLoading(true);
+		setLocalError(null);
+		try {
+			const c = await api.calendar.getAttendanceCompliance();
+			setCompliance(c);
+		} catch (err) {
+			setLocalError(err instanceof Error ? err.message : "Could not load attendance compliance");
+		} finally {
+			setLoading(false);
+		}
+	};
+
+	useEffect(() => {
+		// eslint-disable-next-line react-hooks/set-state-in-effect
+		load();
+	}, []);
+
+	const sectorColors = [
+		{ color: "bg-blue-600" },
+		{ color: "bg-green-600" },
+		{ color: "bg-amber-600" },
+		{ color: "bg-purple-600" },
 	];
 
-	const categories = [
-		{ type: "Academic Organizations", pct: 45, color: "bg-blue-600" },
-		{ type: "Institutional & Service", pct: 30, color: "bg-green-600" },
-		{ type: "Special Interest", pct: 15, color: "bg-amber-600" },
-		{ type: "Socio-Civic / Religious", pct: 10, color: "bg-purple-600" },
-	];
+	const sectors = (compliance?.organizations ?? []).reduce<
+		Record<string, { total: number; count: number }>
+	>((acc, o) => {
+		acc[o.category] = acc[o.category] ?? { total: 0, count: 0 };
+		acc[o.category].total += o.complianceRate;
+		acc[o.category].count += 1;
+		return acc;
+	}, {});
+	const sectorRows = Object.entries(sectors)
+		.map(([type, v], i) => ({ type, pct: Math.round(v.total / v.count), color: sectorColors[i % sectorColors.length].color }))
+		.sort((a, b) => b.pct - a.pct);
+
+	const needsAttention = (compliance?.students ?? [])
+		.filter((s) => s.eventsHeld > 0)
+		.sort((a, b) => a.complianceRate - b.complianceRate)
+		.slice(0, 8);
+
+	const orgs = compliance?.organizations ?? [];
 
 	return (
 		<Card className="border-none shadow-sm overflow-hidden p-8 bg-white dark:bg-gray-900 text-left">
@@ -517,73 +550,129 @@ const OrgEngagementMatrixTab: React.FC<{ error: string | null; refresh: () => Pr
 						</h3>
 					</div>
 					<p className="text-xs font-bold text-gray-400 dark:text-gray-500 uppercase tracking-widest ml-11">
-						Campus activity participation, event compliance, and organization tiers
+						Member attendance at each organization's events for the active term
 					</p>
 				</div>
 				<button
 					type="button"
-					onClick={refresh}
+					onClick={() => { refresh(); load(); }}
 					className="flex items-center gap-2 text-xs font-black uppercase tracking-widest text-primary-900 dark:text-primary-400 hover:underline cursor-pointer"
 				>
 					<RefreshCw size={14} /> Refresh
 				</button>
 			</div>
 
-			{error ? (
+			{localError || error ? (
 				<div className="flex items-center gap-3 justify-center text-red-600 bg-red-50 dark:bg-red-900/20 rounded-2xl p-5">
 					<AlertTriangle size={18} />
-					<p className="text-xs font-bold">{error}</p>
+					<p className="text-xs font-bold">{localError ?? error}</p>
+				</div>
+			) : loading ? (
+				<div className="py-20 flex flex-col items-center justify-center gap-3 text-gray-400">
+					<RefreshCw size={28} className="animate-spin text-primary-900" />
+					<p className="text-xs font-bold uppercase tracking-widest">Loading engagement data…</p>
 				</div>
 			) : (
 				<div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
 					<div className="space-y-4">
-						<h4 className="text-xs font-black uppercase tracking-widest text-gray-500 dark:text-gray-400">
-							Top Active Recognized Organizations
-						</h4>
-						<div className="divide-y divide-gray-100 dark:divide-gray-800">
-							{topOrgs.map((org, idx) => (
-								<div key={org.code} className="py-4 flex items-center justify-between">
-									<div className="flex items-center gap-4">
-										<div className="w-8 h-8 rounded-xl bg-primary-50 dark:bg-primary-900/20 text-primary-900 dark:text-primary-400 flex items-center justify-center font-black text-xs">
-											{idx + 1}
+						<div className="flex items-center justify-between">
+							<h4 className="text-xs font-black uppercase tracking-widest text-gray-500 dark:text-gray-400">
+								Recognized Organizations
+							</h4>
+							{compliance?.activeTerm && (
+								<span className="text-[10px] font-black uppercase tracking-widest text-gray-400">
+									{compliance.activeTerm.label}
+								</span>
+							)}
+						</div>
+						{orgs.length === 0 ? (
+							<p className="text-xs font-bold text-gray-400 uppercase tracking-widest p-6 rounded-3xl bg-gray-50/60 dark:bg-gray-800/40 border border-gray-100 dark:border-gray-800">
+								No organization events recorded yet.
+							</p>
+						) : (
+							<div className="divide-y divide-gray-100 dark:divide-gray-800 border border-gray-100 dark:border-gray-800 rounded-3xl px-5">
+								{orgs.map((org, idx) => (
+									<div key={org.orgId} className="py-4 flex items-center justify-between gap-4">
+										<div className="flex items-center gap-4 min-w-0">
+											<div className="w-8 h-8 shrink-0 rounded-xl bg-primary-50 dark:bg-primary-900/20 text-primary-900 dark:text-primary-400 flex items-center justify-center font-black text-xs">
+												{idx + 1}
+											</div>
+											<div className="min-w-0">
+												<p className="text-xs font-black text-gray-900 dark:text-gray-100 uppercase truncate">
+													{org.orgName}
+												</p>
+												<p className="text-[10px] font-bold text-gray-400 uppercase tracking-widest">
+													{org.orgCode} · {org.memberCount} members · {org.eventsHeld} event{org.eventsHeld === 1 ? "" : "s"}
+												</p>
+											</div>
 										</div>
-										<div>
-											<p className="text-xs font-black text-gray-900 dark:text-gray-100 uppercase">
-												{org.name}
+										<div className="text-right shrink-0">
+											<p className="text-sm font-black text-primary-900 dark:text-primary-400">
+												{org.complianceRate}%
 											</p>
-											<p className="text-[10px] font-bold text-gray-400 uppercase tracking-widest">
-												{org.code}
+											<p className="text-[9px] font-bold text-gray-400 uppercase tracking-widest">
+												{org.attendedSlots}/{org.possibleSlots} attended
 											</p>
 										</div>
 									</div>
-									<span className="text-xs font-black text-primary-900 dark:text-primary-400 bg-primary-50 dark:bg-primary-900/20 px-3 py-1 rounded-xl">
-										{org.events} logs
-									</span>
-								</div>
-							))}
-						</div>
+								))}
+							</div>
+						)}
 					</div>
 
-					<div className="space-y-4">
-						<h4 className="text-xs font-black uppercase tracking-widest text-gray-500 dark:text-gray-400">
-							Engagement Distribution by Sector
-						</h4>
-						<div className="space-y-5 p-6 rounded-3xl bg-gray-50/60 dark:bg-gray-800/40 border border-gray-100 dark:border-gray-800">
-							{categories.map((c) => (
-								<div key={c.type} className="space-y-1.5">
-									<div className="flex items-center justify-between text-xs font-bold">
-										<span className="text-gray-700 dark:text-gray-300 uppercase tracking-wide">
-											{c.type}
-										</span>
-										<span className="font-black text-primary-900 dark:text-primary-400">
-											{c.pct}%
-										</span>
-									</div>
-									<div className="w-full bg-gray-200 dark:bg-gray-700 rounded-full h-2 overflow-hidden">
-										<div className={`h-full ${c.color} rounded-full`} style={{ width: `${c.pct}%` }} />
-									</div>
+					<div className="space-y-8">
+						{sectorRows.length > 0 && (
+							<div className="space-y-4">
+								<h4 className="text-xs font-black uppercase tracking-widest text-gray-500 dark:text-gray-400">
+									Engagement Distribution by Sector
+								</h4>
+								<div className="space-y-5 p-6 rounded-3xl bg-gray-50/60 dark:bg-gray-800/40 border border-gray-100 dark:border-gray-800">
+									{sectorRows.map((c) => (
+										<div key={c.type} className="space-y-1.5">
+											<div className="flex items-center justify-between text-xs font-bold">
+												<span className="text-gray-700 dark:text-gray-300 uppercase tracking-wide">
+													{c.type}
+												</span>
+												<span className="font-black text-primary-900 dark:text-primary-400">
+													{c.pct}%
+												</span>
+											</div>
+											<div className="w-full bg-gray-200 dark:bg-gray-700 rounded-full h-2 overflow-hidden">
+												<div className={`h-full ${c.color} rounded-full`} style={{ width: `${c.pct}%` }} />
+											</div>
+										</div>
+									))}
 								</div>
-							))}
+							</div>
+						)}
+
+						<div className="space-y-4">
+							<h4 className="text-xs font-black uppercase tracking-widest text-gray-500 dark:text-gray-400">
+								Student Attendance Needs Attention
+							</h4>
+							{needsAttention.length === 0 ? (
+								<p className="text-xs font-bold text-gray-400 uppercase tracking-widest p-6 rounded-3xl bg-gray-50/60 dark:bg-gray-800/40 border border-gray-100 dark:border-gray-800">
+									No campus-wide events logged yet.
+								</p>
+							) : (
+								<div className="divide-y divide-gray-100 dark:divide-gray-800 border border-gray-100 dark:border-gray-800 rounded-3xl px-5">
+									{needsAttention.map((s) => (
+										<div key={s.studentId} className="py-3.5 flex items-center justify-between gap-4">
+											<div className="min-w-0">
+												<p className="text-xs font-black text-gray-900 dark:text-gray-100 truncate">
+													{s.name}
+												</p>
+												<p className="text-[10px] font-bold text-gray-400 uppercase tracking-widest">
+													{s.schoolId} · {s.course ?? "No course"} · {s.yearLevel ?? "—"}
+												</p>
+											</div>
+											<span className="shrink-0 text-xs font-black text-amber-600 dark:text-amber-400 bg-amber-50 dark:bg-amber-900/20 px-3 py-1 rounded-xl">
+												{s.attendedCount}/{s.eventsHeld}
+											</span>
+										</div>
+									))}
+								</div>
+							)}
 						</div>
 					</div>
 				</div>
