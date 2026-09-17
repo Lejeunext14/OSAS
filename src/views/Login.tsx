@@ -216,15 +216,12 @@ const Login: React.FC = () => {
 						</button>
 					</form>
 
-					{/* Sign up link */}
+					{/* Account request note */}
 					<p className="text-center mt-6 text-sm text-gray-500 dark:text-gray-400">
 						Don't have an account?{" "}
-						<a
-							href="#"
-							className="font-semibold text-primary-900 dark:text-primary-400 hover:text-primary-800 dark:hover:text-primary-300 transition"
-						>
-							Sign up
-						</a>
+						<span className="font-semibold text-gray-700 dark:text-gray-300">
+							Contact the admin
+						</span>
 					</p>
 				</div>
 
