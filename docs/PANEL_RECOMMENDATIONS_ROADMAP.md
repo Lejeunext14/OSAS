@@ -42,7 +42,7 @@ Based on the research panel recommendations, **OMSCSync** is transitioning from 
 ## 3. Comprehensive Feature Checklist
 
 ### Phase A: Data Modeling & Schema Expansion (Prisma / Database)
-> **Status (2026-09-10):** A1, A2, A3, A4 complete and pushed to prod. A5 (name normalization) outstanding.
+> **Status (2026-09-17):** A1–A5 complete. A5 confirmed done — `normalizedName` + `aliasList` exist on `Profile` (`prisma/schema.prisma:145-146`) and the import flow populates both (create, rename, alias add).
 
 - [x] **A1. Disciplinary & Violation Module**
   - [x] Define enum `ViolationSeverity` (`MINOR`, `MODERATE`, `MAJOR`, `GRAVE`).
@@ -86,14 +86,14 @@ Based on the research panel recommendations, **OMSCSync** is transitioning from 
     - `enrollmentType` (EnrollmentType)
     - `isEnrolled` (Boolean)
     - `verifiedAt` (DateTime, Nullable)
-- [ ] **A5. Student Name Variations & Normalization**
-  - [ ] Add `normalizedName` (lowercased, stripped punctuation) to `Profile`.
-  - [ ] Support `aliasList` / previous names in `Profile` for matching cross-departmental records.
+- [x] **A5. Student Name Variations & Normalization**
+  - [x] Add `normalizedName` (lowercased, stripped punctuation) to `Profile`. — `Profile.normalizedName`; computed via `computeNormalizedName` on import create, name update, and layer update
+  - [x] Support `aliasList` / previous names in `Profile` for matching cross-departmental records. — `Profile.aliasList` (Json); populated by `Update Profile Name` (old name preserved) and `Keep Both as Alias` (file name appended)
 
 ---
 
 ### Phase B: Backend Services & Rule Validation Engine (Express)
-> **Status (2026-09-17):** B1, B2 complete. B3 complete — discrepancy *detection* live (Dice similarity) + interactive resolution UI (Update / Alias / Flag) added (`485a80b`). B4 check-in endpoints live; compliance-rate calculations outstanding.
+> **Status (2026-09-17):** B1–B4 complete. B3 discrepancy *detection* (Dice similarity) + interactive resolution UI (`485a80b`). B4 compliance-rate calculations live — `computeAttendanceCompliance` (`attendance.service.ts`) returns per-student + per-org rates at `GET /api/v1/calendar/attendance/compliance` (admin + org, org-scoped).
 
 - [x] **B1. Disciplinary Management Service (`violations.service.ts` & `violations.routes.ts`)** — implemented in `violations.routes.ts` (no separate service file)
   - [x] Create, update, resolve, and expunge student violation entries.
@@ -123,7 +123,7 @@ Based on the research panel recommendations, **OMSCSync** is transitioning from 
 - [ ] **B4. Event Attendance Service (`attendance.service.ts` & `calendar.routes.ts`)**
   - [x] Endpoints for bulk attendance upload via CSV. — `POST /calendar/events/:id/attendance` accepts a batch `attendees` array
   - [x] Single student check-in endpoint for SAS desk/event scanners. — same route, `studentId` single record
-  - [ ] Attendance compliance rate calculations per student and per recognized organization. — outstanding
+  - [x] Attendance compliance rate calculations per student and per recognized organization. — `computeAttendanceCompliance` (`attendance.service.ts:49`): per-student (campus-wide events, PRESENT/LATE) + per-org (own events ÷ members×events) rows at `GET /api/v1/calendar/attendance/compliance`; consumed by the Analytics Organization Engagement matrix; tests in `core-api.test.ts`
 
 ---
 
@@ -152,7 +152,7 @@ Based on the research panel recommendations, **OMSCSync** is transitioning from 
 ---
 
 ### Phase D: Institutional Coordination & Research Documentation
-> **Status (2026-09-10):** not started. Defense-specific; requires SAS Director + MIS coordination. 6-week runway to late-Oct defense.
+> **Status (2026-09-17):** D3 drafted (`docs/MIS_INTEGRATION_BLUEPRINT.md`). D1/D2 remain external — they require the actual thesis manuscript and SAS Director coordination. 6-week runway to late-Oct defense.
 - [ ] **D1. Thesis Manuscript Realignment**
   - [ ] Revise Chapter 1 (Background and Objectives) to focus on the pre-processing and validation problem within the SAS office.
   - [ ] Define the distinct operational boundaries of the SAS office versus Registrar and Accounting.
@@ -160,7 +160,7 @@ Based on the research panel recommendations, **OMSCSync** is transitioning from 
   - [ ] Conduct a structured validation interview with the SAS Director.
   - [ ] Document and freeze the formal rule parameters for Good Moral eligibility.
 - [ ] **D3. MIS Office Technical Integration Blueprint**
-  - [ ] Prepare technical brief detailing API payloads, security mechanisms (JWT, Neon Postgres RBAC, audit logging), and server deployment specs.
+  - [x] Prepare technical brief detailing API payloads, security mechanisms (JWT, Neon Postgres RBAC, audit logging), and server deployment specs. — `docs/MIS_INTEGRATION_BLUEPRINT.md`
 
 ---
 
@@ -175,7 +175,7 @@ gantt
     Good Moral Rule Engine Implementation :active, 2026-09-14, 5d
     section Phase 2: Backend APIs & Data Hygiene
     Disciplinary & Attendance API Routes :2026-09-19, 6d
-    Fuzzy Name Matching & Data Normalization :2026-09-25, 5d
+    Fuzzy Name Matching & Data Normalization :done, 2026-09-25, 5d
     section Phase 3: Frontend & Analytics
     Student Profile Indicators & Good Moral Banner :2026-09-30, 6d
     Decision Support Analytics Dashboard :2026-10-06, 6d
