@@ -16,7 +16,7 @@ import {
 	AlertCircle,
 	Upload,
 } from "lucide-react";
-import { api, DataImportError, type DataIntegrationValidationResponse, type DataIntegrationHistoryItem } from "../../services/api";
+import { api, DataImportError, type DataIntegrationValidationResponse, type DataIntegrationHistoryItem, type NameResolutionAction } from "../../services/api";
 import { useToast } from "../../context/ToastContext";
 import CustomModal from "../../components/shared/CustomModal";
 import GoogleSheetsModal from "../../components/admin/GoogleSheetsModal";
@@ -37,6 +37,9 @@ const DataIntegration: React.FC = () => {
   const [skipDuplicates, setSkipDuplicates] = useState(true); // default to skipping duplicates
   const [skipExisting, setSkipExisting] = useState(false);   // default to updating existing
   const [showSheetsModal, setShowSheetsModal] = useState(false);
+  // Per-student decision for rows whose imported name differs from the DB record.
+  // Defaults to FLAG_FOR_SAS_REVIEW (safest: it never mutates a profile).
+  const [nameResolutions, setNameResolutions] = useState<Record<string, NameResolutionAction>>({});
 
   const clearFeedback = () => {
     setErrorMessage(null);
@@ -99,8 +102,17 @@ const handleExecuteImport = async () => {
   // Keep a parallel list that maps each sent payload row back to its
   // original spreadsheet row number so server-side rejections can name
   // the exact spreadsheet rows to fix.
+
+  const chosenActionFor = (schoolId: string): NameResolutionAction =>
+    nameResolutions[schoolId] ?? "FLAG_FOR_SAS_REVIEW";
+
+  // A name-mismatch row is importable once the admin picked a resolution that
+  // changes/records a name (UPDATE_PROFILE_NAME or KEEP_BOTH_AS_ALIAS).
+  const isImportable = (r: { isValid: boolean; hasNameDiscrepancy?: boolean; schoolId: string }) =>
+    r.isValid || (!!r.hasNameDiscrepancy && chosenActionFor(r.schoolId) !== "FLAG_FOR_SAS_REVIEW");
+
   const payloadRows = validationResult.records
-    .filter((r) => r.isValid)
+    .filter(isImportable)
     .map((r) => ({
       rowNumber: r.rowNumber,
       schoolId: r.schoolId,
@@ -116,8 +128,26 @@ const handleExecuteImport = async () => {
       },
     }));
 
-  // Filter records based on user selections for discrepancy resolution
+  // Send the resolution for EVERY name-mismatch row (including flagged ones,
+  // so the server can report flaggedCount and audit the decision).
+  const resolutions = validationResult.records
+    .filter((r) => r.hasNameDiscrepancy)
+    .map((r) => ({
+      schoolId: r.schoolId,
+      action: chosenActionFor(r.schoolId),
+      dbExistingName: r.dbExistingName,
+      incomingName: `${r.firstName} ${r.lastName}`.trim(),
+    }));
+
+  // Filter records based on user selections for discrepancy resolution.
+  // A row with an explicit non-flag name resolution always proceeds (the admin
+  // made a per-row decision, so global "skip existing" must not override it).
   const filteredRecords = payloadRows.filter(record => {
+    const resolution = validationResult.records.find(
+      (r) => r.schoolId === record.record.schoolId && r.hasNameDiscrepancy
+    );
+    const explicitlyResolved = !!resolution && chosenActionFor(record.record.schoolId) !== "FLAG_FOR_SAS_REVIEW";
+
     // Skip duplicates if user selected to skip them
     if (skipDuplicates && validationResult.records.some((r, i) => 
       r.rowNumber === record.rowNumber && 
@@ -127,7 +157,7 @@ const handleExecuteImport = async () => {
     }
     
     // Skip existing records if user selected to skip them
-    if (skipExisting && record.record.schoolId && 
+    if (!explicitlyResolved && skipExisting && record.record.schoolId && 
         validationResult.records.some(r => 
           r.schoolId === record.record.schoolId && 
           r.isExistingInDb
@@ -144,6 +174,7 @@ const handleExecuteImport = async () => {
     const res = await api.dataIntegration.executeImport({
       validRecords,
       fileName: selectedFileName || 'imported_students.csv',
+      resolutions,
     });
 
     setShowValidationModal(false);
@@ -152,7 +183,9 @@ const handleExecuteImport = async () => {
     loadHistory();
     const created = res.importedCount ?? 0;
     const updated = res.updatedCount ?? 0;
-    toast.success("Import Complete", created > 0 ? `${created} student(s) imported` : `${updated} student(s) updated`);
+    const flagged = res.flaggedCount ?? 0;
+    const flagNote = flagged > 0 ? ` · ${flagged} flagged for SAS review` : "";
+    toast.success("Import Complete", created > 0 ? `${created} student(s) imported${flagNote}` : `${updated} student(s) updated${flagNote}`);
   } catch (err) {
     if (err instanceof DataImportError) {
       const issues = err.invalidRecords
@@ -636,8 +669,76 @@ const handleExecuteImport = async () => {
 											</div>
 										)}
 									</div>
+
+										{/* Name Discrepancy Quick Actions */}
+										{validationResult.records.some((r) => r.hasNameDiscrepancy) && (
+											<div className="mt-3 p-4 bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-800 rounded-xl space-y-3">
+												<h4 className="text-sm font-bold text-amber-800 dark:text-amber-200 uppercase tracking-wider">
+													Name Discrepancies — pick an action per student
+												</h4>
+												<p className="text-xs text-gray-600 dark:text-gray-400">
+													The file spells some existing students' names differently from the database. Choose how to handle each before importing.
+												</p>
+												{validationResult.records
+													.filter((r) => r.hasNameDiscrepancy)
+													.map((r) => {
+														const picked = nameResolutions[r.schoolId] ?? "FLAG_FOR_SAS_REVIEW";
+														const actions: Array<{ value: NameResolutionAction; label: string; hint: string }> = [
+															{ value: "UPDATE_PROFILE_NAME", label: "Update Profile Name", hint: "Overwrite with the file's name" },
+															{ value: "KEEP_BOTH_AS_ALIAS", label: "Keep Both as Alias", hint: "Keep DB name, add file name as alias" },
+															{ value: "FLAG_FOR_SAS_REVIEW", label: "Flag for SAS Review", hint: "Skip import, note for SAS" },
+														];
+														return (
+															<div
+																key={r.schoolId}
+																className="bg-white dark:bg-gray-800 rounded-xl p-4 border border-amber-100 dark:border-amber-900/40 space-y-2.5"
+															>
+																<div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs">
+																	<span className="font-mono font-black text-gray-900 dark:text-white">{r.schoolId}</span>
+																	<span className="text-gray-600 dark:text-gray-300">
+																		DB: <span className="font-bold">{r.dbExistingName || "—"}</span>
+																	</span>
+																	<span className="text-gray-600 dark:text-gray-300">
+																		File: <span className="font-bold">{r.firstName} {r.lastName}</span>
+																	</span>
+																	{typeof r.nameSimilarityScore === "number" && (
+																		<span className="text-amber-700 dark:text-amber-400 font-bold">
+																			{Math.round(r.nameSimilarityScore * 100)}% similar
+																		</span>
+																	)}
+																</div>
+																<div className="flex flex-wrap gap-2">
+																	{actions.map((a) => {
+																		const active = picked === a.value;
+																		return (
+																			<button
+																				key={a.value}
+																				type="button"
+																				title={a.hint}
+																				onClick={() => setNameResolutions((prev) => ({ ...prev, [r.schoolId]: a.value }))}
+																				className={`px-3 py-1.5 rounded-xl text-[10px] font-black uppercase tracking-widest border transition-all cursor-pointer ${
+																					active
+																						? "bg-amber-900 text-white border-amber-900 shadow-md"
+																						: "bg-white dark:bg-gray-900 text-gray-500 dark:text-gray-400 border-gray-200 dark:border-gray-700 hover:bg-amber-50 dark:hover:bg-amber-900/20"
+																				}`}
+																			>
+																				{a.label}
+																			</button>
+																		);
+																	})}
+																</div>
+																{r.hasNameDiscrepancy && picked === "UPDATE_PROFILE_NAME" && (
+																	<p className="text-[10px] font-bold text-amber-700 dark:text-amber-400 uppercase tracking-widest">
+																		Old name will be kept as an alias.
+																	</p>
+																)}
+															</div>
+														);
+													})}
+											</div>
+										)}
+									</div>
 								</div>
-							</div>
 						)}
 
 						{/* Validation Table Preview */}
@@ -682,18 +783,23 @@ const handleExecuteImport = async () => {
 						{/* Action Buttons */}
 						<div className="flex justify-between items-center pt-4 border-t border-gray-100 dark:border-gray-800">
 							<p className="text-xs text-gray-500">
-								{validationResult.validCount} of {validationResult.totalRecords} records ready. New students will be created; existing students (matching name) will be updated with the file's info.
+								{(() => {
+									const mismatchRows = validationResult.records.filter((r) => r.hasNameDiscrepancy);
+									const flagged = mismatchRows.filter((r) => (nameResolutions[r.schoolId] ?? "FLAG_FOR_SAS_REVIEW") === "FLAG_FOR_SAS_REVIEW").length;
+									const importable = validationResult.records.filter((r) => r.isValid || (r.hasNameDiscrepancy && (nameResolutions[r.schoolId] ?? "FLAG_FOR_SAS_REVIEW") !== "FLAG_FOR_SAS_REVIEW")).length;
+									return `${importable} of ${validationResult.totalRecords} records ready. New students will be created; existing students will be updated. ${flagged} name mismatch(es) will be flagged for SAS review.`;
+								})()}
 							</p>
 							<div className="flex gap-4">
 								<Button color="gray" onClick={() => setShowValidationModal(false)}>
 									Cancel
 								</Button>
 								<Button
-									disabled={isImporting || validationResult.validCount === 0}
+									disabled={isImporting || !validationResult.records.some((r) => r.isValid || (r.hasNameDiscrepancy && (nameResolutions[r.schoolId] ?? "FLAG_FOR_SAS_REVIEW") !== "FLAG_FOR_SAS_REVIEW"))}
 									className="bg-primary-900 hover:bg-black"
 									onClick={handleExecuteImport}
 								>
-									{isImporting ? "Importing to Database..." : `Import ${validationResult.validCount} Records`}
+									{isImporting ? "Importing to Database..." : "Import Records"}
 								</Button>
 							</div>
 						</div>

@@ -60,6 +60,18 @@ export class ImportValidationError extends Error {
   }
 }
 
+/** Quick-action an admin picks for a student whose imported name differs from the DB record. */
+export type NameResolutionAction = 'UPDATE_PROFILE_NAME' | 'KEEP_BOTH_AS_ALIAS' | 'FLAG_FOR_SAS_REVIEW';
+
+export interface NameResolution {
+  schoolId: string;
+  action: NameResolutionAction;
+  /** DB name captured at validation time (informational, for audits). */
+  dbExistingName?: string;
+  /** Name as written in the imported file (informational, for audits). */
+  incomingName?: string;
+}
+
 // Maps every target schema field to itself so re-validation can run the same
 // per-row validation as /validate on already-mapped payload rows.
 const IDENTITY_MAPPING: Record<string, string> = {
@@ -285,6 +297,19 @@ export class DataIntegrationService {
       if (normalizedPrev !== normalizedCurr && !aliases.some(a => this.cleanName(String(a)) === normalizedPrev)) {
         aliases.unshift(previousName);
       }
+    }
+    return aliases.slice(0, 10); // Cap at 10 aliases
+  }
+
+  /**
+   * Appends a name to a student's alias list without changing the canonical
+   * profile name. Used by the "Keep Both as Alias" discrepancy resolution.
+   */
+  static addAlias(existingAliases: unknown | null, aliasName: string): string[] {
+    const aliases = Array.isArray(existingAliases) ? [...existingAliases] : [];
+    const normalized = this.cleanName(aliasName);
+    if (normalized && !aliases.some(a => this.cleanName(String(a)) === normalized)) {
+      aliases.unshift(aliasName);
     }
     return aliases.slice(0, 10); // Cap at 10 aliases
   }
@@ -519,16 +544,45 @@ export class DataIntegrationService {
    */
   static async executeBatchImport(
     validRecords: unknown[],
-    metadata: { fileName: string; actorId?: string }
-  ): Promise<{ importedCount: number; updatedCount: number; message: string }> {
+    metadata: { fileName: string; actorId?: string },
+    resolutions: NameResolution[] = []
+  ): Promise<{ importedCount: number; updatedCount: number; flaggedCount: number; message: string }> {
     const check = await this.revalidateRecords(validRecords);
-    if (!check.allValid) {
-      throw new ImportValidationError(check.invalidCount, check.invalidRecords);
+
+    // Apply the admin's per-row name-discrepancy decisions:
+    //   - UPDATE_PROFILE_NAME / KEEP_BOTH_AS_ALIAS -> row becomes importable (the
+    //     matching action is applied to the profile inside the transaction).
+    //   - FLAG_FOR_SAS_REVIEW -> row is excluded from the import but does NOT
+    //     block it; it is surfaced as flaggedCount and audited.
+    const resolutionsBySchoolId = new Map(resolutions.map((r) => [r.schoolId, r.action]));
+    const flaggedBySchoolId = new Map(
+      resolutions.filter((r) => r.action === 'FLAG_FOR_SAS_REVIEW').map((r) => [r.schoolId, r])
+    );
+
+    check.records.forEach((rec) => {
+      if (!rec.isValid && rec.hasNameDiscrepancy) {
+        const action = resolutionsBySchoolId.get(rec.schoolId);
+        if (action === 'UPDATE_PROFILE_NAME' || action === 'KEEP_BOTH_AS_ALIAS') {
+          rec.errors = rec.errors.filter((e) => !e.startsWith('Name mismatch:'));
+          rec.isValid = rec.errors.length === 0;
+        }
+      }
+    });
+
+    const blocking = check.records
+      .map((r, idx) => ({ r, idx }))
+      .filter(({ r }) => !r.isValid && !(r.hasNameDiscrepancy && flaggedBySchoolId.has(r.schoolId)));
+    if (blocking.length > 0) {
+      throw new ImportValidationError(
+        blocking.length,
+        blocking.map(({ r, idx }) => ({ index: idx, schoolId: r.schoolId, errors: r.errors }))
+      );
     }
 
-    // Only sanitized/normalized rows (canonical course codes, trimmed values,
-    // applied field defaults) reach the database.
-    const sanitized = check.records.map((r) => ({
+    // Only importable rows (valid after resolution) reach the database. Flagged
+    // rows stay out entirely.
+    const importable = check.records.filter((r) => r.isValid);
+    const sanitized = importable.map((r) => ({
       rowNumber: r.rowNumber,
       schoolId: r.schoolId,
       firstName: r.firstName,
@@ -540,8 +594,10 @@ export class DataIntegrationService {
       campus: r.campus,
     }));
 
-    const newRecords = sanitized.filter((r) => !check.records.some((v) => v.schoolId === r.schoolId && v.isExistingInDb));
+    const newRecords = sanitized.filter((r) => !importable.some((v) => v.schoolId === r.schoolId && v.isExistingInDb));
     const knownRecords = sanitized.filter((r) => !newRecords.includes(r));
+
+    const flaggedCount = resolutions.filter((r) => r.action === 'FLAG_FOR_SAS_REVIEW').length;
 
     // Per-row action, snapshotted into import_batches so the report page can
     // reconstruct exactly what the uploaded file contained at import time.
@@ -631,11 +687,22 @@ export class DataIntegrationService {
           created = users.length;
         }
 
-        // 5) Layer/update existing students in place (name already verified to
-        // match during validation). course/year/section/department/campus are
-        // overwritten with the file's current values; academicHistory gains a
-        // snapshot of this term. aliasList is updated if name differs.
+        // 5) Layer/update existing students in place. course/year/section/
+        // department/campus are overwritten with the file's current values;
+        // academicHistory gains a snapshot of this term. When the file's name
+        // differs from the DB record it was resolved by the admin before import:
+        //   UPDATE_PROFILE_NAME  -> profile takes the file's name (old name
+        //                           recorded as an alias), normalizedName recomputed.
+        //   KEEP_BOTH_AS_ALIAS   -> profile keeps its name; the file's name is
+        //                           recorded as an alias.
         let updated = 0;
+        const resolutionAudits: Array<{
+          action: 'NAME_DISCREPANCY_RESOLVED';
+          schoolId: string;
+          resolutionAction: NameResolutionAction;
+          previousName?: string;
+          newName?: string;
+        }> = [];
         if (knownRecords.length > 0) {
           const knownUsers = await tx.user.findMany({
             where: { loginId: { in: knownRecords.map((r) => r.schoolId) } },
@@ -666,21 +733,44 @@ export class DataIntegrationService {
             };
             const previousName = `${existing?.firstName || ''} ${existing?.lastName || ''}`.trim();
             const currentName = `${rec.firstName} ${rec.lastName}`.trim();
-            const updatedAliasList = this.updateAliasList(existing?.aliasList, previousName, currentName);
+            const namesDiffer = !!previousName && previousName !== currentName;
+            const resolutionAction = resolutionsBySchoolId.get(u.loginId);
 
-            await tx.profile.update({
-              where: { userId: u.id },
-              data: {
-                course: rec.course,
-                yearLevel: rec.yearLevel,
-                section: rec.section,
-                department: rec.department,
-                campus: rec.campus,
-                normalizedName: this.computeNormalizedName(rec.firstName, rec.lastName),
-                aliasList: updatedAliasList as Prisma.InputJsonValue,
-                academicHistory: [...history, snapshot] as Prisma.InputJsonValue,
-              },
-            });
+            const data: Prisma.ProfileUpdateInput = {
+              course: rec.course,
+              yearLevel: rec.yearLevel,
+              section: rec.section,
+              department: rec.department,
+              campus: rec.campus,
+              academicHistory: [...history, snapshot] as Prisma.InputJsonValue,
+            };
+
+            if (namesDiffer && resolutionAction === 'UPDATE_PROFILE_NAME') {
+              data.firstName = rec.firstName;
+              data.lastName = rec.lastName;
+              data.normalizedName = this.computeNormalizedName(rec.firstName, rec.lastName);
+              data.aliasList = this.updateAliasList(existing?.aliasList, previousName, currentName) as Prisma.InputJsonValue;
+              resolutionAudits.push({
+                action: 'NAME_DISCREPANCY_RESOLVED',
+                schoolId: u.loginId,
+                resolutionAction: 'UPDATE_PROFILE_NAME',
+                previousName,
+                newName: currentName,
+              });
+            } else if (namesDiffer && resolutionAction === 'KEEP_BOTH_AS_ALIAS') {
+              data.aliasList = this.addAlias(existing?.aliasList, currentName) as Prisma.InputJsonValue;
+              resolutionAudits.push({
+                action: 'NAME_DISCREPANCY_RESOLVED',
+                schoolId: u.loginId,
+                resolutionAction: 'KEEP_BOTH_AS_ALIAS',
+                previousName,
+                newName: currentName,
+              });
+            } else {
+              data.normalizedName = this.computeNormalizedName(rec.firstName, rec.lastName);
+            }
+
+            await tx.profile.update({ where: { userId: u.id }, data });
             updated++;
           }
 
@@ -694,6 +784,38 @@ export class DataIntegrationService {
               tx
             );
           }
+        }
+
+        // 5b) Audit every name-discrepancy decision so the SAS office has a
+        // full trail of who resolved (or flagged) what.
+        for (const audit of resolutionAudits) {
+          await tx.auditLog.create({
+            data: {
+              actorId: metadata.actorId,
+              action: audit.action,
+              targetEntity: 'Profile',
+              payloadDelta: {
+                schoolId: audit.schoolId,
+                resolutionAction: audit.resolutionAction,
+                previousName: audit.previousName,
+                newName: audit.newName,
+              },
+            },
+          });
+        }
+        for (const [schoolId, flag] of flaggedBySchoolId) {
+          await tx.auditLog.create({
+            data: {
+              actorId: metadata.actorId,
+              action: 'NAME_DISCREPANCY_FLAGGED',
+              targetEntity: 'Profile',
+              payloadDelta: {
+                schoolId,
+                dbExistingName: flag.dbExistingName,
+                incomingName: flag.incomingName,
+              },
+            },
+          });
         }
 
         // 6) Record Audit Log
@@ -752,9 +874,11 @@ export class DataIntegrationService {
     const parts: string[] = [];
     if (result.created > 0) parts.push(`${result.created} new student(s) created`);
     if (result.updated > 0) parts.push(`${result.updated} existing student(s) updated`);
+    if (flaggedCount > 0) parts.push(`${flaggedCount} name mismatch(es) flagged for SAS review`);
     return {
       importedCount: result.created,
       updatedCount: result.updated,
+      flaggedCount,
       message: parts.length > 0 ? `Successfully ${parts.join(' and ')}.` : 'No records to import.',
     };
   }

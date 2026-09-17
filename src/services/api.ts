@@ -563,6 +563,22 @@ export interface DataIntegrationValidationResponse {
   records: DataIntegrationValidationItem[];
 }
 
+export type NameResolutionAction = 'UPDATE_PROFILE_NAME' | 'KEEP_BOTH_AS_ALIAS' | 'FLAG_FOR_SAS_REVIEW';
+
+export interface NameResolution {
+  schoolId: string;
+  action: NameResolutionAction;
+  dbExistingName?: string;
+  incomingName?: string;
+}
+
+export interface ImportExecutionResult {
+  importedCount: number;
+  updatedCount: number;
+  flaggedCount: number;
+  message: string;
+}
+
 export interface DataIntegrationHistoryItem {
   id: string;
   fileName: string;
@@ -959,7 +975,7 @@ class ApiClient {
       return this.requestMultipart<DataIntegrationValidationResponse>('/data-integration/validate', formData);
     },
 
-    executeImport: async (data: { validRecords: Array<Record<string, string>>; fileName?: string }): Promise<{ importedCount: number; updatedCount: number; message: string }> => {
+    executeImport: async (data: { validRecords: Array<Record<string, string>>; fileName?: string; resolutions?: NameResolution[] }): Promise<ImportExecutionResult> => {
       const response = await fetch(`${API_BASE_URL}/data-integration/execute-import`, {
         method: 'POST',
         headers: this.getHeaders(),
@@ -979,7 +995,7 @@ class ApiClient {
         throw buildRequestError(body, response.status);
       }
 
-      return response.json() as Promise<{ importedCount: number; updatedCount: number; message: string }>;
+      return response.json() as Promise<ImportExecutionResult>;
     },
 
     getHistory: async (): Promise<DataIntegrationHistoryItem[]> => {

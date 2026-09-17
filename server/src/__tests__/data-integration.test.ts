@@ -466,6 +466,179 @@ describe('Data Integration API', () => {
       }
     });
   });
+
+  describe('name discrepancy resolutions', () => {
+    const UPDATE_SID = '912399770';
+    const ALIAS_SID = '912399771';
+    const FLAG_SID = '912399772';
+    const NEW_SID = '912399773';
+    const UNRESOLVED_SID = '912399774';
+    const SCRATCH_IDS = [UPDATE_SID, ALIAS_SID, FLAG_SID, NEW_SID, UNRESOLVED_SID];
+    const SCRATCH_FILES = [
+      'resolution_update.csv',
+      'resolution_alias.csv',
+      'resolution_flag.csv',
+      'resolution_unresolved.csv',
+    ];
+
+    async function createStudent(schoolId: string, firstName: string, lastName: string) {
+      const user = await prisma.user.create({
+        data: { loginId: schoolId, passwordHash: 'x', role: 'STUDENT' },
+      });
+      await prisma.profile.create({
+        data: { userId: user.id, schoolId, firstName, lastName },
+      });
+      return user;
+    }
+
+    const row = (schoolId: string, firstName: string, lastName: string) => ({
+      schoolId,
+      firstName,
+      lastName,
+      course: 'BSIT',
+      yearLevel: '1st Year',
+      section: 'A',
+      department: 'General Academic',
+      campus: 'San Jose',
+    });
+
+    afterAll(async () => {
+      await prisma.user.deleteMany({ where: { loginId: { in: SCRATCH_IDS } } });
+      for (const sid of SCRATCH_IDS) {
+        await prisma.auditLog.deleteMany({
+          where: {
+            OR: [
+              { action: 'NAME_DISCREPANCY_RESOLVED', payloadDelta: { path: ['schoolId'], equals: sid } },
+              { action: 'NAME_DISCREPANCY_FLAGGED', payloadDelta: { path: ['schoolId'], equals: sid } },
+            ],
+          },
+        });
+      }
+      for (const file of SCRATCH_FILES) {
+        await prisma.auditLog.deleteMany({
+          where: { action: 'DATA_IMPORT_BATCH', payloadDelta: { path: ['fileName'], equals: file } },
+        });
+      }
+      await prisma.importBatch.deleteMany({ where: { fileName: { in: SCRATCH_FILES } } });
+    });
+
+    it('UPDATE_PROFILE_NAME renames the profile and keeps the old name as an alias', async () => {
+      await createStudent(UPDATE_SID, 'Juan', 'Dela');
+
+      const res = await request(app)
+        .post('/api/v1/data-integration/execute-import')
+        .set('Authorization', `Bearer ${adminToken}`)
+        .send({
+          validRecords: [row(UPDATE_SID, 'Juan', 'Cruz')],
+          fileName: 'resolution_update.csv',
+          resolutions: [{ schoolId: UPDATE_SID, action: 'UPDATE_PROFILE_NAME' }],
+        });
+
+      expect(res.status).toBe(200);
+      expect(res.body.importedCount).toBe(0);
+      expect(res.body.updatedCount).toBe(1);
+      expect(res.body.flaggedCount).toBe(0);
+      expect(res.body.message).toContain('existing student(s) updated');
+
+      const prof = await prisma.profile.findUnique({ where: { schoolId: UPDATE_SID } });
+      expect(prof?.firstName).toBe('Juan');
+      expect(prof?.lastName).toBe('Cruz');
+      expect((prof?.aliasList as unknown as string[]) ?? []).toContain('Juan Dela');
+
+      const audit = await prisma.auditLog.findFirst({
+        where: { action: 'NAME_DISCREPANCY_RESOLVED', payloadDelta: { path: ['schoolId'], equals: UPDATE_SID } },
+      });
+      expect(audit).toBeTruthy();
+      expect((audit?.payloadDelta as { resolutionAction?: string }).resolutionAction).toBe('UPDATE_PROFILE_NAME');
+    });
+
+    it('KEEP_BOTH_AS_ALIAS keeps the DB name and records the file name as an alias', async () => {
+      await createStudent(ALIAS_SID, 'Maria', 'Santos');
+
+      const res = await request(app)
+        .post('/api/v1/data-integration/execute-import')
+        .set('Authorization', `Bearer ${adminToken}`)
+        .send({
+          validRecords: [row(ALIAS_SID, 'Maria', 'San')],
+          fileName: 'resolution_alias.csv',
+          resolutions: [{ schoolId: ALIAS_SID, action: 'KEEP_BOTH_AS_ALIAS' }],
+        });
+
+      expect(res.status).toBe(200);
+      expect(res.body.importedCount).toBe(0);
+      expect(res.body.updatedCount).toBe(1);
+      expect(res.body.flaggedCount).toBe(0);
+
+      const prof = await prisma.profile.findUnique({ where: { schoolId: ALIAS_SID } });
+      expect(prof?.firstName).toBe('Maria');
+      expect(prof?.lastName).toBe('Santos');
+      expect((prof?.aliasList as unknown as string[]) ?? []).toContain('Maria San');
+
+      const audit = await prisma.auditLog.findFirst({
+        where: { action: 'NAME_DISCREPANCY_RESOLVED', payloadDelta: { path: ['schoolId'], equals: ALIAS_SID } },
+      });
+      expect((audit?.payloadDelta as { resolutionAction?: string }).resolutionAction).toBe('KEEP_BOTH_AS_ALIAS');
+    });
+
+    it('FLAG_FOR_SAS_REVIEW excludes the row but lets the rest import, and audits the flag', async () => {
+      await createStudent(FLAG_SID, 'Pedro', 'Reyes');
+
+      const res = await request(app)
+        .post('/api/v1/data-integration/execute-import')
+        .set('Authorization', `Bearer ${adminToken}`)
+        .send({
+          validRecords: [
+            row(FLAG_SID, 'Pedro', 'Rayes'),
+            row(NEW_SID, 'Ada', 'Augusta'),
+          ],
+          fileName: 'resolution_flag.csv',
+          resolutions: [{ schoolId: FLAG_SID, action: 'FLAG_FOR_SAS_REVIEW', incomingName: 'Pedro Rayes' }],
+        });
+
+      expect(res.status).toBe(200);
+      expect(res.body.importedCount).toBe(1);
+      expect(res.body.updatedCount).toBe(0);
+      expect(res.body.flaggedCount).toBe(1);
+      expect(res.body.message).toContain('1 name mismatch(es) flagged for SAS review');
+
+      const prof = await prisma.profile.findUnique({ where: { schoolId: FLAG_SID } });
+      expect(prof?.firstName).toBe('Pedro'); // untouched
+      expect(prof?.lastName).toBe('Reyes');
+
+      const flaggedAudit = await prisma.auditLog.findFirst({
+        where: { action: 'NAME_DISCREPANCY_FLAGGED', payloadDelta: { path: ['schoolId'], equals: FLAG_SID } },
+      });
+      expect(flaggedAudit).toBeTruthy();
+      expect((flaggedAudit?.payloadDelta as { incomingName?: string }).incomingName).toBe('Pedro Rayes');
+
+      const resolvedAudit = await prisma.auditLog.findFirst({
+        where: { action: 'NAME_DISCREPANCY_RESOLVED', payloadDelta: { path: ['schoolId'], equals: FLAG_SID } },
+      });
+      expect(resolvedAudit).toBeNull();
+    });
+
+    it('rejects an unresolved name mismatch with 400 and writes nothing', async () => {
+      await createStudent(UNRESOLVED_SID, 'Nina', 'Poco');
+
+      const res = await request(app)
+        .post('/api/v1/data-integration/execute-import')
+        .set('Authorization', `Bearer ${adminToken}`)
+        .send({
+          validRecords: [row(UNRESOLVED_SID, 'Nina', 'Pico')],
+          fileName: 'resolution_unresolved.csv',
+        });
+
+      expect(res.status).toBe(400);
+      expect(res.body.invalidCount).toBe(1);
+      expect(res.body.invalidRecords[0].schoolId).toBe(UNRESOLVED_SID);
+      expect(res.body.invalidRecords[0].errors[0]).toContain('Name mismatch');
+
+      const noAudit = await prisma.auditLog.findFirst({
+        where: { action: 'DATA_IMPORT_BATCH', payloadDelta: { path: ['fileName'], equals: 'resolution_unresolved.csv' } },
+      });
+      expect(noAudit).toBeNull();
+    });
+  });
 });
 
 async function requirementCodesFor(studentId: string): Promise<string[]> {
