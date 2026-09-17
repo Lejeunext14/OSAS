@@ -273,7 +273,7 @@ Body limit applies globally; file uploads use `multipart/form-data` via multer (
 - [ ] Review the API reference (§5) and confirm the data-exchange boundary (SAS ↔ Registrar ↔ MIS ↔ Accounting).
 - [ ] Freeze the formal rule parameters for Good Moral eligibility with the SAS Director (D2 form) — the thresholds currently live in `ruleEngine.service.ts`.
 - [ ] Decide the institution identity provider strategy: OMS OAuth (Google) for staff, or JWT login for all — the API supports both; Google OAuth is used for the Google Sheets import feature.
-- [ ] Lock down `CORS_ORIGINS` to the official frontend origin before non-dev traffic.
+- [x] Lock down `CORS_ORIGINS` to the official frontend origin before non-dev traffic. — **verified live 2026-09-17:** prod echoes `access-control-allow-origin: https://omsc-sync.vercel.app` and denies other origins; already locked, no action needed.
 - [ ] Confirm serverless body-limit constraints for registrar batch uploads; if >4.5MB payloads are expected, move large ingestion to a long-running runner or chunked endpoint (Neon Functions noted as the fallback).
 - [ ] Produce institutional backup SLAs: automated `pg_dump` + object-storage retention policy via `GET /backups`.
 - [ ] Run the full automated suite (`npx vitest run --maxWorkers=1`, 193 tests) against the production branch before the defense walkthrough.
