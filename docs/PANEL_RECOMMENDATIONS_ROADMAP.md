@@ -157,8 +157,9 @@ Based on the research panel recommendations, **OMSCSync** is transitioning from 
   - [ ] Revise Chapter 1 (Background and Objectives) to focus on the pre-processing and validation problem within the SAS office.
   - [ ] Define the distinct operational boundaries of the SAS office versus Registrar and Accounting.
 - [ ] **D2. SAS Office Policy Validation Form**
-  - [ ] Conduct a structured validation interview with the SAS Director.
-  - [ ] Document and freeze the formal rule parameters for Good Moral eligibility.
+  - [x] Draft the structured validation form with current parameters for Director confirmation (`docs/SAS_POLICY_VALIDATION_FORM.md`).
+  - [ ] Conduct a structured validation interview with the SAS Director (use the draft form; sign-off freezes the rules).
+  - [ ] Document and freeze the formal rule parameters for Good Moral eligibility (→ translate to configurable rule set).
 - [ ] **D3. MIS Office Technical Integration Blueprint**
   - [x] Prepare technical brief detailing API payloads, security mechanisms (JWT, Neon Postgres RBAC, audit logging), and server deployment specs. — `docs/MIS_INTEGRATION_BLUEPRINT.md`
 
