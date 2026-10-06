@@ -46,6 +46,54 @@ npm run build
 
 ---
 
+## 🧪 Testing
+
+Tests are located in [`server/src/__tests__/`](./server/src/__tests__/) and use **Vitest** (with a global Neon test-branch DB via `.env.test`). Load testing uses **k6**.
+
+### Test Suites
+
+| Suite | File | Coverage |
+|---|---|---|
+| Unit + Integration | `unit-and-integration.test.ts` | Pure logic (Part 1) + API workflows (Part 2) — 14 tests |
+| ISO/IEC 25010 Quality | `iso25010.test.ts` | Functional suitability, performance, security, compatibility, maintainability, portability — 14 tests |
+| Concurrent Load (Vitest) | `load.test.ts` | 50 concurrent requests, response time, error rate — 3 tests |
+| k6 Load Test | `k6-load.js` | Auth, student listing, clearance endpoints under load (VUs + ramp) |
+
+### Commands
+
+```bash
+# Individual suites
+npm run test:unit-integration   # Unit + Integration (14 tests)
+npm run test:iso25010           # ISO/IEC 25010 quality suite (14 tests)
+npm run test:load               # Vitest concurrent load test
+
+# k6 load test (requires local API server: npm run server)
+npm run test:k6                 # Runs against http://localhost:5000/api/v1
+npm run test:k6:prod            # Runs against https://omsc-sync.vercel.app/api/v1
+
+# Full Vitest suite
+npm test
+```
+
+### Prerequisites
+
+- **Vitest tests:** Requires a `.env.test` file with `DATABASE_URL` and `DATABASE_URL_UNPOOLED` pointing to the Neon `test` branch.
+- **k6 load test:** Requires [k6](https://grafana.com/docs/k6/latest/set-up/install-k6/) installed and the local Express server running (`npm run server`).
+- **k6 vs Vercel:** Vercel bot-protection blocks k6's default user-agent — `test:k6:prod` will return `403` unless bot protection is disabled on the project.
+
+### ISO/IEC 25010 Quality Model
+
+Full test plan at [`docs/ISO_25010_TESTING_FRAMEWORK.md`](./docs/ISO_25010_TESTING_FRAMEWORK.md). Characteristics tested:
+
+- Functional Suitability (completeness, correctness)
+- Performance Efficiency (response time, throughput)
+- Security (authentication, authorization)
+- Compatibility (API contract, data format)
+- Maintainability (error handling, logging)
+- Portability (endpoint availability, consistent response structure)
+
+---
+
 ## 🛠️ Tech Stack
 - **Frontend:** React 19 + TypeScript + Vite
 - **Styling:** Tailwind CSS 4 + Flowbite React
