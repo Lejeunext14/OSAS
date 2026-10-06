@@ -68,14 +68,23 @@ export interface OrgChecklistFilters {
   year?: string;
   course?: string;
   section?: string;
+  termId?: string;
 }
 
 export async function getOrgClearanceChecklist(
   org: Organization,
-  filters: OrgChecklistFilters = {}
+  filters: OrgChecklistFilters = {},
+  termId?: string
 ): Promise<OrgChecklistPayload | null> {
-  const activeTerm = await prisma.academicTerm.findFirst({ where: { isActive: true } });
-  if (!activeTerm) return null;
+  let targetTerm = null;
+  const requestedTermId = termId || filters.termId;
+  if (requestedTermId) {
+    targetTerm = await prisma.academicTerm.findUnique({ where: { id: requestedTermId } });
+  }
+  if (!targetTerm) {
+    targetTerm = await prisma.academicTerm.findFirst({ where: { isActive: true } });
+  }
+  if (!targetTerm) return null;
 
   const reqDef = await resolveOrganizationRequirementDef(org);
 
@@ -95,7 +104,7 @@ export async function getOrgClearanceChecklist(
       profile: true,
       requirements: {
         where: {
-          termId: activeTerm.id,
+          termId: targetTerm.id,
           requirementId: reqDef?.id,
         },
       },
@@ -122,7 +131,7 @@ export async function getOrgClearanceChecklist(
   return {
     organization: org.orgName,
     orgCode: org.orgCode,
-    activeTermLabel: `${activeTerm.academicYear} ${activeTerm.term}`,
+    activeTermLabel: `${targetTerm.academicYear} ${targetTerm.term}`,
     requirementName: reqDef?.name || `${org.orgCode} Clearance`,
     checklist,
   };

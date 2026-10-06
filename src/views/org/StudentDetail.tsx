@@ -32,16 +32,29 @@ const OrgStudentDetail: React.FC = () => {
     const [slipError, setSlipError] = useState<string | null>(null);
     const [showLogViolation, setShowLogViolation] = useState(false);
     const [violations, setViolations] = useState<ViolationRecord[]>([]);
+    const [termsList, setTermsList] = useState<Array<{ id: string; academicYear: string; term: string; isActive: boolean }>>([]);
+    const [selectedTermId, setSelectedTermId] = useState<string>("");
 
     const orgCode = currentUser?.profile.orgCode || "";
     const orgName = currentUser?.profile.orgName || "Organization";
+
+    // Load terms once; default to active term.
+    useEffect(() => {
+        api.terms.getAll()
+            .then((terms) => {
+                setTermsList(terms);
+                const active = terms.find((t) => t.isActive);
+                if (active) setSelectedTermId(active.id);
+            })
+            .catch(() => { /* non-critical */ });
+    }, []);
 
     useEffect(() => {
         let cancelled = false;
         const load = async () => {
             if (!id) return;
             try {
-                const res = await api.students.getById(id);
+                const res = await api.students.getById(id, selectedTermId || undefined);
                 if (!cancelled) {
                     setDetail(res);
                     setViolations(res.violations ?? []);
@@ -58,7 +71,8 @@ const OrgStudentDetail: React.FC = () => {
         return () => {
             cancelled = true;
         };
-    }, [id]);
+    }, [id, selectedTermId]);
+
 
     const orgReq = useMemo(() => {
         if (!detail) return undefined;
@@ -124,7 +138,7 @@ const OrgStudentDetail: React.FC = () => {
     return (
         <div className="space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-500 pb-32 max-w-5xl mx-auto">
             {/* Header Navigation */}
-            <div className="flex items-center gap-4">
+            <div className="flex items-center gap-4 flex-wrap">
                 <button
                     onClick={() => navigate("/org/students")}
                     className="p-3 rounded-2xl bg-white dark:bg-gray-900 text-gray-500 hover:text-primary-900 dark:hover:text-primary-400 transition-colors shadow-sm border border-gray-100 dark:border-gray-800"
@@ -133,7 +147,20 @@ const OrgStudentDetail: React.FC = () => {
                 </button>
                 <h1 className="text-2xl font-black text-gray-900 dark:text-gray-100 uppercase tracking-tight">Member Profile</h1>
 
-                <div className="ml-auto">
+                <div className="ml-auto flex items-center gap-3 flex-wrap">
+                    {termsList.length > 1 && (
+                        <select
+                            value={selectedTermId}
+                            onChange={(e) => setSelectedTermId(e.target.value)}
+                            className="text-xs font-bold uppercase tracking-widest bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-xl px-3 py-2 text-gray-700 dark:text-gray-300 focus:outline-none focus:ring-2 focus:ring-primary-900/20"
+                        >
+                            {termsList.map((t) => (
+                                <option key={t.id} value={t.id}>
+                                    {t.academicYear} {t.term.replace('_SEMESTER','').replace('FIRST','1st Sem').replace('SECOND','2nd Sem').replace('SUMMER','Summer')}{t.isActive ? ' (Active)' : ''}
+                                </option>
+                            ))}
+                        </select>
+                    )}
                     <button
                         onClick={async () => {
                             if (!id) return;
@@ -159,6 +186,7 @@ const OrgStudentDetail: React.FC = () => {
                         </p>
                     ) : null}
                 </div>
+
             </div>
 
             {/* Profile Hero Section */}
@@ -397,7 +425,7 @@ const OrgStudentDetail: React.FC = () => {
                     onViolationLogged={async () => {
                         // Refresh violations list from the backend after a new one is filed
                         try {
-                            const refreshed = await api.students.getById(detail.id);
+                            const refreshed = await api.students.getById(detail.id, selectedTermId || undefined);
                             setViolations(refreshed.violations ?? []);
                         } catch {
                             // non-critical refresh failure — violations will show next hard reload

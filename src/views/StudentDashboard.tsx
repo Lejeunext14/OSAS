@@ -16,13 +16,9 @@ import {
   User,
   GraduationCap,
   Activity,
-  FileText,
-  Download,
-  Upload,
-  Loader2
+  FileText
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
-import { useToast } from '../context/ToastContext';
 import { api, type ViolationRecord, type AcademicTermRecord } from '../services/api';
 import CustomModal from '../components/shared/CustomModal';
 
@@ -67,33 +63,40 @@ function violationStatusLabel(status: string): string {
 
 const StudentDashboard: React.FC = () => {
     const { user } = useAuth();
-    const toast = useToast();
     const profile = user?.profile;
 
     const [showRulebookModal, setShowRulebookModal] = useState(false);
-    const [downloading, setDownloading] = useState(false);
-    const [slipError, setSlipError] = useState<string | null>(null);
 
     const [requirements, setRequirements] = useState<Requirement[]>([]);
     const [violations, setViolations] = useState<ViolationRecord[]>([]);
     const [organizations, setOrganizations] = useState<OrgMembership[]>([]);
+    const [termsList, setTermsList] = useState<AcademicTermRecord[]>([]);
+    const [selectedTermId, setSelectedTermId] = useState<string>('');
     const [activeTerm, setActiveTerm] = useState<AcademicTermRecord | null>(null);
     const [createdAt, setCreatedAt] = useState<string | null>(null);
 
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState<string | null>(null);
-    const [uploadingId, setUploadingId] = useState<string | null>(null);
-    const [uploadError, setUploadError] = useState<string | null>(null);
 
-    const loadStudentRecord = useCallback(async () => {
+    // Load terms list once; set selectedTermId to the active term initially.
+    useEffect(() => {
+        api.terms.getAll()
+            .then((terms) => {
+                setTermsList(terms);
+                const active = terms.find((t) => t.isActive) ?? null;
+                setActiveTerm(active);
+                if (active) setSelectedTermId(active.id);
+            })
+            .catch(() => { /* non-critical */ });
+    }, []);
+
+    const loadStudentRecord = useCallback(async (termId?: string) => {
         if (!user) { setLoading(false); return; }
-        const targetId = user.id || user.studentId;
+        const targetId = user.profile?.schoolId || user.studentId || (user as { loginId?: string }).loginId || user.id;
         if (!targetId) { setLoading(false); return; }
+        setLoading(true);
         try {
-            const [liveData, terms] = await Promise.all([
-                api.students.getById(targetId),
-                api.terms.getAll().catch(() => [] as AcademicTermRecord[]),
-            ]);
+            const liveData = await api.students.getById(targetId, termId);
 
             setRequirements(
                 (liveData.requirements ?? []).map((r) => ({
@@ -112,9 +115,6 @@ const StudentDashboard: React.FC = () => {
             );
             setViolations(liveData.violations ?? []);
             setCreatedAt(liveData.createdAt ?? null);
-
-            const active = terms.find((t) => t.isActive) ?? null;
-            setActiveTerm(active);
         } catch (err) {
             setError(err instanceof Error ? err.message : 'Could not load your clearance records');
         } finally {
@@ -122,43 +122,16 @@ const StudentDashboard: React.FC = () => {
         }
     }, [user]);
 
+    // Fetch requirements whenever the selected term changes (or on mount once terms are loaded).
     useEffect(() => {
-        const t = setTimeout(() => { loadStudentRecord(); }, 0);
-        return () => clearTimeout(t);
-    }, [loadStudentRecord]);
-
-    const submitProof = async (reqId: string, e: React.ChangeEvent<HTMLInputElement>) => {
-        const file = e.target.files?.[0];
-        e.target.value = '';
-        if (!file) return;
-        setUploadingId(reqId);
-        setUploadError(null);
-        try {
-            await api.students.uploadRequirementDocument(reqId, file);
-            toast.success('Proof Submitted', `${file.name} uploaded for review`);
-            await loadStudentRecord();
-        } catch (err) {
-            const message = err instanceof Error ? err.message : 'Upload failed';
-            setUploadError(message);
-            toast.error('Upload Failed', message);
-        } finally {
-            setUploadingId(null);
+        if (selectedTermId) {
+            // eslint-disable-next-line react-hooks/set-state-in-effect
+            loadStudentRecord(selectedTermId);
         }
-    };
+    }, [selectedTermId, loadStudentRecord]);
 
-    const handleDownloadSlip = async () => {
-        const targetId = user?.id || user?.studentId;
-        if (!targetId) return;
-        setSlipError(null);
-        setDownloading(true);
-        try {
-            await api.students.downloadClearanceSlip(targetId);
-        } catch (err) {
-            setSlipError(err instanceof Error ? err.message : 'Download failed');
-        } finally {
-            setDownloading(false);
-        }
-    };
+
+
 
     // overallClearance is requirements-only — no mock payments gate it
     const overallClearance = useMemo(() => {
@@ -166,13 +139,19 @@ const StudentDashboard: React.FC = () => {
         return requirements.every((r) => r.status === 'Checked') ? 'CLEARED' : 'PENDING';
     }, [requirements]);
 
+    const formatTermLabel = (t: AcademicTermRecord) =>
+        `${t.academicYear} ${t.term.replace('_SEMESTER', '').replace('FIRST', '1st Sem').replace('SECOND', '2nd Sem').replace('SUMMER', 'Summer')}`;
+
+    const isActiveTerm = activeTerm?.id === selectedTermId;
+
     const activeTermLabel = activeTerm
-        ? `${activeTerm.academicYear} ${activeTerm.term.replace('_', ' ').replace('SEMESTER', 'Sem').replace('FIRST', '1st').replace('SECOND', '2nd')}`
+        ? formatTermLabel(activeTerm)
         : '—';
 
     const createdAtLabel = createdAt
         ? new Date(createdAt).toLocaleDateString('en-PH', { year: 'numeric', month: 'long', day: 'numeric' })
         : '—';
+
 
     if (!user) return null;
 
@@ -187,20 +166,11 @@ const StudentDashboard: React.FC = () => {
                     className="rounded-4xl border-none shadow-2xl shadow-green-500/20 bg-green-50 dark:bg-green-900/20 py-8 px-10 animate-in slide-in-from-top-4 duration-700"
                     icon={Bell}
                 >
-                    <div className="flex flex-col md:flex-row md:items-center justify-between gap-8">
-                        <div className="text-left">
-                            <h3 className="text-2xl font-black text-green-800 dark:text-green-300 uppercase tracking-tighter leading-none mb-2">Clearance Requirements Complete</h3>
-                            <p className="text-sm font-bold text-green-700/70 dark:text-green-400/70 uppercase tracking-widest leading-relaxed">
-                                All listed requirements have been cleared. You may download your clearance slip.
-                            </p>
-                        </div>
-                        <button
-                            onClick={handleDownloadSlip}
-                            disabled={downloading}
-                            className="px-10 py-4 bg-green-600 hover:bg-green-700 text-white rounded-2xl text-xs font-black uppercase tracking-[0.2em] shadow-xl shadow-green-600/30 transition-all active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed"
-                        >
-                            {downloading ? 'Preparing...' : 'Download Clearance Slip'}
-                        </button>
+                    <div className="text-left">
+                        <h3 className="text-2xl font-black text-green-800 dark:text-green-300 uppercase tracking-tighter leading-none mb-2">Clearance Requirements Complete</h3>
+                        <p className="text-sm font-bold text-green-700/70 dark:text-green-400/70 uppercase tracking-widest leading-relaxed">
+                            All listed requirements have been cleared.
+                        </p>
                     </div>
                 </Alert>
             )}
@@ -244,21 +214,6 @@ const StudentDashboard: React.FC = () => {
                             </div>
                         ) : null}
 
-                        <div className="pt-6">
-                            <button
-                                onClick={handleDownloadSlip}
-                                disabled={downloading}
-                                className="inline-flex items-center justify-center gap-3 rounded-2xl bg-primary-900 hover:bg-black font-black uppercase text-[10px] tracking-widest px-8 h-12 shadow-lg shadow-primary-900/20 text-white transition-all disabled:opacity-50 disabled:cursor-not-allowed"
-                            >
-                                <Download size={16} />
-                                {downloading ? 'Preparing...' : 'Download Clearance Slip'}
-                            </button>
-                            {slipError ? (
-                                <p className="text-[11px] font-bold text-red-600 dark:text-red-400 uppercase tracking-wider mt-2">
-                                    {slipError}
-                                </p>
-                            ) : null}
-                        </div>
                     </div>
                 </div>
             </div>
@@ -305,17 +260,37 @@ const StudentDashboard: React.FC = () => {
 
                     {/* Requirements Checklist */}
                     <Card className="border-none shadow-sm bg-white dark:bg-gray-900 p-10 rounded-4xl">
-                        <div className="flex items-center justify-between mb-10 text-left">
+                        <div className="flex items-start justify-between mb-10 text-left gap-4">
                             <div className="flex items-center gap-4">
                                 <div className="p-3 rounded-2xl bg-primary-50 dark:bg-primary-900/20 text-primary-900 dark:text-primary-400">
                                     <CheckCircle2 size={24} />
                                 </div>
-                                <h3 className="text-xl font-black text-gray-900 dark:text-white uppercase tracking-tight">Requirements Checklist</h3>
+                                <div>
+                                    <h3 className="text-xl font-black text-gray-900 dark:text-white uppercase tracking-tight">Requirements Checklist</h3>
+                                    {!isActiveTerm && (
+                                        <p className="text-[10px] font-bold text-amber-500 uppercase tracking-widest mt-1">Viewing past semester — read only</p>
+                                    )}
+                                </div>
                             </div>
-                            <div className="h-14 w-14 rounded-full border-4 border-primary-50 dark:border-primary-900/20 border-t-primary-900 dark:border-t-primary-400 flex items-center justify-center shadow-inner">
-                                <span className="text-[10px] font-black text-primary-900 dark:text-primary-400">
-                                    {requirements.length > 0 ? Math.round((requirements.filter(r => r.status === 'Checked').length / requirements.length) * 100) : 0}%
-                                </span>
+                            <div className="flex items-center gap-3 shrink-0">
+                                {termsList.length > 1 && (
+                                    <select
+                                        value={selectedTermId}
+                                        onChange={(e) => { setSelectedTermId(e.target.value); }}
+                                        className="text-xs font-bold uppercase tracking-widest bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl px-3 py-2 text-gray-700 dark:text-gray-300 focus:outline-none focus:ring-2 focus:ring-primary-900/20"
+                                    >
+                                        {termsList.map((t) => (
+                                            <option key={t.id} value={t.id}>
+                                                {formatTermLabel(t)}{t.isActive ? ' (Active)' : ''}
+                                            </option>
+                                        ))}
+                                    </select>
+                                )}
+                                <div className="h-14 w-14 rounded-full border-4 border-primary-50 dark:border-primary-900/20 border-t-primary-900 dark:border-t-primary-400 flex items-center justify-center shadow-inner shrink-0">
+                                    <span className="text-[10px] font-black text-primary-900 dark:text-primary-400">
+                                        {requirements.length > 0 ? Math.round((requirements.filter(r => r.status === 'Checked').length / requirements.length) * 100) : 0}%
+                                    </span>
+                                </div>
                             </div>
                         </div>
 
@@ -326,7 +301,7 @@ const StudentDashboard: React.FC = () => {
                                 </div>
                             ) : requirements.length === 0 ? (
                                 <div className="col-span-full text-center py-10">
-                                    <p className="text-sm font-bold text-gray-400 dark:text-gray-500 uppercase tracking-widest">No clearance requirements loaded.</p>
+                                    <p className="text-sm font-bold text-gray-400 dark:text-gray-500 uppercase tracking-widest">No clearance requirements for this semester.</p>
                                 </div>
                             ) : requirements.map((req) => (
                                 <div key={req.id} className="flex items-center justify-between gap-4 p-5 rounded-3xl bg-gray-50/50 dark:bg-gray-800/50 border border-gray-100 dark:border-gray-800 transition-all hover:border-primary-900/20">
@@ -350,35 +325,15 @@ const StudentDashboard: React.FC = () => {
                                         </div>
                                     </div>
                                     <div className="flex items-center gap-3 shrink-0">
-                                        {req.status !== 'Checked' && (
-                                            <label className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-2xl text-[10px] font-black uppercase tracking-widest border transition-all cursor-pointer ${
-                                                uploadingId === req.id
-                                                    ? 'opacity-60 pointer-events-none'
-                                                    : 'border-primary-900/10 dark:border-primary-400/20 text-primary-900 dark:text-primary-400 hover:bg-primary-900 dark:hover:bg-primary-400 hover:text-white dark:hover:text-black'
-                                            }`}>
-                                                {uploadingId === req.id ? <Loader2 size={14} className="animate-spin" /> : <Upload size={14} />}
-                                                {uploadingId === req.id ? 'Uploading...' : req.fileName ? 'Replace Proof' : 'Submit Proof'}
-                                                <input
-                                                    type="file"
-                                                    className="hidden"
-                                                    disabled={uploadingId === req.id}
-                                                    onChange={(e) => submitProof(req.id, e)}
-                                                />
-                                            </label>
-                                        )}
                                         <Badge color={req.status === 'Checked' ? 'success' : 'warning'} className="rounded-full px-3 py-1 text-[8px] font-black uppercase tracking-widest">
                                             {req.status === 'Checked' ? 'Checked' : req.fileName ? 'Submitted' : 'Pending'}
                                         </Badge>
                                     </div>
                                 </div>
                             ))}
-                            {uploadError ? (
-                                <div className="col-span-full text-center pt-4">
-                                    <p className="text-xs font-bold text-red-600 dark:text-red-400 uppercase tracking-widest">{uploadError}</p>
-                                </div>
-                            ) : null}
                         </div>
                     </Card>
+
 
                     {/* Violation Records */}
                     <Card className="border-none shadow-sm bg-white dark:bg-gray-900 p-10 rounded-4xl">

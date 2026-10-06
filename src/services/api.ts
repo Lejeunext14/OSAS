@@ -746,8 +746,9 @@ class ApiClient {
       return this.request<StudentListItem[]>(`/students${query}`);
     },
 
-    getById: async (id: string): Promise<StudentDetailResponse> => {
-      return this.request<StudentDetailResponse>(`/students/${id}`);
+    getById: async (id: string, termId?: string): Promise<StudentDetailResponse> => {
+      const query = termId ? `?termId=${termId}` : '';
+      return this.request<StudentDetailResponse>(`/students/${id}${query}`);
     },
 
     create: async (data: Partial<UserProfile> & { password?: string; schoolId: string }): Promise<User> => {
@@ -903,8 +904,9 @@ class ApiClient {
       });
     },
 
-    exportClearanceChecklist: async (id: string): Promise<void> => {
-      return this.downloadBinary(`/organizations/${id}/clearance-checklist/export`, 'omsc-checklist.xlsx');
+    exportClearanceChecklist: async (id: string, params?: Record<string, string>): Promise<void> => {
+      const query = params ? `?${new URLSearchParams(params).toString()}` : '';
+      return this.downloadBinary(`/organizations/${id}/clearance-checklist/export${query}`, 'omsc-checklist.xlsx');
     },
 
     getOrgReportSummary: async (id: string): Promise<{ organization: string; orgCode: string; activeTerm: string; totalStudents: number; clearedCount: number; pendingCount: number; complianceRate: number }> => {

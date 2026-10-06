@@ -52,14 +52,17 @@ const StudentManagement: React.FC = () => {
 	const [showAddModal, setShowAddModal] = useState(false);
 	const [liveStudents, setLiveStudents] = useState<StudentListItem[] | null>(null);
 	const [organizations, setOrganizations] = useState<Array<{ id: string; orgCode: string; orgName: string }>>([]);
+	const [termsList, setTermsList] = useState<Array<{ id: string; academicYear: string; term: string; isActive: boolean }>>([]);
+	const [selectedTermId, setSelectedTermId] = useState<string>("");
 	const [loading, setLoading] = useState(true);
 	const [loadError, setLoadError] = useState<string | null>(null);
 
-	const fetchStudents = async () => {
+	const fetchStudents = async (termId?: string) => {
 		setLoading(true);
 		setLoadError(null);
 		try {
-			const data = await api.students.getAll();
+			const activeTermQuery = termId ?? selectedTermId;
+			const data = await api.students.getAll(activeTermQuery ? { termId: activeTermQuery } : undefined);
 			setLiveStudents(data);
 		} catch (err) {
 			setLoadError(err instanceof Error ? err.message : "Could not load students");
@@ -69,11 +72,24 @@ const StudentManagement: React.FC = () => {
 	};
 
 	useEffect(() => {
-		// eslint-disable-next-line react-hooks/set-state-in-effect
-		fetchStudents();
+		api.terms.getAll()
+			.then((terms) => {
+				setTermsList(terms);
+				const active = terms.find((t) => t.isActive);
+				if (active) {
+					setSelectedTermId(active.id);
+					fetchStudents(active.id);
+				} else {
+					fetchStudents();
+				}
+			})
+			.catch(() => {
+				fetchStudents();
+			});
 		api.organizations.getAll()
 			.then((orgs) => setOrganizations(orgs.map((o) => ({ id: o.id, orgCode: o.orgCode, orgName: o.orgName }))))
 			.catch(() => { /* non-blocking */ });
+		// eslint-disable-next-line react-hooks/exhaustive-deps
 	}, []);
 
 	const students = useMemo(() => {
@@ -179,7 +195,24 @@ const StudentManagement: React.FC = () => {
 						<p className="text-sm font-bold text-gray-400 dark:text-gray-500 uppercase tracking-widest">Directory of all enrolled students</p>
 					</div>
 
-					<div className="flex flex-col sm:flex-row gap-4">
+					<div className="flex flex-col sm:flex-row gap-4 items-center">
+						{termsList.length > 0 && (
+							<select
+								value={selectedTermId}
+								onChange={(e) => {
+									const newTerm = e.target.value;
+									setSelectedTermId(newTerm);
+									fetchStudents(newTerm);
+								}}
+								className="h-12 rounded-2xl border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800 text-xs font-black uppercase tracking-widest text-gray-700 dark:text-gray-200 px-5 focus:ring-2 focus:ring-primary-900/10 cursor-pointer"
+							>
+								{termsList.map((t) => (
+									<option key={t.id} value={t.id}>
+										{t.academicYear} {t.term.replace('_SEMESTER', '').replace('FIRST', '1st Sem').replace('SECOND', '2nd Sem').replace('SUMMER', 'Summer')}{t.isActive ? ' (Active)' : ''}
+									</option>
+								))}
+							</select>
+						)}
 						<div className="relative group">
 							<div className="absolute -inset-0.5 bg-linear-to-r from-primary-600 to-primary-900 rounded-2xl blur opacity-20 group-hover:opacity-40 transition duration-300"></div>
 							<button

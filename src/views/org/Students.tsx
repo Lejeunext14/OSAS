@@ -38,8 +38,20 @@ const Students: React.FC = () => {
 	const [exportError, setExportError] = useState<string | null>(null);
 	const [loading, setLoading] = useState(true);
 	const [refreshKey, setRefreshKey] = useState(0);
+	const [termsList, setTermsList] = useState<Array<{ id: string; academicYear: string; term: string; isActive: boolean }>>([]);
+	const [selectedTermId, setSelectedTermId] = useState<string>("");
 
 	const orgCode = currentUser?.profile.orgCode || "";
+
+	useEffect(() => {
+		api.terms.getAll()
+			.then((terms) => {
+				setTermsList(terms);
+				const active = terms.find((t) => t.isActive);
+				if (active) setSelectedTermId(active.id);
+			})
+			.catch(() => { /* non-critical */ });
+	}, []);
 
 	useEffect(() => {
 		let cancelled = false;
@@ -47,9 +59,10 @@ const Students: React.FC = () => {
 			setLoading(true);
 			setLoadError(null);
 			try {
+				const termParam = selectedTermId ? { termId: selectedTermId } : undefined;
 				const [roster, checklist, violations] = await Promise.all([
-					api.students.getAll(),
-					orgCode ? api.organizations.getClearanceChecklist(orgCode) : Promise.resolve(null),
+					api.students.getAll(termParam),
+					orgCode ? api.organizations.getClearanceChecklist(orgCode, termParam) : Promise.resolve(null),
 					api.violations.getByStudent().catch(() => [] as import("../../services/api").ViolationRecord[]),
 				]);
 				if (cancelled) return;
@@ -84,7 +97,7 @@ const Students: React.FC = () => {
 		return () => {
 			cancelled = true;
 		};
-	}, [orgCode, refreshKey]);
+	}, [orgCode, refreshKey, selectedTermId]);
 
 	const stageFor = (row: OrgMemberRow): string => {
 		if (row.orgStatus === "CLEARED") return "Complete";
@@ -122,7 +135,7 @@ const Students: React.FC = () => {
 		setExporting(true);
 		setExportError(null);
 		try {
-			await api.organizations.exportClearanceChecklist(orgCode);
+			await api.organizations.exportClearanceChecklist(orgCode, selectedTermId ? { termId: selectedTermId } : undefined);
 		} catch (err) {
 			console.warn("Checklist export failed:", err);
 			setExportError("Could not download the checklist. Try again.");
@@ -145,7 +158,20 @@ const Students: React.FC = () => {
 						<p className="text-sm font-bold text-gray-400 dark:text-gray-500 uppercase tracking-widest">List of all associated student accounts</p>
 					</div>
 					
-					<div className="flex flex-col sm:flex-row gap-4">
+					<div className="flex flex-col sm:flex-row gap-4 items-center flex-wrap">
+						{termsList.length > 0 && (
+							<select
+								value={selectedTermId}
+								onChange={(e) => setSelectedTermId(e.target.value)}
+								className="h-12 rounded-2xl border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800 text-xs font-black uppercase tracking-widest text-gray-700 dark:text-gray-200 px-5 focus:ring-2 focus:ring-primary-900/10 cursor-pointer"
+							>
+								{termsList.map((t) => (
+									<option key={t.id} value={t.id}>
+										{t.academicYear} {t.term.replace('_SEMESTER', '').replace('FIRST', '1st Sem').replace('SECOND', '2nd Sem').replace('SUMMER', 'Summer')}{t.isActive ? ' (Active)' : ''}
+									</option>
+								))}
+							</select>
+						)}
 						<button
 							type="button"
 							onClick={() => setShowBulkModal(true)}

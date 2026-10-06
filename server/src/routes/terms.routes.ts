@@ -3,6 +3,7 @@ import { prisma } from '../lib/prisma.js';
 import { authenticateToken, requireRoles } from '../middleware/auth.middleware.js';
 import { UserRole, SemesterTerm } from '@prisma/client';
 import { computeTermDates, generateFullYear } from '../services/termScheduler.service.js';
+import { RuleEngineService } from '../services/ruleEngine.service.js';
 
 export const termsRouter = Router();
 
@@ -173,7 +174,76 @@ termsRouter.patch(
         }),
       ]);
 
-      res.json(result[1]);
+      const newActiveTerm = result[1];
+      const activeStudents = await prisma.user.findMany({
+        where: { role: 'STUDENT', isActive: true, profile: { status: 'ACTIVE' } },
+        select: { id: true, profile: { select: { course: true } } },
+      });
+      const rows = activeStudents
+        .map((s) => ({
+          studentId: s.id,
+          course: s.profile?.course || '',
+        }))
+        .filter((s) => s.course);
+      if (rows.length > 0) {
+        await RuleEngineService.syncStudentRequirementsBatch(rows, newActiveTerm.id);
+      }
+
+      // Provision org custom requirements for existing memberships in the new term
+      const memberships = await prisma.orgMembership.findMany({
+        where: { status: 'ACTIVE' },
+        select: { userId: true, orgId: true },
+      });
+      if (memberships.length > 0) {
+        const orgIds = Array.from(new Set(memberships.map((m) => m.orgId)));
+        const orgCustomDefs = await prisma.requirementDefinition.findMany({
+          where: { orgId: { in: orgIds } },
+          select: { id: true, orgId: true },
+        });
+        if (orgCustomDefs.length > 0) {
+          const defsByOrg = new Map<string, string[]>();
+          for (const def of orgCustomDefs) {
+            if (!def.orgId) continue;
+            const list = defsByOrg.get(def.orgId) ?? [];
+            list.push(def.id);
+            defsByOrg.set(def.orgId, list);
+          }
+          const existingOrgReqs = await prisma.studentRequirement.findMany({
+            where: {
+              studentId: { in: memberships.map((m) => m.userId) },
+              requirementId: { in: orgCustomDefs.map((d) => d.id) },
+              termId: newActiveTerm.id,
+            },
+            select: { studentId: true, requirementId: true },
+          });
+          const existingOrgKeys = new Set(existingOrgReqs.map((r) => `${r.studentId}:${r.requirementId}`));
+          const missingOrg: Array<{
+            studentId: string;
+            requirementId: string;
+            termId: string;
+            status: 'PENDING';
+          }> = [];
+          for (const m of memberships) {
+            const defs = defsByOrg.get(m.orgId);
+            if (!defs) continue;
+            for (const defId of defs) {
+              const key = `${m.userId}:${defId}`;
+              if (existingOrgKeys.has(key)) continue;
+              missingOrg.push({
+                studentId: m.userId,
+                requirementId: defId,
+                termId: newActiveTerm.id,
+                status: 'PENDING',
+              });
+            }
+          }
+          if (missingOrg.length > 0) {
+            await prisma.studentRequirement.createMany({ data: missingOrg, skipDuplicates: true });
+          }
+        }
+      }
+
+      res.json(newActiveTerm);
     } catch (error) {
       console.error('Activate term error:', error);
       res.status(500).json({ error: 'Failed to activate academic term' });

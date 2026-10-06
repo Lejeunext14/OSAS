@@ -114,9 +114,9 @@ const StudentDetail: React.FC = () => {
     const [showEvalSummary, setShowEvalSummary] = useState(false);
     const [organizations, setOrganizations] = useState<OrgMembership[]>([]);
     const [loadError, setLoadError] = useState<string | null>(null);
-    const [activeYear, setActiveYear] = useState<string>("");
     const [activeSemester, setActiveSemester] = useState<string>("");
     const [termsList, setTermsList] = useState<Array<{ id: string; academicYear: string; term: string; isActive: boolean }>>([]);
+    const [selectedTermId, setSelectedTermId] = useState<string>("");
 
     useEffect(() => {
         api.terms.getAll()
@@ -124,11 +124,11 @@ const StudentDetail: React.FC = () => {
                 setTermsList(terms);
                 const active = terms.find((t) => t.isActive);
                 if (active) {
-                    setActiveYear(active.academicYear);
                     setActiveSemester(formatTerm(active.term));
+                    setSelectedTermId(active.id);
                 }
             })
-            .catch(() => { /* Active term is display-only; ignore failures. */ });
+            .catch(() => { /* non-critical */ });
     }, []);
 
     useEffect(() => {
@@ -140,7 +140,7 @@ const StudentDetail: React.FC = () => {
             if (!id) return;
             setLoadError(null);
             try {
-                const liveData = await api.students.getById(id);
+                const liveData = await api.students.getById(id, selectedTermId || undefined);
                 if (!liveData) {
                     setLoadError("Student record not found.");
                     return;
@@ -207,7 +207,8 @@ const StudentDetail: React.FC = () => {
         };
 
         loadStudentData();
-    }, [id]);
+    }, [id, selectedTermId]);
+
 
     const handleInputChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
         const { name, value } = e.target;
@@ -332,7 +333,7 @@ const StudentDetail: React.FC = () => {
         setOrganizations([]);
         if (student?.id) {
             try {
-                const liveData = await api.students.getById(student.id);
+                const liveData = await api.students.getById(student.id, selectedTermId || undefined);
                 if (liveData) {
                     setRequirements(
                         (liveData.requirements ?? []).map((r) => ({
@@ -414,26 +415,19 @@ const StudentDetail: React.FC = () => {
                 </button>
                 <h1 className="text-2xl font-black text-gray-900 dark:text-gray-100 uppercase tracking-tight">Student Profile</h1>
                 <div className="flex items-center gap-3 ml-auto">
-                    <Select
-                        value={activeYear}
-                        onChange={(e) => setActiveYear(e.target.value)}
-                        className="w-40 [&>div>select]:rounded-2xl [&>div>select]:border-gray-100 [&>div>select]:bg-white dark:[&>div>select]:bg-gray-900 [&>div>select]:text-xs [&>div>select]:font-bold [&>div>select]:uppercase [&>div>select]:tracking-widest"
-                    >
-                        <option value="">-- Year --</option>
-                        {Array.from(new Set(termsList.map((t) => t.academicYear))).map((year) => (
-                            <option key={year} value={year}>{year}</option>
-                        ))}
-                    </Select>
-                    <Select
-                        value={activeSemester}
-                        onChange={(e) => setActiveSemester(e.target.value)}
-                        className="w-40 [&>div>select]:rounded-2xl [&>div>select]:border-gray-100 [&>div>select]:bg-white dark:[&>div>select]:bg-gray-900 [&>div>select]:text-xs [&>div>select]:font-bold [&>div>select]:uppercase [&>div>select]:tracking-widest"
-                    >
-                        <option value="">-- Sem --</option>
-                        <option value="1st Sem">1st Sem</option>
-                        <option value="2nd Sem">2nd Sem</option>
-                        <option value="Summer">Summer</option>
-                    </Select>
+                    {termsList.length > 0 && (
+                        <Select
+                            value={selectedTermId}
+                            onChange={(e) => setSelectedTermId(e.target.value)}
+                            className="w-56 [&>div>select]:rounded-2xl [&>div>select]:border-gray-100 [&>div>select]:bg-white dark:[&>div>select]:bg-gray-900 [&>div>select]:text-xs [&>div>select]:font-bold [&>div>select]:uppercase [&>div>select]:tracking-widest"
+                        >
+                            {termsList.map((t) => (
+                                <option key={t.id} value={t.id}>
+                                    {t.academicYear} {formatTerm(t.term)}{t.isActive ? ' (Active)' : ''}
+                                </option>
+                            ))}
+                        </Select>
+                    )}
                 </div>
                 </div>
 

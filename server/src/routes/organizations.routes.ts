@@ -213,6 +213,7 @@ organizationsRouter.get(
         year: req.query.year ? String(req.query.year) : undefined,
         course: req.query.course ? String(req.query.course) : undefined,
         section: req.query.section ? String(req.query.section) : undefined,
+        termId: req.query.termId ? String(req.query.termId) : undefined,
       });
 
       if (!payload) {
@@ -260,7 +261,9 @@ organizationsRouter.get(
         return;
       }
 
-      const payload = await getOrgClearanceChecklist(org);
+      const payload = await getOrgClearanceChecklist(org, {
+        termId: req.query.termId ? String(req.query.termId) : undefined,
+      });
       if (!payload) {
         res.status(400).json({ error: 'No active academic term configured' });
         return;

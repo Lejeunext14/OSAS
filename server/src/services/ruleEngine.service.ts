@@ -52,6 +52,23 @@ export class RuleEngineService {
     return [...adminCodes, ...(COURSE_REQUIREMENT_CODES[course] || [])];
   }
 
+  /**
+   * Get all global requirement definitions applicable to a course (including course-specific and general)
+   */
+  static async getRequiredDefinitionsForCourse(course: string, db: Prisma.TransactionClient | typeof prisma = prisma) {
+    return db.requirementDefinition.findMany({
+      where: {
+        orgId: null,
+        OR: [
+          { targetCourse: null },
+          { targetCourse: course },
+          { targetCourse: '' },
+        ],
+      },
+      orderBy: { orderIndex: 'asc' },
+    });
+  }
+
   static isKnownCourse(course: string): boolean {
     return Object.prototype.hasOwnProperty.call(COURSE_REQUIREMENT_CODES, course);
   }
@@ -68,11 +85,7 @@ export class RuleEngineService {
     termId: string,
     db: Prisma.TransactionClient | typeof prisma = prisma
   ) {
-    const requiredCodes = this.getRequiredCodesForCourse(course);
-
-    const definitions = await db.requirementDefinition.findMany({
-      where: { code: { in: requiredCodes } },
-    });
+    const definitions = await this.getRequiredDefinitionsForCourse(course, db);
     if (definitions.length === 0) return;
 
     await db.studentRequirement.createMany({
@@ -100,20 +113,27 @@ export class RuleEngineService {
   ) {
     if (students.length === 0) return;
 
-    const codesByStudent = new Map<string, string[]>();
-    const allCodes = new Set<string>();
+    // Group students by course to batch definition queries efficiently
+    const studentsByCourse = new Map<string, string[]>();
     for (const s of students) {
-      const codes = this.getRequiredCodesForCourse(s.course);
-      codesByStudent.set(s.studentId, codes);
-      codes.forEach((c) => allCodes.add(c));
+      const course = s.course || '';
+      const list = studentsByCourse.get(course) || [];
+      list.push(s.studentId);
+      studentsByCourse.set(course, list);
     }
 
-    const definitions = await db.requirementDefinition.findMany({
-      where: { code: { in: [...allCodes] } },
-    });
-    if (definitions.length === 0) return;
+    // Get all definitions for all courses involved
+    const allDefinitions: Array<{ id: string; course?: string }> = [];
+    for (const [course] of studentsByCourse) {
+      const defs = await this.getRequiredDefinitionsForCourse(course, db);
+      allDefinitions.push(...defs);
+    }
 
-    const defByCode = new Map(definitions.map((d) => [d.code, d]));
+    // Deduplicate definitions
+    const uniqueDefs = Array.from(
+      new Map(allDefinitions.map((d) => [d.id, d])).values()
+    );
+    if (uniqueDefs.length === 0) return;
 
     const existing = await db.studentRequirement.findMany({
       where: { studentId: { in: students.map((s) => s.studentId) }, termId },
@@ -128,9 +148,10 @@ export class RuleEngineService {
       status: ReqStatus;
     }> = [];
     for (const s of students) {
-      for (const code of codesByStudent.get(s.studentId) || []) {
-        const def = defByCode.get(code);
-        if (!def || existingKeys.has(`${s.studentId}:${def.id}`)) continue;
+      const defsForCourse = await this.getRequiredDefinitionsForCourse(s.course, db);
+      for (const def of defsForCourse) {
+        const key = `${s.studentId}:${def.id}`;
+        if (existingKeys.has(key)) continue;
         missing.push({
           studentId: s.studentId,
           requirementId: def.id,

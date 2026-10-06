@@ -63,14 +63,21 @@ studentsRouter.get(
        whereClause.profile = profileWhere;
      }
 
-     const activeTerm = await prisma.academicTerm.findFirst({ where: { isActive: true } });
+     const { termId: requestedTermId } = req.query;
+     let targetTerm = null;
+     if (requestedTermId && String(requestedTermId) !== 'all') {
+       targetTerm = await prisma.academicTerm.findUnique({ where: { id: String(requestedTermId) } });
+     }
+     if (!targetTerm) {
+       targetTerm = await prisma.academicTerm.findFirst({ where: { isActive: true } });
+    }
 
      const students = await prisma.user.findMany({
        where: whereClause,
        include: {
          profile: true,
          requirements: {
-           where: activeTerm ? { termId: activeTerm.id } : undefined,
+           where: targetTerm ? { termId: targetTerm.id } : undefined,
            include: { requirement: true },
          },
          memberships: {
@@ -81,7 +88,7 @@ studentsRouter.get(
            orderBy: { incidentDate: 'desc' },
          },
          enrollments: {
-           where: activeTerm ? { termId: activeTerm.id } : undefined,
+           where: targetTerm ? { termId: targetTerm.id } : undefined,
          },
        },
        orderBy: { createdAt: 'desc' },
@@ -211,7 +218,14 @@ studentsRouter.get(
 studentsRouter.get('/:id', authenticateToken, async (req: Request, res: Response) => {
   try {
     const id = String(req.params.id);
-    const activeTerm = await prisma.academicTerm.findFirst({ where: { isActive: true } });
+    const { termId: requestedTermId } = req.query;
+    let targetTerm = null;
+    if (requestedTermId && String(requestedTermId) !== 'all') {
+      targetTerm = await prisma.academicTerm.findUnique({ where: { id: String(requestedTermId) } });
+    }
+    if (!targetTerm) {
+      targetTerm = await prisma.academicTerm.findFirst({ where: { isActive: true } });
+    }
 
     // Resolve acting org so we can scope violations (null for Admin / Student actors)
     const actorOrg =
@@ -227,7 +241,7 @@ studentsRouter.get('/:id', authenticateToken, async (req: Request, res: Response
       include: {
         profile: true,
         requirements: {
-          where: activeTerm ? { termId: activeTerm.id } : undefined,
+          where: targetTerm ? { termId: targetTerm.id } : undefined,
           include: { requirement: true, verifiedBy: { include: { profile: true } } },
           orderBy: { requirement: { orderIndex: 'asc' } },
         },
@@ -403,7 +417,14 @@ studentsRouter.get('/:id/attendance', authenticateToken, async (req: Request, re
 studentsRouter.get('/:id/clearance-slip', authenticateToken, async (req: Request, res: Response) => {
   try {
     const id = String(req.params.id);
-    const activeTerm = await prisma.academicTerm.findFirst({ where: { isActive: true } });
+    const { termId: requestedTermId } = req.query;
+    let targetTerm = null;
+    if (requestedTermId && String(requestedTermId) !== 'all') {
+      targetTerm = await prisma.academicTerm.findUnique({ where: { id: String(requestedTermId) } });
+    }
+    if (!targetTerm) {
+      targetTerm = await prisma.academicTerm.findFirst({ where: { isActive: true } });
+    }
 
     const student = await prisma.user.findFirst({
       where: {
@@ -413,7 +434,7 @@ studentsRouter.get('/:id/clearance-slip', authenticateToken, async (req: Request
       include: {
         profile: true,
         requirements: {
-          where: activeTerm ? { termId: activeTerm.id } : undefined,
+          where: targetTerm ? { termId: targetTerm.id } : undefined,
           include: { requirement: true },
           orderBy: { requirement: { orderIndex: 'asc' } },
         },
@@ -444,7 +465,7 @@ studentsRouter.get('/:id/clearance-slip', authenticateToken, async (req: Request
       section: student.profile?.section ?? null,
       campus: student.profile?.campus ?? null,
       status: student.profile?.status ?? null,
-      activeTerm: activeTerm ? `${activeTerm.academicYear} ${activeTerm.term}` : '—',
+      activeTerm: targetTerm ? `${targetTerm.academicYear} ${targetTerm.term}` : '—',
       progress,
       overallStatus: totalReqs > 0 && clearedReqs === totalReqs ? 'CLEARED' : 'IN PROGRESS',
       requirements: student.requirements.map((r) => ({

@@ -125,6 +125,60 @@ export async function autoAdvanceActiveTerm(): Promise<AdvanceResult> {
     await RuleEngineService.syncStudentRequirementsBatch(rows, successor.id);
   }
 
+  // Provision org custom requirements for existing memberships in the new term
+  const memberships = await prisma.orgMembership.findMany({
+    where: { status: 'ACTIVE' },
+    select: { userId: true, orgId: true },
+  });
+  if (memberships.length > 0) {
+    const orgIds = Array.from(new Set(memberships.map((m) => m.orgId)));
+    const orgCustomDefs = await prisma.requirementDefinition.findMany({
+      where: { orgId: { in: orgIds } },
+      select: { id: true, orgId: true },
+    });
+    if (orgCustomDefs.length > 0) {
+      const defsByOrg = new Map<string, string[]>();
+      for (const def of orgCustomDefs) {
+        if (!def.orgId) continue;
+        const list = defsByOrg.get(def.orgId) ?? [];
+        list.push(def.id);
+        defsByOrg.set(def.orgId, list);
+      }
+      const existingOrgReqs = await prisma.studentRequirement.findMany({
+        where: {
+          studentId: { in: memberships.map((m) => m.userId) },
+          requirementId: { in: orgCustomDefs.map((d) => d.id) },
+          termId: successor.id,
+        },
+        select: { studentId: true, requirementId: true },
+      });
+      const existingOrgKeys = new Set(existingOrgReqs.map((r) => `${r.studentId}:${r.requirementId}`));
+      const missingOrg: Array<{
+        studentId: string;
+        requirementId: string;
+        termId: string;
+        status: 'PENDING';
+      }> = [];
+      for (const m of memberships) {
+        const defs = defsByOrg.get(m.orgId);
+        if (!defs) continue;
+        for (const defId of defs) {
+          const key = `${m.userId}:${defId}`;
+          if (existingOrgKeys.has(key)) continue;
+          missingOrg.push({
+            studentId: m.userId,
+            requirementId: defId,
+            termId: successor.id,
+            status: 'PENDING',
+          });
+        }
+      }
+      if (missingOrg.length > 0) {
+        await prisma.studentRequirement.createMany({ data: missingOrg, skipDuplicates: true });
+      }
+    }
+  }
+
   return { advanced: true, previousTermId: active.id, activeTermId: successor.id };
 }
 
