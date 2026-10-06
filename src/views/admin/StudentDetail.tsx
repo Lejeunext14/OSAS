@@ -132,8 +132,9 @@ const StudentDetail: React.FC = () => {
     }, []);
 
     useEffect(() => {
-        document.title = `${formData.firstName || "Student"} ${formData.lastName || ""} · Student Profile Viewer`;
-    }, [formData.firstName, formData.lastName]);
+        document.title = 'Student Profile | OMSC Sync';
+        return () => { document.title = 'OMSC Sync'; };
+    }, []);
 
     useEffect(() => {
         const loadStudentData = async () => {
