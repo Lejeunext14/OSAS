@@ -26,14 +26,39 @@ export default async function globalSetup() {
     );
   }
 
+  let seedUrl = process.env.DATABASE_URL_UNPOOLED || process.env.DATABASE_URL || '';
+  if (seedUrl) {
+    if (!seedUrl.includes('pool_timeout')) {
+      seedUrl += (seedUrl.includes('?') ? '&' : '?') + 'pool_timeout=60';
+    }
+    if (!seedUrl.includes('connection_limit')) {
+      seedUrl += '&connection_limit=20';
+    }
+  }
+
+  const seedEnv = {
+    ...process.env,
+    DATABASE_URL: seedUrl,
+  };
+
   execSync('npx prisma db push', {
     cwd: root,
     stdio: 'inherit',
-    env: { ...process.env },
+    env: seedEnv,
   });
-execSync('npx tsx prisma/seed.ts', {
-    cwd: root,
-    stdio: 'inherit',
-    env: { ...process.env },
-  });
+
+  try {
+    execSync('npx tsx prisma/seed.ts', {
+      cwd: root,
+      stdio: 'inherit',
+      env: seedEnv,
+    });
+  } catch {
+    console.warn('Initial seed failed, retrying seed once...');
+    execSync('npx tsx prisma/seed.ts', {
+      cwd: root,
+      stdio: 'inherit',
+      env: seedEnv,
+    });
+  }
 }
