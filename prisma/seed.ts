@@ -11,7 +11,7 @@ import {
 const prisma = new PrismaClient();
 
 async function main() {
-  console.log('🌱 Starting database seed...');
+  console.log('Preparing database...');
 
   // 1. Clean existing records in reverse dependency order
   await prisma.auditLog.deleteMany();
@@ -38,7 +38,7 @@ async function main() {
       isActive: true,
     },
   });
-  console.log('✅ Created active academic term:', activeTerm.academicYear, activeTerm.term);
+
 
   // 3. Seed Requirement Definitions (9 Administrative + Department Specifics)
   const reqDefsData = [
@@ -69,7 +69,7 @@ async function main() {
     const record = await prisma.requirementDefinition.create({ data: def });
     createdReqs[def.code] = record.id;
   }
-  console.log(`✅ Seeded ${Object.keys(createdReqs).length} requirement definitions`);
+
 
   // 4. Seed Admin User
   const adminUser = await prisma.user.create({
@@ -87,7 +87,7 @@ async function main() {
       },
     },
   });
-  console.log('✅ Created Admin user:', adminUser.loginId);
+
 
   // 5. Seed Organizations
   const orgsData = [
@@ -120,7 +120,7 @@ async function main() {
     });
     orgIds[org.orgCode] = created.id;
   }
-  console.log('✅ Seeded organizations');
+
 
   // 6. Seed Students & Profiles
   const studentsData = [
@@ -270,7 +270,7 @@ async function main() {
       });
     }
   }
-  console.log('✅ Seeded student profiles & requirement status matrices');
+
 
   // 7. Seed Calendar Events
   await prisma.calendarEvent.createMany({
@@ -305,9 +305,7 @@ async function main() {
       },
     ],
   });
-  console.log('✅ Seeded calendar events');
-
-  console.log('🎉 Database seeding completed successfully!');
+  console.log('Database ready.');
 }
 
 main()
