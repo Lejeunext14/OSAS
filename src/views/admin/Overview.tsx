@@ -1,8 +1,8 @@
 import React, { useState, useEffect } from "react";
 import { Card, Button } from "flowbite-react";
 import { useNavigate } from "react-router-dom";
-import { AlertTriangle, Building2, CheckCircle2, ChevronRight, Clock3, FileText, Users, Download, CalendarDays } from "lucide-react";
-import { api, type ReportsSummaryResponse } from "../../services/api";
+import { AlertTriangle, Building2, CheckCircle2, ChevronRight, Clock3, FileText, Users, Download, CalendarDays, UploadCloud, Trash2, Plus, Loader2 } from "lucide-react";
+import { api, type ReportsSummaryResponse, type StudentGuidelineItem } from "../../services/api";
 import CustomModal from "../../components/shared/CustomModal";
 import ManualEnrollmentWizard from "../../components/admin/ManualEnrollmentWizard";
 import PieChart from "../../components/shared/PieChart";
@@ -21,6 +21,88 @@ const AdminOverview: React.FC = () => {
 	const [reportError, setReportError] = useState<string | null>(null);
 	const [isExporting, setIsExporting] = useState(false);
 	const [exportError, setExportError] = useState<string | null>(null);
+
+	// Student Guidelines & Handbooks state
+	const [guidelines, setGuidelines] = useState<StudentGuidelineItem[]>([]);
+	const [guidelinesLoading, setGuidelinesLoading] = useState(false);
+	const [showUploadForm, setShowUploadForm] = useState(false);
+	const [uploadTitle, setUploadTitle] = useState("");
+	const [uploadCategory, setUploadCategory] = useState("Handbook");
+	const [uploadDescription, setUploadDescription] = useState("");
+	const [selectedFile, setSelectedFile] = useState<File | null>(null);
+	const [isUploading, setIsUploading] = useState(false);
+	const [uploadError, setUploadError] = useState<string | null>(null);
+	const [deletingId, setDeletingId] = useState<string | null>(null);
+	const [downloadingId, setDownloadingId] = useState<string | null>(null);
+
+	const loadGuidelines = async () => {
+		setGuidelinesLoading(true);
+		try {
+			const data = await api.guidelines.list();
+			setGuidelines(data);
+		} catch (err) {
+			console.error("Failed to load guidelines:", err);
+		} finally {
+			setGuidelinesLoading(false);
+		}
+	};
+
+	const handleUploadGuideline = async (e: React.FormEvent) => {
+		e.preventDefault();
+		if (!selectedFile) {
+			setUploadError("Please select a handbook file to upload.");
+			return;
+		}
+		setUploadError(null);
+		setIsUploading(true);
+		try {
+			await api.guidelines.upload(selectedFile, {
+				title: uploadTitle.trim() || undefined,
+				category: uploadCategory,
+				description: uploadDescription.trim() || undefined,
+			});
+			setUploadTitle("");
+			setUploadDescription("");
+			setSelectedFile(null);
+			setShowUploadForm(false);
+			await loadGuidelines();
+		} catch (err) {
+			setUploadError(err instanceof Error ? err.message : "Failed to upload handbook");
+		} finally {
+			setIsUploading(false);
+		}
+	};
+
+	const handleDeleteGuideline = async (id: string) => {
+		if (!window.confirm("Are you sure you want to remove this handbook document? Students will no longer be able to download it.")) return;
+		setDeletingId(id);
+		try {
+			await api.guidelines.remove(id);
+			setGuidelines((prev) => prev.filter((g) => g.id !== id));
+		} catch (err) {
+			alert(err instanceof Error ? err.message : "Failed to delete handbook");
+		} finally {
+			setDeletingId(null);
+		}
+	};
+
+	const handleDownloadGuideline = async (id: string, fileName: string) => {
+		setDownloadingId(id);
+		try {
+			await api.guidelines.download(id, fileName);
+		} catch (err) {
+			alert(err instanceof Error ? err.message : "Failed to download handbook");
+		} finally {
+			setDownloadingId(null);
+		}
+	};
+
+	const formatBytes = (bytes?: number | null) => {
+		if (!bytes) return "—";
+		if (bytes < 1024) return `${bytes} B`;
+		if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+		return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+	};
 
 	const handleSasExport = async () => {
 		setExportError(null);
@@ -299,7 +381,10 @@ const AdminOverview: React.FC = () => {
 
 							<button 
 								className="flex items-center justify-between p-10 rounded-2xl bg-white dark:bg-gray-900 border border-gray-100 dark:border-gray-800 shadow-sm hover:border-amber-200 dark:hover:border-amber-800 hover:shadow-md transition-all duration-300 group text-left w-full"
-								onClick={() => setShowRulebookModal(true)}
+								onClick={() => {
+									setShowRulebookModal(true);
+									loadGuidelines();
+								}}
 							>
 								<div className="flex items-center gap-6">
 									<div className="p-5 rounded-2xl bg-amber-50 dark:bg-amber-900/20 text-amber-600 dark:text-amber-400 group-hover:scale-110 transition-transform">
@@ -475,36 +560,239 @@ const AdminOverview: React.FC = () => {
 				</div>
 			</CustomModal>
 
-			{/* Student handbook modal */}
+			{/* Student handbook & guidelines modal */}
 			<CustomModal 
 				show={showRulebookModal} 
-				onClose={() => setShowRulebookModal(false)} 
+				onClose={() => {
+					setShowRulebookModal(false);
+					setShowUploadForm(false);
+					setUploadError(null);
+				}} 
 				title="Student Handbook"
 				subtitle="Manuals & Guidelines"
 				icon={FileText}
 			>
-				<div className="space-y-8 text-left">
-					<div className="grid grid-cols-1 gap-4">
-						{[
-							{ title: "Academic Integrity", size: "2.4MB", type: "PDF" },
-							{ title: "Student Code of Conduct", size: "1.8MB", type: "PDF" },
-							{ title: "Student Organization Handbook", size: "3.1MB", type: "PDF" },
-							{ title: "Clearance Procedures", size: "0.9MB", type: "PDF" }
-						].map(doc => (
-							<button key={doc.title} className="p-6 rounded-2xl bg-white dark:bg-gray-800 border border-gray-100 dark:border-gray-700 hover:border-primary-900 transition-all flex items-center justify-between group">
-								<div className="flex items-center gap-4">
-									<div className="p-3 rounded-xl bg-gray-50 dark:bg-gray-700 text-gray-400 group-hover:text-primary-900 transition-colors">
-										<FileText size={20} />
-									</div>
-									<div>
-										<p className="text-sm font-black text-gray-900 dark:text-gray-100 uppercase tracking-tight">{doc.title}</p>
-										<p className="text-[10px] font-bold text-gray-400 uppercase tracking-widest">{doc.size} • {doc.type}</p>
-									</div>
-								</div>
-								<Download size={18} className="text-gray-300 group-hover:text-primary-900 transition-colors" />
-							</button>
-						))}
+				<div className="space-y-6 text-left">
+					{/* Action bar */}
+					<div className="flex items-center justify-between pb-4 border-b border-gray-100 dark:border-gray-800">
+						<div>
+							<p className="text-xs font-black text-gray-900 dark:text-gray-100 uppercase tracking-tight">
+								{guidelines.length} {guidelines.length === 1 ? "Document" : "Documents"} Available
+							</p>
+							<p className="text-[10px] font-bold text-gray-400 uppercase tracking-widest mt-0.5">
+								Uploaded handbooks are downloadable by all students
+							</p>
+						</div>
+						<Button
+							size="xs"
+							color="light"
+							className="rounded-xl uppercase text-[10px] font-black tracking-widest border-gray-200 dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-800"
+							onClick={() => {
+								setShowUploadForm(!showUploadForm);
+								setUploadError(null);
+							}}
+						>
+							{showUploadForm ? "Cancel" : (
+								<span className="flex items-center gap-1.5">
+									<Plus size={14} /> Upload Handbook
+								</span>
+							)}
+						</Button>
 					</div>
+
+					{/* Upload form */}
+					{showUploadForm && (
+						<form onSubmit={handleUploadGuideline} className="p-5 rounded-2xl bg-amber-50/50 dark:bg-amber-950/20 border border-amber-200 dark:border-amber-900/50 space-y-4">
+							<div className="flex items-center gap-2 text-amber-800 dark:text-amber-400 text-xs font-black uppercase tracking-wider">
+								<UploadCloud size={16} />
+								Upload Student Handbook / Guideline
+							</div>
+
+							{uploadError && (
+								<div className="p-3 rounded-xl bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-900 text-red-600 dark:text-red-400 text-xs font-bold">
+									{uploadError}
+								</div>
+							)}
+
+							<div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+								<div>
+									<label className="block text-[10px] font-black uppercase tracking-widest text-gray-500 dark:text-gray-400 mb-1">
+										Handbook Title *
+									</label>
+									<input
+										type="text"
+										required
+										placeholder="e.g. Student Code of Conduct 2025-2026"
+										value={uploadTitle}
+										onChange={(e) => setUploadTitle(e.target.value)}
+										className="w-full text-xs font-medium rounded-xl border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 focus:ring-primary-900 focus:border-primary-900"
+									/>
+								</div>
+								<div>
+									<label className="block text-[10px] font-black uppercase tracking-widest text-gray-500 dark:text-gray-400 mb-1">
+										Category
+									</label>
+									<select
+										value={uploadCategory}
+										onChange={(e) => setUploadCategory(e.target.value)}
+										className="w-full text-xs font-medium rounded-xl border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 focus:ring-primary-900 focus:border-primary-900"
+									>
+										<option value="Handbook">Handbook</option>
+										<option value="Academic Integrity">Academic Integrity</option>
+										<option value="Code of Conduct">Code of Conduct</option>
+										<option value="Clearance Procedures">Clearance Procedures</option>
+										<option value="Student Organization">Student Organization</option>
+										<option value="General Guidelines">General Guidelines</option>
+									</select>
+								</div>
+							</div>
+
+							<div>
+								<label className="block text-[10px] font-black uppercase tracking-widest text-gray-500 dark:text-gray-400 mb-1">
+									Description (Optional)
+								</label>
+								<input
+									type="text"
+									placeholder="Brief summary or policy notes for students"
+									value={uploadDescription}
+									onChange={(e) => setUploadDescription(e.target.value)}
+									className="w-full text-xs font-medium rounded-xl border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 focus:ring-primary-900 focus:border-primary-900"
+								/>
+							</div>
+
+							<div>
+								<label className="block text-[10px] font-black uppercase tracking-widest text-gray-500 dark:text-gray-400 mb-1">
+									Select File (PDF, DOCX) *
+								</label>
+								<input
+									type="file"
+									required
+									accept=".pdf,.doc,.docx"
+									onChange={(e) => setSelectedFile(e.target.files?.[0] ?? null)}
+									className="w-full text-xs text-gray-600 dark:text-gray-400 file:mr-3 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-[10px] file:font-black file:uppercase file:tracking-widest file:bg-primary-900 file:text-white hover:file:bg-black"
+								/>
+							</div>
+
+							<div className="flex justify-end gap-2 pt-2">
+								<Button
+									type="button"
+									size="xs"
+									color="light"
+									className="rounded-xl uppercase text-[10px] font-black tracking-widest"
+									onClick={() => setShowUploadForm(false)}
+								>
+									Cancel
+								</Button>
+								<Button
+									type="submit"
+									size="xs"
+									color="dark"
+									disabled={isUploading}
+									className="rounded-xl uppercase text-[10px] font-black tracking-widest bg-primary-900 hover:bg-black"
+								>
+									{isUploading ? (
+										<span className="flex items-center gap-1.5">
+											<Loader2 size={12} className="animate-spin" /> Uploading...
+										</span>
+									) : (
+										"Publish Handbook"
+									)}
+								</Button>
+							</div>
+						</form>
+					)}
+
+					{/* Documents list */}
+					<div className="space-y-3">
+						{guidelinesLoading ? (
+							<div className="py-12 text-center text-xs font-bold text-gray-400 uppercase tracking-widest">
+								Loading guidelines...
+							</div>
+						) : guidelines.length === 0 ? (
+							<div className="py-10 text-center rounded-2xl border-2 border-dashed border-gray-200 dark:border-gray-700 p-8 space-y-2">
+								<FileText size={32} className="mx-auto text-gray-300 dark:text-gray-600" />
+								<p className="text-sm font-black text-gray-700 dark:text-gray-300 uppercase tracking-tight">No Handbooks Uploaded</p>
+								<p className="text-xs font-medium text-gray-400 max-w-sm mx-auto">
+									Upload official student guidelines, handbooks, or clearance manuals so students can download them from their dashboard.
+								</p>
+							</div>
+						) : (
+							<div className="grid grid-cols-1 gap-3 max-h-[360px] overflow-y-auto pr-1">
+								{guidelines.map((doc) => (
+									<div
+										key={doc.id}
+										className="p-5 rounded-2xl bg-white dark:bg-gray-800 border border-gray-100 dark:border-gray-700 hover:border-primary-900 transition-all flex items-center justify-between group gap-4"
+									>
+										<div className="flex items-center gap-4 min-w-0">
+											<div className="p-3 rounded-xl bg-gray-50 dark:bg-gray-700 text-gray-400 group-hover:text-primary-900 dark:group-hover:text-primary-400 transition-colors shrink-0">
+												<FileText size={20} />
+											</div>
+											<div className="min-w-0">
+												<div className="flex items-center gap-2 flex-wrap">
+													<p className="text-sm font-black text-gray-900 dark:text-gray-100 uppercase tracking-tight truncate">
+														{doc.title}
+													</p>
+													{doc.category && (
+														<span className="inline-flex px-2 py-0.5 rounded-md text-[9px] font-black uppercase tracking-wider bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-400 border border-amber-200/50 dark:border-amber-900/30">
+															{doc.category}
+														</span>
+													)}
+												</div>
+												<p className="text-[10px] font-bold text-gray-400 uppercase tracking-widest mt-1">
+													{doc.fileName} • {formatBytes(doc.fileSize)} • By {doc.uploadedBy}
+												</p>
+												{doc.description && (
+													<p className="text-xs font-medium text-gray-500 dark:text-gray-400 mt-1 line-clamp-1">
+														{doc.description}
+													</p>
+												)}
+											</div>
+										</div>
+
+										<div className="flex items-center gap-2 shrink-0">
+											<button
+												type="button"
+												title="Download handbook"
+												disabled={downloadingId === doc.id}
+												onClick={() => handleDownloadGuideline(doc.id, doc.fileName)}
+												className="p-2.5 rounded-xl bg-gray-50 dark:bg-gray-700 text-gray-500 dark:text-gray-300 hover:bg-primary-900 hover:text-white dark:hover:bg-primary-600 transition-colors"
+											>
+												{downloadingId === doc.id ? (
+													<Loader2 size={16} className="animate-spin" />
+												) : (
+													<Download size={16} />
+												)}
+											</button>
+											<button
+												type="button"
+												title="Delete handbook"
+												disabled={deletingId === doc.id}
+												onClick={() => handleDeleteGuideline(doc.id)}
+												className="p-2.5 rounded-xl bg-gray-50 dark:bg-gray-700 text-red-500 dark:text-red-400 hover:bg-red-600 hover:text-white transition-colors"
+											>
+												{deletingId === doc.id ? (
+													<Loader2 size={16} className="animate-spin" />
+												) : (
+													<Trash2 size={16} />
+												)}
+											</button>
+										</div>
+									</div>
+								))}
+							</div>
+						)}
+					</div>
+
+					<Button 
+						color="dark" 
+						className="w-full bg-primary-900 hover:bg-black rounded-xl uppercase text-[10px] font-black tracking-widest h-12"
+						onClick={() => {
+							setShowRulebookModal(false);
+							setShowUploadForm(false);
+						}}
+					>
+						Close Rulebook
+					</Button>
 				</div>
 			</CustomModal>
 		</div>

@@ -13,6 +13,7 @@ import { backupsRouter } from './routes/backups.routes.js';
 import { violationsRouter } from './routes/violations.routes.js';
 import { documentsRouter } from './routes/documents.routes.js';
 import { settingsRouter } from './routes/settings.routes.js';
+import { guidelinesRouter } from './routes/guidelines.routes.js';
 
 dotenv.config();
 
@@ -43,6 +44,7 @@ app.use('/api/v1/backups', backupsRouter);
 app.use('/api/v1/violations', violationsRouter);
 app.use('/api/v1/documents', documentsRouter);
 app.use('/api/v1/settings', settingsRouter);
+app.use('/api/v1/guidelines', guidelinesRouter);
 
 // Healthcheck
 app.get('/health', (req, res) => {

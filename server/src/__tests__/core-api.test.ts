@@ -1993,6 +1993,110 @@ describe('Backup API', () => {
   });
 });
 
+describe('Student Guidelines & Handbooks API', () => {
+  let createdGuidelineId = '';
+
+  beforeAll(async () => {
+    if (!adminToken) adminToken = await loginAs(ADMIN_ID, ADMIN_PASS);
+    if (!studentToken) studentToken = await loginAs(SEED_STUDENT_1, 'password123');
+  });
+
+  afterAll(async () => {
+    if (createdGuidelineId) {
+      await prisma.studentGuideline.deleteMany({ where: { id: createdGuidelineId } });
+    }
+  });
+
+  it('rejects unauthenticated access to guidelines list (401)', async () => {
+    const res = await request(app).get('/api/v1/guidelines');
+    expect(res.status).toBe(401);
+  });
+
+  it('forbids a student from uploading a handbook (403)', async () => {
+    const res = await request(app)
+      .post('/api/v1/guidelines')
+      .set('Authorization', `Bearer ${studentToken}`)
+      .attach('file', Buffer.from('FAKE_HANDBOOK_PDF'), { filename: 'handbook.pdf', contentType: 'application/pdf' })
+      .field('title', 'Student Code of Conduct')
+      .field('category', 'Handbook');
+    expect(res.status).toBe(403);
+  });
+
+  it('allows an admin to upload a student handbook (201)', async () => {
+    const res = await request(app)
+      .post('/api/v1/guidelines')
+      .set('Authorization', `Bearer ${adminToken}`)
+      .attach('file', Buffer.from('OFFICIAL_STUDENT_HANDBOOK_BYTES'), {
+        filename: 'omsc_student_handbook_2025.pdf',
+        contentType: 'application/pdf',
+      })
+      .field('title', 'OMSC Student Handbook 2025-2026')
+      .field('category', 'Handbook')
+      .field('description', 'Official code of conduct and student policies');
+
+    expect(res.status).toBe(201);
+    expect(res.body.id).toBeTruthy();
+    expect(res.body.title).toBe('OMSC Student Handbook 2025-2026');
+    expect(res.body.category).toBe('Handbook');
+    expect(res.body.description).toBe('Official code of conduct and student policies');
+    expect(res.body.fileName).toContain('omsc_student_handbook_2025');
+
+    createdGuidelineId = res.body.id;
+  });
+
+  it('allows both students and admins to list uploaded handbooks (200)', async () => {
+    const resStudent = await request(app)
+      .get('/api/v1/guidelines')
+      .set('Authorization', `Bearer ${studentToken}`);
+    expect(resStudent.status).toBe(200);
+    expect(Array.isArray(resStudent.body)).toBe(true);
+
+    const match = resStudent.body.find((g: { id: string }) => g.id === createdGuidelineId);
+    expect(match).toBeTruthy();
+    expect(match.title).toBe('OMSC Student Handbook 2025-2026');
+
+    const resAdmin = await request(app)
+      .get('/api/v1/guidelines')
+      .set('Authorization', `Bearer ${adminToken}`);
+    expect(resAdmin.status).toBe(200);
+  });
+
+  it('allows a student to download the uploaded handbook (200)', async () => {
+    const res = await request(app)
+      .get(`/api/v1/guidelines/${createdGuidelineId}/download`)
+      .set('Authorization', `Bearer ${studentToken}`)
+      .responseType('blob')
+      .parse(binaryParser());
+
+    expect(res.status).toBe(200);
+    expect(res.body.toString()).toContain('OFFICIAL_STUDENT_HANDBOOK_BYTES');
+    expect(res.headers['content-disposition']).toContain('attachment');
+  });
+
+  it('forbids a student from deleting a handbook (403)', async () => {
+    const res = await request(app)
+      .delete(`/api/v1/guidelines/${createdGuidelineId}`)
+      .set('Authorization', `Bearer ${studentToken}`);
+    expect(res.status).toBe(403);
+  });
+
+  it('allows an admin to delete a handbook (200)', async () => {
+    const res = await request(app)
+      .delete(`/api/v1/guidelines/${createdGuidelineId}`)
+      .set('Authorization', `Bearer ${adminToken}`);
+    expect(res.status).toBe(200);
+    expect(res.body.id).toBe(createdGuidelineId);
+
+    // Verify it is no longer downloadable
+    const downloadRes = await request(app)
+      .get(`/api/v1/guidelines/${createdGuidelineId}/download`)
+      .set('Authorization', `Bearer ${studentToken}`);
+    expect(downloadRes.status).toBe(404);
+
+    createdGuidelineId = '';
+  });
+});
+
 describe('CORS allowlist', () => {
   const mk = (env: NodeJS.ProcessEnv) => {
     const a = express();

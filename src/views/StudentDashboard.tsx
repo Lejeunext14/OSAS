@@ -16,10 +16,12 @@ import {
   User,
   GraduationCap,
   Activity,
-  FileText
+  FileText,
+  Download,
+  Loader2
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
-import { api, type ViolationRecord, type AcademicTermRecord } from '../services/api';
+import { api, type ViolationRecord, type AcademicTermRecord, type StudentGuidelineItem } from '../services/api';
 import CustomModal from '../components/shared/CustomModal';
 
 interface Requirement {
@@ -77,6 +79,37 @@ const StudentDashboard: React.FC = () => {
 
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState<string | null>(null);
+
+    // Student guidelines & handbooks state
+    const [guidelines, setGuidelines] = useState<StudentGuidelineItem[]>([]);
+    const [guidelinesLoading, setGuidelinesLoading] = useState(false);
+    const [downloadingId, setDownloadingId] = useState<string | null>(null);
+
+    const loadGuidelines = () => {
+        setGuidelinesLoading(true);
+        api.guidelines.list()
+            .then((data) => setGuidelines(data))
+            .catch(() => { /* non-critical */ })
+            .finally(() => setGuidelinesLoading(false));
+    };
+
+    const handleDownloadGuideline = async (id: string, fileName: string) => {
+        setDownloadingId(id);
+        try {
+            await api.guidelines.download(id, fileName);
+        } catch (err) {
+            alert(err instanceof Error ? err.message : 'Failed to download guideline');
+        } finally {
+            setDownloadingId(null);
+        }
+    };
+
+    const formatBytes = (bytes?: number | null) => {
+        if (!bytes) return '—';
+        if (bytes < 1024) return `${bytes} B`;
+        if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+        return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+    };
 
     // Load terms list once; set selectedTermId to the active term initially.
     useEffect(() => {
@@ -423,15 +456,21 @@ const StudentDashboard: React.FC = () => {
                         </div>
                     </Card>
 
-                    {/* Student Handbook — informational only, no fake PDFs */}
+                    {/* Student Handbook — download official guidelines */}
                     <Card
                         className="border-none shadow-sm bg-white dark:bg-gray-900 p-8 rounded-4xl text-left cursor-pointer group hover:shadow-md transition-all border border-transparent hover:border-primary-900/10"
-                        onClick={() => setShowRulebookModal(true)}
+                        onClick={() => {
+                            setShowRulebookModal(true);
+                            loadGuidelines();
+                        }}
                     >
                         <div className="flex items-center justify-between mb-4">
-                            <div className="p-3 rounded-2xl bg-primary-50 dark:bg-primary-900/20 text-primary-900 dark:text-primary-400">
+                            <div className="p-3 rounded-2xl bg-amber-50 dark:bg-amber-900/20 text-amber-600 dark:text-amber-400">
                                 <FileText size={20} />
                             </div>
+                            <span className="text-[10px] font-black uppercase tracking-wider text-primary-600 dark:text-primary-400 bg-primary-50 dark:bg-primary-900/30 px-2.5 py-1 rounded-xl">
+                                Downloadable
+                            </span>
                         </div>
                         <div className="space-y-1">
                             <h3 className="text-lg font-black text-gray-900 dark:text-white uppercase tracking-tight">Student Handbook</h3>
@@ -461,7 +500,7 @@ const StudentDashboard: React.FC = () => {
                 </div>
             </div>
 
-            {/* Handbook Modal — informational, no fake download buttons */}
+            {/* Student Handbook Modal */}
             <CustomModal
                 show={showRulebookModal}
                 onClose={() => setShowRulebookModal(false)}
@@ -472,23 +511,73 @@ const StudentDashboard: React.FC = () => {
                 <div className="space-y-6 text-left">
                     <div className="rounded-2xl bg-amber-50 dark:bg-amber-900/20 border border-amber-100 dark:border-amber-900/30 px-6 py-5">
                         <p className="text-xs font-bold text-amber-700 dark:text-amber-400 leading-relaxed">
-                            Digital copies of the student handbook and guidelines are distributed by the SAS Office. Contact the Student Affairs Office for the latest versions.
+                            Official student handbooks, policies, and clearance manuals published by the Student Affairs and Services (SAS) Office. You may download these for your reference.
                         </p>
                     </div>
+
                     <div className="space-y-3">
-                        {[
-                            'Academic Integrity Policy',
-                            'Student Code of Conduct',
-                            'Student Organization Handbook',
-                            'Clearance Procedures',
-                        ].map((doc) => (
-                            <div key={doc} className="flex items-center gap-4 p-5 rounded-2xl bg-gray-50 dark:bg-gray-800 border border-gray-100 dark:border-gray-700">
-                                <div className="p-2.5 rounded-xl bg-white dark:bg-gray-900 text-gray-400">
-                                    <FileText size={18} />
-                                </div>
-                                <p className="text-sm font-black text-gray-900 dark:text-gray-100 uppercase tracking-tight">{doc}</p>
+                        {guidelinesLoading ? (
+                            <div className="py-12 text-center text-xs font-bold text-gray-400 uppercase tracking-widest">
+                                Loading student handbooks...
                             </div>
-                        ))}
+                        ) : guidelines.length === 0 ? (
+                            <div className="py-10 text-center rounded-2xl border-2 border-dashed border-gray-200 dark:border-gray-700 p-8 space-y-2">
+                                <FileText size={32} className="mx-auto text-gray-300 dark:text-gray-600" />
+                                <p className="text-sm font-black text-gray-700 dark:text-gray-300 uppercase tracking-tight">No Handbooks Available Yet</p>
+                                <p className="text-xs font-medium text-gray-400 max-w-sm mx-auto">
+                                    Official digital handbooks will appear here once published by the SAS Office.
+                                </p>
+                            </div>
+                        ) : (
+                            <div className="space-y-3 max-h-[380px] overflow-y-auto pr-1">
+                                {guidelines.map((doc) => (
+                                    <div
+                                        key={doc.id}
+                                        className="p-5 rounded-2xl bg-gray-50 dark:bg-gray-800 border border-gray-100 dark:border-gray-700 hover:border-primary-900/40 transition-all flex items-center justify-between group gap-4"
+                                    >
+                                        <div className="flex items-center gap-4 min-w-0">
+                                            <div className="p-3 rounded-xl bg-white dark:bg-gray-900 text-gray-400 group-hover:text-primary-900 dark:group-hover:text-primary-400 transition-colors shrink-0 shadow-sm">
+                                                <FileText size={20} />
+                                            </div>
+                                            <div className="min-w-0">
+                                                <div className="flex items-center gap-2 flex-wrap">
+                                                    <p className="text-sm font-black text-gray-900 dark:text-gray-100 uppercase tracking-tight truncate">
+                                                        {doc.title}
+                                                    </p>
+                                                    {doc.category && (
+                                                        <span className="inline-flex px-2 py-0.5 rounded-md text-[9px] font-black uppercase tracking-wider bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-400 border border-amber-200/50 dark:border-amber-900/30">
+                                                            {doc.category}
+                                                        </span>
+                                                    )}
+                                                </div>
+                                                <p className="text-[10px] font-bold text-gray-400 uppercase tracking-widest mt-1">
+                                                    {doc.fileName} • {formatBytes(doc.fileSize)}
+                                                </p>
+                                                {doc.description && (
+                                                    <p className="text-xs font-medium text-gray-500 dark:text-gray-400 mt-1 line-clamp-1">
+                                                        {doc.description}
+                                                    </p>
+                                                )}
+                                            </div>
+                                        </div>
+
+                                        <button
+                                            type="button"
+                                            title="Download handbook"
+                                            disabled={downloadingId === doc.id}
+                                            onClick={() => handleDownloadGuideline(doc.id, doc.fileName)}
+                                            className="p-3 rounded-xl bg-white dark:bg-gray-900 text-gray-700 dark:text-gray-200 hover:bg-primary-900 hover:text-white dark:hover:bg-primary-600 transition-colors shadow-sm shrink-0 border border-gray-100 dark:border-gray-700"
+                                        >
+                                            {downloadingId === doc.id ? (
+                                                <Loader2 size={18} className="animate-spin text-primary-600" />
+                                            ) : (
+                                                <Download size={18} />
+                                            )}
+                                        </button>
+                                    </div>
+                                ))}
+                            </div>
+                        )}
                     </div>
                 </div>
             </CustomModal>

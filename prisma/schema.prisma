@@ -121,6 +121,7 @@ model User {
   auditLogs    AuditLog[]
   archiveUploaded ArchiveDocument[] @relation("ArchiveUploaders")
   archiveVerified ArchiveDocument[] @relation("ArchiveVerifiers")
+  guidelinesUploaded StudentGuideline[] @relation("GuidelineUploaders")
 
   @@map("users")
 }
@@ -425,5 +426,22 @@ model EnrollmentRecord {
 
   @@unique([studentId, termId])
   @@map("enrollment_records")
+}
+
+model StudentGuideline {
+  id           String   @id @default(uuid())
+  title        String
+  description  String?  @db.Text
+  category     String?  // Academic, Code of Conduct, Handbook, Clearance, General
+  fileName     String
+  fileSize     Int?
+  mimeType     String?
+  storageUrl   String
+  uploadedById String
+  uploadedBy   User     @relation("GuidelineUploaders", fields: [uploadedById], references: [id], onDelete: Cascade)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  @@map("student_guidelines")
 }
 

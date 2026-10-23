@@ -488,6 +488,18 @@ export interface ArchiveDocumentItem {
   };
 }
 
+export interface StudentGuidelineItem {
+  id: string;
+  title: string;
+  description: string | null;
+  category: string | null;
+  fileName: string;
+  fileSize: number | null;
+  mimeType: string | null;
+  createdAt: string;
+  uploadedBy: string;
+}
+
 export interface CalendarEventItem {
   id: string;
   title: string;
@@ -1169,6 +1181,33 @@ class ApiClient {
         method: 'POST',
         body: JSON.stringify({ batchId }),
       });
+    },
+  };
+
+  // Student Handbooks & Guidelines
+  guidelines = {
+    list: async (): Promise<StudentGuidelineItem[]> => {
+      return this.request<StudentGuidelineItem[]>('/guidelines');
+    },
+
+    upload: async (
+      file: File,
+      extra?: { title?: string; category?: string; description?: string }
+    ): Promise<StudentGuidelineItem> => {
+      const formData = new FormData();
+      formData.append('file', file);
+      if (extra?.title) formData.append('title', extra.title);
+      if (extra?.category) formData.append('category', extra.category);
+      if (extra?.description) formData.append('description', extra.description);
+      return this.requestMultipart<StudentGuidelineItem>('/guidelines', formData);
+    },
+
+    remove: async (id: string): Promise<{ message: string; id: string }> => {
+      return this.request<{ message: string; id: string }>(`/guidelines/${id}`, { method: 'DELETE' });
+    },
+
+    download: (id: string, fallbackName = 'guideline.pdf'): Promise<void> => {
+      return this.downloadBinary(`/guidelines/${id}/download`, fallbackName);
     },
   };
 

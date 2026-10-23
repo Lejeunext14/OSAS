@@ -78,6 +78,8 @@ export function keyFromDocumentUrl(url: string): string {
   if (url.startsWith(bucketPrefix)) return url.slice(bucketPrefix.length);
   if (url.startsWith('/uploads/')) return url.slice('/uploads/'.length);
   if (url.startsWith('documents/')) return url;
+  if (url.startsWith('archive/')) return url;
+  if (url.startsWith('guidelines/')) return url;
   return url;
 }
 
@@ -114,6 +116,26 @@ export async function storeArchiveDocument(
 }
 
 export async function downloadArchiveDocument(url: string): Promise<Buffer> {
+  const storage = await resolveStorage();
+  return storage.download(keyFromDocumentUrl(url));
+}
+
+export function guidelineDocumentKey(fileName: string): string {
+  return `guidelines/${randomUUID()}-${sanitizeFileName(fileName)}`;
+}
+
+export async function storeGuidelineDocument(
+  fileName: string,
+  body: Buffer,
+  contentType?: string
+): Promise<StoredDocument> {
+  const safe = sanitizeFileName(fileName);
+  const storage = await resolveStorage();
+  const { url } = await storage.upload(guidelineDocumentKey(safe), body, contentType);
+  return { url, fileName: safe, storage: isDocStorageConfigured() ? 's3' : 'local' };
+}
+
+export async function downloadGuidelineDocument(url: string): Promise<Buffer> {
   const storage = await resolveStorage();
   return storage.download(keyFromDocumentUrl(url));
 }
