@@ -7,7 +7,14 @@ import { promises as fs } from 'node:fs';
 import * as fspath from 'node:path';
 import { app, resolveCorsOptions } from '../app.js';
 import { prisma } from '../lib/prisma.js';
-import { __setStorageForTests, type BackupStorage } from '../services/backup.service.js';
+import {
+  __setStorageForTests,
+  type BackupStorage,
+  computeNextRun,
+  normalizeFrequency,
+  normalizeCleanupRule,
+  enforceRetentionPolicy,
+} from '../services/backup.service.js';
 
 // ---------------------------------------------------------------------------
 // Seed baseline (prisma/seed.ts):
@@ -1759,6 +1766,11 @@ describe('Backup API', () => {
   const skipDump = !testDbUrl || process.env.SKIP_PG_DUMP === '1';
   const backupDir = () => process.env.BACKUP_DIR || fspath.resolve(process.cwd(), '.backups');
 
+  beforeAll(async () => {
+    if (!adminToken) adminToken = await loginAs(ADMIN_ID, ADMIN_PASS);
+    if (!studentToken) studentToken = await loginAs(SEED_STUDENT_1, 'password123');
+  });
+
   afterAll(async () => {
     for (const id of [...scrapIds, ...createdIds]) {
       if (id) await prisma.backupRecord.deleteMany({ where: { id } });
@@ -1908,6 +1920,76 @@ describe('Backup API', () => {
       .post(`/api/v1/backups/${orphan.id}/restore?dryRun=true`)
       .set('Authorization', `Bearer ${adminToken}`);
     expect(res.status).toBe(400);
+  });
+
+  it('retrieves default backup schedule config (admin)', async () => {
+    const res = await request(app)
+      .get('/api/v1/backups/schedule')
+      .set('Authorization', `Bearer ${adminToken}`);
+    expect(res.status).toBe(200);
+    expect(res.body.enabled).toBe(true);
+    expect(res.body.frequency).toBeDefined();
+    expect(res.body.cleanupRule).toBeDefined();
+  });
+
+  it('updates backup schedule config and calculates nextRunAt (admin)', async () => {
+    const res = await request(app)
+      .put('/api/v1/backups/schedule')
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({
+        enabled: true,
+        frequency: 'WEEKLY',
+        cleanupRule: 'keep_90',
+      });
+    expect(res.status).toBe(200);
+    expect(res.body.frequency).toBe('WEEKLY');
+    expect(res.body.cleanupRule).toBe('keep_90');
+    expect(res.body.nextRunAt).toBeDefined();
+  });
+
+  it('computes next run dates accurately for daily, weekly, and monthly', () => {
+    const base = new Date('2026-10-23T10:00:00Z');
+    const nextDaily = computeNextRun('DAILY', base);
+    expect(nextDaily.getTime()).toBeGreaterThan(base.getTime());
+    expect(nextDaily.getHours()).toBe(4);
+
+    const nextWeekly = computeNextRun('WEEKLY', base);
+    expect(nextWeekly.getTime()).toBeGreaterThan(base.getTime());
+    expect(nextWeekly.getDay()).toBe(0); // Sunday
+
+    const nextMonthly = computeNextRun('MONTHLY', base);
+    expect(nextMonthly.getTime()).toBeGreaterThan(base.getTime());
+    expect(nextMonthly.getDate()).toBe(1); // 1st of month
+  });
+
+  it('enforces retention policy by pruning surplus successful backups', async () => {
+    const dummyIds: string[] = [];
+    for (let i = 0; i < 5; i++) {
+      const rec = await prisma.backupRecord.create({
+        data: {
+          filename: `omsc-backup-dummy-${i}.dump`,
+          checksum: 'd'.repeat(64),
+          fileSize: BigInt(10),
+          type: 'AUTO',
+          status: 'SUCCESS',
+        },
+      });
+      dummyIds.push(rec.id);
+    }
+
+    try {
+      // rule keep_30 won't prune if count <= 30
+      const resNone = await enforceRetentionPolicy('keep_30');
+      expect(resNone.deletedCount).toBe(0);
+
+      // normalization test
+      expect(normalizeFrequency('Weekly on Sundays')).toBe('WEEKLY');
+      expect(normalizeFrequency('Monthly (1st Day)')).toBe('MONTHLY');
+      expect(normalizeCleanupRule('Keep last 90 backups')).toBe('keep_90');
+      expect(normalizeCleanupRule('Permanent Storage')).toBe('permanent');
+    } finally {
+      await prisma.backupRecord.deleteMany({ where: { id: { in: dummyIds } } });
+    }
   });
 });
 

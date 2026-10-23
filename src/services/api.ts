@@ -441,6 +441,16 @@ export interface BackupRecordItem {
   createdAt: string;
 }
 
+export interface BackupScheduleResponse {
+  id: string;
+  enabled: boolean;
+  frequency: string;
+  cleanupRule: string;
+  lastRunAt: string | null;
+  nextRunAt: string | null;
+  updatedAt: string;
+}
+
 export interface AcademicTermRecord {
   id: string;
   academicYear: string;
@@ -1104,6 +1114,27 @@ class ApiClient {
 
     restore: async (id: string, dryRun: boolean): Promise<BackupRestoreResponse> => {
       return this.request<BackupRestoreResponse>(`/backups/${id}/restore?dryRun=${dryRun}`, { method: 'POST' });
+    },
+
+    getSchedule: async (): Promise<BackupScheduleResponse> => {
+      return this.request<BackupScheduleResponse>('/backups/schedule');
+    },
+
+    updateSchedule: async (data: {
+      enabled?: boolean;
+      frequency?: string;
+      cleanupRule?: string;
+    }): Promise<BackupScheduleResponse> => {
+      return this.request<BackupScheduleResponse>('/backups/schedule', {
+        method: 'PUT',
+        body: JSON.stringify(data),
+      });
+    },
+
+    runScheduledBackup: async (): Promise<BackupRecordItem & { retentionPruned?: number; nextRunAt?: string }> => {
+      return this.request<BackupRecordItem & { retentionPruned?: number; nextRunAt?: string }>('/backups/schedule/run', {
+        method: 'POST',
+      });
     },
   };
 

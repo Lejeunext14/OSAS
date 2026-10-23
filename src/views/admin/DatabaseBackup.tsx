@@ -35,6 +35,18 @@ const formatDate = (iso: string): string => {
 const shortChecksum = (checksum: string): string =>
     checksum ? `${checksum.slice(0, 32)}…` : "—";
 
+const frequencyLabels: Record<string, string> = {
+    DAILY: "Daily at 4:00 AM",
+    WEEKLY: "Weekly on Sundays",
+    MONTHLY: "Monthly (1st Day)",
+};
+
+const cleanupLabels: Record<string, string> = {
+    keep_30: "Keep last 30 backups",
+    keep_90: "Keep last 90 backups",
+    permanent: "Permanent Storage",
+};
+
 const DatabaseBackup: React.FC = () => {
     const toast = useToast();
     const [records, setRecords] = useState<BackupRecordItem[]>([]);
@@ -50,12 +62,36 @@ const DatabaseBackup: React.FC = () => {
     const [restoreError, setRestoreError] = useState<string | null>(null);
     const [restoreMessage, setRestoreMessage] = useState<string | null>(null);
 
+    // Schedule state
+    const [scheduleFrequency, setScheduleFrequency] = useState("DAILY");
+    const [scheduleCleanup, setScheduleCleanup] = useState("keep_30");
+    const [scheduleEnabled, setScheduleEnabled] = useState(true);
+    const [scheduleNextRun, setScheduleNextRun] = useState<string | null>(null);
+    const [isSavingSchedule, setIsSavingSchedule] = useState(false);
+    const [isRunningSchedule, setIsRunningSchedule] = useState(false);
+    const [scheduleError, setScheduleError] = useState<string | null>(null);
+
+    const loadSchedule = async () => {
+        try {
+            const sched = await api.backups.getSchedule();
+            setScheduleFrequency(sched.frequency);
+            setScheduleCleanup(sched.cleanupRule);
+            setScheduleEnabled(sched.enabled);
+            setScheduleNextRun(sched.nextRunAt);
+        } catch (err) {
+            console.warn("Could not load backup schedule:", err);
+        }
+    };
+
     useEffect(() => {
         const loadRecords = async () => {
             setLoading(true);
             setLoadError(null);
             try {
-                const list = await api.backups.list();
+                const [list] = await Promise.all([
+                    api.backups.list(),
+                    loadSchedule(),
+                ]);
                 setRecords(list);
             } catch (err) {
                 setLoadError(err instanceof Error ? err.message : "Could not load backup history");
@@ -87,6 +123,42 @@ const DatabaseBackup: React.FC = () => {
             setBackupError(err instanceof Error ? err.message : "Backup failed");
         } finally {
             setIsBackingUp(false);
+        }
+    };
+
+    const handleSaveSchedule = async () => {
+        setIsSavingSchedule(true);
+        setScheduleError(null);
+        try {
+            const updated = await api.backups.updateSchedule({
+                frequency: scheduleFrequency,
+                cleanupRule: scheduleCleanup,
+                enabled: scheduleEnabled,
+            });
+            setScheduleNextRun(updated.nextRunAt);
+            setScheduleEnabled(updated.enabled);
+            setShowScheduleModal(false);
+            toast.success("Schedule Saved", "Automatic backup settings have been updated");
+            await refreshRecords();
+        } catch (err) {
+            setScheduleError(err instanceof Error ? err.message : "Failed to save schedule settings");
+        } finally {
+            setIsSavingSchedule(false);
+        }
+    };
+
+    const handleTriggerSchedule = async () => {
+        setIsRunningSchedule(true);
+        setScheduleError(null);
+        try {
+            await api.backups.runScheduledBackup();
+            await refreshRecords();
+            await loadSchedule();
+            toast.success("Automated Backup Executed", "A scheduled snapshot was run and retention checked");
+        } catch (err) {
+            setScheduleError(err instanceof Error ? err.message : "Failed to run scheduled backup");
+        } finally {
+            setIsRunningSchedule(false);
         }
     };
 
@@ -183,7 +255,11 @@ const DatabaseBackup: React.FC = () => {
                             <Clock3 size={24} />
                         </div>
                         <h3 className="text-lg font-black text-gray-900 dark:text-gray-100 uppercase tracking-tight mb-2">Scheduled Backups</h3>
-                        <p className="text-sm text-gray-500 dark:text-gray-400 leading-relaxed mb-6">Set up automatic backups to keep data secure daily.</p>
+                        <p className="text-sm text-gray-500 dark:text-gray-400 leading-relaxed mb-6">
+                            {scheduleEnabled
+                                ? `${frequencyLabels[scheduleFrequency] || scheduleFrequency} • ${cleanupLabels[scheduleCleanup] || scheduleCleanup}`
+                                : "Automated backups are currently disabled."}
+                        </p>
                         <div className="flex items-center gap-2 text-[10px] font-black text-blue-600 dark:text-blue-400 uppercase tracking-widest group-hover:gap-4 transition-all">
                             Configure <ArrowRight size={14} />
                         </div>
@@ -345,34 +421,86 @@ const DatabaseBackup: React.FC = () => {
 
             <CustomModal
                 show={showScheduleModal}
-                onClose={() => setShowScheduleModal(false)}
+                onClose={() => !isSavingSchedule && setShowScheduleModal(false)}
                 title="Automatic Backups"
                 subtitle="Scheduled Protection"
                 icon={Clock3}
             >
                 <div className="space-y-8 text-left">
+                    {/* Enable Toggle */}
+                    <div className="flex items-center justify-between p-5 rounded-2xl bg-gray-50 dark:bg-gray-800 border border-gray-100 dark:border-gray-700">
+                        <div>
+                            <p className="text-sm font-black text-gray-900 dark:text-gray-100 uppercase tracking-tight">Enable Scheduled Backups</p>
+                            <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">Automatically create snapshots according to schedule</p>
+                        </div>
+                        <label className="relative inline-flex items-center cursor-pointer">
+                            <input
+                                type="checkbox"
+                                checked={scheduleEnabled}
+                                onChange={(e) => setScheduleEnabled(e.target.checked)}
+                                className="sr-only peer"
+                            />
+                            <div className="w-11 h-6 bg-gray-200 peer-focus:outline-none rounded-full peer dark:bg-gray-700 peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all dark:border-gray-600 peer-checked:bg-primary-900"></div>
+                        </label>
+                    </div>
+
                     <div className="space-y-4">
                         <Label className="text-[10px] font-black uppercase tracking-[0.2em] text-gray-400 dark:text-gray-500 ml-1">Frequency</Label>
-                        <Select className="[&>div>select]:rounded-2xl dark:[&>div>select]:bg-gray-800 dark:[&>div>select]:border-gray-700 [&>div>select]:font-bold [&>div>select]:p-4" defaultValue="Daily at 4:00 AM">
-                            <option>Daily at 4:00 AM</option>
-                            <option>Weekly on Sundays</option>
-                            <option>Monthly (1st Day)</option>
+                        <Select
+                            value={scheduleFrequency}
+                            onChange={(e) => setScheduleFrequency(e.target.value)}
+                            className="[&>div>select]:rounded-2xl dark:[&>div>select]:bg-gray-800 dark:[&>div>select]:border-gray-700 [&>div>select]:font-bold [&>div>select]:p-4"
+                        >
+                            <option value="DAILY">Daily at 4:00 AM</option>
+                            <option value="WEEKLY">Weekly on Sundays</option>
+                            <option value="MONTHLY">Monthly (1st Day)</option>
                         </Select>
                     </div>
+
                     <div className="space-y-4">
                         <Label className="text-[10px] font-black uppercase tracking-[0.2em] text-gray-400 dark:text-gray-500 ml-1">Cleanup Rules</Label>
-                        <Select className="[&>div>select]:rounded-2xl dark:[&>div>select]:bg-gray-800 dark:[&>div>select]:border-gray-700 [&>div>select]:font-bold [&>div>select]:p-4" defaultValue="Keep last 30 backups">
-                            <option>Keep last 30 backups</option>
-                            <option>Keep last 90 backups</option>
-                            <option>Permanent Storage</option>
+                        <Select
+                            value={scheduleCleanup}
+                            onChange={(e) => setScheduleCleanup(e.target.value)}
+                            className="[&>div>select]:rounded-2xl dark:[&>div>select]:bg-gray-800 dark:[&>div>select]:border-gray-700 [&>div>select]:font-bold [&>div>select]:p-4"
+                        >
+                            <option value="keep_30">Keep last 30 backups</option>
+                            <option value="keep_90">Keep last 90 backups</option>
+                            <option value="permanent">Permanent Storage</option>
                         </Select>
                     </div>
-                    <Button 
-                        className="w-full bg-primary-900 hover:bg-black rounded-2xl uppercase text-[10px] font-black tracking-widest shadow-lg h-14"
-                        onClick={() => setShowScheduleModal(false)}
-                    >
-                        Save Settings
-                    </Button>
+
+                    {scheduleNextRun && scheduleEnabled ? (
+                        <div className="p-4 rounded-xl bg-blue-50 dark:bg-blue-900/20 text-blue-700 dark:text-blue-300 text-xs font-semibold flex items-center justify-between">
+                            <span>Next Automated Run:</span>
+                            <span className="font-mono font-bold">{formatDate(scheduleNextRun)}</span>
+                        </div>
+                    ) : null}
+
+                    {scheduleError ? (
+                        <div className="flex items-center gap-3 text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-900/10 rounded-2xl px-5 py-4">
+                            <AlertTriangle size={18} />
+                            <p className="text-xs font-bold">{scheduleError}</p>
+                        </div>
+                    ) : null}
+
+                    <div className="flex gap-4">
+                        <Button 
+                            color="gray"
+                            disabled={isSavingSchedule || isRunningSchedule}
+                            onClick={handleTriggerSchedule}
+                            className="flex-1 rounded-2xl border-none bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-200 uppercase text-[10px] font-black tracking-widest h-14"
+                        >
+                            {isRunningSchedule ? "Running..." : "Test Run Now"}
+                        </Button>
+                        <Button 
+                            disabled={isSavingSchedule || isRunningSchedule}
+                            className="flex-1 bg-primary-900 hover:bg-black rounded-2xl uppercase text-[10px] font-black tracking-widest shadow-lg h-14"
+                            onClick={handleSaveSchedule}
+                        >
+                            {isSavingSchedule ? "Saving..." : "Save Settings"}
+                        </Button>
+                    </div>
                 </div>
             </CustomModal>
 

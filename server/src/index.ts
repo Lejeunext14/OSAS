@@ -1,5 +1,6 @@
 import { app } from './app.js';
 import { syncTermsOnStartup } from './services/termScheduler.service.js';
+import { initBackupScheduler } from './services/backup.service.js';
 
 const PORT = Number(process.env.PORT) || 5000;
 
@@ -27,3 +28,6 @@ syncTermsOnStartup().then(({ advanced }) => {
     );
   }
 });
+
+// Initialize automatic backup scheduler
+initBackupScheduler();

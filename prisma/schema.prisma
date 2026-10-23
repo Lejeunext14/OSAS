@@ -301,6 +301,18 @@ model BackupRecord {
   @@map("backup_records")
 }
 
+model BackupSchedule {
+  id          String    @id @default("default")
+  enabled     Boolean   @default(true)
+  frequency   String    @default("DAILY")
+  cleanupRule String    @default("keep_30")
+  lastRunAt   DateTime?
+  nextRunAt   DateTime?
+  updatedAt   DateTime  @updatedAt
+
+  @@map("backup_schedules")
+}
+
 model ArchiveDocument {
   id             String        @id @default(uuid())
   uploadedById   String

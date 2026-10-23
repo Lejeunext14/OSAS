@@ -59,6 +59,7 @@ function toJson(records: Array<{ fileSize: bigint | number; [k: string]: unknown
 export interface BackupStorage {
   upload(key: string, body: Buffer, contentType?: string): Promise<unknown>;
   download(key: string): Promise<Buffer>;
+  delete?(key: string): Promise<unknown>;
 }
 
 export function storageKey(filename: string): string {
@@ -70,7 +71,7 @@ export function isObjectStorageConfigured(env: NodeJS.ProcessEnv = process.env):
 }
 
 async function createNeonStorage(): Promise<BackupStorage> {
-  const { S3Client, PutObjectCommand, GetObjectCommand } = await import('@aws-sdk/client-s3');
+  const { S3Client, PutObjectCommand, GetObjectCommand, DeleteObjectCommand } = await import('@aws-sdk/client-s3');
   const bucket = process.env.AWS_S3_BUCKET as string;
   const s3 = new S3Client({ forcePathStyle: true });
   return {
@@ -80,6 +81,9 @@ async function createNeonStorage(): Promise<BackupStorage> {
     download: async (key) => {
       const res = await s3.send(new GetObjectCommand({ Bucket: bucket, Key: key }));
       return Buffer.from((await res.Body?.transformToByteArray()) ?? new Uint8Array(0));
+    },
+    delete: async (key) => {
+      await s3.send(new DeleteObjectCommand({ Bucket: bucket, Key: key }));
     },
   };
 }
@@ -101,7 +105,7 @@ export async function listBackups(): Promise<BackupResult> {
   return { ok: true, status: 200, data: toJson(records) };
 }
 
-export async function createManualBackup(): Promise<BackupResult> {
+export async function createBackup(type: BackupType = BackupType.MANUAL): Promise<BackupResult> {
   const dir = backupDir();
   await fs.mkdir(dir, { recursive: true });
 
@@ -114,7 +118,8 @@ export async function createManualBackup(): Promise<BackupResult> {
     .toISOString()
     .replace(/[:.]/g, '-')
     .slice(0, 19);
-  const filename = `omsc-backup-${timestamp}.dump`;
+  const prefix = type === BackupType.AUTO ? 'omsc-backup-auto' : 'omsc-backup';
+  const filename = `${prefix}-${timestamp}.dump`;
   const filePath = fspath.join(dir, filename);
 
   try {
@@ -132,7 +137,7 @@ export async function createManualBackup(): Promise<BackupResult> {
         filename,
         checksum,
         fileSize: BigInt(data.length),
-        type: BackupType.MANUAL,
+        type,
         status: BackupStatus.SUCCESS,
       },
     });
@@ -150,7 +155,7 @@ export async function createManualBackup(): Promise<BackupResult> {
           filename,
           checksum: '',
           fileSize: BigInt(0),
-          type: BackupType.MANUAL,
+          type,
           status: BackupStatus.FAILED,
         },
       });
@@ -159,7 +164,7 @@ export async function createManualBackup(): Promise<BackupResult> {
     }
     const message = error instanceof Error ? error.message : String(error);
     const isBinaryMissing = message.includes('ENOENT');
-    console.error('Manual backup failed:', message);
+    console.error(`${type} backup failed:`, message);
     return {
       ok: false,
       status: isBinaryMissing ? 503 : 500,
@@ -167,6 +172,248 @@ export async function createManualBackup(): Promise<BackupResult> {
     };
   }
 }
+
+export async function createManualBackup(): Promise<BackupResult> {
+  return createBackup(BackupType.MANUAL);
+}
+
+export async function createAutoBackup(): Promise<BackupResult> {
+  return createBackup(BackupType.AUTO);
+}
+
+// ---------------------------------------------------------------------------
+// Schedule & Retention Management
+// ---------------------------------------------------------------------------
+
+export function normalizeFrequency(freq?: string): 'DAILY' | 'WEEKLY' | 'MONTHLY' {
+  const upper = (freq || '').toUpperCase();
+  if (upper.includes('WEEK')) return 'WEEKLY';
+  if (upper.includes('MONTH')) return 'MONTHLY';
+  return 'DAILY';
+}
+
+export function normalizeCleanupRule(rule?: string): 'keep_30' | 'keep_90' | 'permanent' {
+  const lower = (rule || '').toLowerCase();
+  if (lower.includes('90')) return 'keep_90';
+  if (lower.includes('perm')) return 'permanent';
+  return 'keep_30';
+}
+
+export function computeNextRun(frequency: string, fromDate = new Date()): Date {
+  const norm = normalizeFrequency(frequency);
+  const next = new Date(fromDate);
+  next.setSeconds(0, 0);
+
+  if (norm === 'DAILY') {
+    next.setHours(4, 0, 0, 0);
+    if (next <= fromDate) {
+      next.setDate(next.getDate() + 1);
+    }
+  } else if (norm === 'WEEKLY') {
+    next.setHours(4, 0, 0, 0);
+    const day = next.getDay();
+    const daysUntilSunday = (7 - day) % 7;
+    if (daysUntilSunday === 0 && next <= fromDate) {
+      next.setDate(next.getDate() + 7);
+    } else {
+      next.setDate(next.getDate() + (daysUntilSunday === 0 ? 0 : daysUntilSunday));
+      if (next <= fromDate) {
+        next.setDate(next.getDate() + 7);
+      }
+    }
+  } else if (norm === 'MONTHLY') {
+    next.setDate(1);
+    next.setHours(4, 0, 0, 0);
+    if (next <= fromDate) {
+      next.setMonth(next.getMonth() + 1);
+    }
+  }
+  return next;
+}
+
+export async function enforceRetentionPolicy(cleanupRule: string): Promise<{ deletedCount: number }> {
+  const rule = normalizeCleanupRule(cleanupRule);
+  let keepCount: number | null = null;
+  if (rule === 'keep_30') keepCount = 30;
+  else if (rule === 'keep_90') keepCount = 90;
+  else if (rule === 'permanent') return { deletedCount: 0 };
+
+  if (keepCount === null) return { deletedCount: 0 };
+
+  const successful = await prisma.backupRecord.findMany({
+    where: { status: BackupStatus.SUCCESS },
+    orderBy: { createdAt: 'desc' },
+  });
+
+  if (successful.length <= keepCount) {
+    return { deletedCount: 0 };
+  }
+
+  const toDelete = successful.slice(keepCount);
+  const storage = await resolveStorage();
+  const dir = backupDir();
+
+  for (const b of toDelete) {
+    try {
+      await fs.rm(fspath.join(dir, b.filename), { force: true });
+    } catch {
+      // ignore
+    }
+    if (storage && typeof storage.delete === 'function') {
+      try {
+        await storage.delete(storageKey(b.filename));
+      } catch {
+        // ignore
+      }
+    }
+    try {
+      await prisma.backupRecord.delete({ where: { id: b.id } });
+    } catch {
+      // ignore
+    }
+  }
+
+  return { deletedCount: toDelete.length };
+}
+
+export async function getBackupSchedule(): Promise<{
+  id: string;
+  enabled: boolean;
+  frequency: string;
+  cleanupRule: string;
+  lastRunAt: Date | null;
+  nextRunAt: Date | null;
+  updatedAt: Date;
+}> {
+  let schedule = await prisma.backupSchedule.findUnique({ where: { id: 'default' } });
+  if (!schedule) {
+    const nextRun = computeNextRun('DAILY');
+    schedule = await prisma.backupSchedule.create({
+      data: {
+        id: 'default',
+        enabled: true,
+        frequency: 'DAILY',
+        cleanupRule: 'keep_30',
+        nextRunAt: nextRun,
+      },
+    });
+  }
+  return schedule;
+}
+
+export async function updateBackupSchedule(params: {
+  enabled?: boolean;
+  frequency?: string;
+  cleanupRule?: string;
+}): Promise<BackupResult> {
+  const current = await getBackupSchedule();
+  const freq = params.frequency !== undefined ? normalizeFrequency(params.frequency) : current.frequency;
+  const rule = params.cleanupRule !== undefined ? normalizeCleanupRule(params.cleanupRule) : current.cleanupRule;
+  const enabled = params.enabled !== undefined ? Boolean(params.enabled) : current.enabled;
+
+  const nextRun = enabled ? computeNextRun(freq) : null;
+
+  const updated = await prisma.backupSchedule.update({
+    where: { id: 'default' },
+    data: {
+      enabled,
+      frequency: freq,
+      cleanupRule: rule,
+      nextRunAt: nextRun,
+    },
+  });
+
+  try {
+    await enforceRetentionPolicy(rule);
+  } catch (err) {
+    console.warn('Retention check on schedule update failed:', err);
+  }
+
+  return { ok: true, status: 200, data: updated };
+}
+
+export async function runScheduledBackupJob(): Promise<BackupResult> {
+  const schedule = await getBackupSchedule();
+  if (!schedule.enabled) {
+    return { ok: false, status: 400, error: 'Scheduled backups are currently disabled' };
+  }
+
+  const result = await createBackup(BackupType.AUTO);
+  if (!result.ok) {
+    return result;
+  }
+
+  let deletedCount = 0;
+  try {
+    const ret = await enforceRetentionPolicy(schedule.cleanupRule);
+    deletedCount = ret.deletedCount;
+  } catch (err) {
+    console.warn('Retention enforcement error after auto backup:', err);
+  }
+
+  const now = new Date();
+  const nextRun = computeNextRun(schedule.frequency, now);
+
+  await prisma.backupSchedule.update({
+    where: { id: 'default' },
+    data: {
+      lastRunAt: now,
+      nextRunAt: nextRun,
+    },
+  });
+
+  return {
+    ok: true,
+    status: 201,
+    data: {
+      ...(typeof result.data === 'object' && result.data !== null ? result.data : {}),
+      retentionPruned: deletedCount,
+      nextRunAt: nextRun,
+    },
+  };
+}
+
+export async function checkAndRunDueBackup(): Promise<{ executed: boolean; reason?: string }> {
+  try {
+    const schedule = await getBackupSchedule();
+    if (!schedule.enabled) {
+      return { executed: false, reason: 'disabled' };
+    }
+
+    const now = new Date();
+    if (!schedule.nextRunAt || schedule.nextRunAt <= now) {
+      console.log(`⏰ Scheduled backup due. Running automated snapshot...`);
+      const res = await runScheduledBackupJob();
+      return { executed: res.ok, reason: res.ok ? 'completed' : 'failed' };
+    }
+    return { executed: false, reason: 'not_due' };
+  } catch (err) {
+    console.error('Check and run due backup error:', err);
+    return { executed: false, reason: 'error' };
+  }
+}
+
+let schedulerTimer: NodeJS.Timeout | null = null;
+export function initBackupScheduler(intervalMs = 60_000): void {
+  if (schedulerTimer) return;
+  checkAndRunDueBackup().catch((e) => console.error('Initial backup check error:', e));
+
+  schedulerTimer = setInterval(() => {
+    checkAndRunDueBackup().catch((e) => console.error('Interval backup check error:', e));
+  }, intervalMs);
+
+  if (typeof schedulerTimer.unref === 'function') {
+    schedulerTimer.unref();
+  }
+}
+
+export function stopBackupScheduler(): void {
+  if (schedulerTimer) {
+    clearInterval(schedulerTimer);
+    schedulerTimer = null;
+  }
+}
+
 
 export async function restoreBackup(id: string, dryRun: boolean): Promise<BackupResult> {
   const record = await prisma.backupRecord.findUnique({ where: { id } });
