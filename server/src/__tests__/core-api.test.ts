@@ -1961,6 +1961,150 @@ describe('Calendar API', () => {
       .set('Authorization', `Bearer ${studentToken}`);
     expect(studentRes.status).toBe(403);
   });
+
+  it('auto-clears associated clearance requirement when attendance is marked PRESENT for a mandatory event', async () => {
+    const studentUser = await prisma.user.findFirst({ where: { loginId: SEED_STUDENT_1 } });
+    expect(studentUser).toBeTruthy();
+    const studentId = studentUser!.id;
+
+    const activeTerm = await prisma.academicTerm.findFirst({ where: { isActive: true } });
+    expect(activeTerm).toBeTruthy();
+    const reqDef = await prisma.requirementDefinition.findFirst({ where: { code: 'req_handbook' } });
+    expect(reqDef).toBeTruthy();
+
+    await prisma.studentRequirement.upsert({
+      where: {
+        studentId_requirementId_termId: {
+          studentId,
+          requirementId: reqDef!.id,
+          termId: activeTerm!.id,
+        },
+      },
+      create: {
+        studentId,
+        requirementId: reqDef!.id,
+        termId: activeTerm!.id,
+        status: 'PENDING',
+      },
+      update: {
+        status: 'PENDING',
+        verifiedAt: null,
+      },
+    });
+
+    const eventRes = await request(app)
+      .post('/api/v1/calendar/events')
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({
+        title: 'Student Handbook Orientation',
+        time: '02:00 PM',
+        location: 'Gymnasium',
+        date: '2027-08-15T14:00:00Z',
+        type: 'MANDATORY',
+        requirementId: reqDef!.id,
+      });
+    expect(eventRes.status).toBe(201);
+    const eventId = (eventRes.body as { id: string }).id;
+    expect((eventRes.body as { requirementId: string }).requirementId).toBe(reqDef!.id);
+
+    const attRes = await request(app)
+      .post(`/api/v1/calendar/events/${eventId}/attendance`)
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({ studentId: SEED_STUDENT_1, status: 'PRESENT' });
+    expect(attRes.status).toBe(201);
+
+    const studentReq = await prisma.studentRequirement.findUnique({
+      where: {
+        studentId_requirementId_termId: {
+          studentId,
+          requirementId: reqDef!.id,
+          termId: activeTerm!.id,
+        },
+      },
+    });
+    expect(studentReq).toBeTruthy();
+    expect(studentReq!.status).toBe('CLEARED');
+    expect(studentReq!.verifiedAt).toBeTruthy();
+    expect(studentReq!.remarks).toContain('Auto-cleared via attendance for mandatory event');
+
+    const autoClearAudit = await prisma.auditLog.findFirst({
+      where: {
+        action: 'REQUIREMENT_AUTO_CLEARED_ATTENDANCE',
+        targetEntity: 'StudentRequirement',
+      },
+      orderBy: { createdAt: 'desc' },
+    });
+    expect(autoClearAudit).toBeTruthy();
+
+    await prisma.eventAttendance.deleteMany({ where: { eventId } });
+    await prisma.calendarEvent.delete({ where: { id: eventId } });
+  });
+
+  it('auto-clears clearance requirements in batch attendance import / submission', async () => {
+    const studentUser = await prisma.user.findFirst({ where: { loginId: SEED_STUDENT_1 } });
+    expect(studentUser).toBeTruthy();
+    const studentId = studentUser!.id;
+
+    const activeTerm = await prisma.academicTerm.findFirst({ where: { isActive: true } });
+    const reqDef = await prisma.requirementDefinition.findFirst({ where: { code: 'req_valid_id' } });
+    expect(activeTerm && reqDef).toBeTruthy();
+
+    await prisma.studentRequirement.upsert({
+      where: {
+        studentId_requirementId_termId: {
+          studentId,
+          requirementId: reqDef!.id,
+          termId: activeTerm!.id,
+        },
+      },
+      create: {
+        studentId,
+        requirementId: reqDef!.id,
+        termId: activeTerm!.id,
+        status: 'PENDING',
+      },
+      update: {
+        status: 'PENDING',
+        verifiedAt: null,
+      },
+    });
+
+    const eventRes = await request(app)
+      .post('/api/v1/calendar/events')
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({
+        title: 'ID Validation Drive',
+        time: '09:00 AM',
+        location: 'Registrar Hall',
+        date: '2027-08-20T09:00:00Z',
+        type: 'MANDATORY',
+        requirementId: reqDef!.id,
+      });
+    expect(eventRes.status).toBe(201);
+    const eventId = (eventRes.body as { id: string }).id;
+
+    const batchRes = await request(app)
+      .post(`/api/v1/calendar/events/${eventId}/attendance`)
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({
+        attendees: [{ studentId: SEED_STUDENT_1, status: 'PRESENT' }],
+      });
+    expect(batchRes.status).toBe(201);
+
+    const studentReq = await prisma.studentRequirement.findUnique({
+      where: {
+        studentId_requirementId_termId: {
+          studentId,
+          requirementId: reqDef!.id,
+          termId: activeTerm!.id,
+        },
+      },
+    });
+    expect(studentReq!.status).toBe('CLEARED');
+
+    await prisma.eventAttendance.deleteMany({ where: { eventId } });
+    await prisma.calendarEvent.delete({ where: { id: eventId } });
+  });
 });
 
 describe('Clearance Slip API', () => {

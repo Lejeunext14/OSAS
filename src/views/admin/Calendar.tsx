@@ -14,7 +14,7 @@ import {
 } from "lucide-react";
 import CustomModal from "../../components/shared/CustomModal";
 import AttendanceImportModal from "../../components/shared/AttendanceImportModal";
-import { api, type CalendarEventItem } from "../../services/api";
+import { api, type CalendarEventItem, type RequirementDefinitionItem } from "../../services/api";
 import { useAuth } from "../../context/AuthContext";
 import { useToast } from "../../context/ToastContext";
 
@@ -45,18 +45,26 @@ interface EventForm {
     location: string;
     date: string;
     type: string;
+    requirementId?: string;
 }
 
 const emptyForm = (): EventForm => {
     const today = new Date();
     const iso = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, "0")}-${String(today.getDate()).padStart(2, "0")}`;
-    return { title: "", time: "09:00", location: "", date: iso, type: "MANDATORY" };
+    return { title: "", time: "09:00", location: "", date: iso, type: "MANDATORY", requirementId: "" };
 };
 
 const formFromEvent = (event: CalendarEventItem): EventForm => {
     const d = new Date(event.date);
     const iso = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-    return { title: event.title, time: event.time, location: event.location, date: iso, type: event.type };
+    return {
+        title: event.title,
+        time: event.time,
+        location: event.location,
+        date: iso,
+        type: event.type,
+        requirementId: event.requirementId || "",
+    };
 };
 
 const Calendar: React.FC = () => {
@@ -80,6 +88,13 @@ const Calendar: React.FC = () => {
     const [formError, setFormError] = useState<string | null>(null);
     const [actionError, setActionError] = useState<string | null>(null);
     const [importEvent, setImportEvent] = useState<CalendarEventItem | null>(null);
+    const [requirementDefs, setRequirementDefs] = useState<RequirementDefinitionItem[]>([]);
+
+    useEffect(() => {
+        if (user?.role === "Admin") {
+            api.settings.getRequirements().then(setRequirementDefs).catch(() => {});
+        }
+    }, [user?.role]);
 
     useEffect(() => {
         const load = async () => {
@@ -145,7 +160,11 @@ const Calendar: React.FC = () => {
         setSaving(true);
         setFormError(null);
         try {
-            const payload = { ...form, type: isOrg ? "ORGANIZATION" : (form.type || "MANDATORY") };
+            const payload = {
+                ...form,
+                type: isOrg ? "ORGANIZATION" : (form.type || "MANDATORY"),
+                requirementId: form.type === "MANDATORY" && form.requirementId ? form.requirementId : null,
+            };
             if (editingEvent) {
                 await api.calendar.updateEvent(editingEvent.id, payload);
                 toast.success("Event Updated", form.title);
@@ -339,10 +358,15 @@ const Calendar: React.FC = () => {
                                                 <MapPin size={12} /> {event.location}
                                             </div>
                                         </div>
-                                        <div className="mt-3">
+                                        <div className="mt-3 flex flex-wrap gap-2 items-center">
                                             <Badge color="info" size="sm" className="rounded-md uppercase text-[8px] font-black tracking-widest px-2 py-0.5">
                                                 {event.type.replaceAll('_', ' ')}
                                             </Badge>
+                                            {event.requirement ? (
+                                                <Badge color="success" size="sm" className="rounded-md uppercase text-[8px] font-black tracking-widest px-2 py-0.5">
+                                                    Auto-clears: {event.requirement.name}
+                                                </Badge>
+                                            ) : null}
                                         </div>
                                     </div>
                                 ))}
@@ -413,6 +437,24 @@ const Calendar: React.FC = () => {
                                 </div>
                             ) : null}
                         </div>
+                        {canManage && !isOrg && form.type === "MANDATORY" ? (
+                            <div className="space-y-3">
+                                <Label className="text-[10px] font-black uppercase tracking-widest text-gray-400 ml-1">
+                                    Associated Clearance Requirement (Auto-clears on Present)
+                                </Label>
+                                <Select
+                                    value={form.requirementId || ""}
+                                    onChange={(e) => setForm({ ...form, requirementId: e.target.value })}
+                                >
+                                    <option value="">None (Attendance only)</option>
+                                    {requirementDefs.map((req) => (
+                                        <option key={req.id} value={req.id}>
+                                            {req.name} ({req.code})
+                                        </option>
+                                    ))}
+                                </Select>
+                            </div>
+                        ) : null}
                         <div className="grid grid-cols-2 gap-6">
                             <div className="space-y-3">
                                 <Label className="text-[10px] font-black uppercase tracking-widest text-gray-400 ml-1">Date</Label>

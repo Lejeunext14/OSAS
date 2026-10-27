@@ -5,6 +5,7 @@ import { prisma } from '../lib/prisma.js';
 import { authenticateToken, requireRoles } from '../middleware/auth.middleware.js';
 import { UserRole, CalendarEventType, AttendanceStatus, Prisma } from '@prisma/client';
 import { computeAttendanceCompliance, type AttendanceComplianceResult } from '../services/attendance.service.js';
+import { RuleEngineService } from '../services/ruleEngine.service.js';
 
 export const calendarRouter = Router();
 
@@ -267,6 +268,11 @@ calendarRouter.get('/', authenticateToken, async (req: Request, res: Response) =
 
     const events = await prisma.calendarEvent.findMany({
       where,
+      include: {
+        requirement: {
+          select: { id: true, code: true, name: true },
+        },
+      },
       orderBy: { date: 'asc' },
     });
     res.json(events);
@@ -283,7 +289,7 @@ calendarRouter.post(
   requireRoles(UserRole.ADMIN, UserRole.ORGANIZATION),
   async (req: Request, res: Response) => {
     try {
-      const { title, time, location, date, type, color, orgId, termId } = req.body;
+      const { title, time, location, date, type, color, orgId, termId, requirementId } = req.body;
 
       if (!title || !time || !location || date === undefined) {
         res.status(400).json({ error: 'title, time, location, and date are required' });
@@ -346,6 +352,18 @@ calendarRouter.post(
         resolvedTermId = activeTerm?.id ?? null;
       }
 
+      let resolvedRequirementId: string | null = null;
+      if (requirementId) {
+        const reqDef = await prisma.requirementDefinition.findUnique({
+          where: { id: String(requirementId) },
+        });
+        if (!reqDef) {
+          res.status(400).json({ error: 'Invalid requirementId' });
+          return;
+        }
+        resolvedRequirementId = reqDef.id;
+      }
+
       const created = await prisma.calendarEvent.create({
         data: {
           title: String(title),
@@ -356,6 +374,12 @@ calendarRouter.post(
           color: color ? String(color) : DEFAULT_COLORS[resolvedType],
           orgId: resolvedOrgId,
           termId: resolvedTermId,
+          requirementId: resolvedRequirementId,
+        },
+        include: {
+          requirement: {
+            select: { id: true, code: true, name: true },
+          },
         },
       });
 
@@ -400,7 +424,7 @@ calendarRouter.patch(
         return;
       }
 
-      const { title, time, location, date, type, color, orgId } = req.body;
+      const { title, time, location, date, type, color, orgId, requirementId } = req.body;
       const data: Prisma.CalendarEventUpdateInput = {};
 
       if (req.user?.role === UserRole.ORGANIZATION) {
@@ -464,9 +488,29 @@ calendarRouter.patch(
         data.organization = { connect: { id: org.id } };
       }
 
+      if (requirementId !== undefined) {
+        if (!requirementId) {
+          data.requirement = { disconnect: true };
+        } else {
+          const reqDef = await prisma.requirementDefinition.findUnique({
+            where: { id: String(requirementId) },
+          });
+          if (!reqDef) {
+            res.status(400).json({ error: 'Invalid requirementId' });
+            return;
+          }
+          data.requirement = { connect: { id: reqDef.id } };
+        }
+      }
+
       const updated = await prisma.calendarEvent.update({
         where: { id: event.id },
         data,
+        include: {
+          requirement: {
+            select: { id: true, code: true, name: true },
+          },
+        },
       });
 
       await prisma.auditLog.create({
@@ -667,6 +711,11 @@ calendarRouter.post(
               remarks: item.remarks || null,
             },
           });
+
+          if (attStatus === AttendanceStatus.PRESENT) {
+            await RuleEngineService.autoClearAttendanceRequirement(eventId, student.id, req.user?.userId);
+          }
+
           results.push(upserted);
         }
 
@@ -713,6 +762,10 @@ calendarRouter.post(
           remarks: remarks || null,
         },
       });
+
+      if (attStatus === AttendanceStatus.PRESENT) {
+        await RuleEngineService.autoClearAttendanceRequirement(eventId, student.id, req.user?.userId);
+      }
 
       res.status(201).json(attendance);
     } catch (error) {
@@ -808,6 +861,10 @@ calendarRouter.post(
           create: { eventId, studentId: student.id, status, remarks: remarks || null },
           update: { status, remarks: remarks || null },
         });
+
+        if (status === AttendanceStatus.PRESENT) {
+          await RuleEngineService.autoClearAttendanceRequirement(eventId, student.id, req.user?.userId);
+        }
 
         processed++;
       }

@@ -440,5 +440,88 @@ export class RuleEngineService {
       evaluatedAt: new Date().toISOString(),
     };
   }
+
+  /**
+   * Automatically clears a student's clearance requirement when attendance is marked
+   * as PRESENT for a mandatory event that has an associated requirement definition.
+   */
+  static async autoClearAttendanceRequirement(
+    eventId: string,
+    studentId: string,
+    actorId?: string,
+    db: Prisma.TransactionClient | typeof prisma = prisma
+  ): Promise<boolean> {
+    const event = await db.calendarEvent.findUnique({
+      where: { id: eventId },
+      include: { requirement: true },
+    });
+
+    if (!event || event.type !== 'MANDATORY' || !event.requirementId) {
+      return false;
+    }
+
+    let targetTermId = event.termId;
+    if (!targetTermId) {
+      const activeTerm = await db.academicTerm.findFirst({ where: { isActive: true } });
+      targetTermId = activeTerm?.id ?? null;
+    }
+    if (!targetTermId) {
+      return false;
+    }
+
+    const studentReq = await db.studentRequirement.findFirst({
+      where: {
+        studentId,
+        requirementId: event.requirementId,
+        termId: targetTermId,
+      },
+    });
+
+    if (studentReq) {
+      if (studentReq.status === ReqStatus.CLEARED) {
+        return false;
+      }
+      await db.studentRequirement.update({
+        where: { id: studentReq.id },
+        data: {
+          status: ReqStatus.CLEARED,
+          remarks: `Auto-cleared via attendance for mandatory event: ${event.title}`,
+          verifiedById: actorId || null,
+          verifiedAt: new Date(),
+        },
+      });
+    } else {
+      await db.studentRequirement.create({
+        data: {
+          studentId,
+          requirementId: event.requirementId,
+          termId: targetTermId,
+          status: ReqStatus.CLEARED,
+          remarks: `Auto-cleared via attendance for mandatory event: ${event.title}`,
+          verifiedById: actorId || null,
+          verifiedAt: new Date(),
+        },
+      });
+    }
+
+    await db.auditLog.create({
+      data: {
+        actorId: actorId || null,
+        action: 'REQUIREMENT_AUTO_CLEARED_ATTENDANCE',
+        targetEntity: 'StudentRequirement',
+        targetId: studentReq?.id || event.requirementId,
+        payloadDelta: {
+          studentId,
+          eventId,
+          eventTitle: event.title,
+          requirementId: event.requirementId,
+          requirementCode: event.requirement?.code,
+          status: ReqStatus.CLEARED,
+        },
+      },
+    });
+
+    return true;
+  }
 }
 

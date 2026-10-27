@@ -226,6 +226,7 @@ model RequirementDefinition {
   updatedAt    DateTime             @updatedAt
 
   requirements StudentRequirement[]
+  events       CalendarEvent[]
 
   @@index([orgId])
   @@map("requirement_definitions")
@@ -268,6 +269,8 @@ model CalendarEvent {
   term         AcademicTerm?     @relation(fields: [termId], references: [id], onDelete: SetNull)
   orgId        String?
   organization Organization?     @relation(fields: [orgId], references: [id], onDelete: SetNull)
+  requirementId String?
+  requirement  RequirementDefinition? @relation(fields: [requirementId], references: [id], onDelete: SetNull)
   attendances  EventAttendance[]
   
   createdAt    DateTime          @default(now())

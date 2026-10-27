@@ -539,6 +539,13 @@ export interface CalendarEventItem {
   type: string;
   color: string;
   date: string;
+  orgId?: string | null;
+  requirementId?: string | null;
+  requirement?: {
+    id: string;
+    code: string;
+    name: string;
+  } | null;
 }
 
 export interface AttendanceImportResult {
@@ -1315,14 +1322,14 @@ class ApiClient {
       return this.request<CalendarEventItem[]>(`/calendar${query}`);
     },
 
-    createEvent: async (data: { title: string; time: string; location: string; date: string; type?: string; color?: string; orgId?: string }): Promise<CalendarEventItem> => {
+    createEvent: async (data: { title: string; time: string; location: string; date: string; type?: string; color?: string; orgId?: string; requirementId?: string | null }): Promise<CalendarEventItem> => {
       return this.request<CalendarEventItem>('/calendar/events', {
         method: 'POST',
         body: JSON.stringify(data),
       });
     },
 
-    updateEvent: async (id: string, data: Partial<{ title: string; time: string; location: string; date: string; type: string; color: string; orgId: string }>): Promise<CalendarEventItem> => {
+    updateEvent: async (id: string, data: Partial<{ title: string; time: string; location: string; date: string; type: string; color: string; orgId: string; requirementId: string | null }>): Promise<CalendarEventItem> => {
       return this.request<CalendarEventItem>(`/calendar/events/${id}`, {
         method: 'PATCH',
         body: JSON.stringify(data),
