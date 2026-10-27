@@ -862,6 +862,13 @@ class ApiClient {
       });
     },
 
+    delete: async (id: string, force = false): Promise<{ message: string; id: string; orgCode: string }> => {
+      const query = force ? '?force=true' : '';
+      return this.request<{ message: string; id: string; orgCode: string }>(`/organizations/${id}${query}`, {
+        method: 'DELETE',
+      });
+    },
+
     getClearanceChecklist: async (id: string, params?: Record<string, string>): Promise<ClearanceChecklistResponse> => {
       const query = params ? `?${new URLSearchParams(params).toString()}` : '';
       return this.request<ClearanceChecklistResponse>(`/organizations/${id}/clearance-checklist${query}`);

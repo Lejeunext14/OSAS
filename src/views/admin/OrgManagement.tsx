@@ -1,16 +1,20 @@
 import React, { useState, useEffect, useMemo } from "react";
-import { Card } from "flowbite-react";
-import { Building2, CalendarCheck, Users, Filter, Settings, AlertTriangle } from "lucide-react";
+import { Card, Button } from "flowbite-react";
+import { Building2, CalendarCheck, Users, Filter, Settings, AlertTriangle, Trash2 } from "lucide-react";
 import { api, type OrganizationListItem } from "../../services/api";
 import type { User } from "../../types/auth";
 import OrgProfileEditor from "../../components/admin/OrgProfileEditor";
 import AddOrganizationWizard from "../../components/admin/AddOrganizationWizard";
+import CustomModal from "../../components/shared/CustomModal";
 import { useToast } from "../../context/ToastContext";
 
 const OrgManagement: React.FC = () => {
 	const toast = useToast();
 	const [liveOrgs, setLiveOrgs] = useState<OrganizationListItem[] | null>(null);
 	const [selectedOrg, setSelectedOrg] = useState<User | null>(null);
+	const [orgToDelete, setOrgToDelete] = useState<User | null>(null);
+	const [isDeleting, setIsDeleting] = useState(false);
+	const [deleteError, setDeleteError] = useState<string | null>(null);
 	const [showAddModal, setShowAddModal] = useState(false);
 	const [loading, setLoading] = useState(true);
 	const [loadError, setLoadError] = useState<string | null>(null);
@@ -44,6 +48,36 @@ const OrgManagement: React.FC = () => {
 			toast.success("Organization Updated", updatedOrg.profile.orgName);
 		} catch (err) {
 			console.warn("Org update failed:", err);
+		}
+	};
+
+	const handleDeactivateOrg = async (org: User) => {
+		setIsDeleting(true);
+		setDeleteError(null);
+		try {
+			await api.organizations.update(org.id, { status: "INACTIVE" });
+			toast.success("Organization Deactivated", `${org.profile.orgName} is now inactive.`);
+			setOrgToDelete(null);
+			await fetchOrgs();
+		} catch (err) {
+			setDeleteError(err instanceof Error ? err.message : "Failed to deactivate organization");
+		} finally {
+			setIsDeleting(false);
+		}
+	};
+
+	const handleDeleteOrg = async (org: User, force = true) => {
+		setIsDeleting(true);
+		setDeleteError(null);
+		try {
+			await api.organizations.delete(org.id, force);
+			toast.success("Organization Removed", `${org.profile.orgName} was deleted.`);
+			setOrgToDelete(null);
+			await fetchOrgs();
+		} catch (err) {
+			setDeleteError(err instanceof Error ? err.message : "Failed to delete organization");
+		} finally {
+			setIsDeleting(false);
 		}
 	};
 
@@ -185,16 +219,33 @@ const OrgManagement: React.FC = () => {
 										{org.profile.category}
 									</td>
 									<td className="whitespace-nowrap px-10 py-6">
-										<span className="inline-flex rounded-2xl bg-green-50 dark:bg-green-900/20 px-4 py-1.5 text-[10px] font-black uppercase tracking-widest text-green-700 dark:text-green-500 ring-1 ring-green-600/20 dark:ring-green-400/20 ring-inset">
+										<span className={`inline-flex rounded-2xl px-4 py-1.5 text-[10px] font-black uppercase tracking-widest ring-1 ring-inset ${
+											org.profile.status === "INACTIVE"
+												? "bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-400 ring-gray-300 dark:ring-gray-700"
+												: "bg-green-50 dark:bg-green-900/20 text-green-700 dark:text-green-500 ring-green-600/20 dark:ring-green-400/20"
+										}`}>
 											{org.profile.status}
 										</span>
 									</td>
 									<td className="whitespace-nowrap px-10 py-6 text-right">
-										<div
-											className="inline-flex items-center gap-2 px-5 py-2.5 rounded-2xl bg-white dark:bg-gray-800 border border-gray-100 dark:border-gray-700 text-[10px] font-black uppercase tracking-widest text-gray-600 dark:text-gray-400 group-hover:border-primary-900 dark:group-hover:border-primary-400 group-hover:text-primary-900 dark:hover:text-primary-400 transition-all"
-										>
-											<Settings className="h-4 w-4" />
-											Configure
+										<div className="flex items-center justify-end gap-2" onClick={(e) => e.stopPropagation()}>
+											<button
+												type="button"
+												onClick={() => setSelectedOrg(org)}
+												className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-white dark:bg-gray-800 border border-gray-100 dark:border-gray-700 text-[10px] font-black uppercase tracking-widest text-gray-600 dark:text-gray-400 hover:border-primary-900 dark:hover:border-primary-400 hover:text-primary-900 dark:hover:text-primary-400 transition-all shadow-sm"
+											>
+												<Settings className="h-3.5 w-3.5" />
+												Configure
+											</button>
+											<button
+												type="button"
+												onClick={() => setOrgToDelete(org)}
+												className="inline-flex items-center gap-2 px-3 py-2 rounded-xl bg-red-50 dark:bg-red-900/20 border border-red-100 dark:border-red-900/30 text-[10px] font-black uppercase tracking-widest text-red-600 dark:text-red-400 hover:bg-red-600 hover:text-white dark:hover:bg-red-700 transition-all shadow-sm"
+												title="Remove or deactivate group"
+											>
+												<Trash2 className="h-3.5 w-3.5" />
+												Remove
+											</button>
 										</div>
 									</td>
 								</tr>
@@ -209,6 +260,7 @@ const OrgManagement: React.FC = () => {
 				org={selectedOrg} 
 				onClose={() => setSelectedOrg(null)} 
 				onSave={handleSaveOrg}
+				onDelete={(org) => setOrgToDelete(org)}
 			/>
 
 			{/* Shared Org Wizard */}
@@ -217,6 +269,85 @@ const OrgManagement: React.FC = () => {
 				onClose={() => setShowAddModal(false)} 
 				onComplete={fetchOrgs}
 			/>
+
+			{/* Remove/Deactivate Group Modal */}
+			<CustomModal
+				show={!!orgToDelete}
+				onClose={() => {
+					if (isDeleting) return;
+					setOrgToDelete(null);
+					setDeleteError(null);
+				}}
+				title="Remove Group"
+				subtitle={orgToDelete ? `${orgToDelete.profile.orgName} (${orgToDelete.orgId})` : undefined}
+				icon={AlertTriangle}
+				iconColor="text-red-600"
+			>
+				<div className="space-y-6 text-left">
+					<p className="text-sm font-medium text-gray-600 dark:text-gray-300">
+						Choose how to remove <span className="font-bold text-gray-900 dark:text-gray-100">{orgToDelete?.profile.orgName}</span>. Deactivating preserves historical records, while permanent deletion purges the organization.
+					</p>
+
+					{deleteError ? (
+						<div className="p-4 rounded-2xl bg-red-50 dark:bg-red-900/20 border border-red-100 dark:border-red-800 text-red-600 dark:text-red-400 text-xs font-bold flex items-center gap-3">
+							<AlertTriangle size={18} />
+							<span>{deleteError}</span>
+						</div>
+					) : null}
+
+					<div className="grid grid-cols-1 gap-4">
+						<div className="p-5 rounded-2xl border border-gray-100 dark:border-gray-800 bg-gray-50/50 dark:bg-gray-800/30 flex items-start justify-between gap-4">
+							<div>
+								<h4 className="text-sm font-black text-gray-900 dark:text-gray-100 uppercase tracking-tight">Deactivate Group (Recommended)</h4>
+								<p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
+									Sets status to INACTIVE and blocks officer login. All past clearances, violations, and student memberships remain intact for audits.
+								</p>
+							</div>
+							<Button
+								color="gray"
+								size="xs"
+								disabled={isDeleting || orgToDelete?.profile.status === "INACTIVE"}
+								onClick={() => orgToDelete && handleDeactivateOrg(orgToDelete)}
+								className="shrink-0 uppercase text-[10px] font-black tracking-widest"
+							>
+								{orgToDelete?.profile.status === "INACTIVE" ? "Already Inactive" : "Deactivate"}
+							</Button>
+						</div>
+
+						<div className="p-5 rounded-2xl border border-red-100 dark:border-red-900/30 bg-red-50/30 dark:bg-red-900/10 flex items-start justify-between gap-4">
+							<div>
+								<h4 className="text-sm font-black text-red-700 dark:text-red-400 uppercase tracking-tight">Delete Permanently</h4>
+								<p className="text-xs text-red-600/80 dark:text-red-400/70 mt-1">
+									Completely removes the group, unlinking events and archiving references. This action cannot be reversed.
+								</p>
+							</div>
+							<Button
+								color="failure"
+								size="xs"
+								disabled={isDeleting}
+								onClick={() => orgToDelete && handleDeleteOrg(orgToDelete, true)}
+								className="shrink-0 uppercase text-[10px] font-black tracking-widest bg-red-600 hover:bg-red-700"
+							>
+								{isDeleting ? "Processing..." : "Delete Forever"}
+							</Button>
+						</div>
+					</div>
+
+					<div className="pt-4 flex justify-end">
+						<Button
+							color="gray"
+							onClick={() => {
+								setOrgToDelete(null);
+								setDeleteError(null);
+							}}
+							disabled={isDeleting}
+							className="uppercase text-[10px] font-black tracking-widest rounded-xl"
+						>
+							Cancel
+						</Button>
+					</div>
+				</div>
+			</CustomModal>
 		</div>
 	);
 };

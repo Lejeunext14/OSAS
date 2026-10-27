@@ -720,6 +720,61 @@ describe('Organizations API', () => {
     expect(res.status).toBe(403);
   });
 
+  it('deactivates an organization and blocks login, then reactivates', async () => {
+    // Deactivate TESTORG
+    const deact = await request(app)
+      .patch('/api/v1/organizations/TESTORG')
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({ status: 'INACTIVE' });
+    expect(deact.status).toBe(200);
+    expect(deact.body.status).toBe('INACTIVE');
+
+    // Login must now fail because user account is deactivated
+    const loginFail = await request(app)
+      .post('/api/v1/auth/login')
+      .send({ loginId: 'ORG-TESTORG', password: 'testorg123' });
+    expect(loginFail.status).toBe(401);
+    expect(loginFail.body.error).toContain('deactivated');
+
+    // Reactivate TESTORG
+    const react = await request(app)
+      .patch('/api/v1/organizations/TESTORG')
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({ status: 'ACTIVE' });
+    expect(react.status).toBe(200);
+    expect(react.body.status).toBe('ACTIVE');
+
+    // Login now succeeds again
+    const loginOk = await request(app)
+      .post('/api/v1/auth/login')
+      .send({ loginId: 'ORG-TESTORG', password: 'testorg123' });
+    expect(loginOk.status).toBe(200);
+  });
+
+  it('rejects deleting an organization for non-admins (401/403)', async () => {
+    const noAuth = await request(app).delete('/api/v1/organizations/TESTORG');
+    expect(noAuth.status).toBe(401);
+
+    const asStudent = await request(app)
+      .delete('/api/v1/organizations/TESTORG')
+      .set('Authorization', `Bearer ${studentToken}`);
+    expect(asStudent.status).toBe(403);
+  });
+
+  it('safely deletes an unused organization (200)', async () => {
+    const res = await request(app)
+      .delete('/api/v1/organizations/TESTORG')
+      .set('Authorization', `Bearer ${adminToken}`);
+    expect(res.status).toBe(200);
+    expect(res.body.orgCode).toBe('TESTORG');
+
+    const org = await prisma.organization.findUnique({ where: { orgCode: 'TESTORG' } });
+    expect(org).toBeNull();
+
+    const user = await prisma.user.findUnique({ where: { loginId: 'ORG-TESTORG' } });
+    expect(user).toBeNull();
+  });
+
   it('returns the PADC clearance checklist filtered to BSIT students', async () => {
     const res = await request(app)
       .get(`/api/v1/organizations/${PADC_ORG}/clearance-checklist`)

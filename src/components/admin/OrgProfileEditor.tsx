@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from "react";
 import { Label, TextInput, Button, Select } from "flowbite-react";
-import { Save, Building2, Globe, AlertTriangle } from "lucide-react";
+import { Save, Building2, Globe, AlertTriangle, Trash2 } from "lucide-react";
 import type { User } from "../../types/auth";
 import CustomModal from "../shared/CustomModal";
 
@@ -8,11 +8,12 @@ interface OrgProfileEditorProps {
 	org: User | null;
 	onClose: () => void;
 	onSave?: (updatedOrg: User) => void;
+	onDelete?: (org: User) => void;
 }
 
 const STATUS_OPTIONS = ["ACTIVE", "INACTIVE"] as const;
 
-const OrgProfileEditor: React.FC<OrgProfileEditorProps> = ({ org, onClose, onSave }) => {
+const OrgProfileEditor: React.FC<OrgProfileEditorProps> = ({ org, onClose, onSave, onDelete }) => {
 	const [orgName, setOrgName] = useState<string>("");
 	const [category, setCategory] = useState<string>("Academic Organization");
 	const [status, setStatus] = useState<string>("ACTIVE");
@@ -139,7 +140,20 @@ const OrgProfileEditor: React.FC<OrgProfileEditorProps> = ({ org, onClose, onSav
 				) : null}
 
 				{/* Action Footer */}
-				<div className="pt-6 flex gap-4">
+				<div className="pt-6 flex flex-col sm:flex-row gap-3">
+					{onDelete ? (
+						<Button
+							color="failure"
+							onClick={() => {
+								onClose();
+								onDelete(org);
+							}}
+							className="rounded-2xl border-none uppercase text-[10px] font-black tracking-widest bg-red-600 hover:bg-red-700 text-white"
+						>
+							<Trash2 className="h-4 w-4 mr-2" />
+							Remove
+						</Button>
+					) : null}
 					<Button 
 						color="gray" 
 						onClick={onClose} 

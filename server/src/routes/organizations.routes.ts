@@ -155,6 +155,13 @@ organizationsRouter.patch(
         return;
       }
 
+      if (status !== undefined && org.userId) {
+        await prisma.user.update({
+          where: { id: org.userId },
+          data: { isActive: status === OrgStatus.ACTIVE },
+        });
+      }
+
       const updated = await prisma.organization.update({
         where: { id: org.id },
         data: {
@@ -179,6 +186,110 @@ organizationsRouter.patch(
     } catch (error) {
       console.error('Update organization error:', error);
       res.status(500).json({ error: 'Failed to update organization' });
+    }
+  }
+);
+
+// DELETE /api/v1/organizations/:id - Delete an organization (Admin only)
+organizationsRouter.delete(
+  '/:id',
+  authenticateToken,
+  requireRoles(UserRole.ADMIN),
+  async (req: Request, res: Response) => {
+    try {
+      const id = String(req.params.id);
+      const force = req.query.force === 'true';
+
+      const org = await prisma.organization.findFirst({
+        where: { OR: [{ id }, { orgCode: id }] },
+        include: {
+          user: true,
+          _count: {
+            select: {
+              memberships: true,
+              events: true,
+              violations: true,
+              archiveDocuments: true,
+              customRequirements: true,
+            },
+          },
+        },
+      });
+
+      if (!org) {
+        res.status(404).json({ error: 'Organization not found' });
+        return;
+      }
+
+      const totalDependencies =
+        org._count.memberships +
+        org._count.events +
+        org._count.violations +
+        org._count.archiveDocuments +
+        org._count.customRequirements;
+
+      if (totalDependencies > 0 && !force) {
+        res.status(400).json({
+          error: `Organization has ${totalDependencies} active records (${org._count.memberships} members, ${org._count.customRequirements} requirements, ${org._count.events} events, ${org._count.violations} violations, ${org._count.archiveDocuments} documents). Deactivate the organization instead, or pass ?force=true to delete permanently.`,
+          dependencies: {
+            memberships: org._count.memberships,
+            requirements: org._count.customRequirements,
+            events: org._count.events,
+            violations: org._count.violations,
+            documents: org._count.archiveDocuments,
+          },
+        });
+        return;
+      }
+
+      await prisma.$transaction(async (tx) => {
+        if (org._count.customRequirements > 0) {
+          await tx.requirementDefinition.deleteMany({ where: { orgId: org.id } });
+        }
+        if (org._count.memberships > 0) {
+          await tx.orgMembership.deleteMany({ where: { orgId: org.id } });
+        }
+        if (org._count.events > 0) {
+          await tx.calendarEvent.updateMany({
+            where: { orgId: org.id },
+            data: { orgId: null },
+          });
+        }
+        if (org._count.violations > 0) {
+          await tx.studentViolation.updateMany({
+            where: { orgId: org.id },
+            data: { orgId: null },
+          });
+        }
+        if (org._count.archiveDocuments > 0) {
+          await tx.archiveDocument.updateMany({
+            where: { organizationId: org.id },
+            data: { organizationId: null },
+          });
+        }
+        await tx.organization.delete({ where: { id: org.id } });
+        if (org.userId) {
+          await tx.user.delete({ where: { id: org.userId } });
+        }
+        await tx.auditLog.create({
+          data: {
+            actorId: req.user?.userId,
+            action: 'ORG_DELETE',
+            targetEntity: 'Organization',
+            targetId: org.id,
+            payloadDelta: {
+              orgCode: org.orgCode,
+              orgName: org.orgName,
+              force,
+            },
+          },
+        });
+      });
+
+      res.json({ message: 'Organization successfully deleted', id: org.id, orgCode: org.orgCode });
+    } catch (error) {
+      console.error('Delete organization error:', error);
+      res.status(500).json({ error: 'Failed to delete organization' });
     }
   }
 );

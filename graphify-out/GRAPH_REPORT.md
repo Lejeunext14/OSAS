@@ -1,11 +1,11 @@
 # Graph Report - OMSCSync  (2026-10-27)
 
 ## Corpus Check
-- 108 files · ~182,206 words
+- 108 files · ~183,206 words
 - Verdict: corpus is large enough that graph structure adds value.
 
 ## Summary
-- 451 nodes · 604 edges · 24 communities detected
+- 453 nodes · 608 edges · 24 communities detected
 - Extraction: 98% EXTRACTED · 2% INFERRED · 0% AMBIGUOUS · INFERRED: 15 edges (avg confidence: 0.8)
 - Token cost: 0 input · 0 output
 
@@ -28,11 +28,11 @@
 - [[_COMMUNITY_Community 17|Community 17]]
 - [[_COMMUNITY_Community 18|Community 18]]
 - [[_COMMUNITY_Community 20|Community 20]]
-- [[_COMMUNITY_Community 23|Community 23]]
-- [[_COMMUNITY_Community 26|Community 26]]
+- [[_COMMUNITY_Community 22|Community 22]]
+- [[_COMMUNITY_Community 24|Community 24]]
 - [[_COMMUNITY_Community 27|Community 27]]
 - [[_COMMUNITY_Community 28|Community 28]]
-- [[_COMMUNITY_Community 30|Community 30]]
+- [[_COMMUNITY_Community 29|Community 29]]
 - [[_COMMUNITY_Community 36|Community 36]]
 
 ## God Nodes (most connected - your core abstractions)
@@ -63,19 +63,19 @@
 
 ### Community 0 - "Community 0"
 Cohesion: 0.05
-Nodes (13): ImportValidationError, getOrgClearanceChecklist(), resolveOrganizationRequirementDef(), autoAdvanceActiveTerm(), computeTermDates(), deriveNextTerm(), generateFullYear(), syncTermsOnStartup() (+5 more)
+Nodes (15): ImportValidationError, getOrgClearanceChecklist(), resolveOrganizationRequirementDef(), autoAdvanceActiveTerm(), computeTermDates(), deriveNextTerm(), generateFullYear(), syncTermsOnStartup() (+7 more)
 
 ### Community 1 - "Community 1"
-Cohesion: 0.09
-Nodes (11): ApiClient, buildRequestError(), DataImportError, getStoredToken(), statusTextFor(), emitApiRequestError(), emitSessionExpired(), resolveCorsOptions() (+3 more)
-
-### Community 2 - "Community 2"
 Cohesion: 0.15
 Nodes (20): actorIdFor(), main(), archiveDocumentKey(), createLocalStorage(), createS3Storage(), documentKey(), downloadArchiveDocument(), downloadGuidelineDocument() (+12 more)
 
-### Community 3 - "Community 3"
+### Community 2 - "Community 2"
 Cohesion: 0.18
 Nodes (23): backupDir(), checkAndRunDueBackup(), computeNextRun(), createAutoBackup(), createBackup(), createManualBackup(), createNeonStorage(), dbUrl() (+15 more)
+
+### Community 3 - "Community 3"
+Cohesion: 0.12
+Nodes (9): ApiClient, buildRequestError(), DataImportError, getStoredToken(), statusTextFor(), emitApiRequestError(), emitSessionExpired(), loginAs() (+1 more)
 
 ### Community 4 - "Community 4"
 Cohesion: 0.12
@@ -133,25 +133,25 @@ Nodes (5): clearFeedback(), handleExecuteImport(), handleFileSelect(), handleShe
 Cohesion: 0.4
 Nodes (2): downloadCsv(), handleExport()
 
-### Community 23 - "Community 23"
+### Community 22 - "Community 22"
+Cohesion: 0.7
+Nodes (4): fetchOrgs(), handleDeactivateOrg(), handleDeleteOrg(), handleSaveOrg()
+
+### Community 24 - "Community 24"
 Cohesion: 0.5
 Nodes (2): handleClose(), reset()
 
-### Community 26 - "Community 26"
+### Community 27 - "Community 27"
 Cohesion: 0.5
 Nodes (2): ProtectedRoute(), useAuth()
-
-### Community 27 - "Community 27"
-Cohesion: 0.67
-Nodes (2): handleClose(), handleComplete()
 
 ### Community 28 - "Community 28"
 Cohesion: 0.67
 Nodes (2): handleClose(), handleComplete()
 
-### Community 30 - "Community 30"
-Cohesion: 1.0
-Nodes (2): fetchOrgs(), handleSaveOrg()
+### Community 29 - "Community 29"
+Cohesion: 0.67
+Nodes (2): handleClose(), handleComplete()
 
 ### Community 36 - "Community 36"
 Cohesion: 1.0
@@ -172,15 +172,13 @@ Nodes (2): handleSubmit(), resetAndClose()
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
 - **Thin community `Community 20`** (6 nodes): `downloadCsv()`, `handleExport()`, `handleSort()`, `primitiveValue()`, `toCsvCell()`, `GrandTable.tsx`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 23`** (5 nodes): `handleClose()`, `handleFileChange()`, `handleSubmit()`, `reset()`, `AttendanceImportModal.tsx`
+- **Thin community `Community 24`** (5 nodes): `handleClose()`, `handleFileChange()`, `handleSubmit()`, `reset()`, `AttendanceImportModal.tsx`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 26`** (4 nodes): `ProtectedRoute()`, `useAuth()`, `ProtectedRoute.tsx`, `AuthContext.tsx`
+- **Thin community `Community 27`** (4 nodes): `ProtectedRoute()`, `useAuth()`, `ProtectedRoute.tsx`, `AuthContext.tsx`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 27`** (4 nodes): `handleChange()`, `handleClose()`, `handleComplete()`, `ManualEnrollmentWizard.tsx`
+- **Thin community `Community 28`** (4 nodes): `handleChange()`, `handleClose()`, `handleComplete()`, `ManualEnrollmentWizard.tsx`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 28`** (4 nodes): `handleClose()`, `handleComplete()`, `nextStep()`, `AddOrganizationWizard.tsx`
-  Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 30`** (3 nodes): `fetchOrgs()`, `handleSaveOrg()`, `OrgManagement.tsx`
+- **Thin community `Community 29`** (4 nodes): `handleClose()`, `handleComplete()`, `nextStep()`, `AddOrganizationWizard.tsx`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
 - **Thin community `Community 36`** (3 nodes): `handleSubmit()`, `resetAndClose()`, `LogViolationModal.tsx`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
@@ -194,7 +192,7 @@ _Questions this graph is uniquely positioned to answer:_
   _High betweenness centrality (0.016) - this node is a cross-community bridge._
 - **Should `Community 0` be split into smaller, more focused modules?**
   _Cohesion score 0.05 - nodes in this community are weakly interconnected._
-- **Should `Community 1` be split into smaller, more focused modules?**
-  _Cohesion score 0.09 - nodes in this community are weakly interconnected._
+- **Should `Community 3` be split into smaller, more focused modules?**
+  _Cohesion score 0.12 - nodes in this community are weakly interconnected._
 - **Should `Community 4` be split into smaller, more focused modules?**
   _Cohesion score 0.12 - nodes in this community are weakly interconnected._
