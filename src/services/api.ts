@@ -177,6 +177,37 @@ export interface RequirementDefinitionItem {
   createdAt: string;
 }
 
+export interface StaffAccountItem {
+  id: string;
+  loginId: string;
+  role: 'Admin' | 'SuperAdmin';
+  isActive: boolean;
+  createdAt: string;
+  firstName: string | null;
+  lastName: string | null;
+  department: string | null;
+  bio: string | null;
+}
+
+export interface CreateStaffAccountPayload {
+  loginId: string;
+  password: string;
+  firstName: string;
+  lastName: string;
+  role?: 'Admin' | 'SuperAdmin';
+  department?: string;
+  bio?: string;
+}
+
+export interface UpdateStaffAccountPayload {
+  firstName?: string;
+  lastName?: string;
+  department?: string;
+  role?: 'Admin' | 'SuperAdmin';
+  isActive?: boolean;
+  bio?: string;
+}
+
 export interface CreateRequirementDefinitionPayload {
   name: string;
   description?: string | null;
@@ -1117,6 +1148,31 @@ class ApiClient {
       const query = force ? '?force=true' : '';
       return this.request<{ message: string; id: string }>(`/settings/requirements/${id}${query}`, {
         method: 'DELETE',
+      });
+    },
+
+    getStaff: async (): Promise<StaffAccountItem[]> => {
+      return this.request<StaffAccountItem[]>('/settings/staff');
+    },
+
+    createStaff: async (data: CreateStaffAccountPayload): Promise<StaffAccountItem> => {
+      return this.request<StaffAccountItem>('/settings/staff', {
+        method: 'POST',
+        body: JSON.stringify(data),
+      });
+    },
+
+    updateStaff: async (id: string, data: UpdateStaffAccountPayload): Promise<StaffAccountItem> => {
+      return this.request<StaffAccountItem>(`/settings/staff/${id}`, {
+        method: 'PATCH',
+        body: JSON.stringify(data),
+      });
+    },
+
+    resetStaffPassword: async (id: string, newPassword: string): Promise<{ message: string; loginId: string }> => {
+      return this.request<{ message: string; loginId: string }>(`/settings/staff/${id}/reset-password`, {
+        method: 'POST',
+        body: JSON.stringify({ newPassword }),
       });
     },
   };

@@ -1155,6 +1155,142 @@ describe('Requirement Definition Management', () => {
   });
 });
 
+describe('Staff Management API', () => {
+  const TEST_STAFF_LOGIN = 'SAS-TESTSTAFF';
+  let createdStaffId = '';
+
+  it('lists SAS staff accounts for admin', async () => {
+    const res = await request(app)
+      .get('/api/v1/settings/staff')
+      .set('Authorization', `Bearer ${adminToken}`);
+
+    expect(res.status).toBe(200);
+    expect(Array.isArray(res.body)).toBe(true);
+    expect(res.body.length).toBeGreaterThanOrEqual(1);
+    const adminUser = res.body.find((u: { loginId: string }) => u.loginId === 'ADM555SUPV');
+    expect(adminUser).toBeTruthy();
+    expect(adminUser.role).toBe('Admin');
+  });
+
+  it('blocks non-admin from listing staff accounts (403)', async () => {
+    const res = await request(app)
+      .get('/api/v1/settings/staff')
+      .set('Authorization', `Bearer ${studentToken}`);
+    expect(res.status).toBe(403);
+  });
+
+  it('creates a new SAS staff account (201)', async () => {
+    const res = await request(app)
+      .post('/api/v1/settings/staff')
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({
+        loginId: TEST_STAFF_LOGIN,
+        password: 'StaffPassword#123',
+        firstName: 'Elena',
+        lastName: 'Reyes',
+        department: 'Student Life Unit',
+        role: 'Admin',
+        bio: 'Clearance Processing Officer',
+      });
+
+    expect(res.status).toBe(201);
+    expect(res.body.loginId).toBe(TEST_STAFF_LOGIN);
+    expect(res.body.firstName).toBe('Elena');
+    expect(res.body.lastName).toBe('Reyes');
+    expect(res.body.isActive).toBe(true);
+    createdStaffId = res.body.id;
+
+    const user = await prisma.user.findUnique({
+      where: { loginId: TEST_STAFF_LOGIN },
+      include: { profile: true },
+    });
+    expect(user).toBeTruthy();
+    expect(user?.role).toBe('ADMIN');
+    expect(user?.passwordHash).toBe('StaffPassword#123');
+
+    // Can log in with the new staff credentials
+    const login = await request(app)
+      .post('/api/v1/auth/login')
+      .send({ loginId: TEST_STAFF_LOGIN, password: 'StaffPassword#123' });
+    expect(login.status).toBe(200);
+    expect(login.body.user.role).toBe('Admin');
+  });
+
+  it('rejects creating duplicate staff account (409)', async () => {
+    const res = await request(app)
+      .post('/api/v1/settings/staff')
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({
+        loginId: TEST_STAFF_LOGIN,
+        password: 'Password123',
+        firstName: 'Dup',
+        lastName: 'Staff',
+      });
+    expect(res.status).toBe(409);
+    expect(res.body.error).toContain('already exists');
+  });
+
+  it('updates staff profile information', async () => {
+    const res = await request(app)
+      .patch(`/api/v1/settings/staff/${createdStaffId}`)
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({
+        department: 'SAS Guidance Section',
+        bio: 'Senior Counselor',
+      });
+
+    expect(res.status).toBe(200);
+    expect(res.body.department).toBe('SAS Guidance Section');
+    expect(res.body.bio).toBe('Senior Counselor');
+  });
+
+  it('resets staff password and permits login with new password', async () => {
+    const res = await request(app)
+      .post(`/api/v1/settings/staff/${createdStaffId}/reset-password`)
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({ newPassword: 'NewTemporary#999' });
+
+    expect(res.status).toBe(200);
+
+    const oldLogin = await request(app)
+      .post('/api/v1/auth/login')
+      .send({ loginId: TEST_STAFF_LOGIN, password: 'StaffPassword#123' });
+    expect(oldLogin.status).toBe(401);
+
+    const newLogin = await request(app)
+      .post('/api/v1/auth/login')
+      .send({ loginId: TEST_STAFF_LOGIN, password: 'NewTemporary#999' });
+    expect(newLogin.status).toBe(200);
+  });
+
+  it('deactivates a staff account and blocks subsequent login', async () => {
+    const res = await request(app)
+      .patch(`/api/v1/settings/staff/${createdStaffId}`)
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({ isActive: false });
+
+    expect(res.status).toBe(200);
+    expect(res.body.isActive).toBe(false);
+
+    const loginFail = await request(app)
+      .post('/api/v1/auth/login')
+      .send({ loginId: TEST_STAFF_LOGIN, password: 'NewTemporary#999' });
+    expect(loginFail.status).toBe(401);
+    expect(loginFail.body.error).toContain('deactivated');
+  });
+
+  it('prevents an administrator from deactivating themselves (400)', async () => {
+    const currentAdminUser = await prisma.user.findUnique({ where: { loginId: 'ADM555SUPV' } });
+    const res = await request(app)
+      .patch(`/api/v1/settings/staff/${currentAdminUser!.id}`)
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({ isActive: false });
+
+    expect(res.status).toBe(400);
+    expect(res.body.error).toContain('cannot deactivate your own');
+  });
+});
+
 describe('Terms API', () => {
   beforeAll(async () => {
     const active = await prisma.academicTerm.findFirst({ where: { isActive: true } });

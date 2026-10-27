@@ -238,3 +238,286 @@ settingsRouter.delete(
     }
   }
 );
+
+// ==========================================
+// SAS STAFF / ADMIN ACCOUNTS MANAGEMENT
+// ==========================================
+
+// GET /api/v1/settings/staff - List all SAS staff / admin accounts
+settingsRouter.get(
+  '/staff',
+  authenticateToken,
+  requireRoles(UserRole.ADMIN, UserRole.SUPERADMIN),
+  async (_req: Request, res: Response) => {
+    try {
+      const staffUsers = await prisma.user.findMany({
+        where: {
+          role: { in: [UserRole.ADMIN, UserRole.SUPERADMIN] },
+        },
+        include: {
+          profile: {
+            select: {
+              id: true,
+              firstName: true,
+              lastName: true,
+              department: true,
+              bio: true,
+            },
+          },
+        },
+        orderBy: { createdAt: 'asc' },
+      });
+
+      const staffList = staffUsers.map((u) => ({
+        id: u.id,
+        loginId: u.loginId,
+        role: u.role === UserRole.SUPERADMIN ? 'SuperAdmin' : 'Admin',
+        isActive: u.isActive,
+        createdAt: u.createdAt,
+        firstName: u.profile?.firstName ?? null,
+        lastName: u.profile?.lastName ?? null,
+        department: u.profile?.department ?? null,
+        bio: u.profile?.bio ?? null,
+      }));
+
+      res.json(staffList);
+    } catch (error) {
+      console.error('Fetch staff accounts error:', error);
+      res.status(500).json({ error: 'Failed to retrieve staff accounts' });
+    }
+  }
+);
+
+// POST /api/v1/settings/staff - Create a new SAS staff account
+settingsRouter.post(
+  '/staff',
+  authenticateToken,
+  requireRoles(UserRole.ADMIN, UserRole.SUPERADMIN),
+  async (req: Request, res: Response) => {
+    try {
+      const { loginId, password, firstName, lastName, department, role, bio } = req.body;
+
+      if (!loginId || !password || !firstName || !lastName) {
+        res.status(400).json({ error: 'Login ID, password, first name, and last name are required' });
+        return;
+      }
+
+      if (String(password).length < 6) {
+        res.status(400).json({ error: 'Password must be at least 6 characters long' });
+        return;
+      }
+
+      const normalizedLoginId = String(loginId).trim();
+      const existingUser = await prisma.user.findUnique({
+        where: { loginId: normalizedLoginId },
+      });
+
+      if (existingUser) {
+        res.status(409).json({ error: `Account with login ID "${normalizedLoginId}" already exists` });
+        return;
+      }
+
+      const assignedRole =
+        role === 'SuperAdmin' || role === UserRole.SUPERADMIN
+          ? UserRole.SUPERADMIN
+          : UserRole.ADMIN;
+
+      const newStaff = await prisma.user.create({
+        data: {
+          loginId: normalizedLoginId,
+          passwordHash: String(password),
+          role: assignedRole,
+          isActive: true,
+          profile: {
+            create: {
+              firstName: String(firstName).trim(),
+              lastName: String(lastName).trim(),
+              department: department ? String(department).trim() : 'Student Affairs and Services',
+              bio: bio ? String(bio).trim() : 'SAS Personnel',
+            },
+          },
+        },
+        include: {
+          profile: true,
+        },
+      });
+
+      await prisma.auditLog.create({
+        data: {
+          actorId: req.user?.userId,
+          action: 'STAFF_ACCOUNT_CREATE',
+          targetEntity: 'User',
+          targetId: newStaff.id,
+          payloadDelta: {
+            loginId: newStaff.loginId,
+            role: newStaff.role,
+            firstName: newStaff.profile?.firstName,
+            lastName: newStaff.profile?.lastName,
+          },
+        },
+      });
+
+      res.status(201).json({
+        id: newStaff.id,
+        loginId: newStaff.loginId,
+        role: newStaff.role === UserRole.SUPERADMIN ? 'SuperAdmin' : 'Admin',
+        isActive: newStaff.isActive,
+        createdAt: newStaff.createdAt,
+        firstName: newStaff.profile?.firstName ?? null,
+        lastName: newStaff.profile?.lastName ?? null,
+        department: newStaff.profile?.department ?? null,
+        bio: newStaff.profile?.bio ?? null,
+      });
+    } catch (error) {
+      console.error('Create staff account error:', error);
+      res.status(500).json({ error: 'Failed to create staff account' });
+    }
+  }
+);
+
+// PATCH /api/v1/settings/staff/:id - Update staff profile or active status
+settingsRouter.patch(
+  '/staff/:id',
+  authenticateToken,
+  requireRoles(UserRole.ADMIN, UserRole.SUPERADMIN),
+  async (req: Request, res: Response) => {
+    try {
+      const id = String(req.params.id);
+      const { firstName, lastName, department, role, isActive, bio } = req.body;
+
+      const existingStaff = await prisma.user.findUnique({
+        where: { id },
+        include: { profile: true },
+      });
+
+      if (!existingStaff || (existingStaff.role !== UserRole.ADMIN && existingStaff.role !== UserRole.SUPERADMIN)) {
+        res.status(404).json({ error: 'Staff account not found' });
+        return;
+      }
+
+      // Self-protection: cannot deactivate or remove admin rights from oneself
+      if (req.user?.userId === id) {
+        if (isActive === false) {
+          res.status(400).json({ error: 'You cannot deactivate your own administrative account' });
+          return;
+        }
+      }
+
+      const updateUserData: { role?: UserRole; isActive?: boolean } = {};
+      if (role !== undefined) {
+        updateUserData.role =
+          role === 'SuperAdmin' || role === UserRole.SUPERADMIN
+            ? UserRole.SUPERADMIN
+            : UserRole.ADMIN;
+      }
+      if (isActive !== undefined) {
+        updateUserData.isActive = Boolean(isActive);
+      }
+
+      const updatedUser = await prisma.$transaction(async (tx) => {
+        if (Object.keys(updateUserData).length > 0) {
+          await tx.user.update({
+            where: { id },
+            data: updateUserData,
+          });
+        }
+
+        if (firstName !== undefined || lastName !== undefined || department !== undefined || bio !== undefined) {
+          await tx.profile.upsert({
+            where: { userId: id },
+            create: {
+              userId: id,
+              firstName: firstName ? String(firstName).trim() : null,
+              lastName: lastName ? String(lastName).trim() : null,
+              department: department ? String(department).trim() : 'Student Affairs and Services',
+              bio: bio ? String(bio).trim() : null,
+            },
+            update: {
+              ...(firstName !== undefined && { firstName: String(firstName).trim() }),
+              ...(lastName !== undefined && { lastName: String(lastName).trim() }),
+              ...(department !== undefined && { department: String(department).trim() }),
+              ...(bio !== undefined && { bio: String(bio).trim() }),
+            },
+          });
+        }
+
+        return tx.user.findUnique({
+          where: { id },
+          include: { profile: true },
+        });
+      });
+
+      await prisma.auditLog.create({
+        data: {
+          actorId: req.user?.userId,
+          action: 'STAFF_ACCOUNT_UPDATE',
+          targetEntity: 'User',
+          targetId: id,
+          payloadDelta: { updatedFields: req.body },
+        },
+      });
+
+      res.json({
+        id: updatedUser!.id,
+        loginId: updatedUser!.loginId,
+        role: updatedUser!.role === UserRole.SUPERADMIN ? 'SuperAdmin' : 'Admin',
+        isActive: updatedUser!.isActive,
+        createdAt: updatedUser!.createdAt,
+        firstName: updatedUser!.profile?.firstName ?? null,
+        lastName: updatedUser!.profile?.lastName ?? null,
+        department: updatedUser!.profile?.department ?? null,
+        bio: updatedUser!.profile?.bio ?? null,
+      });
+    } catch (error) {
+      console.error('Update staff account error:', error);
+      res.status(500).json({ error: 'Failed to update staff account' });
+    }
+  }
+);
+
+// POST /api/v1/settings/staff/:id/reset-password - Reset staff password
+settingsRouter.post(
+  '/staff/:id/reset-password',
+  authenticateToken,
+  requireRoles(UserRole.ADMIN, UserRole.SUPERADMIN),
+  async (req: Request, res: Response) => {
+    try {
+      const id = String(req.params.id);
+      const { newPassword } = req.body;
+
+      if (!newPassword || String(newPassword).length < 6) {
+        res.status(400).json({ error: 'New password must be at least 6 characters long' });
+        return;
+      }
+
+      const existingStaff = await prisma.user.findUnique({
+        where: { id },
+      });
+
+      if (!existingStaff || (existingStaff.role !== UserRole.ADMIN && existingStaff.role !== UserRole.SUPERADMIN)) {
+        res.status(404).json({ error: 'Staff account not found' });
+        return;
+      }
+
+      await prisma.user.update({
+        where: { id },
+        data: { passwordHash: String(newPassword) },
+      });
+
+      await prisma.auditLog.create({
+        data: {
+          actorId: req.user?.userId,
+          action: 'STAFF_PASSWORD_RESET',
+          targetEntity: 'User',
+          targetId: id,
+          payloadDelta: { loginId: existingStaff.loginId },
+        },
+      });
+
+      res.json({ message: 'Staff password reset successfully', loginId: existingStaff.loginId });
+    } catch (error) {
+      console.error('Reset staff password error:', error);
+      res.status(500).json({ error: 'Failed to reset staff password' });
+    }
+  }
+);
