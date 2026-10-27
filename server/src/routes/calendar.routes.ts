@@ -242,7 +242,7 @@ calendarRouter.get('/', authenticateToken, async (req: Request, res: Response) =
     }
 
     // Role-based visibility
-    if (req.user?.role === UserRole.ADMIN) {
+    if (req.user?.role === UserRole.ADMIN || req.user?.role === UserRole.SUPERADMIN) {
       // admins see everything
     } else if (req.user?.role === UserRole.ORGANIZATION) {
       const org = await resolveOwnOrg(req.user.userId);
@@ -250,7 +250,19 @@ calendarRouter.get('/', authenticateToken, async (req: Request, res: Response) =
         ? [{ type: { in: CAMPUS_WIDE_TYPES } }, { orgId: org.id }]
         : [{ type: { in: CAMPUS_WIDE_TYPES } }];
     } else {
-      where.type = { in: CAMPUS_WIDE_TYPES };
+      // Students see campus-wide events plus events for organizations they are an active member of
+      const memberships = await prisma.orgMembership.findMany({
+        where: { userId: req.user?.userId, status: 'ACTIVE' },
+        select: { orgId: true },
+      });
+      const memberOrgIds = memberships.map((m) => m.orgId).filter(Boolean);
+
+      where.OR = memberOrgIds.length > 0
+        ? [
+            { type: { in: CAMPUS_WIDE_TYPES } },
+            { type: CalendarEventType.ORGANIZATION, orgId: { in: memberOrgIds } },
+          ]
+        : [{ type: { in: CAMPUS_WIDE_TYPES } }];
     }
 
     const events = await prisma.calendarEvent.findMany({

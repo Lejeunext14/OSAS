@@ -1598,11 +1598,38 @@ describe('Calendar API', () => {
     const res = await request(app).get('/api/v1/calendar').set('Authorization', `Bearer ${studentToken}`);
     expect(res.status).toBe(200);
     const body = res.body as Array<{ title: string; type: string }>;
-    // Students only see campus-wide MANDATORY + ADMINISTRATIVE events
+    // SEED_STUDENT_1 is not an active member of PADC in the seed fixture,
+    // so they see campus-wide MANDATORY + ADMINISTRATIVE events and not PADC Workshop
     expect(body.length).toBe(2);
     expect(body.some((e) => e.title === 'General Assembly')).toBe(true);
     expect(body.some((e) => e.title === 'PADC Workshop')).toBe(false);
     expect(body.every((e) => e.type !== 'ORGANIZATION')).toBe(true);
+  });
+
+  it('allows a student to view organization events for their active memberships', async () => {
+    const studentUser = await prisma.user.findUnique({ where: { loginId: SEED_STUDENT_1 } });
+    expect(studentUser).toBeTruthy();
+
+    // Temporarily add membership to PADC
+    const membership = await prisma.orgMembership.create({
+      data: {
+        orgId: padcOrgId,
+        userId: studentUser!.id,
+        role: 'MEMBER',
+        status: 'ACTIVE',
+      },
+    });
+
+    try {
+      const res = await request(app).get('/api/v1/calendar').set('Authorization', `Bearer ${studentToken}`);
+      expect(res.status).toBe(200);
+      const body = res.body as Array<{ title: string; type: string }>;
+      // Now sees the 2 campus-wide events + PADC Workshop (3 total)
+      expect(body.length).toBe(3);
+      expect(body.some((e) => e.title === 'PADC Workshop')).toBe(true);
+    } finally {
+      await prisma.orgMembership.delete({ where: { id: membership.id } });
+    }
   });
 
   it('lets an organization see campus-wide events plus its own events', async () => {

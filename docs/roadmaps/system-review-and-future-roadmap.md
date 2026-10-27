@@ -93,7 +93,7 @@ This section reviews the current implementation of OMSCSync against the operatio
 | Medium | Financial Report Category & Document Metadata | `prisma/schema.prisma` & `server/src/routes/documents.routes.ts` | Lines 328-335 | Add structured metadata fields (`fiscalYear`, `reportType`, `totalAmount`, `status`) to `ArchiveDocument`. Add financial review filter in Report Center. |
 | Medium | Downloadable Document Templates | `src/views/org/Uploads.tsx` & `server/src/routes/guidelines.routes.ts` | Uploads View | Extend `StudentGuideline` / document storage to support org document templates (.xlsx, .docx) available for download in Org portal. |
 | Medium | Event Attendance Automated Clearance Rule | `server/src/routes/calendar.routes.ts` & `ruleEngine.service.ts` | Lines 620-650 | If an event is marked as mandatory with an associated requirement definition, marking attendance as `PRESENT` auto-clears the requirement. |
-| Low | Student Event View Scoped by Membership | `server/src/routes/calendar.routes.ts` | Lines 244-246 | Allow students to view organization events for organizations where they hold active membership (`OrgMembership`). |
+| Low | Student Event View Scoped by Membership | `server/src/routes/calendar.routes.ts` | Lines 244-246 | Allow students to view organization events for organizations where they hold active membership (`OrgMembership`). | COMPLETED |
 
 ---
 
