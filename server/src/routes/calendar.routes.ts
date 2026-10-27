@@ -175,6 +175,14 @@ function parseDate(value: unknown): Date | null {
   return date;
 }
 
+function isPastDate(parsedDate: Date): boolean {
+  const now = new Date();
+  const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const utcTodayStart = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()));
+  const minValidTime = Math.min(todayStart.getTime(), utcTodayStart.getTime());
+  return parsedDate.getTime() < minValidTime;
+}
+
 async function resolveOwnOrg(userId: string) {
   return prisma.organization.findUnique({ where: { userId } });
 }
@@ -272,6 +280,10 @@ calendarRouter.post(
       const parsedDate = parseDate(date);
       if (!parsedDate) {
         res.status(400).json({ error: 'Invalid date' });
+        return;
+      }
+      if (isPastDate(parsedDate)) {
+        res.status(400).json({ error: 'Event date cannot be in the past' });
         return;
       }
       if (!isValidType(type)) {
@@ -415,6 +427,10 @@ calendarRouter.patch(
         const parsedDate = parseDate(date);
         if (!parsedDate) {
           res.status(400).json({ error: 'Invalid date' });
+          return;
+        }
+        if (isPastDate(parsedDate)) {
+          res.status(400).json({ error: 'Event date cannot be in the past' });
           return;
         }
         data.date = parsedDate;

@@ -1411,7 +1411,7 @@
       "label": "handleDelete()",
       "file_type": "code",
       "source_file": "src/views/admin/Calendar.tsx",
-      "source_location": "L161",
+      "source_location": "L167",
       "id": "admin_calendar_handledelete",
       "community": 8,
       "norm_label": "handledelete()"
@@ -1420,7 +1420,7 @@
       "label": "closeModals()",
       "file_type": "code",
       "source_file": "src/views/admin/Calendar.tsx",
-      "source_location": "L173",
+      "source_location": "L179",
       "id": "admin_calendar_closemodals",
       "community": 8,
       "norm_label": "closemodals()"
@@ -2340,7 +2340,7 @@
       "source_file": "server/src/app.ts",
       "source_location": "L20",
       "id": "src_app_resolvecorsoptions",
-      "community": 0,
+      "community": 1,
       "norm_label": "resolvecorsoptions()"
     },
     {
@@ -2349,7 +2349,7 @@
       "source_file": "server/src/services/documentStorage.service.ts",
       "source_location": "L1",
       "id": "server_src_services_documentstorage_service_ts",
-      "community": 3,
+      "community": 2,
       "norm_label": "documentstorage.service.ts"
     },
     {
@@ -2358,7 +2358,7 @@
       "source_file": "server/src/services/documentStorage.service.ts",
       "source_location": "L19",
       "id": "services_documentstorage_service_isdocstorageconfigured",
-      "community": 3,
+      "community": 2,
       "norm_label": "isdocstorageconfigured()"
     },
     {
@@ -2367,7 +2367,7 @@
       "source_file": "server/src/services/documentStorage.service.ts",
       "source_location": "L23",
       "id": "services_documentstorage_service_creates3storage",
-      "community": 3,
+      "community": 2,
       "norm_label": "creates3storage()"
     },
     {
@@ -2376,7 +2376,7 @@
       "source_file": "server/src/services/documentStorage.service.ts",
       "source_location": "L38",
       "id": "services_documentstorage_service_uploaddir",
-      "community": 3,
+      "community": 2,
       "norm_label": "uploaddir()"
     },
     {
@@ -2385,7 +2385,7 @@
       "source_file": "server/src/services/documentStorage.service.ts",
       "source_location": "L42",
       "id": "services_documentstorage_service_createlocalstorage",
-      "community": 3,
+      "community": 2,
       "norm_label": "createlocalstorage()"
     },
     {
@@ -2394,7 +2394,7 @@
       "source_file": "server/src/services/documentStorage.service.ts",
       "source_location": "L57",
       "id": "services_documentstorage_service_setdocstoragefortests",
-      "community": 3,
+      "community": 2,
       "norm_label": "__setdocstoragefortests()"
     },
     {
@@ -2403,7 +2403,7 @@
       "source_file": "server/src/services/documentStorage.service.ts",
       "source_location": "L61",
       "id": "services_documentstorage_service_resolvestorage",
-      "community": 3,
+      "community": 2,
       "norm_label": "resolvestorage()"
     },
     {
@@ -2412,7 +2412,7 @@
       "source_file": "server/src/services/documentStorage.service.ts",
       "source_location": "L67",
       "id": "services_documentstorage_service_sanitizefilename",
-      "community": 3,
+      "community": 2,
       "norm_label": "sanitizefilename()"
     },
     {
@@ -2421,7 +2421,7 @@
       "source_file": "server/src/services/documentStorage.service.ts",
       "source_location": "L72",
       "id": "services_documentstorage_service_documentkey",
-      "community": 3,
+      "community": 2,
       "norm_label": "documentkey()"
     },
     {
@@ -2430,7 +2430,7 @@
       "source_file": "server/src/services/documentStorage.service.ts",
       "source_location": "L76",
       "id": "services_documentstorage_service_keyfromdocumenturl",
-      "community": 3,
+      "community": 2,
       "norm_label": "keyfromdocumenturl()"
     },
     {
@@ -2439,7 +2439,7 @@
       "source_file": "server/src/services/documentStorage.service.ts",
       "source_location": "L86",
       "id": "services_documentstorage_service_storerequirementdocument",
-      "community": 3,
+      "community": 2,
       "norm_label": "storerequirementdocument()"
     },
     {
@@ -2448,7 +2448,7 @@
       "source_file": "server/src/services/documentStorage.service.ts",
       "source_location": "L98",
       "id": "services_documentstorage_service_downloadrequirementdocument",
-      "community": 3,
+      "community": 2,
       "norm_label": "downloadrequirementdocument()"
     },
     {
@@ -2457,7 +2457,7 @@
       "source_file": "server/src/services/documentStorage.service.ts",
       "source_location": "L103",
       "id": "services_documentstorage_service_archivedocumentkey",
-      "community": 3,
+      "community": 2,
       "norm_label": "archivedocumentkey()"
     },
     {
@@ -2466,7 +2466,7 @@
       "source_file": "server/src/services/documentStorage.service.ts",
       "source_location": "L107",
       "id": "services_documentstorage_service_storearchivedocument",
-      "community": 3,
+      "community": 2,
       "norm_label": "storearchivedocument()"
     },
     {
@@ -2475,7 +2475,7 @@
       "source_file": "server/src/services/documentStorage.service.ts",
       "source_location": "L118",
       "id": "services_documentstorage_service_downloadarchivedocument",
-      "community": 3,
+      "community": 2,
       "norm_label": "downloadarchivedocument()"
     },
     {
@@ -2484,7 +2484,7 @@
       "source_file": "server/src/services/documentStorage.service.ts",
       "source_location": "L123",
       "id": "services_documentstorage_service_guidelinedocumentkey",
-      "community": 3,
+      "community": 2,
       "norm_label": "guidelinedocumentkey()"
     },
     {
@@ -2493,7 +2493,7 @@
       "source_file": "server/src/services/documentStorage.service.ts",
       "source_location": "L127",
       "id": "services_documentstorage_service_storeguidelinedocument",
-      "community": 3,
+      "community": 2,
       "norm_label": "storeguidelinedocument()"
     },
     {
@@ -2502,7 +2502,7 @@
       "source_file": "server/src/services/documentStorage.service.ts",
       "source_location": "L138",
       "id": "services_documentstorage_service_downloadguidelinedocument",
-      "community": 3,
+      "community": 2,
       "norm_label": "downloadguidelinedocument()"
     },
     {
@@ -2511,7 +2511,7 @@
       "source_file": "server/src/services/importArchive.service.ts",
       "source_location": "L1",
       "id": "server_src_services_importarchive_service_ts",
-      "community": 3,
+      "community": 2,
       "norm_label": "importarchive.service.ts"
     },
     {
@@ -2520,7 +2520,7 @@
       "source_file": "server/src/services/importArchive.service.ts",
       "source_location": "L21",
       "id": "services_importarchive_service_publishimportbatchtoarchive",
-      "community": 3,
+      "community": 2,
       "norm_label": "publishimportbatchtoarchive()"
     },
     {
@@ -2817,7 +2817,7 @@
       "source_file": "server/src/services/backup.service.ts",
       "source_location": "L1",
       "id": "server_src_services_backup_service_ts",
-      "community": 2,
+      "community": 3,
       "norm_label": "backup.service.ts"
     },
     {
@@ -2826,7 +2826,7 @@
       "source_file": "server/src/services/backup.service.ts",
       "source_location": "L18",
       "id": "services_backup_service_dburl",
-      "community": 2,
+      "community": 3,
       "norm_label": "dburl()"
     },
     {
@@ -2835,7 +2835,7 @@
       "source_file": "server/src/services/backup.service.ts",
       "source_location": "L31",
       "id": "services_backup_service_backupdir",
-      "community": 2,
+      "community": 3,
       "norm_label": "backupdir()"
     },
     {
@@ -2844,7 +2844,7 @@
       "source_file": "server/src/services/backup.service.ts",
       "source_location": "L35",
       "id": "services_backup_service_run",
-      "community": 2,
+      "community": 3,
       "norm_label": "run()"
     },
     {
@@ -2853,7 +2853,7 @@
       "source_file": "server/src/services/backup.service.ts",
       "source_location": "L47",
       "id": "services_backup_service_sha256",
-      "community": 2,
+      "community": 3,
       "norm_label": "sha256()"
     },
     {
@@ -2862,7 +2862,7 @@
       "source_file": "server/src/services/backup.service.ts",
       "source_location": "L51",
       "id": "services_backup_service_tojson",
-      "community": 2,
+      "community": 3,
       "norm_label": "tojson()"
     },
     {
@@ -2871,7 +2871,7 @@
       "source_file": "server/src/services/backup.service.ts",
       "source_location": "L65",
       "id": "services_backup_service_storagekey",
-      "community": 2,
+      "community": 3,
       "norm_label": "storagekey()"
     },
     {
@@ -2880,7 +2880,7 @@
       "source_file": "server/src/services/backup.service.ts",
       "source_location": "L69",
       "id": "services_backup_service_isobjectstorageconfigured",
-      "community": 2,
+      "community": 3,
       "norm_label": "isobjectstorageconfigured()"
     },
     {
@@ -2889,7 +2889,7 @@
       "source_file": "server/src/services/backup.service.ts",
       "source_location": "L73",
       "id": "services_backup_service_createneonstorage",
-      "community": 2,
+      "community": 3,
       "norm_label": "createneonstorage()"
     },
     {
@@ -2898,7 +2898,7 @@
       "source_file": "server/src/services/backup.service.ts",
       "source_location": "L93",
       "id": "services_backup_service_setstoragefortests",
-      "community": 2,
+      "community": 3,
       "norm_label": "__setstoragefortests()"
     },
     {
@@ -2907,7 +2907,7 @@
       "source_file": "server/src/services/backup.service.ts",
       "source_location": "L97",
       "id": "services_backup_service_resolvestorage",
-      "community": 2,
+      "community": 3,
       "norm_label": "resolvestorage()"
     },
     {
@@ -2916,7 +2916,7 @@
       "source_file": "server/src/services/backup.service.ts",
       "source_location": "L103",
       "id": "services_backup_service_listbackups",
-      "community": 2,
+      "community": 3,
       "norm_label": "listbackups()"
     },
     {
@@ -2925,7 +2925,7 @@
       "source_file": "server/src/services/backup.service.ts",
       "source_location": "L108",
       "id": "services_backup_service_createbackup",
-      "community": 2,
+      "community": 3,
       "norm_label": "createbackup()"
     },
     {
@@ -2934,7 +2934,7 @@
       "source_file": "server/src/services/backup.service.ts",
       "source_location": "L176",
       "id": "services_backup_service_createmanualbackup",
-      "community": 2,
+      "community": 3,
       "norm_label": "createmanualbackup()"
     },
     {
@@ -2943,7 +2943,7 @@
       "source_file": "server/src/services/backup.service.ts",
       "source_location": "L180",
       "id": "services_backup_service_createautobackup",
-      "community": 2,
+      "community": 3,
       "norm_label": "createautobackup()"
     },
     {
@@ -2952,7 +2952,7 @@
       "source_file": "server/src/services/backup.service.ts",
       "source_location": "L188",
       "id": "services_backup_service_normalizefrequency",
-      "community": 2,
+      "community": 3,
       "norm_label": "normalizefrequency()"
     },
     {
@@ -2961,7 +2961,7 @@
       "source_file": "server/src/services/backup.service.ts",
       "source_location": "L195",
       "id": "services_backup_service_normalizecleanuprule",
-      "community": 2,
+      "community": 3,
       "norm_label": "normalizecleanuprule()"
     },
     {
@@ -2970,7 +2970,7 @@
       "source_file": "server/src/services/backup.service.ts",
       "source_location": "L202",
       "id": "services_backup_service_computenextrun",
-      "community": 2,
+      "community": 3,
       "norm_label": "computenextrun()"
     },
     {
@@ -2979,7 +2979,7 @@
       "source_file": "server/src/services/backup.service.ts",
       "source_location": "L234",
       "id": "services_backup_service_enforceretentionpolicy",
-      "community": 2,
+      "community": 3,
       "norm_label": "enforceretentionpolicy()"
     },
     {
@@ -2988,7 +2988,7 @@
       "source_file": "server/src/services/backup.service.ts",
       "source_location": "L279",
       "id": "services_backup_service_getbackupschedule",
-      "community": 2,
+      "community": 3,
       "norm_label": "getbackupschedule()"
     },
     {
@@ -2997,7 +2997,7 @@
       "source_file": "server/src/services/backup.service.ts",
       "source_location": "L304",
       "id": "services_backup_service_updatebackupschedule",
-      "community": 2,
+      "community": 3,
       "norm_label": "updatebackupschedule()"
     },
     {
@@ -3006,7 +3006,7 @@
       "source_file": "server/src/services/backup.service.ts",
       "source_location": "L335",
       "id": "services_backup_service_runscheduledbackupjob",
-      "community": 2,
+      "community": 3,
       "norm_label": "runscheduledbackupjob()"
     },
     {
@@ -3015,7 +3015,7 @@
       "source_file": "server/src/services/backup.service.ts",
       "source_location": "L376",
       "id": "services_backup_service_checkandrunduebackup",
-      "community": 2,
+      "community": 3,
       "norm_label": "checkandrunduebackup()"
     },
     {
@@ -3024,7 +3024,7 @@
       "source_file": "server/src/services/backup.service.ts",
       "source_location": "L397",
       "id": "services_backup_service_initbackupscheduler",
-      "community": 2,
+      "community": 3,
       "norm_label": "initbackupscheduler()"
     },
     {
@@ -3033,7 +3033,7 @@
       "source_file": "server/src/services/backup.service.ts",
       "source_location": "L410",
       "id": "services_backup_service_stopbackupscheduler",
-      "community": 2,
+      "community": 3,
       "norm_label": "stopbackupscheduler()"
     },
     {
@@ -3042,7 +3042,7 @@
       "source_file": "server/src/services/backup.service.ts",
       "source_location": "L418",
       "id": "services_backup_service_restorebackup",
-      "community": 2,
+      "community": 3,
       "norm_label": "restorebackup()"
     },
     {
@@ -3276,7 +3276,7 @@
       "source_file": "server/src/services/reports.service.ts",
       "source_location": "L310",
       "id": "services_reports_service_buildimportbatchworkbook",
-      "community": 3,
+      "community": 2,
       "norm_label": "buildimportbatchworkbook()"
     },
     {
@@ -3393,7 +3393,7 @@
       "source_file": "server/src/scripts/backfill-publish-imports.ts",
       "source_location": "L1",
       "id": "server_src_scripts_backfill_publish_imports_ts",
-      "community": 3,
+      "community": 2,
       "norm_label": "backfill-publish-imports.ts"
     },
     {
@@ -3402,7 +3402,7 @@
       "source_file": "server/src/scripts/backfill-publish-imports.ts",
       "source_location": "L20",
       "id": "scripts_backfill_publish_imports_actoridfor",
-      "community": 3,
+      "community": 2,
       "norm_label": "actoridfor()"
     },
     {
@@ -3411,7 +3411,7 @@
       "source_file": "server/src/scripts/backfill-publish-imports.ts",
       "source_location": "L25",
       "id": "scripts_backfill_publish_imports_main",
-      "community": 3,
+      "community": 2,
       "norm_label": "main()"
     },
     {
@@ -3537,7 +3537,7 @@
       "source_file": "server/src/__tests__/iso25010.test.ts",
       "source_location": "L1",
       "id": "server_src_tests_iso25010_test_ts",
-      "community": 1,
+      "community": 0,
       "norm_label": "iso25010.test.ts"
     },
     {
@@ -3546,7 +3546,7 @@
       "source_file": "server/src/__tests__/iso25010.test.ts",
       "source_location": "L17",
       "id": "tests_iso25010_test_binaryparser",
-      "community": 1,
+      "community": 0,
       "norm_label": "binaryparser()"
     },
     {
@@ -3555,7 +3555,7 @@
       "source_file": "server/src/__tests__/iso25010.test.ts",
       "source_location": "L33",
       "id": "tests_iso25010_test_loginas",
-      "community": 1,
+      "community": 0,
       "norm_label": "loginas()"
     },
     {
@@ -3591,7 +3591,7 @@
       "source_file": "server/src/__tests__/core-api.test.ts",
       "source_location": "L1",
       "id": "server_src_tests_core_api_test_ts",
-      "community": 0,
+      "community": 1,
       "norm_label": "core-api.test.ts"
     },
     {
@@ -3600,7 +3600,7 @@
       "source_file": "server/src/__tests__/core-api.test.ts",
       "source_location": "L42",
       "id": "tests_core_api_test_loginas",
-      "community": 0,
+      "community": 1,
       "norm_label": "loginas()"
     },
     {
@@ -3609,25 +3609,25 @@
       "source_file": "server/src/__tests__/core-api.test.ts",
       "source_location": "L52",
       "id": "tests_core_api_test_binaryparser",
-      "community": 0,
+      "community": 1,
       "norm_label": "binaryparser()"
     },
     {
       "label": "backupDir()",
       "file_type": "code",
       "source_file": "server/src/__tests__/core-api.test.ts",
-      "source_location": "L1767",
+      "source_location": "L1782",
       "id": "tests_core_api_test_backupdir",
-      "community": 0,
+      "community": 1,
       "norm_label": "backupdir()"
     },
     {
       "label": "mk()",
       "file_type": "code",
       "source_file": "server/src/__tests__/core-api.test.ts",
-      "source_location": "L2101",
+      "source_location": "L2116",
       "id": "tests_core_api_test_mk",
-      "community": 0,
+      "community": 1,
       "norm_label": "mk()"
     },
     {
@@ -3645,7 +3645,7 @@
       "source_file": "server/src/__tests__/documents.test.ts",
       "source_location": "L1",
       "id": "server_src_tests_documents_test_ts",
-      "community": 1,
+      "community": 0,
       "norm_label": "documents.test.ts"
     },
     {
@@ -3654,7 +3654,7 @@
       "source_file": "server/src/__tests__/documents.test.ts",
       "source_location": "L26",
       "id": "tests_documents_test_loginas",
-      "community": 1,
+      "community": 0,
       "norm_label": "loginas()"
     },
     {
@@ -3771,7 +3771,7 @@
       "source_file": "server/src/routes/documents.routes.ts",
       "source_location": "L1",
       "id": "server_src_routes_documents_routes_ts",
-      "community": 0,
+      "community": 2,
       "norm_label": "documents.routes.ts"
     },
     {
@@ -3780,7 +3780,7 @@
       "source_file": "server/src/routes/documents.routes.ts",
       "source_location": "L17",
       "id": "routes_documents_routes_handleuploaderror",
-      "community": 0,
+      "community": 2,
       "norm_label": "handleuploaderror()"
     },
     {
@@ -3789,7 +3789,7 @@
       "source_file": "server/src/routes/documents.routes.ts",
       "source_location": "L31",
       "id": "routes_documents_routes_displayname",
-      "community": 0,
+      "community": 2,
       "norm_label": "displayname()"
     },
     {
@@ -3798,7 +3798,7 @@
       "source_file": "server/src/routes/documents.routes.ts",
       "source_location": "L39",
       "id": "routes_documents_routes_serializedocument",
-      "community": 0,
+      "community": 2,
       "norm_label": "serializedocument()"
     },
     {
@@ -3807,7 +3807,7 @@
       "source_file": "server/src/routes/documents.routes.ts",
       "source_location": "L73",
       "id": "routes_documents_routes_orgconfigfor",
-      "community": 0,
+      "community": 2,
       "norm_label": "orgconfigfor()"
     },
     {
@@ -3982,10 +3982,19 @@
       "norm_label": "parsedate()"
     },
     {
-      "label": "resolveOwnOrg()",
+      "label": "isPastDate()",
       "file_type": "code",
       "source_file": "server/src/routes/calendar.routes.ts",
       "source_location": "L178",
+      "id": "routes_calendar_routes_ispastdate",
+      "community": 4,
+      "norm_label": "ispastdate()"
+    },
+    {
+      "label": "resolveOwnOrg()",
+      "file_type": "code",
+      "source_file": "server/src/routes/calendar.routes.ts",
+      "source_location": "L186",
       "id": "routes_calendar_routes_resolveownorg",
       "community": 4,
       "norm_label": "resolveownorg()"
@@ -3994,7 +4003,7 @@
       "label": "canManageEvent()",
       "file_type": "code",
       "source_file": "server/src/routes/calendar.routes.ts",
-      "source_location": "L182",
+      "source_location": "L190",
       "id": "routes_calendar_routes_canmanageevent",
       "community": 4,
       "norm_label": "canmanageevent()"
@@ -6123,7 +6132,7 @@
       "relation": "contains",
       "confidence": "EXTRACTED",
       "source_file": "src/views/admin/Calendar.tsx",
-      "source_location": "L161",
+      "source_location": "L167",
       "weight": 1.0,
       "_src": "src_views_admin_calendar_tsx",
       "_tgt": "admin_calendar_handledelete",
@@ -6135,7 +6144,7 @@
       "relation": "contains",
       "confidence": "EXTRACTED",
       "source_file": "src/views/admin/Calendar.tsx",
-      "source_location": "L173",
+      "source_location": "L179",
       "weight": 1.0,
       "_src": "src_views_admin_calendar_tsx",
       "_tgt": "admin_calendar_closemodals",
@@ -10911,7 +10920,7 @@
       "relation": "contains",
       "confidence": "EXTRACTED",
       "source_file": "server/src/__tests__/core-api.test.ts",
-      "source_location": "L1767",
+      "source_location": "L1782",
       "weight": 1.0,
       "_src": "server_src_tests_core_api_test_ts",
       "_tgt": "tests_core_api_test_backupdir",
@@ -10923,7 +10932,7 @@
       "relation": "contains",
       "confidence": "EXTRACTED",
       "source_file": "server/src/__tests__/core-api.test.ts",
-      "source_location": "L2101",
+      "source_location": "L2116",
       "weight": 1.0,
       "_src": "server_src_tests_core_api_test_ts",
       "_tgt": "tests_core_api_test_mk",
@@ -11250,6 +11259,18 @@
       "source_location": "L178",
       "weight": 1.0,
       "_src": "server_src_routes_calendar_routes_ts",
+      "_tgt": "routes_calendar_routes_ispastdate",
+      "source": "server_src_routes_calendar_routes_ts",
+      "target": "routes_calendar_routes_ispastdate",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "server/src/routes/calendar.routes.ts",
+      "source_location": "L186",
+      "weight": 1.0,
+      "_src": "server_src_routes_calendar_routes_ts",
       "_tgt": "routes_calendar_routes_resolveownorg",
       "source": "server_src_routes_calendar_routes_ts",
       "target": "routes_calendar_routes_resolveownorg",
@@ -11259,7 +11280,7 @@
       "relation": "contains",
       "confidence": "EXTRACTED",
       "source_file": "server/src/routes/calendar.routes.ts",
-      "source_location": "L182",
+      "source_location": "L190",
       "weight": 1.0,
       "_src": "server_src_routes_calendar_routes_ts",
       "_tgt": "routes_calendar_routes_canmanageevent",
@@ -11271,7 +11292,7 @@
       "relation": "calls",
       "confidence": "EXTRACTED",
       "source_file": "server/src/routes/calendar.routes.ts",
-      "source_location": "L189",
+      "source_location": "L197",
       "weight": 1.0,
       "_src": "routes_calendar_routes_canmanageevent",
       "_tgt": "routes_calendar_routes_resolveownorg",

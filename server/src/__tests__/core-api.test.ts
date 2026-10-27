@@ -1444,6 +1444,21 @@ describe('Calendar API', () => {
     expect(res.status).toBe(401);
   });
 
+  it('rejects creating an event in the past (400)', async () => {
+    const res = await request(app)
+      .post('/api/v1/calendar/events')
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({
+        title: 'Past Event Attempt',
+        time: '10:00 AM',
+        location: 'Hall A',
+        date: '2020-01-01T10:00:00Z',
+        type: 'MANDATORY',
+      });
+    expect(res.status).toBe(400);
+    expect(res.body.error).toBe('Event date cannot be in the past');
+  });
+
   it('creates an ORGANIZATION event scoped to the own org (201)', async () => {
     const res = await request(app)
       .post('/api/v1/calendar/events')
@@ -1452,7 +1467,7 @@ describe('Calendar API', () => {
         title: 'Org Sync Test Event',
         time: '10:00 AM',
         location: 'Lab 204',
-        date: '2026-07-02T10:00:00Z',
+        date: '2027-07-02T10:00:00Z',
         type: 'ORGANIZATION',
       });
     expect(res.status).toBe(201);
@@ -1470,7 +1485,7 @@ describe('Calendar API', () => {
         title: 'Cross Org Attempt',
         time: '10:00 AM',
         location: 'Auditorium',
-        date: '2026-07-03T10:00:00Z',
+        date: '2027-07-03T10:00:00Z',
         type: 'ORGANIZATION',
         orgId: ssg?.id,
       });
@@ -1481,7 +1496,7 @@ describe('Calendar API', () => {
     const res = await request(app)
       .post('/api/v1/calendar/events')
       .set('Authorization', `Bearer ${studentToken}`)
-      .send({ title: 'X', time: '1:00 PM', location: 'Y', date: '2026-07-05T10:00:00Z', type: 'MANDATORY' });
+      .send({ title: 'X', time: '1:00 PM', location: 'Y', date: '2027-07-05T10:00:00Z', type: 'MANDATORY' });
     expect(res.status).toBe(403);
   });
 
@@ -1489,19 +1504,19 @@ describe('Calendar API', () => {
     const missing = await request(app)
       .post('/api/v1/calendar/events')
       .set('Authorization', `Bearer ${adminToken}`)
-      .send({ time: '9:00 AM', location: 'Registrar', date: '2026-07-06T09:00:00Z', type: 'MANDATORY' });
+      .send({ time: '9:00 AM', location: 'Registrar', date: '2027-07-06T09:00:00Z', type: 'MANDATORY' });
     expect(missing.status).toBe(400);
 
     const noOrg = await request(app)
       .post('/api/v1/calendar/events')
       .set('Authorization', `Bearer ${adminToken}`)
-      .send({ title: 'Admin Org Event', time: '9:00 AM', location: 'Registrar', date: '2026-07-06T09:00:00Z', type: 'ORGANIZATION' });
+      .send({ title: 'Admin Org Event', time: '9:00 AM', location: 'Registrar', date: '2027-07-06T09:00:00Z', type: 'ORGANIZATION' });
     expect(noOrg.status).toBe(400);
 
     const badOrg = await request(app)
       .post('/api/v1/calendar/events')
       .set('Authorization', `Bearer ${adminToken}`)
-      .send({ title: 'Admin Org Event', time: '9:00 AM', location: 'Registrar', date: '2026-07-06T09:00:00Z', type: 'ORGANIZATION', orgId: 'does-not-exist' });
+      .send({ title: 'Admin Org Event', time: '9:00 AM', location: 'Registrar', date: '2027-07-06T09:00:00Z', type: 'ORGANIZATION', orgId: 'does-not-exist' });
     expect(badOrg.status).toBe(404);
   });
 
@@ -1509,7 +1524,7 @@ describe('Calendar API', () => {
     const created = await request(app)
       .post('/api/v1/calendar/events')
       .set('Authorization', `Bearer ${orgToken}`)
-      .send({ title: 'Admin Event Test', time: '10:00 AM', location: 'Lab 204', date: '2026-07-02T10:00:00Z', type: 'ORGANIZATION' });
+      .send({ title: 'Admin Event Test', time: '10:00 AM', location: 'Lab 204', date: '2027-07-02T10:00:00Z', type: 'ORGANIZATION' });
     const id = (created.body as { id: string }).id;
 
     const updated = await request(app)
@@ -1540,7 +1555,7 @@ describe('Calendar API', () => {
     const created = await request(app)
       .post('/api/v1/calendar/events')
       .set('Authorization', `Bearer ${adminToken}`)
-      .send({ title: 'Admin Created Event', time: '11:00 AM', location: 'Hall B', date: '2026-07-10T11:00:00Z', type: 'MANDATORY' });
+      .send({ title: 'Admin Created Event', time: '11:00 AM', location: 'Hall B', date: '2027-07-10T11:00:00Z', type: 'MANDATORY' });
     const id = (created.body as { id: string }).id;
 
     const patched = await request(app)
@@ -1585,7 +1600,7 @@ describe('Calendar API', () => {
     const created = await request(app)
       .post('/api/v1/calendar/events')
       .set('Authorization', `Bearer ${adminToken}`)
-      .send({ title: 'Audit Provenance Event', time: '12:00 PM', location: 'Main', date: '2026-07-12T12:00:00Z', type: 'MANDATORY' });
+      .send({ title: 'Audit Provenance Event', time: '12:00 PM', location: 'Main', date: '2027-07-12T12:00:00Z', type: 'MANDATORY' });
     const id = (created.body as { id: string }).id;
 
     const audit = await prisma.auditLog.findFirst({

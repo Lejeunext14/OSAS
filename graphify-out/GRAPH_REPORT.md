@@ -1,11 +1,11 @@
-# Graph Report - OMSCSync  (2026-10-23)
+# Graph Report - OMSCSync  (2026-10-27)
 
 ## Corpus Check
-- 108 files · ~180,800 words
+- 108 files · ~182,206 words
 - Verdict: corpus is large enough that graph structure adds value.
 
 ## Summary
-- 450 nodes · 603 edges · 24 communities detected
+- 451 nodes · 604 edges · 24 communities detected
 - Extraction: 98% EXTRACTED · 2% INFERRED · 0% AMBIGUOUS · INFERRED: 15 edges (avg confidence: 0.8)
 - Token cost: 0 input · 0 output
 
@@ -63,22 +63,22 @@
 
 ### Community 0 - "Community 0"
 Cohesion: 0.05
-Nodes (14): ImportValidationError, getOrgClearanceChecklist(), resolveOrganizationRequirementDef(), autoAdvanceActiveTerm(), computeTermDates(), deriveNextTerm(), generateFullYear(), syncTermsOnStartup() (+6 more)
+Nodes (13): ImportValidationError, getOrgClearanceChecklist(), resolveOrganizationRequirementDef(), autoAdvanceActiveTerm(), computeTermDates(), deriveNextTerm(), generateFullYear(), syncTermsOnStartup() (+5 more)
 
 ### Community 1 - "Community 1"
-Cohesion: 0.1
-Nodes (10): ApiClient, buildRequestError(), DataImportError, getStoredToken(), statusTextFor(), emitApiRequestError(), emitSessionExpired(), loginAs() (+2 more)
+Cohesion: 0.09
+Nodes (11): ApiClient, buildRequestError(), DataImportError, getStoredToken(), statusTextFor(), emitApiRequestError(), emitSessionExpired(), resolveCorsOptions() (+3 more)
 
 ### Community 2 - "Community 2"
+Cohesion: 0.15
+Nodes (20): actorIdFor(), main(), archiveDocumentKey(), createLocalStorage(), createS3Storage(), documentKey(), downloadArchiveDocument(), downloadGuidelineDocument() (+12 more)
+
+### Community 3 - "Community 3"
 Cohesion: 0.18
 Nodes (23): backupDir(), checkAndRunDueBackup(), computeNextRun(), createAutoBackup(), createBackup(), createManualBackup(), createNeonStorage(), dbUrl() (+15 more)
 
-### Community 3 - "Community 3"
-Cohesion: 0.2
-Nodes (20): actorIdFor(), main(), archiveDocumentKey(), createLocalStorage(), createS3Storage(), documentKey(), downloadArchiveDocument(), downloadGuidelineDocument() (+12 more)
-
 ### Community 4 - "Community 4"
-Cohesion: 0.13
+Cohesion: 0.12
 Nodes (8): canManageEvent(), resolveOwnOrg(), computeStudentAttendanceCompliance(), computeStudentAttendanceComplianceBatch(), pct(), computeDecisionSupport(), hoursBetween(), pct()
 
 ### Community 5 - "Community 5"
@@ -195,6 +195,6 @@ _Questions this graph is uniquely positioned to answer:_
 - **Should `Community 0` be split into smaller, more focused modules?**
   _Cohesion score 0.05 - nodes in this community are weakly interconnected._
 - **Should `Community 1` be split into smaller, more focused modules?**
-  _Cohesion score 0.1 - nodes in this community are weakly interconnected._
+  _Cohesion score 0.09 - nodes in this community are weakly interconnected._
 - **Should `Community 4` be split into smaller, more focused modules?**
-  _Cohesion score 0.13 - nodes in this community are weakly interconnected._
+  _Cohesion score 0.12 - nodes in this community are weakly interconnected._

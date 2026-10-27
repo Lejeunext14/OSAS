@@ -136,6 +136,12 @@ const Calendar: React.FC = () => {
             setFormError("Title, location, and date are required");
             return;
         }
+        const todayStr = new Date().toISOString().split("T")[0];
+        const originalDateStr = editingEvent ? editingEvent.date.split("T")[0] : null;
+        if (form.date < todayStr && form.date !== originalDateStr) {
+            setFormError("Event date cannot be in the past");
+            return;
+        }
         setSaving(true);
         setFormError(null);
         try {
@@ -413,6 +419,7 @@ const Calendar: React.FC = () => {
                                 <TextInput
                                     type="date"
                                     required
+                                    min={editingEvent ? undefined : new Date().toISOString().split("T")[0]}
                                     value={form.date}
                                     onChange={(e) => setForm({ ...form, date: e.target.value })}
                                 />
