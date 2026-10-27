@@ -100,6 +100,135 @@ export class RuleEngineService {
   }
 
   /**
+   * The default org mapping: course code -> orgCodes the student is auto-enrolled into.
+   * SSG is campus-wide so every student gets it regardless of course.
+   */
+  private static readonly DEFAULT_ORG_MEMBERSHIPS: Record<string, string[]> = {
+    'BSIT':    ['SSG', 'PADC'],
+    'BEEd':    ['SSG', 'BEED'],
+    'BSBA-OM': ['SSG', 'OM'],
+    'BSBA-FM': ['SSG', 'FM'],
+    'BSOA':    ['SSG', 'BSOA'],
+  };
+
+  /**
+   * Auto-enrolls a student into the default organizations for their course.
+   * Creates OrgMembership rows (skipDuplicates) and binds any org-custom
+   * requirements the org has defined for the active term.
+   *
+   * Safe to call multiple times — duplicate memberships are silently skipped.
+   */
+  static async syncDefaultOrgMemberships(
+    studentId: string,
+    course: string,
+    termId: string,
+    db: Prisma.TransactionClient | typeof prisma = prisma
+  ): Promise<void> {
+    const orgCodes = this.DEFAULT_ORG_MEMBERSHIPS[course];
+    if (!orgCodes || orgCodes.length === 0) return;
+
+    const orgs = await db.organization.findMany({
+      where: { orgCode: { in: orgCodes }, status: 'ACTIVE' },
+      select: { id: true, orgCode: true },
+    });
+    if (orgs.length === 0) return;
+
+    await db.orgMembership.createMany({
+      data: orgs.map((org) => ({
+        orgId: org.id,
+        userId: studentId,
+        role: 'MEMBER',
+        status: 'ACTIVE',
+      })),
+      skipDuplicates: true,
+    });
+
+    // Bind any org-custom requirements those orgs have defined
+    for (const org of orgs) {
+      await this.syncOrgCustomRequirements(studentId, org.id, termId, db);
+    }
+  }
+
+  /**
+   * Removes org memberships that were auto-assigned for the old course but are
+   * not part of the new course defaults. Shared orgs (present in both) are kept.
+   * Called before syncDefaultOrgMemberships when a student's course is changed.
+   */
+  static async removeStaleOrgMemberships(
+    studentId: string,
+    oldCourse: string,
+    newCourse: string,
+    db: Prisma.TransactionClient | typeof prisma = prisma
+  ): Promise<void> {
+    const oldCodes = this.DEFAULT_ORG_MEMBERSHIPS[oldCourse] ?? [];
+    const newCodes = new Set(this.DEFAULT_ORG_MEMBERSHIPS[newCourse] ?? []);
+    const staleCodes = oldCodes.filter((c) => !newCodes.has(c));
+    if (staleCodes.length === 0) return;
+
+    const staleOrgs = await db.organization.findMany({
+      where: { orgCode: { in: staleCodes } },
+      select: { id: true },
+    });
+    if (staleOrgs.length === 0) return;
+
+    await db.orgMembership.deleteMany({
+      where: { userId: studentId, orgId: { in: staleOrgs.map((o) => o.id) } },
+    });
+  }
+
+  /**
+   * Batch variant of syncDefaultOrgMemberships for spreadsheet imports.
+   * Resolves all relevant orgs once, then bulk-inserts memberships.
+   */
+  static async syncDefaultOrgMembershipsBatch(
+    students: Array<{ studentId: string; course: string }>,
+    termId: string,
+    db: Prisma.TransactionClient | typeof prisma = prisma
+  ): Promise<void> {
+    if (students.length === 0) return;
+
+    // Collect all unique orgCodes needed across all courses in this batch
+    const neededCodes = new Set<string>();
+    for (const s of students) {
+      const codes = this.DEFAULT_ORG_MEMBERSHIPS[s.course] ?? [];
+      for (const c of codes) neededCodes.add(c);
+    }
+    if (neededCodes.size === 0) return;
+
+    const orgs = await db.organization.findMany({
+      where: { orgCode: { in: [...neededCodes] }, status: 'ACTIVE' },
+      select: { id: true, orgCode: true },
+    });
+    if (orgs.length === 0) return;
+
+    const orgByCode = new Map(orgs.map((o) => [o.orgCode, o]));
+
+    const membershipRows: Array<{ orgId: string; userId: string; role: string; status: string }> = [];
+    for (const s of students) {
+      const codes = this.DEFAULT_ORG_MEMBERSHIPS[s.course] ?? [];
+      for (const code of codes) {
+        const org = orgByCode.get(code);
+        if (!org) continue;
+        membershipRows.push({ orgId: org.id, userId: s.studentId, role: 'MEMBER', status: 'ACTIVE' });
+      }
+    }
+
+    if (membershipRows.length > 0) {
+      await db.orgMembership.createMany({ data: membershipRows, skipDuplicates: true });
+    }
+
+    // Bind org-custom requirements for each affected org
+    for (const org of orgs) {
+      const orgStudentIds = students
+        .filter((s) => (this.DEFAULT_ORG_MEMBERSHIPS[s.course] ?? []).includes(org.orgCode))
+        .map((s) => s.studentId);
+      for (const studentId of orgStudentIds) {
+        await this.syncOrgCustomRequirements(studentId, org.id, termId, db);
+      }
+    }
+  }
+
+  /**
    * Batch variant used for spreadsheet imports. Ensures all required
    * requirement records exist for MANY students in a single term using only a
    * handful of queries (one findMany + one findMany + one createMany) instead
@@ -169,8 +298,7 @@ export class RuleEngineService {
   /**
    * Assigns all org-custom requirement definitions to a newly added member.
    * Called from POST /organizations/:id/members after the OrgMembership is created.
-   * Org custom requirements are assigned on membership add, not on import — this is
-   * intentional because import is course-based enrollment, membership is a separate action.
+   * Also called from syncDefaultOrgMemberships when auto-enrolling on import.
    */
   static async syncOrgCustomRequirements(
     studentId: string,

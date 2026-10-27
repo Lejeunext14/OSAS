@@ -627,10 +627,11 @@ studentsRouter.post(
         include: { profile: true },
       });
 
-      // Synchronize required requirements for active term
+      // Synchronize required requirements and default org memberships for active term
       const activeTerm = await prisma.academicTerm.findFirst({ where: { isActive: true } });
       if (activeTerm) {
         await RuleEngineService.syncStudentRequirements(user.id, course, activeTerm.id);
+        await RuleEngineService.syncDefaultOrgMemberships(user.id, course, activeTerm.id);
       }
 
       // Append Audit Log
@@ -762,10 +763,15 @@ studentsRouter.put(
         },
       });
 
-      // If course changed, re-sync requirement matrix
+      // If course changed, re-sync requirement matrix and org memberships
       const activeTerm = await prisma.academicTerm.findFirst({ where: { isActive: true } });
       if (activeTerm && course && course !== current.profile.course) {
         await RuleEngineService.syncStudentRequirements(current.id, course, activeTerm.id);
+        // Remove memberships tied to the old course before syncing the new course defaults
+        if (current.profile.course) {
+          await RuleEngineService.removeStaleOrgMemberships(current.id, current.profile.course, course);
+        }
+        await RuleEngineService.syncDefaultOrgMemberships(current.id, course, activeTerm.id);
       }
 
       if (password !== undefined && password !== null) {

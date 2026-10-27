@@ -321,6 +321,15 @@ describe('Students API', () => {
     const reqCount = await prisma.studentRequirement.count({ where: { studentId: user!.id } });
     expect(reqCount).toBe(12); // 10 admin + req_padc + req_it_club
 
+    // Auto-enrolled into SSG and PADC (default orgs for BSIT)
+    const memberships = await prisma.orgMembership.findMany({
+      where: { userId: user!.id },
+      include: { organization: { select: { orgCode: true } } },
+    });
+    const orgCodes = memberships.map((m) => m.organization.orgCode).sort();
+    expect(orgCodes).toContain('SSG');
+    expect(orgCodes).toContain('PADC');
+
     const login = await request(app).post('/api/v1/auth/login').send({ loginId: ENROLLED_ID, password: 'Enrollee#2026' });
     expect(login.status).toBe(200);
     const wrongPw = await request(app).post('/api/v1/auth/login').send({ loginId: ENROLLED_ID, password: 'password123' });
@@ -669,6 +678,18 @@ describe('Organizations API', () => {
         });
       expect(enroll.status).toBe(201);
     }
+
+    // Auto-enrollment now adds ORG_SUBJECT_ID and MEMBER_ADD_ID to PADC.
+    // Remove those memberships so the add-member tests below can verify the flow.
+    const padcOrg = await prisma.organization.findUnique({ where: { orgCode: 'PADC' } });
+    if (padcOrg) {
+      const subjectUser = await prisma.user.findUnique({ where: { loginId: ORG_SUBJECT_ID } });
+      const memberUser  = await prisma.user.findUnique({ where: { loginId: MEMBER_ADD_ID } });
+      const idsToRemove = [subjectUser?.id, memberUser?.id].filter(Boolean) as string[];
+      if (idsToRemove.length > 0) {
+        await prisma.orgMembership.deleteMany({ where: { orgId: padcOrg.id, userId: { in: idsToRemove } } });
+      }
+    }
   });
 
   it('lists organizations with member counts', async () => {
@@ -993,6 +1014,14 @@ describe('Requirement Definition Management', () => {
           campus: 'San Jose',
         });
       expect(enroll.status).toBe(201);
+    }
+
+    // Auto-enrollment adds CUSTOM_REQ_STUDENT to PADC; remove it so the
+    // "assigns org custom requirements to a newly added member" test can verify the flow.
+    const padcOrg = await prisma.organization.findUnique({ where: { orgCode: 'PADC' } });
+    const subjectUser = await prisma.user.findUnique({ where: { loginId: CUSTOM_REQ_STUDENT } });
+    if (padcOrg && subjectUser) {
+      await prisma.orgMembership.deleteMany({ where: { orgId: padcOrg.id, userId: subjectUser.id } });
     }
   });
 

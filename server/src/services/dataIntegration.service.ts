@@ -686,9 +686,17 @@ export class DataIntegrationService {
             }),
           });
 
-          // 4) Synchronize requirement rules for new students
+          // 4) Synchronize requirement rules and default org memberships for new students
           if (activeTerm) {
             await RuleEngineService.syncStudentRequirementsBatch(
+              users.map((u) => {
+                const rec = newRecords.find((r) => r.schoolId === u.loginId)!;
+                return { studentId: u.id, course: rec.course };
+              }),
+              activeTerm.id,
+              tx
+            );
+            await RuleEngineService.syncDefaultOrgMembershipsBatch(
               users.map((u) => {
                 const rec = newRecords.find((r) => r.schoolId === u.loginId)!;
                 return { studentId: u.id, course: rec.course };
@@ -790,6 +798,14 @@ export class DataIntegrationService {
 
           if (activeTerm) {
             await RuleEngineService.syncStudentRequirementsBatch(
+              knownUsers.map((u) => {
+                const rec = knownRecords.find((r) => r.schoolId === u.loginId)!;
+                return { studentId: u.id, course: rec.course };
+              }),
+              activeTerm.id,
+              tx
+            );
+            await RuleEngineService.syncDefaultOrgMembershipsBatch(
               knownUsers.map((u) => {
                 const rec = knownRecords.find((r) => r.schoolId === u.loginId)!;
                 return { studentId: u.id, course: rec.course };
