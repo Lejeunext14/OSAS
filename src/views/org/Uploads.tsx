@@ -1,9 +1,25 @@
 import React, { useCallback, useEffect, useState } from "react";
 import { Card } from "flowbite-react";
-import { FileUp, Send, Upload, Search, History, Loader2 } from "lucide-react";
+import { FileUp, Send, Upload, Search, History, Loader2, Download, FileSpreadsheet, FileText, FolderDown, ChevronDown, ChevronUp } from "lucide-react";
 import InitiateUploadModal, { type Submission as UploadType } from "../../components/org/InitiateUploadModal";
 import SubmissionLogModal from "../../components/org/SubmissionLogModal";
-import { api, type ArchiveDocumentItem } from "../../services/api";
+import { api, type ArchiveDocumentItem, type StudentGuidelineItem } from "../../services/api";
+
+function formatBytes(bytes: number | null | undefined): string {
+	if (!bytes || bytes <= 0) return "0 B";
+	const k = 1024;
+	const sizes = ["B", "KB", "MB", "GB"];
+	const i = Math.floor(Math.log(bytes) / Math.log(k));
+	return `${parseFloat((bytes / Math.pow(k, i)).toFixed(1))} ${sizes[i]}`;
+}
+
+function getFileIcon(fileName: string) {
+	const lower = fileName.toLowerCase();
+	if (lower.endsWith(".xlsx") || lower.endsWith(".xls") || lower.endsWith(".csv")) {
+		return <FileSpreadsheet className="text-emerald-600 dark:text-emerald-400" size={20} />;
+	}
+	return <FileText className="text-blue-600 dark:text-blue-400" size={20} />;
+}
 
 function docToSubmission(doc: ArchiveDocumentItem): UploadType {
 	return {
@@ -21,6 +37,12 @@ const OrgUploads: React.FC = () => {
 	const [error, setError] = useState<string | null>(null);
 	const [uploading, setUploading] = useState(false);
 
+	// Official templates state
+	const [templates, setTemplates] = useState<StudentGuidelineItem[]>([]);
+	const [templatesLoading, setTemplatesLoading] = useState(true);
+	const [downloadingId, setDownloadingId] = useState<string | null>(null);
+	const [showTemplatesSection, setShowTemplatesSection] = useState(true);
+
 	const [showUploadModal, setShowAddModal] = useState(false);
 	const [selectedUpload, setSelectedUpload] = useState<UploadType | null>(null);
 
@@ -36,12 +58,35 @@ const OrgUploads: React.FC = () => {
 		}
 	}, []);
 
-useEffect(() => {
-	const load = async () => {
-		await loadUploads();
+	useEffect(() => {
+		const initData = async () => {
+			await loadUploads();
+			try {
+				const data = await api.guidelines.list();
+				const orgTemplates = data.filter((g) => {
+					const cat = (g.category || "").toLowerCase();
+					return cat.includes("template") || cat.includes("org") || cat.includes("form") || cat.includes("clearance");
+				});
+				setTemplates(orgTemplates.length > 0 ? orgTemplates : data);
+			} catch (e) {
+				console.error("Failed to load templates:", e);
+			} finally {
+				setTemplatesLoading(false);
+			}
+		};
+		initData();
+	}, [loadUploads]);
+
+	const handleDownloadTemplate = async (templateId: string, fileName: string) => {
+		setDownloadingId(templateId);
+		try {
+			await api.guidelines.download(templateId, fileName);
+		} catch (e) {
+			setError(e instanceof Error ? e.message : "Template download failed");
+		} finally {
+			setDownloadingId(null);
+		}
 	};
-	load();
-}, [loadUploads]);
 
 	const handleUpload = async (submission: { file: File; destination: string }) => {
 		setUploading(true);
@@ -94,6 +139,105 @@ useEffect(() => {
 						</div>
 					</div>
 				</div>
+			</Card>
+
+			{/* Official Downloadable Document Templates Section */}
+			<Card className="border-none shadow-sm p-8 bg-white dark:bg-gray-900 text-left">
+				<div className="flex items-center justify-between cursor-pointer" onClick={() => setShowTemplatesSection(!showTemplatesSection)}>
+					<div className="flex items-center gap-4">
+						<div className="p-3.5 rounded-2xl bg-primary-50 dark:bg-primary-950/40 text-primary-900 dark:text-primary-400">
+							<FolderDown size={24} />
+						</div>
+						<div>
+							<div className="flex items-center gap-2">
+								<h3 className="text-lg font-black text-gray-900 dark:text-gray-100 uppercase tracking-tight">
+									Official Organization Templates
+								</h3>
+								<span className="inline-flex px-2 py-0.5 rounded-md text-[9px] font-black uppercase tracking-wider bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-400 border border-emerald-200/50 dark:border-emerald-900/30">
+									SAS Standard
+								</span>
+							</div>
+							<p className="text-xs font-bold text-gray-400 dark:text-gray-500 uppercase tracking-widest mt-0.5">
+								Download authorized university forms and spreadsheets before submission
+							</p>
+						</div>
+					</div>
+					<button
+						type="button"
+						className="p-2 rounded-xl text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors"
+						title={showTemplatesSection ? "Collapse templates" : "Expand templates"}
+					>
+						{showTemplatesSection ? <ChevronUp size={20} /> : <ChevronDown size={20} />}
+					</button>
+				</div>
+
+				{showTemplatesSection && (
+					<div className="mt-6 pt-6 border-t border-gray-100 dark:border-gray-800">
+						{templatesLoading ? (
+							<div className="py-8 flex items-center justify-center gap-3">
+								<Loader2 className="h-5 w-5 animate-spin text-primary-900 dark:text-primary-400" />
+								<p className="text-xs font-bold text-gray-400 uppercase tracking-widest">Loading templates...</p>
+							</div>
+						) : templates.length === 0 ? (
+							<div className="py-8 text-center text-gray-400 dark:text-gray-500 text-xs font-medium">
+								No downloadable templates are currently published by SAS Admin.
+							</div>
+						) : (
+							<div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+								{templates.map((tpl) => (
+									<div
+										key={tpl.id}
+										className="p-5 rounded-2xl bg-gray-50/70 dark:bg-gray-800/50 border border-gray-100 dark:border-gray-800 hover:border-primary-300 dark:hover:border-primary-800 transition-all flex flex-col justify-between group"
+									>
+										<div className="space-y-3">
+											<div className="flex items-start justify-between gap-3">
+												<div className="p-2.5 rounded-xl bg-white dark:bg-gray-700 shadow-xs shrink-0">
+													{getFileIcon(tpl.fileName)}
+												</div>
+												{tpl.category && (
+													<span className="inline-flex px-2 py-0.5 rounded-md text-[9px] font-black uppercase tracking-wider bg-gray-200/60 dark:bg-gray-700 text-gray-700 dark:text-gray-300">
+														{tpl.category}
+													</span>
+												)}
+											</div>
+											<div>
+												<p className="text-sm font-black text-gray-900 dark:text-gray-100 uppercase tracking-tight line-clamp-1" title={tpl.title}>
+													{tpl.title}
+												</p>
+												<p className="text-[10px] font-bold text-gray-400 uppercase tracking-widest mt-1">
+													{tpl.fileName} • {formatBytes(tpl.fileSize)}
+												</p>
+												{tpl.description && (
+													<p className="text-xs font-medium text-gray-500 dark:text-gray-400 mt-2 line-clamp-2">
+														{tpl.description}
+													</p>
+												)}
+											</div>
+										</div>
+										<button
+											type="button"
+											disabled={downloadingId === tpl.id}
+											onClick={() => handleDownloadTemplate(tpl.id, tpl.fileName)}
+											className="mt-4 w-full py-2.5 px-4 rounded-xl bg-white dark:bg-gray-700 hover:bg-primary-900 hover:text-white dark:hover:bg-primary-600 text-gray-700 dark:text-gray-200 text-[10px] font-black uppercase tracking-widest shadow-xs transition-colors flex items-center justify-center gap-2 disabled:opacity-50"
+										>
+											{downloadingId === tpl.id ? (
+												<>
+													<Loader2 size={12} className="animate-spin" />
+													Downloading...
+												</>
+											) : (
+												<>
+													<Download size={12} />
+													Download Template
+												</>
+											)}
+										</button>
+									</div>
+								))}
+							</div>
+						)}
+					</div>
+				)}
 			</Card>
 
 			{/* Upload Grid */}

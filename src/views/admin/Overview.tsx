@@ -642,6 +642,7 @@ const AdminOverview: React.FC = () => {
 										<option value="Code of Conduct">Code of Conduct</option>
 										<option value="Clearance Procedures">Clearance Procedures</option>
 										<option value="Student Organization">Student Organization</option>
+										<option value="Org Template">Org Template</option>
 										<option value="General Guidelines">General Guidelines</option>
 									</select>
 								</div>
@@ -662,12 +663,12 @@ const AdminOverview: React.FC = () => {
 
 							<div>
 								<label className="block text-[10px] font-black uppercase tracking-widest text-gray-500 dark:text-gray-400 mb-1">
-									Select File (PDF, DOCX) *
+									Select File (PDF, DOCX, XLSX) *
 								</label>
 								<input
 									type="file"
 									required
-									accept=".pdf,.doc,.docx"
+									accept=".pdf,.doc,.docx,.xls,.xlsx"
 									onChange={(e) => setSelectedFile(e.target.files?.[0] ?? null)}
 									className="w-full text-xs text-gray-600 dark:text-gray-400 file:mr-3 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-[10px] file:font-black file:uppercase file:tracking-widest file:bg-primary-900 file:text-white hover:file:bg-black"
 								/>

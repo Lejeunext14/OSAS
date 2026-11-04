@@ -1254,10 +1254,11 @@ class ApiClient {
     },
   };
 
-  // Student Handbooks & Guidelines
+  // Student Handbooks, Guidelines & Templates
   guidelines = {
-    list: async (): Promise<StudentGuidelineItem[]> => {
-      return this.request<StudentGuidelineItem[]>('/guidelines');
+    list: async (category?: string): Promise<StudentGuidelineItem[]> => {
+      const query = category ? `?category=${encodeURIComponent(category)}` : '';
+      return this.request<StudentGuidelineItem[]>(`/guidelines${query}`);
     },
 
     upload: async (

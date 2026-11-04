@@ -2501,6 +2501,46 @@ describe('Student Guidelines & Handbooks API', () => {
 
     createdGuidelineId = '';
   });
+
+  it('allows an organization to download official templates filtered by category', async () => {
+    // Admin uploads an organization template
+    const uploadRes = await request(app)
+      .post('/api/v1/guidelines')
+      .set('Authorization', `Bearer ${adminToken}`)
+      .attach('file', Buffer.from('FAKE_XLSX_TEMPLATE_BYTES'), {
+        filename: 'omsc_activity_proposal_template.xlsx',
+        contentType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+      })
+      .field('title', 'Activity Proposal Template')
+      .field('category', 'Org Template')
+      .field('description', 'Standard form for campus organization event accreditation');
+
+    expect(uploadRes.status).toBe(201);
+    const templateId = uploadRes.body.id;
+
+    try {
+      // Organization lists templates with category filter
+      const listRes = await request(app)
+        .get('/api/v1/guidelines?category=Org%20Template')
+        .set('Authorization', `Bearer ${orgToken}`);
+
+      expect(listRes.status).toBe(200);
+      expect(Array.isArray(listRes.body)).toBe(true);
+      expect(listRes.body.some((item: { id: string }) => item.id === templateId)).toBe(true);
+
+      // Organization downloads the template
+      const downloadRes = await request(app)
+        .get(`/api/v1/guidelines/${templateId}/download`)
+        .set('Authorization', `Bearer ${orgToken}`)
+        .responseType('blob')
+        .parse(binaryParser());
+
+      expect(downloadRes.status).toBe(200);
+      expect(downloadRes.body.toString()).toContain('FAKE_XLSX_TEMPLATE_BYTES');
+    } finally {
+      await prisma.studentGuideline.deleteMany({ where: { id: templateId } });
+    }
+  });
 });
 
 describe('CORS allowlist', () => {

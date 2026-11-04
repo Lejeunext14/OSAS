@@ -37,10 +37,14 @@ function displayName(user: { loginId: string; profile?: { firstName?: string | n
   return full || user.loginId;
 }
 
-// GET /api/v1/guidelines - List all student guidelines and handbooks
-guidelinesRouter.get('/', authenticateToken, async (_req: Request, res: Response) => {
+// GET /api/v1/guidelines - List student guidelines, handbooks, and templates
+guidelinesRouter.get('/', authenticateToken, async (req: Request, res: Response) => {
   try {
+    const categoryQuery = req.query.category ? String(req.query.category).trim() : undefined;
+    const whereClause = categoryQuery ? { category: { equals: categoryQuery, mode: 'insensitive' as const } } : {};
+
     const list = await prisma.studentGuideline.findMany({
+      where: whereClause,
       include: {
         uploadedBy: {
           include: { profile: true },
