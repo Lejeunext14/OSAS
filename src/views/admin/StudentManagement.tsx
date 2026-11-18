@@ -1,5 +1,5 @@
 import React, { useMemo, useState, useEffect } from "react";
-import { Search, Filter, UserPlus, Users, AlertTriangle, Trash2, ShieldCheck } from "lucide-react";
+import { Search, Filter, Users, AlertTriangle, Trash2, ShieldCheck } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { api, type StudentListItem } from "../../services/api";
 import ManualEnrollmentWizard from "../../components/admin/ManualEnrollmentWizard";
@@ -267,17 +267,13 @@ const StudentManagement: React.FC = () => {
 								))}
 							</select>
 						)}
-						<div className="relative group">
-							<div className="absolute -inset-0.5 bg-linear-to-r from-primary-600 to-primary-900 rounded-2xl blur opacity-20 group-hover:opacity-40 transition duration-300"></div>
-							<button
-								type="button"
-								onClick={() => setShowAddModal(true)}
-								className="relative w-full sm:w-auto inline-flex items-center justify-center gap-3 rounded-2xl bg-primary-900 px-8 py-4 text-xs font-black uppercase tracking-widest text-white transition hover:bg-black"
-							>
-								<UserPlus className="h-5 w-5" />
-								Add New Student
-							</button>
-						</div>
+						<button
+							type="button"
+							onClick={() => setShowAddModal(true)}
+							className="text-[10px] font-bold text-gray-400 dark:text-gray-500 uppercase tracking-widest hover:text-gray-600 dark:hover:text-gray-300 transition-colors underline underline-offset-4"
+						>
+							Manual Enrollment (SAS Only)
+						</button>
 					</div>
 				</div>
 
