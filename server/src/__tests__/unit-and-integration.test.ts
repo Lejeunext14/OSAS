@@ -162,6 +162,57 @@ describe('Combined Test Suite: Unit & Integration', () => {
         expect(res.body.role).toBe('Student');
         expect(res.body.profile.schoolId).toBe('903111222');
       });
+
+      it('enforces single active account and prevents another device from logging in', async () => {
+        const testUserLogin = '903111333';
+        const testUserPass = 'password123';
+
+        // 1. Device A logs in successfully
+        const deviceARes = await request(app)
+          .post('/api/v1/auth/login')
+          .send({ loginId: testUserLogin, password: testUserPass, deviceId: 'phone-device-a' });
+        expect(deviceARes.status).toBe(200);
+        expect(deviceARes.body).toHaveProperty('token');
+        const deviceAToken = deviceARes.body.token;
+
+        // 2. Device B tries to log in while Device A is active -> should be rejected with 409
+        const deviceBConflictRes = await request(app)
+          .post('/api/v1/auth/login')
+          .send({ loginId: testUserLogin, password: testUserPass, deviceId: 'laptop-device-b' });
+        expect(deviceBConflictRes.status).toBe(409);
+        expect(deviceBConflictRes.body.error).toContain('currently active on another device');
+
+        // 3. Same Device A can log in again / re-authenticate
+        const deviceAReauth = await request(app)
+          .post('/api/v1/auth/login')
+          .send({ loginId: testUserLogin, password: testUserPass, deviceId: 'phone-device-a' });
+        expect(deviceAReauth.status).toBe(200);
+
+        // 4. Device A logs out
+        const logoutRes = await request(app)
+          .post('/api/v1/auth/logout')
+          .set('Authorization', `Bearer ${deviceAToken}`);
+        expect(logoutRes.status).toBe(200);
+
+        // 5. Now Device B can log in successfully
+        const deviceBSuccessRes = await request(app)
+          .post('/api/v1/auth/login')
+          .send({ loginId: testUserLogin, password: testUserPass, deviceId: 'laptop-device-b' });
+        expect(deviceBSuccessRes.status).toBe(200);
+        const deviceBToken = deviceBSuccessRes.body.token;
+
+        // 6. Heartbeat from active device succeeds
+        const heartbeatRes = await request(app)
+          .post('/api/v1/auth/heartbeat')
+          .set('Authorization', `Bearer ${deviceBToken}`);
+        expect(heartbeatRes.status).toBe(200);
+        expect(heartbeatRes.body.ok).toBe(true);
+
+        // Clean up session for other tests
+        await request(app)
+          .post('/api/v1/auth/logout')
+          .set('Authorization', `Bearer ${deviceBToken}`);
+      });
     });
 
     describe('Clearance & Requirement Operations Integration', () => {

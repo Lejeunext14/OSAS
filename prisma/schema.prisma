@@ -106,6 +106,9 @@ model User {
   passwordHash String
   role         UserRole
   isActive     Boolean   @default(true)
+  activeDeviceId  String?
+  activeSessionId String?
+  lastActiveAt    DateTime?
   createdAt    DateTime  @default(now())
   updatedAt    DateTime  @updatedAt
 

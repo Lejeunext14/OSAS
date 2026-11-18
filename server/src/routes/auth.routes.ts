@@ -1,15 +1,18 @@
 import { Router, Request, Response } from 'express';
+import { randomUUID } from 'node:crypto';
 import jwt from 'jsonwebtoken';
 import { prisma } from '../lib/prisma.js';
 import { authenticateToken } from '../middleware/auth.middleware.js';
 
 export const authRouter = Router();
 const JWT_SECRET = process.env.JWT_SECRET || 'omscsync-jwt-secret-key-2026';
+const SESSION_INACTIVITY_LIMIT_MS = 15 * 60 * 1000; // 15 minutes
 
 // POST /api/v1/auth/login
 authRouter.post('/login', async (req: Request, res: Response) => {
   try {
-    const { loginId, password } = req.body;
+    const { loginId, password, deviceId: bodyDeviceId } = req.body;
+    const deviceId = (bodyDeviceId || req.headers['x-device-id'] || '') as string;
 
     if (!loginId || !password) {
       res.status(400).json({ error: 'Login ID and password are required' });
@@ -36,11 +39,41 @@ authRouter.post('/login', async (req: Request, res: Response) => {
       return;
     }
 
+    // Single active account enforcement:
+    // If an active session exists on another device within the inactivity window, reject login.
+    const hasActiveSessionOnOtherDevice =
+      Boolean(deviceId) &&
+      Boolean(user.activeDeviceId) &&
+      user.activeDeviceId !== deviceId &&
+      Boolean(user.lastActiveAt) &&
+      Date.now() - new Date(user.lastActiveAt!).getTime() < SESSION_INACTIVITY_LIMIT_MS;
+
+    if (hasActiveSessionOnOtherDevice) {
+      res.status(409).json({
+        error: 'This account is currently active on another device. Please log out from that device first.',
+      });
+      return;
+    }
+
+    const sessionId = randomUUID();
+    const resolvedDeviceId = deviceId || (process.env.NODE_ENV === 'test' ? null : `device-${sessionId}`);
+
+    await prisma.user.update({
+      where: { id: user.id },
+      data: {
+        activeDeviceId: resolvedDeviceId,
+        activeSessionId: sessionId,
+        lastActiveAt: new Date(),
+      },
+    });
+
     const token = jwt.sign(
       {
         userId: user.id,
         loginId: user.loginId,
         role: user.role,
+        sessionId,
+        deviceId: resolvedDeviceId,
       },
       JWT_SECRET,
       { expiresIn: '7d' }
@@ -105,6 +138,18 @@ authRouter.get('/me', authenticateToken, async (req: Request, res: Response) => 
       return;
     }
 
+    // Invalidate if token session has been superseded by another active session
+    if (req.user.sessionId && user.activeSessionId && req.user.sessionId !== user.activeSessionId) {
+      res.status(401).json({ error: 'Session superseded or expired' });
+      return;
+    }
+
+    // Touch lastActiveAt timestamp to keep session fresh
+    await prisma.user.update({
+      where: { id: user.id },
+      data: { lastActiveAt: new Date() },
+    });
+
     const formattedRole = 
       user.role === 'STUDENT' ? 'Student' :
       user.role === 'ORGANIZATION' ? 'Organization' :
@@ -136,6 +181,61 @@ authRouter.get('/me', authenticateToken, async (req: Request, res: Response) => 
   } catch (error) {
     console.error('Session retrieval error:', error);
     res.status(500).json({ error: 'Internal server error' });
+  }
+});
+
+// POST /api/v1/auth/logout
+authRouter.post('/logout', authenticateToken, async (req: Request, res: Response) => {
+  try {
+    if (req.user?.userId) {
+      await prisma.user.update({
+        where: { id: req.user.userId },
+        data: {
+          activeDeviceId: null,
+          activeSessionId: null,
+          lastActiveAt: null,
+        },
+      });
+    }
+    res.json({ message: 'Logged out successfully' });
+  } catch (error) {
+    console.error('Logout error:', error);
+    res.status(500).json({ error: 'Failed to log out' });
+  }
+});
+
+// POST /api/v1/auth/heartbeat
+authRouter.post('/heartbeat', authenticateToken, async (req: Request, res: Response) => {
+  try {
+    if (!req.user) {
+      res.status(401).json({ error: 'Unauthorized' });
+      return;
+    }
+
+    const user = await prisma.user.findUnique({
+      where: { id: req.user.userId },
+      select: { id: true, activeSessionId: true },
+    });
+
+    if (!user) {
+      res.status(404).json({ error: 'User not found' });
+      return;
+    }
+
+    if (req.user.sessionId && user.activeSessionId && req.user.sessionId !== user.activeSessionId) {
+      res.status(401).json({ error: 'Session superseded or expired' });
+      return;
+    }
+
+    await prisma.user.update({
+      where: { id: req.user.userId },
+      data: { lastActiveAt: new Date() },
+    });
+
+    res.json({ ok: true });
+  } catch (error) {
+    console.error('Heartbeat error:', error);
+    res.status(500).json({ error: 'Failed to update heartbeat' });
   }
 });
 

@@ -3,6 +3,18 @@ import { emitApiRequestError, emitSessionExpired } from './apiErrorBus';
 
 const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000/api/v1';
 const TOKEN_KEY = 'omscsync_token';
+const DEVICE_ID_KEY = 'omscsync_device_id';
+
+export function getOrCreateDeviceId(): string {
+  let deviceId = localStorage.getItem(DEVICE_ID_KEY);
+  if (!deviceId) {
+    deviceId = typeof crypto !== 'undefined' && crypto.randomUUID
+      ? crypto.randomUUID()
+      : `dev-${Date.now()}-${Math.random().toString(36).substring(2, 9)}`;
+    localStorage.setItem(DEVICE_ID_KEY, deviceId);
+  }
+  return deviceId;
+}
 
 export function getStoredToken(): string | null {
   return localStorage.getItem(TOKEN_KEY);
@@ -674,6 +686,7 @@ class ApiClient {
     const token = localStorage.getItem(TOKEN_KEY);
     const headers: Record<string, string> = {
       'Content-Type': 'application/json',
+      'X-Device-Id': getOrCreateDeviceId(),
     };
     if (token) {
       headers['Authorization'] = `Bearer ${token}`;
@@ -774,9 +787,10 @@ class ApiClient {
   // Auth Endpoints
   auth = {
     login: async (loginId: string, password: string): Promise<{ token: string; user: User }> => {
+      const deviceId = getOrCreateDeviceId();
       const res = await this.request<{ token: string; user: User }>('/auth/login', {
         method: 'POST',
-        body: JSON.stringify({ loginId, password }),
+        body: JSON.stringify({ loginId, password, deviceId }),
       });
       localStorage.setItem(TOKEN_KEY, res.token);
       return res;
@@ -794,8 +808,18 @@ class ApiClient {
     },
 
     logout: () => {
+      const token = localStorage.getItem(TOKEN_KEY);
+      if (token) {
+        this.request('/auth/logout', { method: 'POST' }).catch(() => {});
+      }
       localStorage.removeItem(TOKEN_KEY);
       localStorage.removeItem('omscsync_session');
+    },
+
+    heartbeat: async (): Promise<void> => {
+      const token = localStorage.getItem(TOKEN_KEY);
+      if (!token) return;
+      await this.request('/auth/heartbeat', { method: 'POST' }).catch(() => {});
     },
   };
 

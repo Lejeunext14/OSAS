@@ -8,6 +8,8 @@ export interface AuthPayload {
   userId: string;
   loginId: string;
   role: UserRole;
+  sessionId?: string;
+  deviceId?: string;
 }
 
 declare global {

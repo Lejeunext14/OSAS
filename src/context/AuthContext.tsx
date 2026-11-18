@@ -88,6 +88,13 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
             }
         };
 
+        const HEARTBEAT_INTERVAL_MS = 2 * 60 * 1000;
+        const heartbeatTimerId = window.setInterval(() => {
+            if (document.visibilityState === 'visible') {
+                api.auth.heartbeat();
+            }
+        }, HEARTBEAT_INTERVAL_MS);
+
         const listeners: Array<[string, () => void]> = [];
         for (const eventName of ACTIVITY_EVENTS) {
             const handler = () => handleActivity();
@@ -100,6 +107,7 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
 
         return () => {
             window.clearTimeout(timerId);
+            window.clearInterval(heartbeatTimerId);
             for (const [eventName, handler] of listeners) {
                 window.removeEventListener(eventName, handler);
             }
@@ -117,7 +125,16 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
                 localStorage.setItem('omscsync_session', JSON.stringify(session));
                 return res.user;
             }
-        } catch (err) {
+        } catch (err: unknown) {
+            const error = err as Error;
+            const errMsg = String(error?.message || '');
+            if (
+                errMsg.includes('active on another device') ||
+                errMsg.includes('deactivated') ||
+                errMsg.includes('Invalid credentials')
+            ) {
+                throw error;
+            }
             console.warn('Backend login failed, falling back to local registry:', err);
         }
 
