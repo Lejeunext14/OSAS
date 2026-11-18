@@ -2,7 +2,12 @@ import { Router, Request, Response } from 'express';
 import { prisma } from '../lib/prisma.js';
 import { authenticateToken, requireRoles } from '../middleware/auth.middleware.js';
 import { UserRole, ReqStatus, OrgStatus, ReqCategory } from '@prisma/client';
-import { resolveOrganizationRequirementDef, getOrgClearanceChecklist } from '../services/orgClearance.service.js';
+import {
+  resolveOrganizationRequirementDef,
+  getOrgClearanceChecklist,
+  assignOrgRequirementToStudents,
+  backfillOrgRequirementAssignments,
+} from '../services/orgClearance.service.js';
 import { buildOrgChecklistWorkbook } from '../services/reports.service.js';
 import { RuleEngineService } from '../services/ruleEngine.service.js';
 
@@ -530,6 +535,15 @@ organizationsRouter.get(
         orderBy: { orderIndex: 'asc' },
       });
 
+      // Self-heal requirements created before assignments were made on create,
+      // so they show up on member profiles and the Master Checklist.
+      if (defs.length > 0) {
+        const activeTerm = await prisma.academicTerm.findFirst({ where: { isActive: true } });
+        if (activeTerm) {
+          await backfillOrgRequirementAssignments(org, activeTerm.id);
+        }
+      }
+
       res.json(defs.map((d) => ({
         id: d.id,
         code: d.code,
@@ -601,7 +615,15 @@ organizationsRouter.post(
         },
       });
 
+      // Assign the new requirement to the students it applies to so it appears
+      // on member profiles and in the Master Checklist right away.
+      const activeTerm = await prisma.academicTerm.findFirst({ where: { isActive: true } });
+      const assignedCount = activeTerm
+        ? await assignOrgRequirementToStudents(org, def, activeTerm.id)
+        : 0;
+
       res.status(201).json({
+        assignedCount,
         id: def.id,
         code: def.code,
         name: def.name,

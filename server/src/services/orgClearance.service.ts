@@ -43,6 +43,68 @@ export async function resolveOrganizationRequirementDef(
   });
 }
 
+/**
+ * Assigns one org-custom requirement to every student it applies to for the
+ * given term, as PENDING records. Without this the requirement only exists as
+ * a definition and never appears on member profiles or the Master Checklist.
+ *
+ * Eligible students are those enrolled in the requirement's course (falling
+ * back to the org's own target course). When neither is set — e.g. a
+ * campus-wide org such as SSG — every student is eligible, matching the
+ * population the org clearance checklist lists.
+ */
+export async function assignOrgRequirementToStudents(
+  org: Pick<Organization, 'id' | 'targetCourse'>,
+  def: Pick<RequirementDefinition, 'id' | 'targetCourse'>,
+  termId: string
+): Promise<number> {
+  const course = def.targetCourse || org.targetCourse || null;
+
+  const students = await prisma.user.findMany({
+    where: {
+      role: UserRole.STUDENT,
+      ...(course
+        ? {
+            OR: [
+              { profile: { course } },
+              { memberships: { some: { orgId: org.id, status: 'ACTIVE' } } },
+            ],
+          }
+        : {}),
+    },
+    select: { id: true },
+  });
+
+  if (students.length === 0) return 0;
+
+  const result = await prisma.studentRequirement.createMany({
+    data: students.map((st) => ({
+      studentId: st.id,
+      requirementId: def.id,
+      termId,
+      status: ReqStatus.PENDING,
+    })),
+    skipDuplicates: true,
+  });
+
+  return result.count;
+}
+
+/**
+ * Backfills PENDING requirement records for org requirements created before
+ * assignment existed. Idempotent (skipDuplicates), so it is safe to run on
+ * every read of the org's requirement list.
+ */
+export async function backfillOrgRequirementAssignments(
+  org: Pick<Organization, 'id' | 'targetCourse'>,
+  termId: string
+): Promise<void> {
+  const defs = await prisma.requirementDefinition.findMany({ where: { orgId: org.id } });
+  for (const def of defs) {
+    await assignOrgRequirementToStudents(org, def, termId);
+  }
+}
+
 export interface OrgChecklistRow {
   studentId: string;
   schoolId: string;

@@ -539,13 +539,14 @@ studentsRouter.patch(
         return;
       }
 
-      // Organization accounts may only verify their own organization's clearance
-      // requirement (resolved via org -> requirement definition).
+      // Organization accounts may verify their own clearance requirement or any
+      // requirement the organization itself added (requirement.orgId === org.id).
       if (req.user?.role === UserRole.ORGANIZATION) {
         const org = await prisma.organization.findUnique({ where: { userId: req.user?.userId } });
         const def = org ? await resolveOrganizationRequirementDef(org) : null;
-        if (!org || !def || existing.requirementId !== def.id) {
-          res.status(403).json({ error: 'Organization can only verify its own clearance requirement' });
+        const ownsRequirement = !!org && existing.requirement.orgId === org.id;
+        if (!org || (!ownsRequirement && (!def || existing.requirementId !== def.id))) {
+          res.status(403).json({ error: 'Organization can only verify its own requirements' });
           return;
         }
       }
