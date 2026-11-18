@@ -151,7 +151,11 @@ studentsRouter.get(
          const totalReqs = st.requirements.length;
          const clearedReqs = st.requirements.filter((r) => r.status === ReqStatus.CLEARED).length;
          const progress = totalReqs > 0 ? Math.round((clearedReqs / totalReqs) * 100) : 0;
-         const overallStatus = totalReqs > 0 && clearedReqs === totalReqs ? 'Completed' : progress > 50 ? 'Partially Cleared' : 'Not Cleared';
+         const isFullyCleared = totalReqs > 0 && clearedReqs === totalReqs;
+         const overallStatus = isFullyCleared ? 'For signing of clearance' : progress > 50 ? 'Partially Cleared' : 'Not Cleared';
+         const statusNote = isFullyCleared
+           ? 'All requirements completed — For signing of clearance'
+           : `${clearedReqs} of ${totalReqs} requirements cleared (${totalReqs - clearedReqs} remaining)`;
          
          // Compute good moral status
          const goodMoralEval = await RuleEngineService.evaluateGoodMoralEligibility(st.id);
@@ -186,12 +190,24 @@ studentsRouter.get(
            year: st.profile?.yearLevel,
            section: st.profile?.section,
            campus: st.profile?.campus,
-           status: st.profile?.status,
+           status: !st.isActive ? 'Pending' : (st.profile?.status || 'Active'),
+           isActive: st.isActive,
            progress,
            overallStatus,
+           statusNote,
+           isFullyCleared,
            totalRequirements: totalReqs,
            clearedRequirements: clearedReqs,
            updatedAt: st.updatedAt,
+           requirements: st.requirements.map((r) => ({
+             id: r.id,
+             code: r.requirement.code,
+             name: r.requirement.name,
+             category: r.requirement.category,
+             status: r.status,
+             remarks: r.remarks,
+             verifiedAt: r.verifiedAt ? r.verifiedAt.toISOString() : null,
+           })),
            // Add computed fields for the frontend filters
            goodMoralStatus: goodMoralEval.status,
            disciplinaryStanding: disciplinaryStandingValue,
@@ -271,6 +287,11 @@ studentsRouter.get('/:id', authenticateToken, async (req: Request, res: Response
     const totalReqs = student.requirements.length;
     const clearedReqs = student.requirements.filter((r) => r.status === ReqStatus.CLEARED).length;
     const progress = totalReqs > 0 ? Math.round((clearedReqs / totalReqs) * 100) : 0;
+    const isFullyCleared = totalReqs > 0 && clearedReqs === totalReqs;
+    const statusNote = isFullyCleared
+      ? 'All requirements completed — For signing of clearance'
+      : `${clearedReqs} of ${totalReqs} requirements cleared (${totalReqs - clearedReqs} remaining)`;
+    const overallStatus = isFullyCleared ? 'For signing of clearance' : 'PENDING';
 
     res.json({
       id: student.id,
@@ -284,11 +305,14 @@ studentsRouter.get('/:id', authenticateToken, async (req: Request, res: Response
       year: student.profile?.yearLevel,
       section: student.profile?.section,
       campus: student.profile?.campus,
-      status: student.profile?.status,
+      status: !student.isActive ? 'Pending' : (student.profile?.status || 'Active'),
+      isActive: student.isActive,
       bio: student.profile?.bio,
       academicHistory: student.profile?.academicHistory,
       progress,
-      overallStatus: totalReqs > 0 && clearedReqs === totalReqs ? 'CLEARED' : 'PENDING',
+      overallStatus,
+      statusNote,
+      isFullyCleared,
       requirements: student.requirements.map((r) => ({
         id: r.id,
         code: r.requirement.code,
@@ -939,3 +963,62 @@ studentsRouter.get('/requirements/:reqId/document', authenticateToken, async (re
     res.status(500).json({ error: 'Failed to download document' });
   }
 });
+
+// POST /api/v1/students/:id/verify-account - SAS Admin physically verifies student ID and activates account
+studentsRouter.post(
+  '/:id/verify-account',
+  authenticateToken,
+  requireRoles(UserRole.ADMIN, UserRole.SUPERADMIN),
+  async (req: Request, res: Response) => {
+    try {
+      const studentId = String(req.params.id);
+      const student = await prisma.user.findUnique({
+        where: { id: studentId },
+        include: { profile: true },
+      });
+
+      if (!student || student.role !== UserRole.STUDENT) {
+        res.status(404).json({ error: 'Student account not found.' });
+        return;
+      }
+
+      await prisma.user.update({
+        where: { id: student.id },
+        data: { isActive: true },
+      });
+
+      if (student.profile) {
+        await prisma.profile.update({
+          where: { id: student.profile.id },
+          data: { status: StudentStatus.ACTIVE },
+        });
+      }
+
+      // Record in audit trail
+      await prisma.auditLog.create({
+        data: {
+          actorId: req.user?.userId || student.id,
+          action: 'PHYSICAL_ID_VERIFIED',
+          targetEntity: 'User',
+          targetId: student.id,
+          payloadDelta: {
+            schoolId: student.profile?.schoolId || student.loginId,
+            studentName: `${student.profile?.firstName || ''} ${student.profile?.lastName || ''}`.trim(),
+            verifiedBy: req.user?.loginId || 'SAS Admin',
+            note: 'Physical student ID verified. Account approved and activated.',
+          },
+        },
+      });
+
+      res.json({
+        success: true,
+        message: 'Student physical ID verified and account approved successfully.',
+        status: 'Active',
+        isActive: true,
+      });
+    } catch (error) {
+      console.error('Student account verification error:', error);
+      res.status(500).json({ error: 'Failed to verify and activate student account.' });
+    }
+  }
+);

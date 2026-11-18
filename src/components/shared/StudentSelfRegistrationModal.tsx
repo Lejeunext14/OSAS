@@ -1,0 +1,371 @@
+import React, { useState } from "react";
+import { Label, TextInput, Select } from "flowbite-react";
+import { UserPlus, ShieldAlert, CheckCircle2, IdCard, Calendar, GraduationCap, MapPin, KeyRound, AlertCircle } from "lucide-react";
+import { COURSE_OPTIONS } from "../../constants/courses";
+import CustomModal from "./CustomModal";
+import { api } from "../../services/api";
+
+interface StudentSelfRegistrationModalProps {
+	show: boolean;
+	onClose: () => void;
+	onSuccess?: (studentId: string) => void;
+}
+
+export const StudentSelfRegistrationModal: React.FC<StudentSelfRegistrationModalProps> = ({
+	show,
+	onClose,
+	onSuccess,
+}) => {
+	const [isSubmitting, setIsSubmitting] = useState(false);
+	const [error, setError] = useState<string | null>(null);
+	const [successData, setSuccessData] = useState<{ schoolId: string; name: string } | null>(null);
+
+	const [formData, setFormData] = useState({
+		schoolId: "",
+		firstName: "",
+		lastName: "",
+		birthdate: "",
+		course: "BSIT",
+		yearLevel: "1st Year",
+		section: "A",
+		campus: "San Jose",
+		password: "",
+		confirmPassword: "",
+	});
+
+	const handleChange = (field: string, value: string) => {
+		setFormData((prev) => ({ ...prev, [field]: value }));
+	};
+
+	const handleReset = () => {
+		setError(null);
+		setSuccessData(null);
+		setFormData({
+			schoolId: "",
+			firstName: "",
+			lastName: "",
+			birthdate: "",
+			course: "BSIT",
+			yearLevel: "1st Year",
+			section: "A",
+			campus: "San Jose",
+			password: "",
+			confirmPassword: "",
+		});
+	};
+
+	const handleClose = () => {
+		handleReset();
+		onClose();
+	};
+
+	const handleSubmit = async (e: React.FormEvent) => {
+		e.preventDefault();
+		setError(null);
+
+		const schoolId = formData.schoolId.trim();
+		const firstName = formData.firstName.trim();
+		const lastName = formData.lastName.trim();
+
+		if (!schoolId || !firstName || !lastName) {
+			setError("Student ID number, First Name, and Last Name are required.");
+			return;
+		}
+
+		if (!formData.birthdate) {
+			setError("Birthdate is required for physical ID verification.");
+			return;
+		}
+
+		if (!formData.password || formData.password.length < 6) {
+			setError("Password must be at least 6 characters long.");
+			return;
+		}
+
+		if (formData.password !== formData.confirmPassword) {
+			setError("Passwords do not match.");
+			return;
+		}
+
+		setIsSubmitting(true);
+		try {
+			await api.auth.registerStudent({
+				schoolId,
+				firstName,
+				lastName,
+				birthdate: formData.birthdate,
+				course: formData.course,
+				yearLevel: formData.yearLevel,
+				section: formData.section,
+				campus: formData.campus,
+				password: formData.password,
+			});
+
+			setSuccessData({
+				schoolId,
+				name: `${firstName} ${lastName}`,
+			});
+
+			if (onSuccess) {
+				onSuccess(schoolId);
+			}
+		} catch (err) {
+			setError(err instanceof Error ? err.message : "Failed to register. Please check your connection and try again.");
+		} finally {
+			setIsSubmitting(false);
+		}
+	};
+
+	return (
+		<CustomModal
+			show={show}
+			onClose={handleClose}
+			title={successData ? "Registration Awaiting Verification" : "Student Online Self-Registration"}
+			subtitle={successData ? "Action Required at Student Affairs Office" : "Occidental Mindoro State College Student Portal"}
+			icon={successData ? CheckCircle2 : UserPlus}
+			maxWidth="max-w-2xl"
+		>
+			{successData ? (
+				<div className="space-y-6 text-left py-2">
+					<div className="p-6 rounded-3xl bg-amber-50 dark:bg-amber-950/20 border border-amber-200 dark:border-amber-900/40 text-amber-900 dark:text-amber-200 space-y-3">
+						<div className="flex items-center gap-2">
+							<AlertCircle className="text-amber-600 dark:text-amber-400 shrink-0" size={22} />
+							<h4 className="text-base font-black uppercase tracking-tight">
+								Account Status: Pending Physical Verification
+							</h4>
+						</div>
+						<p className="text-xs font-medium leading-relaxed">
+							Thank you, <span className="font-bold">{successData.name}</span> ({successData.schoolId}). Your application has been encoded in the system.
+						</p>
+						<div className="p-4 rounded-2xl bg-white dark:bg-gray-800 border border-amber-200 dark:border-amber-800 text-xs space-y-2 text-gray-800 dark:text-gray-200">
+							<p className="font-bold uppercase tracking-wider text-[10px] text-amber-700 dark:text-amber-400">
+								Physical Verification Instructions:
+							</p>
+							<ol className="list-decimal list-inside space-y-1 text-[11px] leading-relaxed">
+								<li>Bring your <strong>valid physical Student ID card</strong> (or Certificate of Registration) to the <strong>Student Affairs and Services (SAS)</strong> office / Admin desk.</li>
+								<li>The SAS Officer will verify that your encoded name spelling, birthdate, and student ID match your official institutional records.</li>
+								<li>Once verified, the admin approves your account, and you will be able to log in to access your clearance checklist.</li>
+							</ol>
+						</div>
+					</div>
+
+					<div className="flex justify-end pt-2">
+						<button
+							type="button"
+							onClick={handleClose}
+							className="px-6 py-3 rounded-2xl bg-primary-900 dark:bg-primary-500 text-white dark:text-gray-900 text-xs font-bold uppercase tracking-wider hover:opacity-95 transition"
+						>
+							Back to Sign In
+						</button>
+					</div>
+				</div>
+			) : (
+				<form onSubmit={handleSubmit} className="space-y-6 text-left">
+					{/* Important Advisory */}
+					<div className="p-4 rounded-2xl bg-blue-50 dark:bg-blue-950/20 border border-blue-200 dark:border-blue-900/40 text-blue-900 dark:text-blue-300 text-xs flex items-start gap-3">
+						<ShieldAlert size={18} className="shrink-0 mt-0.5 text-blue-600 dark:text-blue-400" />
+						<div>
+							<p className="font-bold uppercase tracking-wider text-[10px]">Physical ID Verification Required</p>
+							<p className="mt-0.5 text-[11px] opacity-90 leading-relaxed">
+								Ensure your name spelling and birthdate match your physical Student ID. Your account will remain in <strong>Pending</strong> status until physically verified at the SAS office.
+							</p>
+						</div>
+					</div>
+
+					{error && (
+						<div className="p-4 rounded-2xl bg-red-50 dark:bg-red-950/20 border border-red-200 dark:border-red-900/40 text-red-700 dark:text-red-400 text-xs flex items-center gap-2">
+							<AlertCircle size={16} className="shrink-0" />
+							<span>{error}</span>
+						</div>
+					)}
+
+					{/* Personal Details */}
+					<div className="space-y-4">
+						<h5 className="text-[11px] font-black uppercase tracking-widest text-gray-400 dark:text-gray-500 flex items-center gap-2">
+							<IdCard size={14} /> Personal Identification
+						</h5>
+
+						<div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+							<div className="space-y-1">
+								<Label className="text-xs font-bold uppercase tracking-wider text-gray-700 dark:text-gray-300">
+									Student ID / Number <span className="text-red-500">*</span>
+								</Label>
+								<TextInput
+									placeholder="e.g. 2024-00123"
+									value={formData.schoolId}
+									onChange={(e) => handleChange("schoolId", e.target.value)}
+									required
+								/>
+							</div>
+
+							<div className="space-y-1">
+								<Label className="text-xs font-bold uppercase tracking-wider text-gray-700 dark:text-gray-300">
+									First Name <span className="text-red-500">*</span>
+								</Label>
+								<TextInput
+									placeholder="e.g. Juan"
+									value={formData.firstName}
+									onChange={(e) => handleChange("firstName", e.target.value)}
+									required
+								/>
+							</div>
+
+							<div className="space-y-1">
+								<Label className="text-xs font-bold uppercase tracking-wider text-gray-700 dark:text-gray-300">
+									Last Name <span className="text-red-500">*</span>
+								</Label>
+								<TextInput
+									placeholder="e.g. Dela Cruz"
+									value={formData.lastName}
+									onChange={(e) => handleChange("lastName", e.target.value)}
+									required
+								/>
+							</div>
+						</div>
+
+						<div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+							<div className="space-y-1">
+								<Label className="text-xs font-bold uppercase tracking-wider text-gray-700 dark:text-gray-300 flex items-center gap-1.5">
+									<Calendar size={12} /> Birthdate <span className="text-red-500">*</span>
+								</Label>
+								<TextInput
+									type="date"
+									value={formData.birthdate}
+									onChange={(e) => handleChange("birthdate", e.target.value)}
+									required
+								/>
+								<span className="text-[10px] text-gray-400">Must match your physical student ID</span>
+							</div>
+
+							<div className="space-y-1">
+								<Label className="text-xs font-bold uppercase tracking-wider text-gray-700 dark:text-gray-300 flex items-center gap-1.5">
+									<MapPin size={12} /> Campus
+								</Label>
+								<Select
+									value={formData.campus}
+									onChange={(e) => handleChange("campus", e.target.value)}
+								>
+									<option value="San Jose">San Jose Campus</option>
+									<option value="Mamburao">Mamburao Campus</option>
+									<option value="Sablayan">Sablayan Campus</option>
+									<option value="Murtha">Murtha Campus</option>
+								</Select>
+							</div>
+						</div>
+					</div>
+
+					{/* Academic Program */}
+					<div className="space-y-4 pt-2 border-t border-gray-100 dark:border-gray-800">
+						<h5 className="text-[11px] font-black uppercase tracking-widest text-gray-400 dark:text-gray-500 flex items-center gap-2">
+							<GraduationCap size={14} /> Academic Placement
+						</h5>
+
+						<div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+							<div className="space-y-1 md:col-span-1">
+								<Label className="text-xs font-bold uppercase tracking-wider text-gray-700 dark:text-gray-300">
+									Program / Course <span className="text-red-500">*</span>
+								</Label>
+								<Select
+									value={formData.course}
+									onChange={(e) => handleChange("course", e.target.value)}
+								>
+									{COURSE_OPTIONS.map((c) => (
+										<option key={c.code} value={c.code}>
+											{c.code} - {c.name}
+										</option>
+									))}
+								</Select>
+							</div>
+
+							<div className="space-y-1">
+								<Label className="text-xs font-bold uppercase tracking-wider text-gray-700 dark:text-gray-300">
+									Year Level
+								</Label>
+								<Select
+									value={formData.yearLevel}
+									onChange={(e) => handleChange("yearLevel", e.target.value)}
+								>
+									<option value="1st Year">1st Year</option>
+									<option value="2nd Year">2nd Year</option>
+									<option value="3rd Year">3rd Year</option>
+									<option value="4th Year">4th Year</option>
+								</Select>
+							</div>
+
+							<div className="space-y-1">
+								<Label className="text-xs font-bold uppercase tracking-wider text-gray-700 dark:text-gray-300">
+									Section
+								</Label>
+								<Select
+									value={formData.section}
+									onChange={(e) => handleChange("section", e.target.value)}
+								>
+									<option value="A">Section A</option>
+									<option value="B">Section B</option>
+									<option value="C">Section C</option>
+									<option value="D">Section D</option>
+								</Select>
+							</div>
+						</div>
+					</div>
+
+					{/* Security Credentials */}
+					<div className="space-y-4 pt-2 border-t border-gray-100 dark:border-gray-800">
+						<h5 className="text-[11px] font-black uppercase tracking-widest text-gray-400 dark:text-gray-500 flex items-center gap-2">
+							<KeyRound size={14} /> Account Credentials
+						</h5>
+
+						<div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+							<div className="space-y-1">
+								<Label className="text-xs font-bold uppercase tracking-wider text-gray-700 dark:text-gray-300">
+									Create Password <span className="text-red-500">*</span>
+								</Label>
+								<TextInput
+									type="password"
+									placeholder="Minimum 6 characters"
+									value={formData.password}
+									onChange={(e) => handleChange("password", e.target.value)}
+									required
+								/>
+							</div>
+
+							<div className="space-y-1">
+								<Label className="text-xs font-bold uppercase tracking-wider text-gray-700 dark:text-gray-300">
+									Confirm Password <span className="text-red-500">*</span>
+								</Label>
+								<TextInput
+									type="password"
+									placeholder="Repeat password"
+									value={formData.confirmPassword}
+									onChange={(e) => handleChange("confirmPassword", e.target.value)}
+									required
+								/>
+							</div>
+						</div>
+					</div>
+
+					{/* Actions */}
+					<div className="flex items-center justify-end gap-3 pt-4 border-t border-gray-100 dark:border-gray-800">
+						<button
+							type="button"
+							onClick={handleClose}
+							disabled={isSubmitting}
+							className="px-5 py-2.5 rounded-2xl text-xs font-bold uppercase tracking-wider text-gray-600 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-800 transition"
+						>
+							Cancel
+						</button>
+						<button
+							type="submit"
+							disabled={isSubmitting}
+							className="px-6 py-2.5 rounded-2xl text-xs font-bold uppercase tracking-wider bg-primary-900 dark:bg-primary-500 text-white dark:text-gray-900 hover:opacity-95 disabled:opacity-50 transition shadow-md"
+						>
+							{isSubmitting ? "Submitting Application..." : "Submit Registration"}
+						</button>
+					</div>
+				</form>
+			)}
+		</CustomModal>
+	);
+};
+
+export default StudentSelfRegistrationModal;

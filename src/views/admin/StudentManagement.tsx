@@ -1,8 +1,9 @@
 import React, { useMemo, useState, useEffect } from "react";
-import { Search, Filter, UserPlus, Users, AlertTriangle, Trash2 } from "lucide-react";
+import { Search, Filter, UserPlus, Users, AlertTriangle, Trash2, ShieldCheck } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { api, type StudentListItem } from "../../services/api";
 import ManualEnrollmentWizard from "../../components/admin/ManualEnrollmentWizard";
+import RequirementBreakdownModal from "../../components/shared/RequirementBreakdownModal";
 import { Edit } from "lucide-react";
 import { Card } from 'flowbite-react';
 import { useToast } from "../../context/ToastContext";
@@ -30,6 +31,31 @@ const DISCIPLINARY_BADGES: Record<string, { label: string; badge: string }> = {
 const normalizeStatus = (status?: string): string =>
 	status ? status.charAt(0).toUpperCase() + status.slice(1).toLowerCase() : "Active";
 
+type MappedStudent = {
+	id: string;
+	studentId: string;
+	role: string;
+	progress: number;
+	clearedRequirements: number;
+	totalRequirements: number;
+	requirements: Array<{ id: string; code: string; name: string; category: string; status: string; remarks?: string | null; verifiedAt?: string | null }>;
+	profile: {
+		firstName: string;
+		lastName: string;
+		schoolId: string;
+		course: string;
+		department: string;
+		year: string;
+		section: string;
+		campus: string;
+		status: string;
+		goodMoralStatus: string;
+		disciplinaryStanding: string;
+		orgAffiliation: string;
+		enrollmentType: string;
+	};
+};
+
 const StudentManagement: React.FC = () => {
 	const navigate = useNavigate();
 	const toast = useToast();
@@ -50,6 +76,7 @@ const StudentManagement: React.FC = () => {
 		enrollmentType: "All"
 	});
 	const [showAddModal, setShowAddModal] = useState(false);
+	const [breakdownStudent, setBreakdownStudent] = useState<MappedStudent | null>(null);
 	const [liveStudents, setLiveStudents] = useState<StudentListItem[] | null>(null);
 	const [organizations, setOrganizations] = useState<Array<{ id: string; orgCode: string; orgName: string }>>([]);
 	const [termsList, setTermsList] = useState<Array<{ id: string; academicYear: string; term: string; isActive: boolean }>>([]);
@@ -136,6 +163,9 @@ const StudentManagement: React.FC = () => {
 			studentId: st.studentId || st.loginId,
 			role: "Student",
 			progress: st.progress || 0,
+			clearedRequirements: st.clearedRequirements || 0,
+			totalRequirements: st.totalRequirements || 0,
+			requirements: st.requirements || [],
 			profile: {
 				firstName: st.name?.split(" ")[0] || "",
 				lastName: st.name?.split(" ").slice(1).join(" ") || "",
@@ -152,7 +182,7 @@ const StudentManagement: React.FC = () => {
 				orgAffiliation: st.orgAffiliation || "None",
 				enrollmentType: st.enrollmentType || "REGULAR"
 			},
-		}));
+		} satisfies MappedStudent));
 	}, [searchTerm, selectedStatuses, filters, liveStudents]);
 
 	const toggleStatus = (status: string) => {
@@ -178,6 +208,19 @@ const StudentManagement: React.FC = () => {
 			await fetchStudents();
 		} catch (err) {
 			console.warn("Student delete failed:", err);
+		}
+	};
+
+	const handleVerifyAccount = async (e: React.MouseEvent, student: MappedStudent) => {
+		e.stopPropagation();
+		const fullName = `${student.profile.firstName} ${student.profile.lastName}`.trim() || student.studentId;
+		if (!window.confirm(`Physically verify student ID and approve account for ${fullName} (${student.profile.schoolId})?\n\nThis confirms you have inspected their physical Student ID card, verified the spelling of their name and credentials, and wish to activate their account.`)) return;
+		try {
+			await api.students.verifyAccount(student.id);
+			toast.success("Account Approved", `${fullName} has been physically verified and activated.`);
+			await fetchStudents();
+		} catch (err) {
+			toast.error("Verification Failed", err instanceof Error ? err.message : "Could not verify student account");
 		}
 	};
 
@@ -503,21 +546,34 @@ const StudentManagement: React.FC = () => {
 										{student.profile.schoolId}
 									</td>
 									<td className="whitespace-nowrap px-10 py-6">
-										<div className="flex items-center gap-4 min-w-[140px]">
-											<div className="flex-1 h-1.5 bg-gray-100 dark:bg-gray-800 rounded-full overflow-hidden">
+										<button
+											type="button"
+											onClick={(e) => {
+												e.stopPropagation();
+												setBreakdownStudent(student);
+											}}
+											className="group/prog flex items-center gap-3 p-1.5 -m-1.5 rounded-xl hover:bg-gray-100 dark:hover:bg-gray-800 transition cursor-pointer text-left"
+											title="Click to view detailed itemized breakdown"
+										>
+											<div className="w-20 bg-gray-100 dark:bg-gray-800 h-2 rounded-full overflow-hidden shrink-0">
 												<div
-													className={`h-full rounded-full transition-all duration-1000 ${student.progress === 100 ? 'bg-green-500' :
+													className={`h-full rounded-full transition-all duration-700 ${student.progress === 100 ? 'bg-green-500' :
 															student.progress > 50 ? 'bg-amber-500' : 'bg-red-500'
 														}`}
 													style={{ width: `${student.progress}%` }}
 												/>
 											</div>
-											<span className={`text-[10px] font-black uppercase tracking-widest ${student.progress === 100 ? 'text-green-600' :
-													student.progress > 50 ? 'text-amber-600' : 'text-red-600'
-												}`}>
-												{student.progress}%
-											</span>
-										</div>
+											<div className="flex flex-col">
+												<span className={`text-[11px] font-black uppercase tracking-wider ${student.progress === 100 ? 'text-green-600 dark:text-green-400' :
+														student.progress > 50 ? 'text-amber-600 dark:text-amber-400' : 'text-red-600 dark:text-red-400'
+													}`}>
+													{student.progress}%
+												</span>
+												<span className="text-[8px] font-bold uppercase tracking-wider text-gray-400 group-hover/prog:text-primary-900 dark:group-hover/prog:text-primary-400">
+													{student.progress === 100 ? 'For Signing' : `${student.clearedRequirements || 0}/${student.totalRequirements || 0} Cleared`}
+												</span>
+											</div>
+										</button>
 									</td>
 									<td className="whitespace-nowrap px-10 py-6">
 										<span
@@ -529,6 +585,18 @@ const StudentManagement: React.FC = () => {
 									</td>
 									<td className="whitespace-nowrap px-10 py-6 text-right">
 										<div className="inline-flex items-center gap-3">
+											{student.profile.status === "Pending" && (
+												<button
+													type="button"
+													onClick={(e) => handleVerifyAccount(e, student)}
+													aria-label={`Verify ID for ${student.profile.firstName || ""} ${student.profile.lastName || ""}`}
+													className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-2xl bg-green-500 hover:bg-green-600 text-white text-[10px] font-black uppercase tracking-widest shadow-md transition-all cursor-pointer"
+													title="Physically verify Student ID and activate account"
+												>
+													<ShieldCheck className="h-4 w-4" />
+													Verify ID
+												</button>
+											)}
 											<div
 												className="inline-flex items-center gap-2 px-5 py-2.5 rounded-2xl bg-white dark:bg-gray-800 border border-gray-100 dark:border-gray-700 text-[10px] font-black uppercase tracking-widest text-gray-600 dark:text-gray-400 group-hover:border-primary-900 dark:group-hover:border-primary-400 group-hover:text-primary-900 dark:group-hover:text-primary-400 transition-all"
 											>
@@ -559,6 +627,23 @@ const StudentManagement: React.FC = () => {
 				onClose={() => setShowAddModal(false)} 
 				onComplete={fetchStudents}
 			/>
+
+			{/* Itemized Requirements Breakdown Modal */}
+			{breakdownStudent && (
+				<RequirementBreakdownModal
+					show={Boolean(breakdownStudent)}
+					onClose={() => setBreakdownStudent(null)}
+					studentName={`${breakdownStudent.profile.firstName} ${breakdownStudent.profile.lastName}`.trim() || breakdownStudent.studentId}
+					schoolId={breakdownStudent.profile.schoolId}
+					course={breakdownStudent.profile.course}
+					requirements={breakdownStudent.requirements}
+					progress={breakdownStudent.progress}
+					onViewProfile={() => {
+						navigate(`/admin/students/${breakdownStudent.id}`);
+						setBreakdownStudent(null);
+					}}
+				/>
+			)}
 		</div>
 	);
 };

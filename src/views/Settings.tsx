@@ -20,13 +20,16 @@ import {
   Users,
   ArrowRight,
   Trash2,
-  AlertTriangle
+  AlertTriangle,
+  PlusCircle,
+  Edit3
 } from 'lucide-react';
 import { useTheme, type Theme } from '../context/ThemeContext';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
-import { api, type AcademicTermRecord } from '../services/api';
+import { api, type AcademicTermRecord, type RequirementDefinitionItem, type CreateRequirementDefinitionPayload } from '../services/api';
 import CustomModal from '../components/shared/CustomModal';
+import AdminRequirementModal from '../components/admin/AdminRequirementModal';
 import { pushNotifications } from '../services/pushNotification.service';
 
 
@@ -173,18 +176,69 @@ const Settings: React.FC = () => {
 
   const activeTerm = terms.find((t) => t.isActive) ?? null;
 
+  // Clearance Requirements State
+  const [reqList, setReqList] = useState<RequirementDefinitionItem[]>([]);
+  const [reqsLoading, setReqsLoading] = useState(false);
+  const [showReqModal, setShowReqModal] = useState(false);
+  const [editingReq, setEditingReq] = useState<RequirementDefinitionItem | null>(null);
+  const [reqSaving, setReqSaving] = useState(false);
+
+  const fetchRequirements = async () => {
+    setReqsLoading(true);
+    try {
+      const list = await api.settings.getRequirements();
+      setReqList(list);
+    } catch (err) {
+      console.warn('Could not load clearance requirements:', err);
+    } finally {
+      setReqsLoading(false);
+    }
+  };
+
+  const handleSaveRequirement = async (payload: CreateRequirementDefinitionPayload) => {
+    setReqSaving(true);
+    try {
+      if (editingReq) {
+        await api.settings.updateRequirement(editingReq.id, payload);
+        toast.success('Requirement Updated', payload.name);
+      } else {
+        await api.settings.createRequirement(payload);
+        toast.success('Requirement Added', payload.name);
+      }
+      await fetchRequirements();
+      setEditingReq(null);
+    } finally {
+      setReqSaving(false);
+    }
+  };
+
+  const handleDeleteRequirement = async (req: RequirementDefinitionItem) => {
+    if (!window.confirm(`Delete clearance requirement "${req.name}"?\n\nThis will remove it from future term requirement syncs.`)) return;
+    try {
+      await api.settings.deleteRequirement(req.id, true);
+      toast.success('Requirement Deleted', req.name);
+      await fetchRequirements();
+    } catch (err) {
+      toast.error('Delete Failed', err instanceof Error ? err.message : 'Could not delete requirement');
+    }
+  };
+
   useEffect(() => {
     if (!isAdmin || activeTab !== 'system') return;
     const load = async () => {
       setTermsLoading(true);
       setTermsError(null);
       try {
-        const list = await api.terms.getAll();
-        setTerms(list);
-        const current = list.find((t) => t.isActive);
-        setSelectedTermId(current ? current.id : (list[0]?.id ?? null));
+        const [termList, requirementsList] = await Promise.all([
+          api.terms.getAll(),
+          api.settings.getRequirements(),
+        ]);
+        setTerms(termList);
+        setReqList(requirementsList);
+        const current = termList.find((t) => t.isActive);
+        setSelectedTermId(current ? current.id : (termList[0]?.id ?? null));
       } catch (err) {
-        setTermsError(err instanceof Error ? err.message : 'Could not load academic terms');
+        setTermsError(err instanceof Error ? err.message : 'Could not load platform settings');
       } finally {
         setTermsLoading(false);
       }
@@ -718,6 +772,113 @@ const Settings: React.FC = () => {
               </div>
             </Card>
 
+            {/* Prescribed Clearance Requirements Management */}
+            <Card className="border-none shadow-sm p-8 bg-white dark:bg-gray-900">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-8">
+                <div className="flex items-center gap-3">
+                  <div className="p-3 rounded-2xl bg-primary-50 dark:bg-primary-900/20 text-primary-900 dark:text-primary-400">
+                    <ClipboardList size={24} />
+                  </div>
+                  <div>
+                    <h2 className="text-lg font-black text-gray-900 dark:text-gray-100 tracking-tight uppercase">
+                      Prescribed Clearance Requirements
+                    </h2>
+                    <p className="text-[10px] font-bold text-gray-400 uppercase tracking-widest mt-0.5">
+                      Obligations enforced by the rule engine across academic programs
+                    </p>
+                  </div>
+                </div>
+
+                <Button
+                  className="bg-primary-900 hover:bg-black rounded-2xl uppercase text-[10px] font-black tracking-widest h-12 px-6 shadow-xl shadow-primary-900/20 transition-all active:scale-95 flex items-center gap-2"
+                  onClick={() => {
+                    setEditingReq(null);
+                    setShowReqModal(true);
+                  }}
+                >
+                  <PlusCircle size={16} className="mr-1.5" />
+                  Add New Requirement
+                </Button>
+              </div>
+
+              <div className="divide-y divide-gray-50 dark:divide-gray-800">
+                {reqsLoading ? (
+                  <p className="py-6 text-xs font-bold text-gray-400 uppercase tracking-widest">Loading requirements…</p>
+                ) : reqList.length === 0 ? (
+                  <p className="py-6 text-xs font-bold text-gray-400 uppercase tracking-widest">No clearance requirements configured. Click above to add one.</p>
+                ) : (
+                  reqList.map((req) => (
+                    <div key={req.id} className="py-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 first:pt-0 last:pb-0 group">
+                      <div className="space-y-1 text-left">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <p className="text-sm font-black text-gray-900 dark:text-gray-100 tracking-tight group-hover:text-primary-900 transition-colors">
+                            {req.name}
+                          </p>
+                          <span className="text-[9px] font-mono text-gray-400">({req.code})</span>
+                          <span className={`px-2 py-0.5 rounded-md text-[9px] font-black uppercase tracking-wider ${
+                            req.category === 'ADMINISTRATIVE'
+                              ? 'bg-blue-50 text-blue-700 border border-blue-200 dark:bg-blue-900/30 dark:text-blue-400 dark:border-blue-800'
+                              : req.category === 'DEPARTMENTAL'
+                              ? 'bg-purple-50 text-purple-700 border border-purple-200 dark:bg-purple-900/30 dark:text-purple-400 dark:border-purple-800'
+                              : 'bg-amber-50 text-amber-700 border border-amber-200 dark:bg-amber-900/30 dark:text-amber-400 dark:border-amber-800'
+                          }`}>
+                            {req.category}
+                          </span>
+                          {req.targetCourse ? (
+                            <span className="px-2 py-0.5 rounded-md text-[9px] font-bold uppercase tracking-wider bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-300">
+                              {req.targetCourse}
+                            </span>
+                          ) : (
+                            <span className="px-2 py-0.5 rounded-md text-[9px] font-bold uppercase tracking-wider bg-green-50 text-green-700 dark:bg-green-900/20 dark:text-green-400">
+                              Universal (All)
+                            </span>
+                          )}
+                          {req.isMandatory ? (
+                            <span className="px-2 py-0.5 rounded-md text-[9px] font-bold uppercase tracking-wider bg-red-50 text-red-600 dark:bg-red-900/20 dark:text-red-400">
+                              Mandatory
+                            </span>
+                          ) : (
+                            <span className="px-2 py-0.5 rounded-md text-[9px] font-bold uppercase tracking-wider bg-gray-50 text-gray-500">
+                              Optional
+                            </span>
+                          )}
+                        </div>
+                        {req.description && (
+                          <p className="text-xs text-gray-500 dark:text-gray-400 line-clamp-1">
+                            {req.description}
+                          </p>
+                        )}
+                      </div>
+
+                      <div className="flex items-center gap-2 shrink-0">
+                        <Button
+                          size="xs"
+                          color="gray"
+                          onClick={() => {
+                            setEditingReq(req);
+                            setShowReqModal(true);
+                          }}
+                          className="rounded-xl uppercase text-[10px] font-black tracking-widest border-none bg-gray-50 hover:bg-gray-100 dark:bg-gray-800 dark:hover:bg-gray-700 transition-all"
+                        >
+                          <Edit3 size={12} className="mr-1" />
+                          Edit
+                        </Button>
+                        <Button
+                          size="xs"
+                          color="failure"
+                          onClick={() => handleDeleteRequirement(req)}
+                          className="rounded-xl uppercase text-[10px] font-black tracking-widest border-none bg-red-50 hover:bg-red-100 text-red-700 dark:bg-red-900/20 dark:hover:bg-red-900/40 dark:text-red-400 transition-all"
+                        >
+                          <Trash2 size={12} className="mr-1" />
+                          Delete
+                        </Button>
+                      </div>
+                    </div>
+                  ))
+                )}
+              </div>
+            </Card>
+
             {/* Confirmation Modal for UPDATE or DELETE */}
             <CustomModal
               show={termConfirmModal.show}
@@ -1102,6 +1263,18 @@ const Settings: React.FC = () => {
           {renderContent()}
         </main>
       </div>
+
+      {/* Admin Prescribed Requirement Modal */}
+      <AdminRequirementModal
+        show={showReqModal}
+        onClose={() => {
+          setShowReqModal(false);
+          setEditingReq(null);
+        }}
+        onSave={handleSaveRequirement}
+        editingRequirement={editingReq}
+        saving={reqSaving}
+      />
     </div>
   );
 };

@@ -172,6 +172,11 @@ const StudentDashboard: React.FC = () => {
         return requirements.every((r) => r.status === 'Checked') ? 'CLEARED' : 'PENDING';
     }, [requirements]);
 
+    const clearedReqsCount = useMemo(() => requirements.filter((r) => r.status === 'Checked').length, [requirements]);
+    const totalReqsCount = requirements.length;
+    const progressPct = totalReqsCount > 0 ? Math.round((clearedReqsCount / totalReqsCount) * 100) : 0;
+    const isFullyCleared = overallClearance === 'CLEARED';
+
     const formatTermLabel = (t: AcademicTermRecord) =>
         `${t.academicYear} ${t.term.replace('_SEMESTER', '').replace('FIRST', '1st Sem').replace('SECOND', '2nd Sem').replace('SUMMER', 'Summer')}`;
 
@@ -200,9 +205,11 @@ const StudentDashboard: React.FC = () => {
                     icon={Bell}
                 >
                     <div className="text-left">
-                        <h3 className="text-2xl font-black text-green-800 dark:text-green-300 uppercase tracking-tighter leading-none mb-2">Clearance Requirements Complete</h3>
+                        <h3 className="text-2xl font-black text-green-800 dark:text-green-300 uppercase tracking-tighter leading-none mb-2">
+                            All Requirements Complete — For Signing of Clearance
+                        </h3>
                         <p className="text-sm font-bold text-green-700/70 dark:text-green-400/70 uppercase tracking-widest leading-relaxed">
-                            All listed requirements have been cleared.
+                            Rule engine verified 100% compliance. All requirements have been cleared and your record is now ready for final signatory review and signing.
                         </p>
                     </div>
                 </Alert>
@@ -226,7 +233,7 @@ const StudentDashboard: React.FC = () => {
                             </h2>
                             <div className="flex flex-wrap items-center justify-center md:justify-start gap-3 pt-4">
                                 <Badge color={overallClearance === 'CLEARED' ? 'success' : 'warning'} className="rounded-full px-5 py-2 text-[11px] font-black uppercase tracking-widest border border-current">
-                                    Overall: {overallClearance}
+                                    Overall: {overallClearance === 'CLEARED' ? 'For Signing of Clearance' : 'Pending Obligations'}
                                 </Badge>
                                 <span className="h-1 w-1 rounded-full bg-gray-300 dark:bg-gray-600" />
                                 <span className="text-sm font-bold text-gray-400 dark:text-gray-500 uppercase tracking-widest">
@@ -326,6 +333,30 @@ const StudentDashboard: React.FC = () => {
                                 </div>
                             </div>
                         </div>
+
+                        {/* Automated Rule-Based Status Note */}
+                        {!loading && totalReqsCount > 0 && (
+                            <div className={`mb-6 p-5 rounded-2xl border flex items-start gap-3.5 ${
+                                isFullyCleared
+                                    ? 'bg-green-50/70 dark:bg-green-950/20 border-green-200 dark:border-green-900/30'
+                                    : 'bg-amber-50/70 dark:bg-amber-950/20 border-amber-200 dark:border-amber-900/30'
+                            }`}>
+                                <div className={`shrink-0 mt-0.5 ${isFullyCleared ? 'text-green-600 dark:text-green-400' : 'text-amber-600 dark:text-amber-400'}`}>
+                                    {isFullyCleared ? <CheckCircle2 size={20} /> : <Clock size={20} />}
+                                </div>
+                                <div className="space-y-1">
+                                    <p className={`text-xs font-black uppercase tracking-widest ${isFullyCleared ? 'text-green-800 dark:text-green-300' : 'text-amber-800 dark:text-amber-300'}`}>
+                                        {isFullyCleared ? 'Status: For Review / For Signing of Clearance' : 'Status: Pending Requirements'}
+                                    </p>
+                                    <p className={`text-xs font-medium ${isFullyCleared ? 'text-green-700 dark:text-green-400' : 'text-amber-700 dark:text-amber-400'}`}>
+                                        {isFullyCleared
+                                            ? `All ${totalReqsCount} requirements completed (100%). Your clearance status is automatically updated to For Signing of Clearance.`
+                                            : `${clearedReqsCount} of ${totalReqsCount} requirements cleared (${totalReqsCount - clearedReqsCount} remaining). Progress formula: (${clearedReqsCount}/${totalReqsCount}) × 100 = ${progressPct}%.`
+                                        }
+                                    </p>
+                                </div>
+                            </div>
+                        )}
 
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                             {loading ? (

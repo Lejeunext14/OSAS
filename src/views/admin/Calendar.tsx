@@ -362,6 +362,11 @@ const Calendar: React.FC = () => {
                                             <Badge color="info" size="sm" className="rounded-md uppercase text-[8px] font-black tracking-widest px-2 py-0.5">
                                                 {event.type.replaceAll('_', ' ')}
                                             </Badge>
+                                            {event.organization ? (
+                                                <Badge color="purple" size="sm" className="rounded-md uppercase text-[8px] font-black tracking-widest px-2 py-0.5">
+                                                    {event.organization.orgCode}{event.organization.targetCourse ? ` • ${event.organization.targetCourse} Students` : ''}
+                                                </Badge>
+                                            ) : null}
                                             {event.requirement ? (
                                                 <Badge color="success" size="sm" className="rounded-md uppercase text-[8px] font-black tracking-widest px-2 py-0.5">
                                                     Auto-clears: {event.requirement.name}

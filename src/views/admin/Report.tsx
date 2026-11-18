@@ -1,8 +1,9 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { Card, Select, Badge } from "flowbite-react";
-import { Download, FileBarChart, FileText, Search, Filter, ExternalLink, FileInput, Database, ChevronLeft, Loader2, Archive } from "lucide-react";
+import { Download, FileBarChart, FileText, Search, Filter, ExternalLink, FileInput, Database, ChevronLeft, Loader2, Archive, Upload } from "lucide-react";
 import ReportViewerModal from "../../components/admin/ReportViewerModal";
 import GrandTable, { type GrandTableColumn } from "../../components/admin/report/GrandTable";
+import SASDocumentUploadModal from "../../components/admin/SASDocumentUploadModal";
 import {
 	api,
 	type ArchiveDocumentItem,
@@ -155,6 +156,7 @@ const OrganizationArchiveSection: React.FC<{
 	onRefresh,
 	onInspect,
 }) => {
+	const [showUploadModal, setShowUploadModal] = useState(false);
 	const reportRows = useMemo(() => documents.map(archiveToReport), [documents]);
 
 	const categories = useMemo(() => {
@@ -235,24 +237,33 @@ const OrganizationArchiveSection: React.FC<{
 						</div>
 					</div>
 
-<div className="flex flex-col sm:flex-row items-stretch gap-6">
-					<div className="flex flex-col justify-end gap-3 text-left min-w-[240px]">
-						<div className="flex items-center gap-2 text-[10px] font-black text-gray-400 dark:text-gray-500 uppercase tracking-[0.2em] ml-1">
-							<Filter size={12} />
-							Filter Category
+					<div className="flex flex-col sm:flex-row items-stretch sm:items-end gap-4">
+						<div className="flex flex-col justify-end gap-3 text-left min-w-[200px]">
+							<div className="flex items-center gap-2 text-[10px] font-black text-gray-400 dark:text-gray-500 uppercase tracking-[0.2em] ml-1">
+								<Filter size={12} />
+								Filter Category
+							</div>
+							<Select
+								value={selectedCategory}
+								onChange={(e) => setSelectedCategory(e.target.value)}
+								className="[&>div>select]:rounded-2xl [&>div>select]:border-gray-100 [&>div>select]:bg-gray-50 dark:[&>div>select]:bg-gray-800 dark:[&>div>select]:border-gray-700 [&>div>select]:p-4 [&>div>select]:text-xs [&>div>select]:font-black [&>div>select]:uppercase [&>div>select]:tracking-widest"
+							>
+								{categories.map(cat => (
+									<option key={cat} value={cat} className="dark:bg-gray-900">
+										{cat === "All" ? "All Categories" : cat}
+									</option>
+								))}
+							</Select>
 						</div>
-						<Select
-							value={selectedCategory}
-							onChange={(e) => setSelectedCategory(e.target.value)}
-							className="[&>div>select]:rounded-2xl [&>div>select]:border-gray-100 [&>div>select]:bg-gray-50 dark:[&>div>select]:bg-gray-800 dark:[&>div>select]:border-gray-700 [&>div>select]:p-4 [&>div>select]:text-xs [&>div>select]:font-black [&>div>select]:uppercase [&>div>select]:tracking-widest"
+
+						<button
+							type="button"
+							onClick={() => setShowUploadModal(true)}
+							className="inline-flex items-center justify-center gap-2 px-6 py-4 rounded-2xl bg-primary-900 hover:bg-black text-white text-xs font-black uppercase tracking-widest shadow-xl shadow-primary-900/20 transition-all active:scale-95 cursor-pointer shrink-0 h-[52px]"
 						>
-							{categories.map(cat => (
-								<option key={cat} value={cat} className="dark:bg-gray-900">
-									{cat === "All" ? "All Categories" : cat}
-								</option>
-							))}
-						</Select>
-					</div>
+							<Upload size={16} />
+							Upload SAS Report
+						</button>
 					</div>
 				</div>
 
@@ -353,6 +364,13 @@ const OrganizationArchiveSection: React.FC<{
 					</table>
 				</div>
 			</Card>
+
+			{/* SAS Document / Narrative & Accomplishment Upload Modal */}
+			<SASDocumentUploadModal
+				show={showUploadModal}
+				onClose={() => setShowUploadModal(false)}
+				onSuccess={onRefresh}
+			/>
 		</>
 	);
 };

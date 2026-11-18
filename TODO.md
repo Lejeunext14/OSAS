@@ -1,58 +1,50 @@
-# OMSCSync System Updates
+# OMSCSync Action Items & Evaluation Roadmap
 
-## System Architecture & Updates
-
-### Admin (SAS)
-
-* **Validation** (Implemented as Quick Action)
-* **Student Rulebook** (Implemented as Quick Action)
-* **Requirements Monitoring** (Renamed from Clearance Monitoring)
-* **Addition**
-* Student Infograph / Resume (Placeholders added)
-* Status *(e.g., Drop, Active)* (Added to Profile Editor)
-
-
-* **Calendar** (New Page Added)
+**Target Date:** November 18–19, 2026 Evaluation
 
 ---
 
-### Student
+## 1. System Logic & Workflow Updates (Rule-Based Clearance)
 
-* **View:** Slips, Violation, Requirements (Org, Clubs) (Added to Dashboard)
-* **Student ID:** Replaced Account ID with **Student ID** globally
-* **Requirements:** Unified *Clearance Checklist* and *Requirement Checklist*
-
----
-
-## To-Do List
-
-* [x] Remove "Pending Clearance" from the Admin Dashboard
-* [x] Add the "Calendar" page to the Admin panel
-* [x] Rename "Clearance Monitoring" to "Requirements Monitoring"
-* [x] Transition to numerical School ID as the primary student Login ID
-* [x] Merge student Clearance and Requirement Checklist views
-* [x] Add "Dropped" status for students
-* [x] Add placeholders for Student Infograph / Resume
-* [x] Add "Validation" and "Rulebook" quick actions for Admin (SAS)
-* [x] Make Campus Organization and Digital Bio editable in Admin's Student Profile Editor
-* [x] Add Calendar pages to Organization and Student UI
-* [x] Add notification system to all pages
-* [x] Student UI: Rename "Edit Digital Portfolio" to "Edit Profile" and add functional edit modal
-* [x] Create tabbed modal for Terms of Service and Privacy Policy
-* [x] Create dedicated Contact page
-* [x] Integrate footer links with legal modal and contact page
-* [x] Create and populate aligned mock data across the entire prototype (centralize local states)
+- [x] **Student-Initiated Registration & Physical ID Verification**
+  - Self-service student registration portal.
+  - Accounts remain in `PENDING` status until physical ID presentation to SAS.
+  - Admin/SAS approval workflow to activate verified accounts.
+- [x] **Automate Rule-Based Clearance**
+  - Eliminate manual final sign-off without requirements.
+  - Automatic status transition to `"For review"` / `"For signing of clearance"` upon reaching 100% compliance.
+- [x] **Org & SSG Itemized Requirement Checklists**
+  - Specific item checklists for Organizations (Validated ID, Dues) and SSG.
+  - Officers verify discrete items rather than one-click bypass.
+- [x] **Academic Cycle Handling**
+  - Flexible term configurations supporting shifting academic calendars (e.g., August starts).
 
 ---
 
-**Last Updated:** *[May 27, 2026:1:00PM]*
-ck data across the entire prototype (centralize local states)
+## 2. UI / Frontend Revisions & Enhancements
+
+- [x] **Detailed Requirements Breakdown (Percentage Basis)**
+  - Itemized modal/drawer showing exact compliance breakdown and missing items behind percentage figures.
+- [x] **Add New Requirement Interface**
+  - UI control for Admins/Orgs to add specific clearance requirements.
+- [x] **Pre-Clearance Status View & Action Controls**
+  - Pre-signing inspector modal on clearance signatory views with Save/Approve controls.
+- [x] **SAS Accomplishment & Narrative Report Upload Module**
+  - Upload and document archival section under SAS office.
+- [x] **Club Event Scheduling Targeted by Course**
+  - Calendar scheduling targeted to specific student departments/courses (e.g., PANSIT for BSIT).
+- [x] **UI Branding Cleanup**
+  - Remove/rename inaccurate labels (e.g., "Om2sing") and align official logos.
 
 ---
 
-**Last Updated:** *[May 27, 2026:1:00PM]*
-re prototype (centralize local states)
+## 3. Documentation & Project Objectives Revision
 
----
-
-**Last Updated:** *[May 27, 2026:1:00PM]*
+- [x] **Align Objectives with System Scope**
+  - Focus on Rule-Based Clearance & Automated Compliance Verification.
+- [x] **Remove Generic Deliverables**
+  - Strip Access Management, Dashboard, Report Generation, and Dark Mode from primary objectives.
+- [x] **Standardize Terminology**
+  - Replace "Tracking" with "Monitoring" across all docs.
+- [x] **Simplify Language**
+  - Clear, accessible phrasing without unnecessary jargon.

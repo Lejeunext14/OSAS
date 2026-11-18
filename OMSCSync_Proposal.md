@@ -99,7 +99,7 @@ The current student profiling and records management process of the SAS office f
 2. **Format Inconsistency:** Records across different administrative spreadsheets are maintained in mismatched configurations, making it difficult to achieve standardized data schema harmonization, consolidation, and cross-reference checks.
 3. **High Latency Search & Retrieval:** Administrative staff are forced to manually open, locate, and cross-examine student info files scattered across disparate directories—a high-latency process that directly bottlenecks operational throughput.
 4. **Manual Document Verification Vulnerabilities:** Validation workflows for incoming certifications, club logs, and behavioral files remain entirely human-driven, scaling up the risk of data entry errors, human oversight, and missed dependencies.
-5. **Data Decay and Structural Ambiguity:** The absence of an enforces-at-rest unified relational schema increases structural vulnerability, introducing risks of record duplication, out-of-sync status tracking, or silent file loss.
+5. **Data Decay and Structural Ambiguity:** The absence of a unified relational schema increases vulnerability, introducing risks of record duplication, out-of-sync status monitoring, or silent file loss.
 6. **Absence of Intelligent Validation Mechanics:** The office operates without automated, programmatically driven support pipelines to execute deterministic rule evaluation on missing, pending, or flagged files based on institutional criteria.
 7. **Lack of Analytical Visualization:** SAS personnel lack an integrated business intelligence system capable of computing metrics, extracting trends, and applying descriptive statistics to transactional data pools for executive decision support.
 
@@ -108,18 +108,15 @@ The current student profiling and records management process of the SAS office f
 ## 5. System Objectives
 
 ### General Objective
-To design, develop, and deploy **OMSCSync**, a Web-based Data Integration and Rule-Based Validation Support System with an Analytics Dashboard for the Student Affairs and Services Office. The system will ingest fragmented SAS-related student records, enforce programmatic schema normalization, execute deterministic rule-based validation checking, and surface operational analytics pipelines to support core administrative auditing and workflow verification.
+To design, develop, and deploy **OMSCSync**, a Web-Based Data Integration and Rule-Based Clearance Validation and Monitoring System for the Student Affairs and Services (SAS) Office. The system consolidates fragmented student records from disparate spreadsheet sources, enforces physical credential verification, manages prescribed organization and institutional requirements, and automates clearance validation using deterministic business rules to monitor student compliance throughout the academic cycle.
 
 ### Specific Objectives
-1. **Data Ingestion Engine:** To architect an integration module capable of parsing and ingesting structured data from arbitrary administrative sources (Google Sheets CSV exports, localized `.xlsx` workbooks, and relational streams) into an isolated target schema.
-2. **Schema Standardization Engine:** To construct a semantic normalization pipeline that maps incoming student profiles, organization rosters, receipt logs, and disciplinary tracking into uniform data models.
-3. **High-Performance Query Interface:** To implement an index-optimized search-and-retrieval platform enabling administrative operators to surface complete, cross-domain student identities from a single interactive view.
-4. **Lifecycle Document Tracker:** To build an asynchronous tracking interface that maintains deterministic states (Submitted, Processing, Pending, Deficient) for student-level compliance documents managed by the SAS office.
-5. **Organizational Ledger & Affiliation Subsystem:** To implement a secure ledger to record, maintain, and monitor student organizational involvement, clearance requirements, and dues payment statuses for validation checks.
-6. **Disciplinary Audit & Compliance Module:** To write a persistent compliance management layer to track student infractions, disciplinary actions, remediation statuses, and clearance eligibility tags.
-7. **Rule-Based Validation Inference Core:** To implement an automated verification framework that executes user-defined structural business logic rules against student files to programmatically pinpoint deficiencies or flag system violations.
-8. **Operational Analytics Dashboard:** To design an analytics visualization platform that renders descriptive graphics, statistical trends, structural error aggregations, and key performance indicators (KPIs) of student compliance vectors.
-9. **Automated Document Generation Core:** To engine an arbitrary reporting service capable of generating structured validation audits, system logs, summary statistics, and cryptographically sound compliance clearances.
+1. **Data Integration and Normalization Module:** To develop a data ingestion pipeline that parses, cleanses, and consolidates student records from Google Sheets and Excel workbooks into a unified database, automatically detecting and flagging duplicate entries.
+2. **Student Self-Registration and Physical Verification Workflow:** To implement a student-initiated registration interface where student accounts remain in a pending verification status until official credentials (identity, birthdate, enrollment details) are physically validated and activated by SAS administrative staff.
+3. **Prescribed Clearance Requirement and Organization Checklist Management:** To provide administrators and accredited student organizations with dynamic controls to configure and manage itemized clearance requirements, including program-targeted activities and prerequisite checklists.
+4. **Rule-Based Clearance Validation Engine:** To construct a deterministic rule engine that computes individual student clearance progress using an explicit percentage formula, and automatically advances student status to "For review / For signing of clearance" when all prescribed requirements reach 100% compliance.
+5. **Student Compliance and Disciplinary Monitoring Subsystem:** To build a centralized monitoring interface enabling SAS staff to inspect pending obligations, pre-clearance records, violation histories, and compliance statuses across academic terms.
+6. **SAS Report and Document Archival Repository:** To establish a structured document archival module for uploading, categorizing, and maintaining accomplishment reports, narrative summaries, and administrative clearance documentation.
 
 ---
 
@@ -168,11 +165,11 @@ Below is the compilation of critical technical critiques provided by **Erika Jan
 ### Role-Based Access Control (RBAC) Architecture
 To guarantee absolute security boundaries across student records, authentication scopes are strictly partitioned using an access matrix:
 
-* **Student Role:** Read-Only permissions scoped tightly to their specific user profile, personal clearance tracking states, and active organization membership directory listings.
+* **Student Role:** Read-Only permissions scoped tightly to their specific user profile, personal clearance monitoring states, and active organization membership directory listings.
 * **Organization Role:** Scoped write and update privileges restricted to their designated group's workspace, roster onboarding systems, event scheduling tools, and financial ledger items.
 * **Admin Role:** Master supervisor clearance allowing full cross-domain visibility across all organizational pipelines, automated auditing controls, operational overrides, and system moderation panels. Reserved core platform modifications are withheld for the future Super-Admin partition.
 
 ### Advanced Quality, Security & Resiliency Modules
-1. **Immutable Activity Logs:** An append-only structural logging engine tracking actor identification, target entities, timestamps, IP vectors, and accurate payload deltas for every mutation request.
+1. **Immutable Activity Logs:** An append-only structural logging engine recording actor identification, target entities, timestamps, IP vectors, and accurate payload deltas for every mutation request.
 2. **Schema Ingestion & Duplicate Profiling Engines:** Automated check sequences that scan incoming CSV/Excel files using fuzzy name matching and key validation logic (e.g., Student ID checks) to flag duplicate items before they hit the database.
 3. **Data Loss Mitigation Architecture:** Automated backup cron tasks executing scheduled schema snapshots to object storage buckets, providing easy recovery steps in the event of high-severity system exceptions or data corruption.

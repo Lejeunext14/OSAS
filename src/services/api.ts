@@ -62,8 +62,11 @@ export interface StudentListItem {
    section: string;
    campus: string;
    status: string;
+   isActive?: boolean;
    progress: number;
    overallStatus: string;
+   statusNote?: string;
+   isFullyCleared?: boolean;
    totalRequirements: number;
    clearedRequirements: number;
    updatedAt: string;
@@ -76,6 +79,15 @@ export interface StudentListItem {
      orgName: string;
      role?: string;
      status?: string;
+   }>;
+   requirements?: Array<{
+     id: string;
+     code: string;
+     name: string;
+     category: string;
+     status: string;
+     remarks?: string | null;
+     verifiedAt?: string | null;
    }>;
  }
 
@@ -92,6 +104,7 @@ export interface StudentDetailResponse {
   section?: string;
   campus?: string;
   status?: string;
+  isActive?: boolean;
   bio?: string;
   academicHistory?: Array<{
     academicYear: string;
@@ -102,6 +115,8 @@ export interface StudentDetailResponse {
   }>;
   progress: number;
   overallStatus: string;
+  statusNote?: string;
+  isFullyCleared?: boolean;
   requirements: Array<{
     id: string;
     code: string;
@@ -129,6 +144,26 @@ export interface StudentDetailResponse {
     recommendedAction: string;
     evaluatedAt: string;
   };
+}
+
+export interface StudentRegistrationData {
+  schoolId: string;
+  firstName: string;
+  lastName: string;
+  course: string;
+  department?: string;
+  yearLevel?: string;
+  section?: string;
+  campus?: string;
+  birthdate?: string;
+  password: string;
+}
+
+export interface StudentRegistrationResponse {
+  message: string;
+  note: string;
+  schoolId: string;
+  status: string;
 }
 
 export interface OrganizationListItem {
@@ -558,6 +593,12 @@ export interface CalendarEventItem {
     code: string;
     name: string;
   } | null;
+  organization?: {
+    id: string;
+    orgCode: string;
+    orgName: string;
+    targetCourse?: string | null;
+  } | null;
 }
 
 export interface AttendanceImportResult {
@@ -821,6 +862,13 @@ class ApiClient {
       if (!token) return;
       await this.request('/auth/heartbeat', { method: 'POST' }).catch(() => {});
     },
+
+    registerStudent: async (data: StudentRegistrationData): Promise<StudentRegistrationResponse> => {
+      return this.request<StudentRegistrationResponse>('/auth/register-student', {
+        method: 'POST',
+        body: JSON.stringify(data),
+      });
+    },
   };
 
   // Students Endpoints
@@ -897,6 +945,12 @@ class ApiClient {
 
     getAttendance: async (studentId: string): Promise<StudentAttendanceRecord[]> => {
       return this.request<StudentAttendanceRecord[]>(`/students/${studentId}/attendance`);
+    },
+
+    verifyAccount: async (id: string): Promise<{ success: boolean; message: string; status: string; isActive: boolean }> => {
+      return this.request<{ success: boolean; message: string; status: string; isActive: boolean }>(`/students/${id}/verify-account`, {
+        method: 'POST',
+      });
     },
   };
 

@@ -1,8 +1,9 @@
 import React, { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
-import { Sun, Moon, Monitor, Eye, EyeOff } from "lucide-react";
+import { Sun, Moon, Monitor, Eye, EyeOff, ShieldAlert } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
 import { useTheme, type Theme } from "../context/ThemeContext";
+import StudentSelfRegistrationModal from "../components/shared/StudentSelfRegistrationModal";
 
 const Login: React.FC = () => {
 	const [studentId, setStudentId] = useState("");
@@ -11,6 +12,7 @@ const Login: React.FC = () => {
 	const [error, setError] = useState("");
 	const [isLoading, setIsLoading] = useState(false);
 	const [themeSpinning, setThemeSpinning] = useState(false);
+	const [showRegisterModal, setShowRegisterModal] = useState(false);
 
 	const { login, user } = useAuth();
 	const { theme, setTheme } = useTheme();
@@ -162,10 +164,19 @@ const Login: React.FC = () => {
 						{/* Error alert */}
 						{error && (
 							<div
-								className="p-4 text-sm text-red-800 dark:text-red-400 rounded-xl bg-red-50/80 dark:bg-red-900/20 border border-red-200/80 dark:border-red-900/30 backdrop-blur-sm"
+								className={`p-4 text-xs font-medium rounded-xl border backdrop-blur-sm ${
+									error.toLowerCase().includes("physical") || error.toLowerCase().includes("pending")
+										? "text-amber-800 dark:text-amber-300 bg-amber-50/90 dark:bg-amber-950/30 border-amber-300 dark:border-amber-800/50"
+										: "text-red-800 dark:text-red-400 bg-red-50/80 dark:bg-red-900/20 border-red-200/80 dark:border-red-900/30"
+								}`}
 								role="alert"
 							>
-								{error}
+								<div className="flex items-start gap-2.5">
+									{error.toLowerCase().includes("physical") || error.toLowerCase().includes("pending") ? (
+										<ShieldAlert className="shrink-0 text-amber-600 dark:text-amber-400 mt-0.5" size={16} />
+									) : null}
+									<div className="leading-relaxed">{error}</div>
+								</div>
 							</div>
 						)}
 
@@ -222,13 +233,17 @@ const Login: React.FC = () => {
 						</button>
 					</form>
 
-					{/* Account request note */}
-					<p className="text-center mt-6 text-sm text-gray-500 dark:text-gray-400">
+					{/* Account request / Student registration note */}
+					<div className="text-center mt-6 text-sm text-gray-500 dark:text-gray-400">
 						Don't have an account?{" "}
-						<span className="font-semibold text-gray-700 dark:text-gray-300">
-							Contact the admin
-						</span>
-					</p>
+						<button
+							type="button"
+							onClick={() => setShowRegisterModal(true)}
+							className="font-bold text-primary-900 dark:text-primary-400 hover:underline cursor-pointer"
+						>
+							Apply / Register as Student
+						</button>
+					</div>
 				</div>
 
 				{/* Footer text */}
@@ -236,6 +251,15 @@ const Login: React.FC = () => {
                     Your account is protected
 				</p>
 			</div>
+
+			{/* Student Online Self-Registration Modal */}
+			<StudentSelfRegistrationModal
+				show={showRegisterModal}
+				onClose={() => setShowRegisterModal(false)}
+				onSuccess={(newId) => {
+					setStudentId(newId);
+				}}
+			/>
 		</div>
 	);
 };

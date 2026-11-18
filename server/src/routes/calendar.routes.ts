@@ -251,17 +251,34 @@ calendarRouter.get('/', authenticateToken, async (req: Request, res: Response) =
         ? [{ type: { in: CAMPUS_WIDE_TYPES } }, { orgId: org.id }]
         : [{ type: { in: CAMPUS_WIDE_TYPES } }];
     } else {
-      // Students see campus-wide events plus events for organizations they are an active member of
-      const memberships = await prisma.orgMembership.findMany({
-        where: { userId: req.user?.userId, status: 'ACTIVE' },
-        select: { orgId: true },
-      });
-      const memberOrgIds = memberships.map((m) => m.orgId).filter(Boolean);
+      // Students see campus-wide events, events for organizations they belong to,
+      // and events from accredited clubs targeted to their specific academic program (e.g. PADC/PANSIT -> BSIT).
+      const [memberships, studentProfile] = await Promise.all([
+        prisma.orgMembership.findMany({
+          where: { userId: req.user?.userId, status: 'ACTIVE' },
+          select: { orgId: true },
+        }),
+        prisma.profile.findUnique({
+          where: { userId: req.user?.userId },
+          select: { course: true },
+        }),
+      ]);
 
-      where.OR = memberOrgIds.length > 0
+      const memberOrgIds = memberships.map((m) => m.orgId).filter((id): id is string => Boolean(id));
+
+      const courseOrgs = studentProfile?.course
+        ? await prisma.organization.findMany({
+            where: { targetCourse: studentProfile.course },
+            select: { id: true },
+          })
+        : [];
+      const courseOrgIds = courseOrgs.map((o) => o.id);
+      const combinedOrgIds = Array.from(new Set([...memberOrgIds, ...courseOrgIds]));
+
+      where.OR = combinedOrgIds.length > 0
         ? [
             { type: { in: CAMPUS_WIDE_TYPES } },
-            { type: CalendarEventType.ORGANIZATION, orgId: { in: memberOrgIds } },
+            { type: CalendarEventType.ORGANIZATION, orgId: { in: combinedOrgIds } },
           ]
         : [{ type: { in: CAMPUS_WIDE_TYPES } }];
     }
@@ -271,6 +288,9 @@ calendarRouter.get('/', authenticateToken, async (req: Request, res: Response) =
       include: {
         requirement: {
           select: { id: true, code: true, name: true },
+        },
+        organization: {
+          select: { id: true, orgCode: true, orgName: true, targetCourse: true },
         },
       },
       orderBy: { date: 'asc' },

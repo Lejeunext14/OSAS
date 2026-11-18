@@ -242,6 +242,11 @@ const StudentDetail: React.FC = () => {
         return allReqsCleared ? 'CLEARED' : 'PENDING';
     }, [requirements]);
 
+    const isFullyCleared = overallClearance === 'CLEARED';
+    const clearedCount = requirements.filter(r => r.status === 'Checked').length;
+    const totalCount = requirements.length;
+    const clearanceProgress = totalCount > 0 ? Math.round((clearedCount / totalCount) * 100) : 0;
+
     const handleSave = async () => {
         let passwordToSend: string | undefined;
         if (newPassword || confirmPassword) {
@@ -298,6 +303,25 @@ const StudentDetail: React.FC = () => {
         setNewPassword("");
         setConfirmPassword("");
         setIsEditing(false);
+    };
+
+    const handleVerifyAccount = async () => {
+        if (!student?.id) return;
+        const fullName = `${formData.firstName} ${formData.lastName}`.trim() || formData.schoolId;
+        if (!window.confirm(`Physically verify student ID and approve account for ${fullName}?\n\nThis confirms that their physical ID card matches their encoded name spelling, student number, and birthdate.`)) return;
+        try {
+            await api.students.verifyAccount(student.id);
+            toast.success("Account Approved", `${fullName} is now verified and active.`);
+            // eslint-disable-next-line @typescript-eslint/no-explicit-any
+            setFormData((prev: any) => ({ ...prev, status: 'ACTIVE' }));
+            // eslint-disable-next-line @typescript-eslint/no-explicit-any
+            setStudent((prev: any) => prev ? {
+                ...prev,
+                profile: { ...prev.profile, status: 'ACTIVE' }
+            } : null);
+        } catch (err) {
+            toast.error("Verification Failed", err instanceof Error ? err.message : "Could not verify account");
+        }
     };
 
     const handleDownloadSlip = async () => {
@@ -473,8 +497,8 @@ const StudentDetail: React.FC = () => {
                             )}
                             
                             <div className="flex flex-wrap items-center justify-center md:justify-start gap-3 pt-2">
-                                <Badge color={formData.status === 'ACTIVE' ? 'success' : 'failure'} className="rounded-full px-4 py-1.5 text-[10px] font-black uppercase tracking-widest">
-                                    {statusLabel(formData.status)}
+                                <Badge color={formData.status === 'ACTIVE' ? 'success' : formData.status === 'Pending' ? 'warning' : 'failure'} className="rounded-full px-4 py-1.5 text-[10px] font-black uppercase tracking-widest">
+                                    {formData.status === 'Pending' ? 'Pending Physical Verification' : statusLabel(formData.status)}
                                 </Badge>
                                 <Badge color={overallClearance === 'CLEARED' ? 'success' : 'warning'} className="rounded-full px-4 py-1.5 text-[10px] font-black uppercase tracking-widest border border-current">
                                     Overall: {overallClearance}
@@ -490,6 +514,43 @@ const StudentDetail: React.FC = () => {
             </div>
 
             <div className="space-y-8">
+                {/* Physical ID Verification Banner for Pending Self-Registered Students */}
+                {formData.status === 'Pending' && (
+                    <div className="p-6 md:p-8 rounded-4xl bg-amber-50/90 dark:bg-amber-950/30 border border-amber-300 dark:border-amber-800/60 text-amber-900 dark:text-amber-200 flex flex-col md:flex-row items-start md:items-center justify-between gap-6 shadow-sm">
+                        <div className="flex items-start gap-4">
+                            <div className="p-3.5 rounded-2xl bg-amber-100 dark:bg-amber-900/50 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5">
+                                <ShieldAlert size={28} />
+                            </div>
+                            <div className="space-y-1">
+                                <div className="flex items-center gap-2">
+                                    <span className="text-[10px] font-black uppercase tracking-widest px-2.5 py-1 rounded-full bg-amber-200/80 dark:bg-amber-900/80 text-amber-900 dark:text-amber-200">
+                                        SAS Action Required
+                                    </span>
+                                </div>
+                                <h4 className="text-xl font-black uppercase tracking-tight text-amber-950 dark:text-amber-100">
+                                    Physical Student ID Verification Required
+                                </h4>
+                                <p className="text-xs font-medium text-amber-800 dark:text-amber-300 leading-relaxed max-w-2xl">
+                                    This student applied online and is awaiting in-person verification. Inspect their physical Student ID card, verify that their name spelling, student number, and birthdate match institutional records, then click <strong>Approve & Activate</strong>.
+                                </p>
+                                {student.profile.bio && student.profile.bio.includes("Birthdate:") && (
+                                    <div className="inline-block mt-2 px-3 py-1 rounded-xl bg-white dark:bg-gray-800 border border-amber-200 dark:border-amber-800 text-xs font-bold text-gray-800 dark:text-gray-200">
+                                        {student.profile.bio}
+                                    </div>
+                                )}
+                            </div>
+                        </div>
+                        <button
+                            type="button"
+                            onClick={handleVerifyAccount}
+                            className="shrink-0 w-full md:w-auto px-8 py-4 rounded-2xl bg-green-600 hover:bg-green-700 text-white text-xs font-black uppercase tracking-widest shadow-xl shadow-green-600/25 transition-all flex items-center justify-center gap-2.5 cursor-pointer"
+                        >
+                            <ShieldCheck size={18} />
+                            Approve & Activate Account
+                        </button>
+                    </div>
+                )}
+
                 {/* Good Moral Eligibility Banner */}
                 {goodMoral ? (() => {
                     const gm = GOOD_MORAL_STATUS[goodMoral.status] ?? GOOD_MORAL_STATUS.REQUIRES_INTERVIEW;
@@ -653,6 +714,28 @@ const StudentDetail: React.FC = () => {
                             <span className="text-[10px] font-black text-primary-900 dark:text-primary-400">
                                 {requirements.length > 0 ? Math.round((requirements.filter(r => r.status === 'Checked').length / requirements.length) * 100) : 0}%
                             </span>
+                        </div>
+                    </div>
+
+                    {/* Automated Rule-Based Status Note */}
+                    <div className={`mb-6 p-4 rounded-2xl border flex items-start gap-3 ${
+                        isFullyCleared
+                            ? 'bg-green-50/60 dark:bg-green-950/20 border-green-200 dark:border-green-900/30'
+                            : 'bg-amber-50/60 dark:bg-amber-950/20 border-amber-200 dark:border-amber-900/30'
+                    }`}>
+                        <div className={`shrink-0 mt-0.5 ${isFullyCleared ? 'text-green-600 dark:text-green-400' : 'text-amber-600 dark:text-amber-400'}`}>
+                            {isFullyCleared ? <CheckCircle2 size={18} /> : <Clock size={18} />}
+                        </div>
+                        <div>
+                            <p className={`text-xs font-black uppercase tracking-widest mb-0.5 ${isFullyCleared ? 'text-green-800 dark:text-green-300' : 'text-amber-800 dark:text-amber-300'}`}>
+                                {isFullyCleared ? 'For Review / For Signing of Clearance' : 'Pending Obligations'}
+                            </p>
+                            <p className={`text-[11px] font-medium ${isFullyCleared ? 'text-green-700 dark:text-green-400' : 'text-amber-700 dark:text-amber-400'}`}>
+                                {isFullyCleared
+                                    ? `All ${totalCount} requirements completed — student clearance is ready for final signatory review.`
+                                    : `${clearedCount} of ${totalCount} cleared (${totalCount - clearedCount} remaining). Formula: (${clearedCount}/${totalCount}) × 100 = ${clearanceProgress}%`
+                                }
+                            </p>
                         </div>
                     </div>
 
@@ -917,6 +1000,15 @@ const StudentDetail: React.FC = () => {
                             </>
                         ) : (
                             <>
+                                {formData.status === 'Pending' && (
+                                    <button
+                                        onClick={handleVerifyAccount}
+                                        className="flex-1 md:flex-none inline-flex items-center justify-center gap-2.5 px-8 py-4 rounded-2xl bg-green-600 hover:bg-green-700 text-white text-xs font-black uppercase tracking-widest shadow-xl shadow-green-600/20 transition-all cursor-pointer"
+                                    >
+                                        <ShieldCheck size={18} />
+                                        Approve Account
+                                    </button>
+                                )}
                                 <button
                                     onClick={handleDownloadSlip}
                                     disabled={downloading}

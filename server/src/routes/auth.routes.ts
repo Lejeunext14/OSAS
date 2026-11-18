@@ -1,8 +1,10 @@
 import { Router, Request, Response } from 'express';
 import { randomUUID } from 'node:crypto';
 import jwt from 'jsonwebtoken';
+import { UserRole, StudentStatus } from '@prisma/client';
 import { prisma } from '../lib/prisma.js';
 import { authenticateToken } from '../middleware/auth.middleware.js';
+import { RuleEngineService, KNOWN_COURSES } from '../services/ruleEngine.service.js';
 
 export const authRouter = Router();
 const JWT_SECRET = process.env.JWT_SECRET || 'omscsync-jwt-secret-key-2026';
@@ -27,7 +29,7 @@ authRouter.post('/login', async (req: Request, res: Response) => {
       },
     });
 
-    if (!user || !user.isActive) {
+    if (!user) {
       res.status(401).json({ error: 'Invalid credentials or account is deactivated' });
       return;
     }
@@ -36,6 +38,18 @@ authRouter.post('/login', async (req: Request, res: Response) => {
     const isPasswordValid = user.passwordHash === password;
     if (!isPasswordValid) {
       res.status(401).json({ error: 'Invalid credentials' });
+      return;
+    }
+
+    if (!user.isActive) {
+      if (user.role === UserRole.STUDENT) {
+        res.status(403).json({
+          error: 'Your account is pending physical ID verification. Please present your student ID to the Student Affairs and Services (SAS) office to verify your details and activate your account.',
+          isPendingVerification: true,
+        });
+        return;
+      }
+      res.status(401).json({ error: 'Account is deactivated' });
       return;
     }
 
@@ -292,6 +306,132 @@ authRouter.put('/password', authenticateToken, async (req: Request, res: Respons
   } catch (error) {
     console.error('Password update error:', error);
     res.status(500).json({ error: 'Failed to update password' });
+  }
+});
+
+// POST /api/v1/auth/register-student (Public self-registration for students)
+authRouter.post('/register-student', async (req: Request, res: Response) => {
+  try {
+    const {
+      schoolId,
+      firstName,
+      lastName,
+      course,
+      department,
+      yearLevel,
+      section,
+      campus,
+      birthdate,
+      password,
+    } = req.body;
+
+    const trimmedSchoolId = String(schoolId || '').trim();
+    const trimmedFirstName = String(firstName || '').trim();
+    const trimmedLastName = String(lastName || '').trim();
+    const trimmedCourse = String(course || '').trim();
+    const trimmedPassword = String(password || '');
+
+    if (!trimmedSchoolId || !trimmedFirstName || !trimmedLastName || !trimmedCourse) {
+      res.status(400).json({
+        error: 'Student ID, first name, last name, and academic program are required.',
+      });
+      return;
+    }
+
+    if (!trimmedPassword || trimmedPassword.length < 6) {
+      res.status(400).json({
+        error: 'Password must be at least 6 characters long.',
+      });
+      return;
+    }
+
+    if (!RuleEngineService.isKnownCourse(trimmedCourse)) {
+      res.status(400).json({
+        error: `Invalid course '${trimmedCourse}'. Known courses: ${KNOWN_COURSES.join(', ')}`,
+      });
+      return;
+    }
+
+    const existingUser = await prisma.user.findUnique({
+      where: { loginId: trimmedSchoolId },
+    });
+
+    if (existingUser) {
+      res.status(409).json({
+        error: `Student with ID ${trimmedSchoolId} is already registered. If you forgot your password, please contact SAS.`,
+      });
+      return;
+    }
+
+    // Build bio with birthdate note for physical verification
+    const bioDetails = birthdate ? `Birthdate: ${String(birthdate).trim()}` : null;
+
+    // Create user in inactive/pending state awaiting physical ID verification
+    const user = await prisma.user.create({
+      data: {
+        loginId: trimmedSchoolId,
+        passwordHash: trimmedPassword,
+        role: UserRole.STUDENT,
+        isActive: false, // Remains false until physical ID presented to SAS
+        profile: {
+          create: {
+            schoolId: trimmedSchoolId,
+            firstName: trimmedFirstName,
+            lastName: trimmedLastName,
+            course: trimmedCourse,
+            department: department || 'General Academic',
+            yearLevel: yearLevel || '1st Year',
+            section: section || 'A',
+            campus: campus || 'San Jose',
+            bio: bioDetails,
+            status: StudentStatus.ACTIVE,
+            academicHistory: [
+              {
+                academicYear: '2025-2026',
+                semester: '1st Semester',
+                yearLevel: yearLevel || '1st Year',
+                section: section || 'A',
+                department: department || 'General Academic',
+              },
+            ],
+          },
+        },
+      },
+      include: { profile: true },
+    });
+
+    // Synchronize default clearance requirements for active term so checklist is ready upon approval
+    const activeTerm = await prisma.academicTerm.findFirst({ where: { isActive: true } });
+    if (activeTerm) {
+      await RuleEngineService.syncStudentRequirements(user.id, trimmedCourse, activeTerm.id);
+      await RuleEngineService.syncDefaultOrgMemberships(user.id, trimmedCourse, activeTerm.id);
+    }
+
+    // Audit log
+    await prisma.auditLog.create({
+      data: {
+        actorId: user.id,
+        action: 'STUDENT_SELF_REGISTRATION',
+        targetEntity: 'User',
+        targetId: user.id,
+        payloadDelta: {
+          schoolId: trimmedSchoolId,
+          name: `${trimmedFirstName} ${trimmedLastName}`,
+          course: trimmedCourse,
+          note: 'Student self-registered online; pending physical student ID verification at SAS office.',
+        },
+      },
+    });
+
+    res.status(201).json({
+      message: 'Registration submitted successfully. Your account is pending physical verification.',
+      note: 'Please present your physical Student ID to the Student Affairs and Services (SAS) office or Admin desk to verify your personal details and activate your account.',
+      schoolId: trimmedSchoolId,
+      status: 'Pending',
+    });
+  } catch (error) {
+    console.error('Student registration error:', error);
+    res.status(500).json({ error: 'Failed to process student registration.' });
   }
 });
 

@@ -6,6 +6,7 @@ import { api, type StudentListItem } from "../../services/api";
 import { useAuth } from "../../context/AuthContext";
 import AddOrgMemberModal from "../../components/org/AddOrgMemberModal";
 import BulkRequirementChecklistModal from "../../components/org/BulkRequirementChecklistModal";
+import RequirementBreakdownModal from "../../components/shared/RequirementBreakdownModal";
 
 const complianceClass: Record<string, string> = {
 	"Complete": "bg-green-50 text-green-700 ring-green-600/20 dark:bg-green-900/20 dark:text-green-400 dark:ring-green-500/20",
@@ -32,6 +33,7 @@ const Students: React.FC = () => {
 	]);
 	const [showAddModal, setShowAddModal] = useState(false);
 	const [showBulkModal, setShowBulkModal] = useState(false);
+	const [breakdownStudent, setBreakdownStudent] = useState<StudentListItem | null>(null);
 	const [members, setMembers] = useState<OrgMemberRow[]>([]);
 	const [loadError, setLoadError] = useState<string | null>(null);
 	const [exporting, setExporting] = useState(false);
@@ -338,20 +340,34 @@ const Students: React.FC = () => {
 										</span>
 									</td>
 									<td className="whitespace-nowrap px-10 py-6">
-										<div className="flex items-center gap-4 min-w-[140px]">
-											<div className="flex-1 h-1.5 bg-gray-100 dark:bg-gray-800 rounded-full overflow-hidden">
-												<div 
-													className={`h-full transition-all duration-1000 ${
-														student.progress === 100 ? "bg-green-500" :
-														student.progress >= 50 ? "bg-amber-500" : "bg-red-500"
-													}`}
+										<button
+											type="button"
+											onClick={(e) => {
+												e.stopPropagation();
+												setBreakdownStudent(student);
+											}}
+											className="group/prog flex items-center gap-3 p-1.5 -m-1.5 rounded-xl hover:bg-gray-100 dark:hover:bg-gray-800 transition cursor-pointer text-left"
+											title="Click to view detailed itemized breakdown"
+										>
+											<div className="w-20 bg-gray-100 dark:bg-gray-800 h-2 rounded-full overflow-hidden shrink-0">
+												<div
+													className={`h-full rounded-full transition-all duration-700 ${student.progress === 100 ? 'bg-green-500' :
+															student.progress >= 50 ? 'bg-amber-500' : 'bg-red-500'
+														}`}
 													style={{ width: `${student.progress}%` }}
 												/>
 											</div>
-											<span className="text-[10px] font-black text-gray-900 dark:text-gray-100 w-8">
-												{student.progress}%
-											</span>
-										</div>
+											<div className="flex flex-col">
+												<span className={`text-[11px] font-black uppercase tracking-wider ${student.progress === 100 ? 'text-green-600 dark:text-green-400' :
+														student.progress >= 50 ? 'text-amber-600 dark:text-amber-400' : 'text-red-600 dark:text-red-400'
+													}`}>
+													{student.progress}%
+												</span>
+												<span className="text-[8px] font-bold uppercase tracking-wider text-gray-400 group-hover/prog:text-primary-900 dark:group-hover/prog:text-primary-400">
+													{student.progress === 100 ? 'For Signing' : `${student.clearedRequirements || 0}/${student.totalRequirements || 0} Cleared`}
+												</span>
+											</div>
+										</button>
 									</td>
 									<td className="whitespace-nowrap px-10 py-6 text-right">
 										<div className="inline-flex items-center gap-2 px-5 py-2.5 rounded-2xl bg-white dark:bg-gray-800 border border-gray-100 dark:border-gray-800 text-[10px] font-black uppercase tracking-widest text-gray-600 dark:text-gray-400 hover:border-primary-900 dark:hover:border-primary-400 hover:text-primary-900 dark:hover:text-primary-400 transition-all">
@@ -382,6 +398,23 @@ const Students: React.FC = () => {
 				orgName={currentUser?.profile.orgName || "Organization"}
 				orgCode={currentUser?.profile.orgCode || ""}
 			/>
+
+			{/* Itemized Requirements Breakdown Modal */}
+			{breakdownStudent && (
+				<RequirementBreakdownModal
+					show={Boolean(breakdownStudent)}
+					onClose={() => setBreakdownStudent(null)}
+					studentName={breakdownStudent.name || breakdownStudent.studentId}
+					schoolId={breakdownStudent.studentId}
+					course={breakdownStudent.course}
+					requirements={breakdownStudent.requirements || []}
+					progress={breakdownStudent.progress}
+					onViewProfile={() => {
+						navigate(`/org/students/${breakdownStudent.id}`);
+						setBreakdownStudent(null);
+					}}
+				/>
+			)}
 		</div>
 	);
 };

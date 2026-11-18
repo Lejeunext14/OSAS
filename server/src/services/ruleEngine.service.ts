@@ -8,6 +8,7 @@ export interface ClearanceEvaluation {
   flaggedRequirements: number;
   progressPercentage: number;
   overallStatus: 'CLEARED' | 'IN_PROGRESS' | 'NEEDS_ATTENTION';
+  statusNote: string;
   isFullyCleared: boolean;
 }
 
@@ -346,6 +347,10 @@ export class RuleEngineService {
       overallStatus = 'NEEDS_ATTENTION';
     }
 
+    const statusNote = isFullyCleared
+      ? 'All requirements completed — For signing of clearance'
+      : `${cleared} of ${total} requirements cleared (${total - cleared} remaining)`;
+
     return {
       totalRequirements: total,
       clearedRequirements: cleared,
@@ -353,6 +358,7 @@ export class RuleEngineService {
       flaggedRequirements: flagged,
       progressPercentage: progress,
       overallStatus,
+      statusNote,
       isFullyCleared,
     };
   }
