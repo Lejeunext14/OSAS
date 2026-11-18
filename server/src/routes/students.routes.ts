@@ -4,7 +4,7 @@ import { prisma } from '../lib/prisma.js';
 import { authenticateToken, requireRoles } from '../middleware/auth.middleware.js';
 import { UserRole, ReqStatus, StudentStatus, Prisma } from '@prisma/client';
 import { RuleEngineService, KNOWN_COURSES } from '../services/ruleEngine.service.js';
-import { resolveOrganizationRequirementDef } from '../services/orgClearance.service.js';
+import { resolveOrganizationRequirementDef, backfillOrgRequirementAssignments } from '../services/orgClearance.service.js';
 import { buildClearanceSlipPdf } from '../services/clearanceSlip.service.js';
 import { storeRequirementDocument, downloadRequirementDocument } from '../services/documentStorage.service.js';
 
@@ -248,6 +248,16 @@ studentsRouter.get('/:id', authenticateToken, async (req: Request, res: Response
       req.user?.role === UserRole.ORGANIZATION
         ? await prisma.organization.findFirst({ where: { userId: req.user.userId } })
         : null;
+
+    // Self-heal assignments so a member's profile always shows the requirements
+    // this organization added, even if its Requirements page was never opened.
+    if (actorOrg && targetTerm) {
+      try {
+        await backfillOrgRequirementAssignments(actorOrg, targetTerm.id);
+      } catch (error) {
+        console.error('Org requirement backfill skipped:', error);
+      }
+    }
 
     const student = await prisma.user.findFirst({
       where: {

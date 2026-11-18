@@ -74,21 +74,33 @@ const OrgStudentDetail: React.FC = () => {
     }, [id, selectedTermId]);
 
 
-    const orgReq = useMemo(() => {
-        if (!detail) return undefined;
-        // Dynamically find the org's clearance requirement from the student's requirements.
-        // Try matching by code pattern (req_<orgCode>) first, then fall back to any org-type requirement.
-        const patternCode = `req_${orgCode.toLowerCase()}`;
-        const matched = detail.requirements.find(
-            (r) => r.code === patternCode || r.code === orgCode
-        );
-        if (matched) return matched;
+    // Codes of the requirements this organization added itself (Membership Fee, etc.).
+    const [orgRequirementCodes, setOrgRequirementCodes] = useState<string[]>([]);
+    const orgLookupKey = currentUser?.profile.orgId || orgCode;
 
-        // Fallback: find any requirement with organization category or that matches orgCode in name
-        return detail.requirements.find(
-            (r) => r.category === 'ORGANIZATION' || r.name?.includes(orgCode)
+    useEffect(() => {
+        if (!orgLookupKey) return;
+        api.organizations.getCustomRequirements(orgLookupKey)
+            .then((defs) => setOrgRequirementCodes(defs.map((d) => d.code)))
+            .catch(() => { /* non-critical */ });
+    }, [orgLookupKey]);
+
+    // Every requirement that belongs to this organization: its clearance requirement
+    // plus any requirement definitions the org created.
+    const orgReqs = useMemo(() => {
+        if (!detail) return [];
+        const patternCode = `req_${orgCode.toLowerCase()}`;
+        const explicit = detail.requirements.filter(
+            (r) =>
+                r.code === patternCode ||
+                r.code === orgCode ||
+                orgRequirementCodes.includes(r.code)
         );
-    }, [detail, orgCode]);
+        if (explicit.length > 0) return explicit;
+
+        // Fallback for older data: any requirement tagged as an organization requirement.
+        return detail.requirements.filter((r) => r.category === 'ORGANIZATION');
+    }, [detail, orgCode, orgRequirementCodes]);
 
     if (loading) {
         return (
@@ -132,8 +144,8 @@ const OrgStudentDetail: React.FC = () => {
         memberSince: detail.academicHistory?.[0]?.academicYear || "—",
     };
 
-    const orgStatus = orgReq ? orgReq.status : null;
-    const overallClearance = orgStatus === 'CLEARED' ? 'CLEARED' : 'PENDING';
+    const overallClearance =
+        orgReqs.length > 0 && orgReqs.every((r) => r.status === 'CLEARED') ? 'CLEARED' : 'PENDING';
 
     return (
         <div className="space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-500 pb-32 max-w-5xl mx-auto">
@@ -273,32 +285,34 @@ const OrgStudentDetail: React.FC = () => {
                         </div>
                     </div>
 
-                    {orgReq ? (
+                    {orgReqs.length > 0 ? (
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                            <div className="flex items-center justify-between group p-5 rounded-3xl bg-gray-50/50 dark:bg-gray-800/50 border border-gray-100 dark:border-gray-800 transition-all">
-                                <div className="flex items-center gap-4 text-left">
-                                    <div className={`h-10 w-10 rounded-xl flex items-center justify-center transition-all ${
-                                        orgReq.status === 'CLEARED' 
-                                            ? 'text-green-600 bg-green-50 dark:bg-green-500/10' 
-                                            : 'text-amber-500 bg-amber-50 dark:bg-amber-500/10'
-                                    }`}>
-                                        {orgReq.status === 'CLEARED' ? <CheckCircle2 size={20} /> : <Clock size={20} />}
+                            {orgReqs.map((req) => (
+                                <div key={req.id} className="flex items-center justify-between group p-5 rounded-3xl bg-gray-50/50 dark:bg-gray-800/50 border border-gray-100 dark:border-gray-800 transition-all">
+                                    <div className="flex items-center gap-4 text-left">
+                                        <div className={`h-10 w-10 rounded-xl flex items-center justify-center transition-all ${
+                                            req.status === 'CLEARED'
+                                                ? 'text-green-600 bg-green-50 dark:bg-green-500/10'
+                                                : 'text-amber-500 bg-amber-50 dark:bg-amber-500/10'
+                                        }`}>
+                                            {req.status === 'CLEARED' ? <CheckCircle2 size={20} /> : <Clock size={20} />}
+                                        </div>
+                                        <div>
+                                            <p className={`text-xs font-black uppercase tracking-widest ${req.status === 'CLEARED' ? 'text-gray-900 dark:text-white' : 'text-gray-500 dark:text-gray-400'}`}>
+                                                {req.name}
+                                            </p>
+                                            <p className="text-[9px] font-bold text-gray-400 uppercase tracking-widest mt-0.5">
+                                                {req.status === 'CLEARED'
+                                                    ? `Verified${req.verifiedAt ? ` · ${new Date(req.verifiedAt).toLocaleDateString()}` : ""}${req.verifiedBy ? ` by ${req.verifiedBy}` : ""}`
+                                                    : 'Pending Verification'}
+                                            </p>
+                                        </div>
                                     </div>
-                                    <div>
-                                        <p className={`text-xs font-black uppercase tracking-widest ${orgReq.status === 'CLEARED' ? 'text-gray-900 dark:text-white' : 'text-gray-500 dark:text-gray-400'}`}>
-                                            {orgReq.name}
-                                        </p>
-                                        <p className="text-[9px] font-bold text-gray-400 uppercase tracking-widest mt-0.5">
-                                            {orgReq.status === 'CLEARED'
-                                                ? `Verified${orgReq.verifiedAt ? ` · ${new Date(orgReq.verifiedAt).toLocaleDateString()}` : ""}${orgReq.verifiedBy ? ` by ${orgReq.verifiedBy}` : ""}`
-                                                : 'Pending Verification'}
-                                        </p>
-                                    </div>
+                                    <Badge color={req.status === 'CLEARED' ? 'success' : 'warning'} className="rounded-full px-3 py-1 text-[8px] font-black uppercase tracking-widest">
+                                        {req.status}
+                                    </Badge>
                                 </div>
-                                <Badge color={orgReq.status === 'CLEARED' ? 'success' : 'warning'} className="rounded-full px-3 py-1 text-[8px] font-black uppercase tracking-widest">
-                                    {orgReq.status}
-                                </Badge>
-                            </div>
+                            ))}
                         </div>
                     ) : (
                         <div className="flex items-center gap-3 p-5 rounded-3xl bg-gray-50/50 dark:bg-gray-800/50 border border-gray-100 dark:border-gray-800">
