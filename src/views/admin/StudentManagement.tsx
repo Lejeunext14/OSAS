@@ -467,7 +467,6 @@ const StudentManagement: React.FC = () => {
 								<th className="px-10 py-6 text-[10px] font-black uppercase tracking-[0.2em] text-gray-400 dark:text-gray-500">Identity</th>
 								<th className="px-10 py-6 text-[10px] font-black uppercase tracking-[0.2em] text-gray-400 dark:text-gray-500">Course</th>
 								<th className="px-10 py-6 text-[10px] font-black uppercase tracking-[0.2em] text-gray-400 dark:text-gray-500">Student ID</th>
-								<th className="px-10 py-6 text-[10px] font-black uppercase tracking-[0.2em] text-gray-400 dark:text-gray-500">Student Number</th>
 								<th className="px-10 py-6 text-[10px] font-black uppercase tracking-[0.2em] text-gray-400 dark:text-gray-500">Completion</th>
 								<th className="px-10 py-6 text-[10px] font-black uppercase tracking-[0.2em] text-gray-400 dark:text-gray-500">Status</th>
 								<th className="px-10 py-6 text-[10px] font-black uppercase tracking-[0.2em] text-gray-400 dark:text-gray-500 text-right">Action</th>
@@ -476,7 +475,7 @@ const StudentManagement: React.FC = () => {
 						<tbody className="divide-y divide-gray-50 dark:divide-gray-800 bg-white dark:bg-gray-900">
 							{loadError ? (
 								<tr>
-									<td colSpan={7} className="px-10 py-12">
+									<td colSpan={6} className="px-10 py-12">
 										<div className="flex items-center gap-3 justify-center text-red-600 dark:text-red-400">
 											<AlertTriangle size={20} />
 											<p className="text-sm font-bold">{loadError}</p>
@@ -485,13 +484,13 @@ const StudentManagement: React.FC = () => {
 								</tr>
 							) : loading ? (
 								<tr>
-									<td colSpan={7} className="px-10 py-12 text-center">
+									<td colSpan={6} className="px-10 py-12 text-center">
 										<p className="text-sm font-bold text-gray-400 dark:text-gray-500 uppercase tracking-widest">Loading Students...</p>
 									</td>
 								</tr>
 							) : students.length === 0 ? (
 								<tr>
-									<td colSpan={7} className="px-10 py-24 text-center">
+									<td colSpan={6} className="px-10 py-24 text-center">
 										<div className="flex flex-col items-center gap-4">
 											<div className="p-6 rounded-full bg-gray-50 dark:bg-gray-800 text-gray-300 dark:text-gray-600">
 												<Search size={40} />
@@ -552,9 +551,6 @@ const StudentManagement: React.FC = () => {
 										<span className="inline-flex items-center px-3 py-1.5 rounded-xl bg-gray-50 dark:bg-gray-800 text-[10px] font-bold text-gray-600 dark:text-gray-400 border border-gray-100 dark:border-gray-700">
 											{student.studentId}
 										</span>
-									</td>
-									<td className="whitespace-nowrap px-10 py-6 text-sm font-bold text-gray-700 dark:text-gray-300 tracking-tight">
-										{student.profile.schoolId}
 									</td>
 									<td className="whitespace-nowrap px-10 py-6">
 										<button
