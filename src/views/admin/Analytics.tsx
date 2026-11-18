@@ -7,7 +7,6 @@ import {
 	Clock3,
 	Gauge,
 	RefreshCw,
-	TrendingUp,
 	Building2,
 	Activity,
 	Zap,
@@ -18,8 +17,6 @@ import {
 	Users,
 } from "lucide-react";
 import { api, type ClearanceAnalytics } from "../../services/api";
-
-const barGradient = "bg-gradient-to-t from-primary-900 to-primary-600 dark:from-primary-700 dark:to-primary-400";
 
 const Analytics: React.FC = () => {
 	const [data, setData] = useState<ClearanceAnalytics | null>(null);
@@ -44,10 +41,6 @@ const Analytics: React.FC = () => {
 		// eslint-disable-next-line react-hooks/set-state-in-effect
 		loadData();
 	}, []);
-
-	const maxCumulative = data?.weekly.length
-		? Math.max(...data.weekly.map((w) => w.cumulative), 1)
-		: 1;
 
 	const statPlaceholder = loading ? "…" : "—";
 
@@ -411,67 +404,6 @@ const Analytics: React.FC = () => {
 							)}
 						</Card>
 					</div>
-
-					{/* 3. Weekly Progress Card */}
-					<Card className="border-none shadow-sm overflow-hidden p-8 bg-white dark:bg-gray-900 text-left">
-						<div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-8">
-							<div className="space-y-1">
-								<div className="flex items-center gap-3">
-									<div className="p-2.5 rounded-xl bg-primary-50 dark:bg-primary-900/20 text-primary-900 dark:text-primary-400">
-										<TrendingUp size={20} />
-									</div>
-									<h2 className="text-xl font-black text-gray-900 dark:text-gray-100 uppercase tracking-tight">
-										Clearance Pace Over Time
-									</h2>
-								</div>
-								<p className="text-xs font-bold text-gray-400 dark:text-gray-500 uppercase tracking-widest ml-11">
-									In simple terms: Number of clearance requirements signed off week by week
-								</p>
-							</div>
-							<span className="text-[10px] font-black uppercase tracking-widest text-primary-900 dark:text-primary-400 bg-primary-50 dark:bg-primary-900/20 px-3 py-1.5 rounded-full w-fit">
-								Weekly Volume
-							</span>
-						</div>
-
-						{loading ? (
-							<div className="py-20 flex flex-col items-center justify-center gap-3 text-gray-400">
-								<RefreshCw size={28} className="animate-spin text-primary-900" />
-								<p className="text-xs font-bold uppercase tracking-widest">Loading timeline…</p>
-							</div>
-						) : !data || data.weekly.length === 0 ? (
-							<div className="py-16 text-center rounded-3xl bg-gray-50/50 dark:bg-gray-800/30 border border-gray-100 dark:border-gray-800">
-								<BarChart3 size={40} className="mx-auto text-gray-300 dark:text-gray-600 mb-3" />
-								<p className="text-xs font-bold text-gray-400 uppercase tracking-widest">
-									No signed-off requirements recorded yet for the active term.
-								</p>
-							</div>
-						) : (
-							<div className="p-6 rounded-3xl bg-gray-50/50 dark:bg-gray-800/30 border border-gray-100 dark:border-gray-800">
-								<div className="flex items-end gap-4 overflow-x-auto pb-4 pt-8">
-									{data.weekly.map((w) => (
-										<div key={w.weekStart} className="flex flex-col items-center gap-2 min-w-17.5 flex-1">
-											<span className="text-xs font-black text-primary-900 dark:text-primary-400">
-												{w.cumulative}
-											</span>
-											<div
-												className="w-10 rounded-2xl bg-gray-200/70 dark:bg-gray-700/50 overflow-hidden flex items-end p-1"
-												style={{ height: "180px" }}
-											>
-												<div
-													className={`w-full rounded-xl ${barGradient} transition-all duration-500 shadow-sm`}
-													style={{ height: `${Math.max(8, Math.round((w.cumulative / maxCumulative) * 100))}%` }}
-												/>
-											</div>
-											<span className="text-[10px] font-black text-gray-400 dark:text-gray-500 uppercase tracking-wider mt-1">
-												{w.weekStart.slice(5).replace("-", "/")}
-											</span>
-										</div>
-									))}
-								</div>
-							</div>
-						)}
-					</Card>
-
 					{/* 4. Operations Insights Grid */}
 					<div className="grid grid-cols-1 sm:grid-cols-3 gap-6">
 						<div className="p-8 rounded-3xl bg-white dark:bg-gray-900 border border-gray-100 dark:border-gray-800 shadow-sm text-left">
