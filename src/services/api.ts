@@ -353,12 +353,54 @@ export interface AnalyticsWeekPoint {
   cumulative: number;
 }
 
+export interface DepartmentAnalyticsItem {
+  department: string;
+  totalStudents: number;
+  clearedStudents: number;
+  inProgressStudents: number;
+  notClearedStudents: number;
+  clearanceRate: string;
+  percentage: number;
+  totalRequirements: number;
+  clearedRequirements: number;
+}
+
+export interface YearLevelAnalyticsItem {
+  yearLevel: string;
+  totalStudents: number;
+  clearedStudents: number;
+  inProgressStudents: number;
+  notClearedStudents: number;
+  clearanceRate: string;
+  percentage: number;
+  totalRequirements: number;
+  clearedRequirements: number;
+}
+
+export interface SimpleAnalyticsExplanation {
+  headline: string;
+  statusDescription: string;
+  topDepartment: string;
+  lowestDepartment: string;
+  topYearLevel: string;
+  needsAttentionYearLevel: string;
+  actionRecommendations: string[];
+}
+
 export interface ClearanceAnalytics {
   activeTerm: string;
   totalCleared: number;
   totalPending: number;
   clearanceRate: string;
   weekly: AnalyticsWeekPoint[];
+  totalStudents?: number;
+  fullyClearedStudents?: number;
+  inProgressStudents?: number;
+  notClearedStudents?: number;
+  studentClearanceRate?: string;
+  byDepartment?: DepartmentAnalyticsItem[];
+  byYearLevel?: YearLevelAnalyticsItem[];
+  simpleExplanation?: SimpleAnalyticsExplanation;
 }
 
 export interface ViolationDistributionRow {

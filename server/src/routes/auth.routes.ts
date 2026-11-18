@@ -382,7 +382,7 @@ authRouter.post('/register-student', async (req: Request, res: Response) => {
             department: department || 'General Academic',
             yearLevel: yearLevel || '1st Year',
             section: section || 'A',
-            campus: campus || 'San Jose',
+            campus: campus || 'Mamburao',
             bio: bioDetails,
             status: StudentStatus.ACTIVE,
             academicHistory: [

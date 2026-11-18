@@ -393,12 +393,54 @@ export interface AnalyticsWeekPoint {
   cumulative: number;
 }
 
+export interface DepartmentAnalyticsItem {
+  department: string;
+  totalStudents: number;
+  clearedStudents: number;
+  inProgressStudents: number;
+  notClearedStudents: number;
+  clearanceRate: string;
+  percentage: number;
+  totalRequirements: number;
+  clearedRequirements: number;
+}
+
+export interface YearLevelAnalyticsItem {
+  yearLevel: string;
+  totalStudents: number;
+  clearedStudents: number;
+  inProgressStudents: number;
+  notClearedStudents: number;
+  clearanceRate: string;
+  percentage: number;
+  totalRequirements: number;
+  clearedRequirements: number;
+}
+
+export interface SimpleAnalyticsExplanation {
+  headline: string;
+  statusDescription: string;
+  topDepartment: string;
+  lowestDepartment: string;
+  topYearLevel: string;
+  needsAttentionYearLevel: string;
+  actionRecommendations: string[];
+}
+
 export interface ClearanceAnalytics {
   activeTerm: string;
   totalCleared: number;
   totalPending: number;
   clearanceRate: string;
   weekly: AnalyticsWeekPoint[];
+  totalStudents: number;
+  fullyClearedStudents: number;
+  inProgressStudents: number;
+  notClearedStudents: number;
+  studentClearanceRate: string;
+  byDepartment: DepartmentAnalyticsItem[];
+  byYearLevel: YearLevelAnalyticsItem[];
+  simpleExplanation: SimpleAnalyticsExplanation;
 }
 
 function startOfWeekUtc(d: Date): string {
@@ -440,12 +482,209 @@ export async function computeClearanceAnalytics(): Promise<ClearanceAnalytics | 
   }
 
   const total = totalCleared + totalPending;
+
+  // Student-level breakdown by Department and Year Level
+  const students = await prisma.user.findMany({
+    where: { role: UserRole.STUDENT },
+    include: {
+      profile: true,
+      requirements: {
+        where: { termId: activeTerm.id },
+      },
+    },
+  });
+
+  let fullyClearedStudents = 0;
+  let inProgressStudents = 0;
+  let notClearedStudents = 0;
+
+  interface DeptBucket {
+    department: string;
+    totalStudents: number;
+    clearedStudents: number;
+    inProgressStudents: number;
+    notClearedStudents: number;
+    totalRequirements: number;
+    clearedRequirements: number;
+  }
+  const deptMap = new Map<string, DeptBucket>();
+
+  interface YearBucket {
+    yearLevel: string;
+    totalStudents: number;
+    clearedStudents: number;
+    inProgressStudents: number;
+    notClearedStudents: number;
+    totalRequirements: number;
+    clearedRequirements: number;
+  }
+  const yearMap = new Map<string, YearBucket>();
+
+  for (const st of students) {
+    const dept = st.profile?.department || 'Unassigned';
+    const year = st.profile?.yearLevel || 'Unspecified';
+    const totalReqs = st.requirements.length;
+    const clearedReqs = st.requirements.filter((r) => r.status === ReqStatus.CLEARED).length;
+
+    let isCleared = false;
+    let isInProgress = false;
+    if (totalReqs > 0 && clearedReqs === totalReqs) {
+      fullyClearedStudents++;
+      isCleared = true;
+    } else if (clearedReqs > 0) {
+      inProgressStudents++;
+      isInProgress = true;
+    } else {
+      notClearedStudents++;
+    }
+
+    // Dept bucket
+    if (!deptMap.has(dept)) {
+      deptMap.set(dept, {
+        department: dept,
+        totalStudents: 0,
+        clearedStudents: 0,
+        inProgressStudents: 0,
+        notClearedStudents: 0,
+        totalRequirements: 0,
+        clearedRequirements: 0,
+      });
+    }
+    const dBucket = deptMap.get(dept)!;
+    dBucket.totalStudents++;
+    dBucket.totalRequirements += totalReqs;
+    dBucket.clearedRequirements += clearedReqs;
+    if (isCleared) dBucket.clearedStudents++;
+    else if (isInProgress) dBucket.inProgressStudents++;
+    else dBucket.notClearedStudents++;
+
+    // Year bucket
+    if (!yearMap.has(year)) {
+      yearMap.set(year, {
+        yearLevel: year,
+        totalStudents: 0,
+        clearedStudents: 0,
+        inProgressStudents: 0,
+        notClearedStudents: 0,
+        totalRequirements: 0,
+        clearedRequirements: 0,
+      });
+    }
+    const yBucket = yearMap.get(year)!;
+    yBucket.totalStudents++;
+    yBucket.totalRequirements += totalReqs;
+    yBucket.clearedRequirements += clearedReqs;
+    if (isCleared) yBucket.clearedStudents++;
+    else if (isInProgress) yBucket.inProgressStudents++;
+    else yBucket.notClearedStudents++;
+  }
+
+  const byDepartment: DepartmentAnalyticsItem[] = [...deptMap.values()]
+    .map((d) => {
+      const pct = d.totalStudents > 0 ? Math.round((d.clearedStudents / d.totalStudents) * 100) : 0;
+      return {
+        ...d,
+        clearanceRate: `${pct}%`,
+        percentage: pct,
+      };
+    })
+    .sort((a, b) => b.percentage - a.percentage || b.totalStudents - a.totalStudents);
+
+  const YEAR_ORDER: Record<string, number> = {
+    '1st Year': 1,
+    '2nd Year': 2,
+    '3rd Year': 3,
+    '4th Year': 4,
+  };
+
+  const byYearLevel: YearLevelAnalyticsItem[] = [...yearMap.values()]
+    .map((y) => {
+      const pct = y.totalStudents > 0 ? Math.round((y.clearedStudents / y.totalStudents) * 100) : 0;
+      return {
+        ...y,
+        clearanceRate: `${pct}%`,
+        percentage: pct,
+      };
+    })
+    .sort((a, b) => {
+      const orderA = YEAR_ORDER[a.yearLevel] ?? 99;
+      const orderB = YEAR_ORDER[b.yearLevel] ?? 99;
+      return orderA - orderB;
+    });
+
+  const totalStudents = students.length;
+  const overallStudentPct = totalStudents > 0 ? Math.round((fullyClearedStudents / totalStudents) * 100) : 0;
+
+  // Simple, human-friendly explanation generator
+  const topDept = byDepartment.length > 0 ? byDepartment[0] : null;
+  const lowestDept = byDepartment.length > 1 ? byDepartment[byDepartment.length - 1] : null;
+
+  const sortedYearsByCompletion = [...byYearLevel].sort((a, b) => b.percentage - a.percentage);
+  const topYear = sortedYearsByCompletion.length > 0 ? sortedYearsByCompletion[0] : null;
+  const lowestYear = sortedYearsByCompletion.length > 1 ? sortedYearsByCompletion[sortedYearsByCompletion.length - 1] : null;
+
+  const headline = totalStudents === 0
+    ? 'No students currently enrolled for this term.'
+    : `${fullyClearedStudents} of ${totalStudents} students (${overallStudentPct}%) have completely finished their clearance for this semester.`;
+
+  const statusDescription = totalStudents === 0
+    ? 'No clearance activity recorded.'
+    : `${inProgressStudents} student${inProgressStudents === 1 ? ' has' : 's have'} submitted partial requirements, while ${notClearedStudents} student${notClearedStudents === 1 ? ' still has' : 's still have'} pending items to submit.`;
+
+  const topDeptText = topDept
+    ? `${topDept.department} leads all departments with ${topDept.clearanceRate} of students fully cleared (${topDept.clearedStudents}/${topDept.totalStudents}).`
+    : 'No department data available.';
+
+  const lowestDeptText = lowestDept && lowestDept.percentage < 100
+    ? `${lowestDept.department} has the most remaining clearance items, currently at ${lowestDept.clearanceRate} completion (${lowestDept.notClearedStudents + lowestDept.inProgressStudents} pending).`
+    : 'All departments have completed clearances.';
+
+  const topYearText = topYear
+    ? `${topYear.yearLevel} students have the highest completion rate at ${topYear.clearanceRate} (${topYear.clearedStudents}/${topYear.totalStudents} cleared).`
+    : 'No year level data available.';
+
+  const needsAttentionYearText = lowestYear && lowestYear.percentage < 100
+    ? `${lowestYear.yearLevel} students need the most follow-up, with ${lowestYear.notClearedStudents + lowestYear.inProgressStudents} student${(lowestYear.notClearedStudents + lowestYear.inProgressStudents) === 1 ? '' : 's'} yet to complete.`
+    : 'All year levels are fully cleared.';
+
+  const actionRecommendations: string[] = [];
+  if (notClearedStudents > 0) {
+    actionRecommendations.push(`Send a reminder to ${notClearedStudents} student${notClearedStudents === 1 ? '' : 's'} who have not submitted any clearance documents.`);
+  }
+  if (lowestDept && lowestDept.percentage < 80) {
+    actionRecommendations.push(`Coordinate with the leadership of ${lowestDept.department} to accelerate student requirement sign-offs.`);
+  }
+  if (lowestYear && (lowestYear.notClearedStudents + lowestYear.inProgressStudents) > 0) {
+    actionRecommendations.push(`Host a clearance assistance session for ${lowestYear.yearLevel} students.`);
+  }
+  if (actionRecommendations.length === 0) {
+    actionRecommendations.push('All students are on track. Continue standard periodic monitoring.');
+  }
+
+  const simpleExplanation: SimpleAnalyticsExplanation = {
+    headline,
+    statusDescription,
+    topDepartment: topDeptText,
+    lowestDepartment: lowestDeptText,
+    topYearLevel: topYearText,
+    needsAttentionYearLevel: needsAttentionYearText,
+    actionRecommendations,
+  };
+
   return {
     activeTerm: `${activeTerm.academicYear} ${activeTerm.term}`,
     totalCleared,
     totalPending,
     clearanceRate: total > 0 ? `${Math.round((totalCleared / total) * 100)}%` : 'N/A',
     weekly,
+    totalStudents,
+    fullyClearedStudents,
+    inProgressStudents,
+    notClearedStudents,
+    studentClearanceRate: `${overallStudentPct}%`,
+    byDepartment,
+    byYearLevel,
+    simpleExplanation,
   };
 }
 

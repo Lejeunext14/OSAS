@@ -28,7 +28,7 @@ export const StudentSelfRegistrationModal: React.FC<StudentSelfRegistrationModal
 		course: "BSIT",
 		yearLevel: "1st Year",
 		section: "A",
-		campus: "San Jose",
+		campus: "Mamburao",
 		password: "",
 		confirmPassword: "",
 	});
@@ -48,7 +48,7 @@ export const StudentSelfRegistrationModal: React.FC<StudentSelfRegistrationModal
 			course: "BSIT",
 			yearLevel: "1st Year",
 			section: "A",
-			campus: "San Jose",
+			campus: "Mamburao",
 			password: "",
 			confirmPassword: "",
 		});
@@ -245,10 +245,7 @@ export const StudentSelfRegistrationModal: React.FC<StudentSelfRegistrationModal
 									value={formData.campus}
 									onChange={(e) => handleChange("campus", e.target.value)}
 								>
-									<option value="San Jose">San Jose Campus</option>
 									<option value="Mamburao">Mamburao Campus</option>
-									<option value="Sablayan">Sablayan Campus</option>
-									<option value="Murtha">Murtha Campus</option>
 								</Select>
 							</div>
 						</div>
