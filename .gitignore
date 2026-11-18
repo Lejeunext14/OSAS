@@ -53,6 +53,7 @@ server/.backups
 conductor
 thoughts
 graphify-out
+graphify-out/*
 .neon
 .vercel
 .playwright-mcp
