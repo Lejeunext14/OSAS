@@ -397,6 +397,7 @@ const Students: React.FC = () => {
 				onClose={() => setShowBulkModal(false)}
 				orgName={currentUser?.profile.orgName || "Organization"}
 				orgCode={currentUser?.profile.orgCode || ""}
+				members={members}
 			/>
 
 			{/* Itemized Requirements Breakdown Modal */}

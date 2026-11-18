@@ -1,8 +1,8 @@
 import React, { useState, useMemo, useEffect } from "react";
 import { Label } from "flowbite-react";
-import { Search, CheckCircle2, Users, AlertTriangle } from "lucide-react";
+import { Search, CheckCircle2, Users, AlertTriangle, ChevronDown, ChevronRight, Clock, XCircle } from "lucide-react";
 import CustomModal from "../shared/CustomModal";
-import { api, type ClearanceChecklistResponse } from "../../services/api";
+import { api, type ClearanceChecklistResponse, type StudentListItem } from "../../services/api";
 import { useToast } from "../../context/ToastContext";
 
 interface BulkRequirementChecklistModalProps {
@@ -10,18 +10,28 @@ interface BulkRequirementChecklistModalProps {
 	onClose: () => void;
 	orgName: string;
 	orgCode: string;
+	members?: Array<{ student: StudentListItem; orgStatus: "CLEARED" | "PENDING" | "N/A"; hasActiveViolations: boolean }>;
 }
 
-// Checkbox state per student (real Prisma user UUID from the live checklist).
 type CheckedStates = Record<string, boolean>;
 
-const BulkRequirementChecklistModal: React.FC<BulkRequirementChecklistModalProps> = ({ show, onClose, orgName, orgCode }) => {
+type ReqFilter = "all" | "pending" | "cleared";
+
+const REQ_STATUS_CONFIG: Record<string, { label: string; color: string }> = {
+	CLEARED:    { label: "Cleared",   color: "bg-green-50 text-green-700 border-green-200 dark:bg-green-900/20 dark:text-green-400 dark:border-green-800" },
+	SUBMITTED:  { label: "Submitted", color: "bg-blue-50 text-blue-700 border-blue-200 dark:bg-blue-900/20 dark:text-blue-400 dark:border-blue-800" },
+	PENDING:    { label: "Pending",   color: "bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-900/20 dark:text-amber-400 dark:border-amber-800" },
+	DEFICIENT:  { label: "Deficient", color: "bg-red-50 text-red-700 border-red-200 dark:bg-red-900/20 dark:text-red-400 dark:border-red-800" },
+	FLAGGED:    { label: "Flagged",   color: "bg-red-50 text-red-700 border-red-200 dark:bg-red-900/20 dark:text-red-400 dark:border-red-800" },
+	Checked:    { label: "Cleared",   color: "bg-green-50 text-green-700 border-green-200 dark:bg-green-900/20 dark:text-green-400 dark:border-green-800" },
+};
+
+const BulkRequirementChecklistModal: React.FC<BulkRequirementChecklistModalProps> = ({ show, onClose, orgName, orgCode, members }) => {
 	const toast = useToast();
 	const [searchTerm, setSearchTerm] = useState("");
-	const [filters, setFilters] = useState({
-		year: "All Years",
-		section: "All Sections",
-	});
+	const [filters, setFilters] = useState({ year: "All Years", section: "All Sections" });
+	const [reqFilter, setReqFilter] = useState<ReqFilter>("all");
+	const [expandedStudents, setExpandedStudents] = useState<Set<string>>(new Set());
 
 	const [liveData, setLiveData] = useState<ClearanceChecklistResponse | null>(null);
 	const [loadError, setLoadError] = useState<string | null>(null);
@@ -36,7 +46,6 @@ const BulkRequirementChecklistModal: React.FC<BulkRequirementChecklistModalProps
 			try {
 				const res = await api.organizations.getClearanceChecklist(orgCode);
 				if (res && res.checklist) {
-					// A successful reload supersedes any prior sync feedback/errors.
 					setSyncMessage(null);
 					setLoadError(null);
 					setLiveData(res);
@@ -55,6 +64,15 @@ const BulkRequirementChecklistModal: React.FC<BulkRequirementChecklistModalProps
 		loadChecklist();
 	}, [show, orgCode]);
 
+	// Build a lookup of studentListItem by studentId for quick requirement access
+	const memberRequirementsMap = useMemo(() => {
+		const map: Record<string, StudentListItem["requirements"]> = {};
+		members?.forEach(({ student }) => {
+			map[student.id] = student.requirements;
+		});
+		return map;
+	}, [members]);
+
 	const rows = useMemo(() => {
 		if (!liveData) return [];
 		const normalizedSearch = searchTerm.toLowerCase();
@@ -64,9 +82,18 @@ const BulkRequirementChecklistModal: React.FC<BulkRequirementChecklistModalProps
 				item.schoolId.toLowerCase().includes(normalizedSearch);
 			const matchesYear = filters.year === "All Years" || item.year === filters.year;
 			const matchesSection = filters.section === "All Sections" || item.section === filters.section;
+
+			// Requirement filter: only show students who have pending/cleared reqs depending on filter
+			if (reqFilter !== "all") {
+				const reqs = memberRequirementsMap[item.studentId] || [];
+				const hasPending = reqs.some((r) => r.status !== "CLEARED" && r.status !== "Checked");
+				if (reqFilter === "pending" && !hasPending) return false;
+				if (reqFilter === "cleared" && hasPending) return false;
+			}
+
 			return matchesSearch && matchesYear && matchesSection;
 		});
-	}, [liveData, searchTerm, filters]);
+	}, [liveData, searchTerm, filters, reqFilter, memberRequirementsMap]);
 
 	const handleFilterChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
 		const { name, value } = e.target;
@@ -81,7 +108,7 @@ const BulkRequirementChecklistModal: React.FC<BulkRequirementChecklistModalProps
 		setSelectAll(false);
 	};
 
-const handleSelectAllChange = () => {
+	const handleSelectAllChange = () => {
 		setSelectAll((prev) => {
 			const newValue = !prev;
 			setCheckedStates(() => {
@@ -93,6 +120,20 @@ const handleSelectAllChange = () => {
 			});
 			return newValue;
 		});
+	};
+
+	const toggleExpanded = (studentId: string) => {
+		setExpandedStudents((prev) => {
+			const next = new Set(prev);
+			if (next.has(studentId)) next.delete(studentId);
+			else next.add(studentId);
+			return next;
+		});
+	};
+
+	const getPendingCount = (studentId: string) => {
+		const reqs = memberRequirementsMap[studentId] || [];
+		return reqs.filter((r) => r.status !== "CLEARED" && r.status !== "Checked").length;
 	};
 
 	const labelClass = "text-[10px] font-black uppercase tracking-[0.2em] text-gray-400 dark:text-gray-500 ml-1";
@@ -144,6 +185,29 @@ const handleSelectAllChange = () => {
 							</select>
 						</div>
 					</div>
+
+					{/* Requirement Item Status Filter */}
+					<div className="mt-6 flex items-center gap-4 flex-wrap">
+						<span className="text-[10px] font-black uppercase tracking-[0.2em] text-gray-400 dark:text-gray-500">Show Students:</span>
+						{(["all", "pending", "cleared"] as ReqFilter[]).map((f) => (
+							<button
+								key={f}
+								type="button"
+								onClick={() => setReqFilter(f)}
+								className={`px-4 py-1.5 rounded-xl text-[10px] font-black uppercase tracking-widest border transition-all ${
+									reqFilter === f
+										? f === "pending"
+											? "bg-amber-600 text-white border-amber-600 shadow-md"
+											: f === "cleared"
+											? "bg-green-600 text-white border-green-600 shadow-md"
+											: "bg-primary-900 text-white border-primary-900 shadow-md"
+										: "bg-white dark:bg-gray-800 text-gray-400 border-gray-200 dark:border-gray-700"
+								}`}
+							>
+								{f === "all" ? "All Students" : f === "pending" ? "Has Pending Items" : "All Cleared"}
+							</button>
+						))}
+					</div>
 				</div>
 
 				{/* Table Body */}
@@ -166,10 +230,12 @@ const handleSelectAllChange = () => {
 						<table className="w-full text-left">
 							<thead>
 								<tr className="bg-gray-50/80 dark:bg-gray-800/80">
+									<th className="px-8 py-5 text-[10px] font-black uppercase tracking-widest text-gray-400 w-6"></th>
 									<th className="px-8 py-5 text-[10px] font-black uppercase tracking-widest text-gray-400">Student Info</th>
+									<th className="px-8 py-5 text-[10px] font-black uppercase tracking-widest text-gray-400 text-center">Pending Items</th>
 									<th className="px-8 py-5 text-[10px] font-black uppercase tracking-widest text-center">{liveData.requirementName}</th>
 									<th className="px-8 py-5 text-[10px] font-black uppercase tracking-widest text-center">
-										<div className="flex items-center gap-2">
+										<div className="flex items-center gap-2 justify-center">
 											<input
 												type="checkbox"
 												checked={selectAll}
@@ -183,30 +249,124 @@ const handleSelectAllChange = () => {
 								</tr>
 							</thead>
 							<tbody className="divide-y divide-gray-50 dark:divide-gray-800">
-								{rows.map((item) => (
-									<tr key={item.studentId} className="hover:bg-gray-50/50 dark:hover:bg-primary-900/5 transition-colors">
-										<td className="px-8 py-5">
-											<div className="flex items-center gap-4">
-												<div className="h-10 w-10 rounded-xl bg-gray-100 dark:bg-gray-800 flex items-center justify-center font-black text-xs text-gray-500">
-													{item.name.split(" ").map((n) => n[0]).slice(0, 2).join("").toUpperCase()}
-												</div>
-												<div>
-													<p className="text-sm font-black text-gray-900 dark:text-white uppercase tracking-tight">{item.name}</p>
-													<p className="text-[9px] font-bold text-gray-400 uppercase tracking-widest mt-0.5">{item.schoolId} · {item.course} · {item.year} · Sec {item.section}</p>
-												</div>
-											</div>
-										</td>
-										<td className="px-8 py-5 text-center">
-											<input
-												type="checkbox"
-												id={`chk-${item.studentId}`}
-												checked={!!checkedStates[item.studentId]}
-												onChange={() => handleCheckboxChange(item.studentId)}
-												className="h-5 w-5 rounded-lg border-gray-200 text-primary-900 focus:ring-primary-900/20 focus:ring-2 accent-primary-900 cursor-pointer"
-											/>
-										</td>
-									</tr>
-								))}
+								{rows.map((item) => {
+									const reqs = memberRequirementsMap[item.studentId] || [];
+									const pendingCount = getPendingCount(item.studentId);
+									const isExpanded = expandedStudents.has(item.studentId);
+									return (
+										<React.Fragment key={item.studentId}>
+											<tr
+												className={`hover:bg-gray-50/50 dark:hover:bg-primary-900/5 transition-colors ${reqs.length > 0 ? "cursor-pointer" : ""}`}
+												onClick={() => reqs.length > 0 && toggleExpanded(item.studentId)}
+											>
+												<td className="px-4 py-5 text-center">
+													{reqs.length > 0 && (
+														<button
+															type="button"
+															onClick={(e) => { e.stopPropagation(); toggleExpanded(item.studentId); }}
+															className="p-1 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-800 text-gray-400 transition-colors"
+														>
+															{isExpanded ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
+														</button>
+													)}
+												</td>
+												<td className="px-8 py-5">
+													<div className="flex items-center gap-4">
+														<div className="h-10 w-10 rounded-xl bg-gray-100 dark:bg-gray-800 flex items-center justify-center font-black text-xs text-gray-500 shrink-0">
+															{item.name.split(" ").map((n) => n[0]).slice(0, 2).join("").toUpperCase()}
+														</div>
+														<div>
+															<p className="text-sm font-black text-gray-900 dark:text-white uppercase tracking-tight">{item.name}</p>
+															<p className="text-[9px] font-bold text-gray-400 uppercase tracking-widest mt-0.5">{item.schoolId} · {item.course} · {item.year} · Sec {item.section}</p>
+														</div>
+													</div>
+												</td>
+												<td className="px-8 py-5 text-center">
+													{pendingCount > 0 ? (
+														<span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-xl bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-800 text-[10px] font-black text-amber-700 dark:text-amber-400">
+															<Clock size={10} />
+															{pendingCount} Pending
+														</span>
+													) : reqs.length > 0 ? (
+														<span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-xl bg-green-50 dark:bg-green-900/20 border border-green-200 dark:border-green-800 text-[10px] font-black text-green-700 dark:text-green-400">
+															<CheckCircle2 size={10} />
+															All Cleared
+														</span>
+													) : (
+														<span className="text-[10px] text-gray-400 font-bold uppercase tracking-wider">—</span>
+													)}
+												</td>
+												<td className="px-8 py-5 text-center" onClick={(e) => e.stopPropagation()}>
+													<input
+														type="checkbox"
+														id={`chk-${item.studentId}`}
+														checked={!!checkedStates[item.studentId]}
+														onChange={() => handleCheckboxChange(item.studentId)}
+														className="h-5 w-5 rounded-lg border-gray-200 text-primary-900 focus:ring-primary-900/20 focus:ring-2 accent-primary-900 cursor-pointer"
+													/>
+												</td>
+												<td className="px-8 py-5 text-center" onClick={(e) => e.stopPropagation()}>
+													<span className={`inline-flex rounded-xl px-3 py-1 text-[9px] font-black uppercase tracking-widest border ${
+														item.status === "CLEARED"
+															? "bg-green-50 text-green-700 border-green-200 dark:bg-green-900/20 dark:text-green-400 dark:border-green-800"
+															: "bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-900/20 dark:text-amber-400 dark:border-amber-800"
+													}`}>
+														{item.status === "CLEARED" ? "Cleared" : "Pending"}
+													</span>
+												</td>
+											</tr>
+
+											{/* Expanded Requirement Items Sub-table */}
+											{isExpanded && reqs.length > 0 && (
+												<tr>
+													<td colSpan={5} className="p-0 bg-gray-50/60 dark:bg-gray-800/30">
+														<div className="px-16 py-4 space-y-2 border-t border-gray-100 dark:border-gray-800">
+															<p className="text-[9px] font-black text-gray-400 uppercase tracking-[0.2em] mb-3">Individual Requirements</p>
+															<div className="grid grid-cols-1 gap-2">
+																{reqs.map((req) => {
+																	const isCleared = req.status === "CLEARED" || req.status === "Checked";
+																	const cfg = REQ_STATUS_CONFIG[req.status] || { label: req.status, color: "bg-gray-50 text-gray-600 border-gray-200" };
+																	return (
+																		<div
+																			key={req.id}
+																			className={`flex items-center justify-between gap-4 px-4 py-2.5 rounded-xl border ${
+																				isCleared
+																					? "bg-white dark:bg-gray-900 border-gray-100 dark:border-gray-800"
+																					: "bg-amber-50/50 dark:bg-amber-900/10 border-amber-100 dark:border-amber-900/40"
+																			}`}
+																		>
+																			<div className="flex items-center gap-3">
+																				{isCleared ? (
+																					<CheckCircle2 size={14} className="text-green-500 shrink-0" />
+																				) : (
+																					<XCircle size={14} className="text-amber-500 shrink-0" />
+																				)}
+																				<div>
+																					<p className="text-xs font-bold text-gray-900 dark:text-gray-100">{req.name}</p>
+																					{req.code && (
+																						<p className="text-[9px] font-bold text-gray-400 uppercase tracking-wider">{req.code} · {req.category}</p>
+																					)}
+																				</div>
+																			</div>
+																			<div className="flex items-center gap-3 shrink-0">
+																				{req.remarks && (
+																					<span className="text-[9px] text-gray-400 italic max-w-[180px] truncate">{req.remarks}</span>
+																				)}
+																				<span className={`inline-flex px-2.5 py-0.5 rounded-lg border text-[9px] font-black uppercase tracking-widest ${cfg.color}`}>
+																					{cfg.label}
+																				</span>
+																			</div>
+																		</div>
+																	);
+																})}
+															</div>
+														</div>
+													</td>
+												</tr>
+											)}
+										</React.Fragment>
+									);
+								})}
 							</tbody>
 						</table>
 					</div>
