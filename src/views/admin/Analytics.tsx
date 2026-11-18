@@ -228,7 +228,7 @@ const Analytics: React.FC = () => {
 							<div className="p-6 rounded-3xl bg-gray-50/50 dark:bg-gray-800/30 border border-gray-100 dark:border-gray-800">
 								<div className="flex items-end gap-4 overflow-x-auto pb-4 pt-8">
 									{data.weekly.map((w) => (
-										<div key={w.weekStart} className="flex flex-col items-center gap-2 min-w-[70px] flex-1">
+										<div key={w.weekStart} className="flex flex-col items-center gap-2 min-w-17.5 flex-1">
 											<span className="text-xs font-black text-primary-900 dark:text-primary-400">
 												{w.cumulative}
 											</span>

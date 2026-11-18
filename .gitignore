@@ -49,9 +49,19 @@ backups
 .todos
 
 .backups
+server/.backups
 conductor
 thoughts
 graphify-out
 .neon
 .vercel
-.env*
+.playwright-mcp
+.gemini
+.gemini*
+
+# Coverage and build caches
+coverage
+*.lcov
+.nyc_output
+*.tsbuildinfo
+.eslintcache
