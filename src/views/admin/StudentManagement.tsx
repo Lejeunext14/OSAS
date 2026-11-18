@@ -4,6 +4,7 @@ import { useNavigate } from "react-router-dom";
 import { api, type StudentListItem } from "../../services/api";
 import ManualEnrollmentWizard from "../../components/admin/ManualEnrollmentWizard";
 import RequirementBreakdownModal from "../../components/shared/RequirementBreakdownModal";
+import VerifyStudentIdModal from "../../components/shared/VerifyStudentIdModal";
 import { Edit } from "lucide-react";
 import { Card } from 'flowbite-react';
 import { useToast } from "../../context/ToastContext";
@@ -77,6 +78,8 @@ const StudentManagement: React.FC = () => {
 	});
 	const [showAddModal, setShowAddModal] = useState(false);
 	const [breakdownStudent, setBreakdownStudent] = useState<MappedStudent | null>(null);
+	const [verifyingStudent, setVerifyingStudent] = useState<MappedStudent | null>(null);
+	const [isVerifying, setIsVerifying] = useState(false);
 	const [liveStudents, setLiveStudents] = useState<StudentListItem[] | null>(null);
 	const [organizations, setOrganizations] = useState<Array<{ id: string; orgCode: string; orgName: string }>>([]);
 	const [termsList, setTermsList] = useState<Array<{ id: string; academicYear: string; term: string; isActive: boolean }>>([]);
@@ -211,16 +214,24 @@ const StudentManagement: React.FC = () => {
 		}
 	};
 
-	const handleVerifyAccount = async (e: React.MouseEvent, student: MappedStudent) => {
+	const handleOpenVerifyModal = (e: React.MouseEvent, student: MappedStudent) => {
 		e.stopPropagation();
-		const fullName = `${student.profile.firstName} ${student.profile.lastName}`.trim() || student.studentId;
-		if (!window.confirm(`Physically verify student ID and approve account for ${fullName} (${student.profile.schoolId})?\n\nThis confirms you have inspected their physical Student ID card, verified the spelling of their name and credentials, and wish to activate their account.`)) return;
+		setVerifyingStudent(student);
+	};
+
+	const handleConfirmVerify = async () => {
+		if (!verifyingStudent) return;
+		const fullName = `${verifyingStudent.profile.firstName} ${verifyingStudent.profile.lastName}`.trim() || verifyingStudent.studentId;
+		setIsVerifying(true);
 		try {
-			await api.students.verifyAccount(student.id);
+			await api.students.verifyAccount(verifyingStudent.id);
 			toast.success("Account Approved", `${fullName} has been physically verified and activated.`);
+			setVerifyingStudent(null);
 			await fetchStudents();
 		} catch (err) {
 			toast.error("Verification Failed", err instanceof Error ? err.message : "Could not verify student account");
+		} finally {
+			setIsVerifying(false);
 		}
 	};
 
@@ -588,7 +599,7 @@ const StudentManagement: React.FC = () => {
 											{student.profile.status === "Pending" && (
 												<button
 													type="button"
-													onClick={(e) => handleVerifyAccount(e, student)}
+													onClick={(e) => handleOpenVerifyModal(e, student)}
 													aria-label={`Verify ID for ${student.profile.firstName || ""} ${student.profile.lastName || ""}`}
 													className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-2xl bg-green-500 hover:bg-green-600 text-white text-[10px] font-black uppercase tracking-widest shadow-md transition-all cursor-pointer"
 													title="Physically verify Student ID and activate account"
@@ -642,6 +653,22 @@ const StudentManagement: React.FC = () => {
 						navigate(`/admin/students/${breakdownStudent.id}`);
 						setBreakdownStudent(null);
 					}}
+				/>
+			)}
+
+			{/* Physically Verify Student ID Modal */}
+			{verifyingStudent && (
+				<VerifyStudentIdModal
+					show={Boolean(verifyingStudent)}
+					onClose={() => setVerifyingStudent(null)}
+					studentName={`${verifyingStudent.profile.firstName} ${verifyingStudent.profile.lastName}`.trim() || verifyingStudent.studentId}
+					schoolId={verifyingStudent.profile.schoolId}
+					course={verifyingStudent.profile.course}
+					yearLevel={verifyingStudent.profile.year}
+					section={verifyingStudent.profile.section}
+					campus={verifyingStudent.profile.campus}
+					isLoading={isVerifying}
+					onConfirm={handleConfirmVerify}
 				/>
 			)}
 		</div>

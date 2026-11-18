@@ -25,6 +25,7 @@ import { Card, Badge, TextInput, Select } from "flowbite-react";
 import { COURSE_OPTIONS, COURSE_NAMES } from "../../constants/courses";
 import { useToast } from "../../context/ToastContext";
 import CustomModal from "../../components/shared/CustomModal";
+import VerifyStudentIdModal from "../../components/shared/VerifyStudentIdModal";
 
 interface Requirement {
     id: string;
@@ -112,6 +113,8 @@ const StudentDetail: React.FC = () => {
     const [goodMoral, setGoodMoral] = useState<StudentDetailResponse["goodMoralEvaluation"] | null>(null);
     const [attendance, setAttendance] = useState<StudentAttendanceRecord[]>([]);
     const [showEvalSummary, setShowEvalSummary] = useState(false);
+    const [showVerifyModal, setShowVerifyModal] = useState(false);
+    const [isVerifying, setIsVerifying] = useState(false);
     const [organizations, setOrganizations] = useState<OrgMembership[]>([]);
     const [loadError, setLoadError] = useState<string | null>(null);
     const [activeSemester, setActiveSemester] = useState<string>("");
@@ -305,12 +308,12 @@ const StudentDetail: React.FC = () => {
         setIsEditing(false);
     };
 
-    const handleVerifyAccount = async () => {
+    const handleConfirmVerify = async () => {
         if (!student?.id) return;
-        const fullName = `${formData.firstName} ${formData.lastName}`.trim() || formData.schoolId;
-        if (!window.confirm(`Physically verify student ID and approve account for ${fullName}?\n\nThis confirms that their physical ID card matches their encoded name spelling, student number, and birthdate.`)) return;
+        setIsVerifying(true);
         try {
             await api.students.verifyAccount(student.id);
+            const fullName = `${formData.firstName} ${formData.lastName}`.trim() || formData.schoolId;
             toast.success("Account Approved", `${fullName} is now verified and active.`);
             // eslint-disable-next-line @typescript-eslint/no-explicit-any
             setFormData((prev: any) => ({ ...prev, status: 'ACTIVE' }));
@@ -319,8 +322,11 @@ const StudentDetail: React.FC = () => {
                 ...prev,
                 profile: { ...prev.profile, status: 'ACTIVE' }
             } : null);
+            setShowVerifyModal(false);
         } catch (err) {
             toast.error("Verification Failed", err instanceof Error ? err.message : "Could not verify account");
+        } finally {
+            setIsVerifying(false);
         }
     };
 
@@ -542,7 +548,7 @@ const StudentDetail: React.FC = () => {
                         </div>
                         <button
                             type="button"
-                            onClick={handleVerifyAccount}
+                            onClick={() => setShowVerifyModal(true)}
                             className="shrink-0 w-full md:w-auto px-8 py-4 rounded-2xl bg-green-600 hover:bg-green-700 text-white text-xs font-black uppercase tracking-widest shadow-xl shadow-green-600/25 transition-all flex items-center justify-center gap-2.5 cursor-pointer"
                         >
                             <ShieldCheck size={18} />
@@ -970,6 +976,21 @@ const StudentDetail: React.FC = () => {
                 })() : null}
             </CustomModal>
 
+            {/* Physically Verify Student ID Modal */}
+            <VerifyStudentIdModal
+                show={showVerifyModal}
+                onClose={() => setShowVerifyModal(false)}
+                studentName={`${formData.firstName} ${formData.lastName}`.trim() || formData.schoolId}
+                schoolId={formData.schoolId}
+                birthdate={student?.profile?.bio?.includes("Birthdate:") ? student.profile.bio.replace("Birthdate:", "").trim() : undefined}
+                course={formData.course}
+                yearLevel={formData.yearLevel}
+                section={formData.section}
+                campus={formData.campus}
+                isLoading={isVerifying}
+                onConfirm={handleConfirmVerify}
+            />
+
             {/* Sticky Footer Actions */}
             <div className="sticky bottom-0 z-30 bg-white/80 dark:bg-gray-950/80 backdrop-blur-xl border-t border-gray-100 dark:border-gray-800 p-6 flex justify-center -mx-6 md:-mx-10 lg:-mx-16 -mb-6 md:-mb-10 lg:-mb-16">
                 <div className="w-full max-w-5xl flex justify-between items-center px-4">
@@ -1002,7 +1023,7 @@ const StudentDetail: React.FC = () => {
                             <>
                                 {formData.status === 'Pending' && (
                                     <button
-                                        onClick={handleVerifyAccount}
+                                        onClick={() => setShowVerifyModal(true)}
                                         className="flex-1 md:flex-none inline-flex items-center justify-center gap-2.5 px-8 py-4 rounded-2xl bg-green-600 hover:bg-green-700 text-white text-xs font-black uppercase tracking-widest shadow-xl shadow-green-600/20 transition-all cursor-pointer"
                                     >
                                         <ShieldCheck size={18} />
