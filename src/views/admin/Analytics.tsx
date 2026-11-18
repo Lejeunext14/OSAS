@@ -58,7 +58,7 @@ const Analytics: React.FC = () => {
 			icon: Users,
 			color: "text-blue-600",
 			bg: "bg-blue-50",
-			trend: data?.activeTerm ? `Term: ${data.activeTerm}` : "Enrolled cohort",
+			trend: data?.activeTerm ? `Term: ${data.activeTerm}` : "All enrolled students",
 		},
 		{
 			title: "Fully Cleared",
@@ -260,7 +260,7 @@ const Analytics: React.FC = () => {
 										<Gauge size={16} className="text-blue-400" />
 									</div>
 									<p className="text-3xl font-black text-white">{data?.studentClearanceRate ?? (data?.clearanceRate ?? "0%")}</p>
-									<p className="text-[10px] text-primary-200 font-semibold">Overall student cohort</p>
+									<p className="text-[10px] text-primary-200 font-semibold">All enrolled students</p>
 								</div>
 							</div>
 
@@ -365,7 +365,7 @@ const Analytics: React.FC = () => {
 											Clearance by Year Level
 										</h3>
 										<p className="text-[10px] font-bold text-gray-400 dark:text-gray-500 uppercase tracking-widest">
-											Standing across Cohorts (1st–4th Year)
+											Clearance standing per year level (1st–4th Year)
 										</p>
 									</div>
 								</div>
@@ -478,7 +478,7 @@ const Analytics: React.FC = () => {
 							<div className="flex items-center justify-between mb-4">
 								<CheckCircle2 className="h-7 w-7 text-green-600" />
 								<span className="text-[10px] font-black text-green-600 bg-green-50 dark:bg-green-900/20 px-3 py-1 rounded-full uppercase tracking-widest">
-									Cohort Status
+									Overall Clearance
 								</span>
 							</div>
 							<p className="text-3xl font-black text-gray-900 dark:text-gray-100 tracking-tight">
@@ -753,11 +753,11 @@ const YearLevelAnalyticsTab: React.FC<{
 }> = ({ data, loading, error, refresh }) => {
 	const yearLevels = data?.byYearLevel ?? [];
 
-	const COHORT_SUBTITLES: Record<string, string> = {
-		"1st Year": "Freshmen Cohort",
-		"2nd Year": "Sophomore Cohort",
-		"3rd Year": "Junior Cohort",
-		"4th Year": "Senior / Graduating Cohort",
+	const YEAR_LEVEL_LABELS: Record<string, string> = {
+		"1st Year": "Freshmen",
+		"2nd Year": "Sophomores",
+		"3rd Year": "Juniors",
+		"4th Year": "Graduating Students",
 	};
 
 	return (
@@ -774,7 +774,7 @@ const YearLevelAnalyticsTab: React.FC<{
 						</h3>
 					</div>
 					<p className="text-xs font-bold text-gray-400 dark:text-gray-500 uppercase tracking-widest ml-11">
-						In simple terms: How each academic year cohort is progressing toward clearance
+						In simple terms: How each year level is progressing toward clearance
 					</p>
 				</div>
 				<button
@@ -815,7 +815,7 @@ const YearLevelAnalyticsTab: React.FC<{
 								<div className="flex items-start justify-between">
 									<div className="space-y-0.5">
 										<span className="text-[10px] font-black uppercase tracking-widest text-blue-600 dark:text-blue-400">
-											{COHORT_SUBTITLES[year.yearLevel] || "Cohort"}
+											{YEAR_LEVEL_LABELS[year.yearLevel] || "Students"}
 										</span>
 										<h4 className="text-xl font-black text-gray-900 dark:text-gray-100 tracking-tight">
 											{year.yearLevel}
@@ -868,17 +868,17 @@ const YearLevelAnalyticsTab: React.FC<{
 						))}
 					</div>
 
-					{/* Cohort Comparison Table */}
+					{/* Year Level Comparison Table */}
 					<div className="p-6 rounded-3xl bg-gray-50/60 dark:bg-gray-800/40 border border-gray-100 dark:border-gray-800 space-y-4">
 						<h4 className="text-xs font-black uppercase tracking-widest text-gray-500 dark:text-gray-400">
-							Cohort Clearance Comparison
+							Clearance Comparison by Year Level
 						</h4>
 						<div className="divide-y divide-gray-200/60 dark:divide-gray-700/60">
 							{yearLevels.map((y) => (
 								<div key={y.yearLevel} className="py-3 flex items-center justify-between gap-4">
 									<div className="min-w-0">
 										<p className="text-sm font-black text-gray-900 dark:text-gray-100">
-											{y.yearLevel} ({COHORT_SUBTITLES[y.yearLevel] || "Cohort"})
+											{y.yearLevel} ({YEAR_LEVEL_LABELS[y.yearLevel] || "Students"})
 										</p>
 										<p className="text-[10px] font-semibold text-gray-400">
 											{y.clearedStudents} of {y.totalStudents} students completed all requirements
