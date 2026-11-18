@@ -267,7 +267,8 @@ model CalendarEvent {
   type         CalendarEventType
   color        String            // blue, purple, red, green
   date         DateTime
-  
+  targetCourse String?           // BSIT, BEEd, BSOA, BSBA-FM, BSBA-OM (null = all courses)
+
   termId       String?
   term         AcademicTerm?     @relation(fields: [termId], references: [id], onDelete: SetNull)
   orgId        String?
@@ -275,7 +276,7 @@ model CalendarEvent {
   requirementId String?
   requirement  RequirementDefinition? @relation(fields: [requirementId], references: [id], onDelete: SetNull)
   attendances  EventAttendance[]
-  
+
   createdAt    DateTime          @default(now())
   updatedAt    DateTime          @updatedAt
 

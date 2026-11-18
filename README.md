@@ -13,7 +13,7 @@ This project is deployed and live on **Vercel**. The system is in **Testing and 
 
 ### Test Credentials
 For testing and demonstration, refer to [cred.txt](./cred.txt) in the root directory. It contains Account IDs and Passwords for:
-- **Admin** (Supervisory Access)
+- **Admin** — `ADMIN001` / `adminpass1234` (primary), `ADM555SUPV` / `password789` (seed default)
 - **Organization** (SSG, PADC, OM, FM, BEeD)
 - **Student** (Standard Resident Access)
 

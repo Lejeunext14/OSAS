@@ -3,6 +3,10 @@
 # Do not use these credentials in a production environment.
 
 ## 🔑 Admin Credentials
+- Account ID: ADMIN001
+- Password: adminpass1234
+- Role: Admin (Supervisory Access)
+
 - Account ID: ADM555SUPV
 - Password: password789
 - Role: Admin (Supervisory Access)

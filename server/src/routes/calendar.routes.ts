@@ -281,6 +281,14 @@ calendarRouter.get('/', authenticateToken, async (req: Request, res: Response) =
             { type: CalendarEventType.ORGANIZATION, orgId: { in: combinedOrgIds } },
           ]
         : [{ type: { in: CAMPUS_WIDE_TYPES } }];
+
+      where.AND = [
+        {
+          OR: studentProfile?.course
+            ? [{ targetCourse: null }, { targetCourse: studentProfile.course }]
+            : [{ targetCourse: null }],
+        },
+      ];
     }
 
     const events = await prisma.calendarEvent.findMany({
@@ -309,7 +317,7 @@ calendarRouter.post(
   requireRoles(UserRole.ADMIN, UserRole.ORGANIZATION),
   async (req: Request, res: Response) => {
     try {
-      const { title, time, location, date, type, color, orgId, termId, requirementId } = req.body;
+      const { title, time, location, date, type, color, orgId, termId, requirementId, targetCourse } = req.body;
 
       if (!title || !time || !location || date === undefined) {
         res.status(400).json({ error: 'title, time, location, and date are required' });
@@ -395,6 +403,7 @@ calendarRouter.post(
           orgId: resolvedOrgId,
           termId: resolvedTermId,
           requirementId: resolvedRequirementId,
+          targetCourse: targetCourse ? String(targetCourse) : null,
         },
         include: {
           requirement: {
@@ -414,6 +423,7 @@ calendarRouter.post(
             type: created.type,
             date: created.date.toISOString(),
             orgId: created.orgId,
+            targetCourse: created.targetCourse,
           },
         },
       });
@@ -444,7 +454,7 @@ calendarRouter.patch(
         return;
       }
 
-      const { title, time, location, date, type, color, orgId, requirementId } = req.body;
+      const { title, time, location, date, type, color, orgId, requirementId, targetCourse } = req.body;
       const data: Prisma.CalendarEventUpdateInput = {};
 
       if (req.user?.role === UserRole.ORGANIZATION) {
@@ -499,6 +509,7 @@ calendarRouter.patch(
         data.type = type;
       }
       if (color !== undefined) data.color = String(color);
+      if (targetCourse !== undefined) data.targetCourse = targetCourse ? String(targetCourse) : null;
       if (orgId !== undefined && req.user?.role === UserRole.ADMIN) {
         const org = await prisma.organization.findUnique({ where: { id: String(orgId) } });
         if (!org) {
@@ -544,6 +555,7 @@ calendarRouter.patch(
             type: updated.type,
             date: updated.date.toISOString(),
             orgId: updated.orgId,
+            targetCourse: updated.targetCourse,
           },
         },
       });
@@ -579,6 +591,7 @@ calendarRouter.delete(
         type: event.type,
         date: event.date.toISOString(),
         orgId: event.orgId,
+        targetCourse: event.targetCourse,
       };
 
       await prisma.$transaction([

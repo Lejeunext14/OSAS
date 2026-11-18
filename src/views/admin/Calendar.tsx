@@ -17,6 +17,7 @@ import AttendanceImportModal from "../../components/shared/AttendanceImportModal
 import { api, type CalendarEventItem, type RequirementDefinitionItem } from "../../services/api";
 import { useAuth } from "../../context/AuthContext";
 import { useToast } from "../../context/ToastContext";
+import { COURSE_OPTIONS } from "../../constants/courses";
 
 const EVENT_TYPES = ["MANDATORY", "ADMINISTRATIVE", "ORGANIZATION"] as const;
 
@@ -46,12 +47,13 @@ interface EventForm {
     date: string;
     type: string;
     requirementId?: string;
+    targetCourse?: string;
 }
 
 const emptyForm = (): EventForm => {
     const today = new Date();
     const iso = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, "0")}-${String(today.getDate()).padStart(2, "0")}`;
-    return { title: "", time: "09:00", location: "", date: iso, type: "MANDATORY", requirementId: "" };
+    return { title: "", time: "09:00", location: "", date: iso, type: "MANDATORY", requirementId: "", targetCourse: "" };
 };
 
 const formFromEvent = (event: CalendarEventItem): EventForm => {
@@ -64,6 +66,7 @@ const formFromEvent = (event: CalendarEventItem): EventForm => {
         date: iso,
         type: event.type,
         requirementId: event.requirementId || "",
+        targetCourse: event.targetCourse || "",
     };
 };
 
@@ -164,6 +167,7 @@ const Calendar: React.FC = () => {
                 ...form,
                 type: isOrg ? "ORGANIZATION" : (form.type || "MANDATORY"),
                 requirementId: form.type === "MANDATORY" && form.requirementId ? form.requirementId : null,
+                targetCourse: !isOrg && form.targetCourse ? form.targetCourse : null,
             };
             if (editingEvent) {
                 await api.calendar.updateEvent(editingEvent.id, payload);
@@ -291,8 +295,11 @@ const Calendar: React.FC = () => {
                                             <div
                                                 key={event.id}
                                                 className={`px-2 py-1 mb-1 rounded text-[9px] font-bold truncate border ${COLOR_CHIP[event.color] || COLOR_CHIP.blue}`}
-                                                title={`${event.title} • ${event.time}`}
+                                                title={`${event.title}${event.targetCourse ? ` [${event.targetCourse}]` : ''} • ${event.time}`}
                                             >
+                                                {event.targetCourse ? (
+                                                    <span className="opacity-75 font-black mr-1">[{event.targetCourse}]</span>
+                                                ) : null}
                                                 {event.title}
                                             </div>
                                         ))}
@@ -362,6 +369,11 @@ const Calendar: React.FC = () => {
                                             <Badge color="info" size="sm" className="rounded-md uppercase text-[8px] font-black tracking-widest px-2 py-0.5">
                                                 {event.type.replaceAll('_', ' ')}
                                             </Badge>
+                                            {event.targetCourse ? (
+                                                <Badge color="warning" size="sm" className="rounded-md uppercase text-[8px] font-black tracking-widest px-2 py-0.5">
+                                                    Course: {event.targetCourse}
+                                                </Badge>
+                                            ) : null}
                                             {event.organization ? (
                                                 <Badge color="purple" size="sm" className="rounded-md uppercase text-[8px] font-black tracking-widest px-2 py-0.5">
                                                     {event.organization.orgCode}{event.organization.targetCourse ? ` • ${event.organization.targetCourse} Students` : ''}
@@ -455,6 +467,24 @@ const Calendar: React.FC = () => {
                                     {requirementDefs.map((req) => (
                                         <option key={req.id} value={req.id}>
                                             {req.name} ({req.code})
+                                        </option>
+                                    ))}
+                                </Select>
+                            </div>
+                        ) : null}
+                        {canManage && !isOrg ? (
+                            <div className="space-y-3">
+                                <Label className="text-[10px] font-black uppercase tracking-widest text-gray-400 ml-1">
+                                    Target Course (Optional)
+                                </Label>
+                                <Select
+                                    value={form.targetCourse || ""}
+                                    onChange={(e) => setForm({ ...form, targetCourse: e.target.value })}
+                                >
+                                    <option value="">All Courses (Campus-wide / Universal)</option>
+                                    {COURSE_OPTIONS.map((c) => (
+                                        <option key={c.code} value={c.code}>
+                                            {c.code} — {c.name}
                                         </option>
                                     ))}
                                 </Select>
