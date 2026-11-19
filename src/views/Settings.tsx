@@ -55,7 +55,7 @@ const Settings: React.FC = () => {
   const [savingPassword, setSavingPassword] = useState(false);
   const [passwordError, setPasswordError] = useState<string | null>(null);
 
-  const notifsStorageKey = user ? `omscsync_notifs_${user.id}` : 'omscsync_notifs';
+  const notifsStorageKey = user ? `osas_notifs_${user.id}` : 'osas_notifs';
   const [notifs, setNotifs] = useState(() => {
     try {
       const saved = localStorage.getItem(notifsStorageKey);
@@ -83,7 +83,7 @@ const Settings: React.FC = () => {
           toast.warning('Permission Denied', 'Please allow notifications in your browser/system settings to receive push alerts.');
           return;
         }
-        await pushNotifications.send('OMSC Sync Alerts Enabled', {
+        await pushNotifications.send('OSAS Alerts Enabled', {
           body: 'You will now receive notifications for clearance updates and urgent reviews.',
         });
       } catch (err) {
@@ -1125,7 +1125,7 @@ const Settings: React.FC = () => {
                   { id: 'email', label: 'Email Notifications', desc: 'Receive requirements updates via email' },
                   { id: 'browser', label: 'Push Notifications', desc: 'Desktop & Mobile device push alerts for urgent reviews and updates' },
                   { id: 'security', label: 'Security Alerts', desc: 'Alerts for logins from new devices' },
-                  { id: 'updates', label: 'System Updates', desc: 'News about OMSC Sync platform' },
+                  { id: 'updates', label: 'System Updates', desc: 'News about OSAS platform' },
                 ].map((item) => (
                   <div key={item.id} className="py-6 flex items-center justify-between first:pt-0 last:pb-0">
                     <div className="space-y-1">
@@ -1135,7 +1135,7 @@ const Settings: React.FC = () => {
                           <button
                             type="button"
                             onClick={async () => {
-                              const sent = await pushNotifications.send('OMSC Sync Push Test', {
+                              const sent = await pushNotifications.send('OSAS Push Test', {
                                 body: 'Push notification received successfully on this device!',
                               });
                               if (sent) {

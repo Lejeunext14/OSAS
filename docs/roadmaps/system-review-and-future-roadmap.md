@@ -1,13 +1,13 @@
 # System Review and Future Implementation Roadmap
 
 Date: 2026-10-27
-System: OMSCSync (University Student Affairs Clearance & Requirements Management System)
+System: OSAS (University Student Affairs Clearance & Requirements Management System)
 
 ---
 
 ## Part 1: Comprehensive System Review
 
-This section reviews the current implementation of OMSCSync against the operational questions and requirements raised.
+This section reviews the current implementation of OSAS against the operational questions and requirements raised.
 
 ### 1. Account Creation and Organization Membership Association
 

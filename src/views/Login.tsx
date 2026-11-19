@@ -88,18 +88,15 @@ const Login: React.FC = () => {
 					<div className="w-20 h-20 mx-auto mb-5 rounded-2xl bg-white dark:bg-gray-900 p-3.5 shadow-lg shadow-primary-900/10 border border-gray-100 dark:border-gray-800 flex items-center justify-center">
 						<img
 							src="/logo.png"
-							alt="OMSC Sync"
+							alt="OSAS"
 							className="w-full h-full object-contain"
 						/>
 					</div>
 					<h1 className="text-2xl font-black text-gray-900 dark:text-gray-100 tracking-tight uppercase">
-						OMSC{" "}
-						<span className="text-primary-900 dark:text-primary-400">
-							Sync
-						</span>
+						O<span className="text-primary-900 dark:text-primary-400">SAS</span>
 					</h1>
 					<p className="text-sm text-gray-500 dark:text-gray-400 mt-1.5 font-medium">
-						Occidental Mindoro State College
+						OMSC Student Affairs and Services
 					</p>
 				</div>
 

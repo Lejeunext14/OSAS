@@ -8,7 +8,7 @@ import { RuleEngineService, KNOWN_COURSES } from '../services/ruleEngine.service
 import { isEmailDeliveryConfigured, sendPasswordResetEmail } from '../services/email.service.js';
 
 export const authRouter = Router();
-const JWT_SECRET = process.env.JWT_SECRET || 'omscsync-jwt-secret-key-2026';
+const JWT_SECRET = process.env.JWT_SECRET || 'osas-jwt-secret-key-2026';
 const SESSION_INACTIVITY_LIMIT_MS = 15 * 60 * 1000; // 15 minutes
 const RESET_CODE_TTL_MS = 15 * 60 * 1000; // 15 minutes
 const RESET_CODE_TTL_MINUTES = RESET_CODE_TTL_MS / 60_000;
@@ -340,7 +340,7 @@ authRouter.post('/forgot-password', async (req: Request, res: Response) => {
     // Never reveal whether an account exists: answer identically either way.
     const genericResponse = {
       message:
-        'If that email is registered to an OMSCSync account, we sent a 6-digit reset code. It expires in 15 minutes.',
+        'If that email is registered to an OSAS account, we sent a 6-digit reset code. It expires in 15 minutes.',
     };
 
     const profile = await prisma.profile.findFirst({

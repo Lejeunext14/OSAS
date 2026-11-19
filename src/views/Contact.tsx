@@ -5,7 +5,7 @@ import { Phone, MapPin, Send, MessageCircle, Clock, ExternalLink } from "lucide-
 const Contact: React.FC = () => {
     const handleSubmit = (e: React.FormEvent) => {
         e.preventDefault();
-        alert("Your message has been sent to the OMSC Sync support team. We will respond within 24 hours.");
+        alert("Your message has been sent to the OSAS support team. We will respond within 24 hours.");
     };
 
     return (

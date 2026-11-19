@@ -1,4 +1,4 @@
-// Service Worker for OMSC Sync notifications across mobile and desktop
+// Service Worker for OSAS notifications across mobile and desktop
 self.addEventListener('install', (event) => {
   self.skipWaiting();
 });

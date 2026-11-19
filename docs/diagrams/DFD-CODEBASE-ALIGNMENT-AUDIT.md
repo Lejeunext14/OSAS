@@ -34,7 +34,7 @@
 
 ### 1.0 User Authentication & Access Control ✅
 - **Files:** `services/authService.ts`, `components/ProtectedRoute.tsx`, `context/AuthContext.tsx`
-- **Evidence:** `login()` verifies `studentId/orgId/adminId + password` against `USER_REGISTRY`. Session stored in `localStorage` under `omscsync_session`. `ProtectedRoute` enforces role-based route access via `allowedRoles` prop.
+- **Evidence:** `login()` verifies `studentId/orgId/adminId + password` against `USER_REGISTRY`. Session stored in `localStorage` under `osas_session`. `ProtectedRoute` enforces role-based route access via `allowedRoles` prop.
 - **Gap:** None. Fully matches.
 
 ### 2.0 Data Integration ⚠️

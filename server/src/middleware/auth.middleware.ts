@@ -2,7 +2,7 @@ import { Request, Response, NextFunction } from 'express';
 import jwt from 'jsonwebtoken';
 import { UserRole } from '@prisma/client';
 
-const JWT_SECRET = process.env.JWT_SECRET || 'omscsync-jwt-secret-key-2026';
+const JWT_SECRET = process.env.JWT_SECRET || 'osas-jwt-secret-key-2026';
 
 export interface AuthPayload {
   userId: string;

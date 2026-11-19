@@ -1,4 +1,4 @@
-# OMSCSync Data Flow Diagrams — Creation & Explanation Guide
+# OSAS Data Flow Diagrams — Creation & Explanation Guide
 
 **File:** `docs/diagrams/dfd-0-1-2.drawio`
 **App:** [draw.io](https://app.diagrams.net) (File → Open → pick the .drawio file)

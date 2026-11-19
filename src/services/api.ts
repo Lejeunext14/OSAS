@@ -2,8 +2,21 @@ import type { User, UserProfile } from '../types/auth';
 import { emitApiRequestError, emitSessionExpired } from './apiErrorBus';
 
 const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000/api/v1';
-const TOKEN_KEY = 'omscsync_token';
-const DEVICE_ID_KEY = 'omscsync_device_id';
+const TOKEN_KEY = 'osas_token';
+const DEVICE_ID_KEY = 'osas_device_id';
+
+// One-time carry-over from the pre-rename keys so existing sessions survive.
+if (typeof window !== 'undefined') {
+  for (const [oldKey, newKey] of [
+    ['omscsync_token', TOKEN_KEY],
+    ['omscsync_device_id', DEVICE_ID_KEY],
+    ['omscsync_session', 'osas_session'],
+  ] as const) {
+    const legacy = localStorage.getItem(oldKey);
+    if (legacy && !localStorage.getItem(newKey)) localStorage.setItem(newKey, legacy);
+    localStorage.removeItem(oldKey);
+  }
+}
 
 export function getOrCreateDeviceId(): string {
   let deviceId = localStorage.getItem(DEVICE_ID_KEY);
@@ -902,7 +915,7 @@ class ApiClient {
         this.request('/auth/logout', { method: 'POST' }).catch(() => {});
       }
       localStorage.removeItem(TOKEN_KEY);
-      localStorage.removeItem('omscsync_session');
+      localStorage.removeItem('osas_session');
     },
 
     heartbeat: async (): Promise<void> => {

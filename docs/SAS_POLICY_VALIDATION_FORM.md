@@ -1,6 +1,6 @@
 # SAS Office Policy Validation Form (DRAFT)
 
-> **Purpose:** Structured validation interview with the SAS Director to confirm, amend, and formally freeze the rule parameters implemented by OMSCSync. Each default below is the **current live behavior** of the system. The interview outcome is the source of truth against which the hardcoded rules are translated into configurable rule sets (Recommendation 4, "SAS Office Verification & Rule Approval").
+> **Purpose:** Structured validation interview with the SAS Director to confirm, amend, and formally freeze the rule parameters implemented by OSAS. Each default below is the **current live behavior** of the system. The interview outcome is the source of truth against which the hardcoded rules are translated into configurable rule sets (Recommendation 4, "SAS Office Verification & Rule Approval").
 >
 > **Status:** DRAFT — not yet signed. Use during the scheduled SAS Director interview; the Director's answers finalize this form, and sign-off in Section F freezes the parameters.
 
@@ -96,14 +96,14 @@
 **Instruction:** After the interview, tick the applicable statements (Director's decision):
 - [ ] The rules marked **Confirm** above are adopted verbatim as the official SAS policy parameters.
 - [ ] The amended parameters in Section 1 replace their current defaults and are adopted **as amended**.
-- [ ] OMSCSync should expose these parameters as a **configurable rule set** (admin-editable) rather than hardcoded values.
+- [ ] OSAS should expose these parameters as a **configurable rule set** (admin-editable) rather than hardcoded values.
 - [ ] Rule changes require a re-run of this form and a new Director sign-off; the system should keep the sign-off on record (audit log).
 
 ---
 
 ## 6. SAS Office Sign-Off
 
-I confirm that the rules marked as "Confirm" above reflect current Student Affairs Office policy, and any "Amend" entries are my approved revisions to be frozen as the official OMSCSync rule parameters.
+I confirm that the rules marked as "Confirm" above reflect current Student Affairs Office policy, and any "Amend" entries are my approved revisions to be frozen as the official OSAS rule parameters.
 
 | | |
 |---|---|

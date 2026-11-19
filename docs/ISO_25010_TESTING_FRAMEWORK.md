@@ -1,7 +1,7 @@
-# ISO/IEC 25010 Software Quality Testing Framework — OMSCSync
+# ISO/IEC 25010 Software Quality Testing Framework — OSAS
 
 > **Standard:** ISO/IEC 25010:2011 — *Systems and software engineering — Systems and software Quality Requirements and Evaluation (SQuaRE) — System and software quality models*  
-> **Application:** OMSCSync (Online Student Clearance & Requirements Management System)  
+> **Application:** OSAS (OMSC Student Affairs and Services)  
 > **Target Audience:** Capstone Evaluation Panel, QA Engineers, Core Contributors, SAS/Registrar Stakeholders  
 > **Test Runner Ecosystem:** Vitest (API & Unit), Playwright (E2E & UI), k6/Artillery (Performance & Load)
 
@@ -9,7 +9,7 @@
 
 ## 1. Executive Summary & Quality Model Architecture
 
-The **ISO/IEC 25010** standard defines a comprehensive product quality model comprising **8 quality characteristics** and **31 sub-characteristics**. This document specifies how OMSCSync's automated test suites and evaluation protocols map directly into this international standard.
+The **ISO/IEC 25010** standard defines a comprehensive product quality model comprising **8 quality characteristics** and **31 sub-characteristics**. This document specifies how OSAS's automated test suites and evaluation protocols map directly into this international standard.
 
 ```mermaid
 graph TD
@@ -36,7 +36,7 @@ graph TD
 
 ## 2. Test Suite Mapping by ISO/IEC 25010 Characteristics
 
-| Characteristic | Sub-Characteristics | OMSCSync Target Feature / Module | Verification Method / Test Tool |
+| Characteristic | Sub-Characteristics | OSAS Target Feature / Module | Verification Method / Test Tool |
 |---|---|---|---|
 | **1. Functional Suitability** | Functional Completeness, Functional Correctness, Functional Appropriateness | Clearance tracking, Term rollover, Rule Engine, Excel imports, PDF clearance slip generation | Vitest API suites, Unit tests, Mock DB assertions |
 | **2. Performance Efficiency** | Time Behavior, Resource Utilization, Capacity | Sub-second clearance queries, 50MB batch spreadsheet processing, connection pool reuse | Vitest benchmark / k6 load scripts, Neon serverless compute metrics |
@@ -53,7 +53,7 @@ graph TD
 
 ### Characteristic 1: Functional Suitability
 
-Functional suitability assesses the degree to which OMSCSync provides functions that meet stated and implied student affairs needs.
+Functional suitability assesses the degree to which OSAS provides functions that meet stated and implied student affairs needs.
 
 #### Sub-Characteristics & Metrics
 1. **Functional Completeness:** All required student requirements (institutional, college, org) are correctly generated for active and historical semesters.
@@ -207,7 +207,7 @@ describe('ISO 25010 [Performance Efficiency] — Response Times & Throughput', (
 
 ### Characteristic 3: Compatibility
 
-Compatibility ensures OMSCSync performs its functions while sharing hardware/software environments and exchanging data with other systems (e.g., MS Excel, S3, Neon Postgres).
+Compatibility ensures OSAS performs its functions while sharing hardware/software environments and exchanging data with other systems (e.g., MS Excel, S3, Neon Postgres).
 
 #### Sub-Characteristics & Metrics
 1. **Co-existence:** Runs without collision alongside other services in shared Linux / Node / Cloud environments.
@@ -291,7 +291,7 @@ describe('ISO 25010 [Usability] — UI Recognizability & User Error Protection',
 
 ### Characteristic 5: Reliability
 
-Reliability evaluates OMSCSync's ability to maintain a specified level of performance across time and recover gracefully from failures.
+Reliability evaluates OSAS's ability to maintain a specified level of performance across time and recover gracefully from failures.
 
 #### Sub-Characteristics & Metrics
 1. **Maturity:** Frequency of software faults in clearance calculations is reduced to zero through automated rule-engine unit tests.
@@ -398,7 +398,7 @@ describe('ISO 25010 [Security] — Authorization & Boundary Protection', () => {
 
 ### Characteristic 7: Maintainability
 
-Maintainability represents the degree of effectiveness and efficiency with which OMSCSync can be modified by developers.
+Maintainability represents the degree of effectiveness and efficiency with which OSAS can be modified by developers.
 
 #### Sub-Characteristics & Metrics
 1. **Modularity:** Separation of concerns between controllers (`server/src/routes/`), business domain logic (`server/src/services/`), and schema layer (`prisma/schema.prisma`).
@@ -420,7 +420,7 @@ npm test
 
 ### Characteristic 8: Portability
 
-Portability validates the ease with which OMSCSync can be transferred from one hardware, software, or operational environment to another.
+Portability validates the ease with which OSAS can be transferred from one hardware, software, or operational environment to another.
 
 #### Sub-Characteristics & Metrics
 1. **Adaptability:** System operates identically on local Docker Postgres containers (`localhost:5432`) and cloud Neon Serverless instances.

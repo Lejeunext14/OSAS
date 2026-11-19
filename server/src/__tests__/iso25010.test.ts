@@ -7,7 +7,7 @@ import { prisma } from '../lib/prisma.js';
 // ---------------------------------------------------------------------------
 // ISO/IEC 25010 Software Quality Requirements & Evaluation (SQuaRE) Test Suite
 // Standard: ISO/IEC 25010:2011 Systems and software quality models
-// Application: OMSCSync
+// Application: OSAS
 // ---------------------------------------------------------------------------
 
 interface BinaryResponseLike {

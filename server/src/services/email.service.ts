@@ -60,23 +60,23 @@ function escapeHtml(value: string): string {
 
 export function buildPasswordResetEmail(payload: PasswordResetEmail): { subject: string; text: string; html: string } {
   const name = payload.name.trim() || 'student';
-  const subject = 'Your OMSCSync password reset code';
+  const subject = 'Your OSAS password reset code';
   const text = [
     `Hi ${name},`,
     '',
-    `Your OMSCSync password reset code is ${payload.code}.`,
+    `Your OSAS password reset code is ${payload.code}.`,
     `It expires in ${payload.expiresMinutes} minutes and can be used once.`,
     '',
     'If you did not request a password reset, you can ignore this message — your password will not change.',
     '',
-    '— OMSCSync · Student Affairs and Services',
+    '— OSAS · Student Affairs and Services',
   ].join('\n');
 
   const html = `<!doctype html>
 <html>
   <body style="margin:0;padding:24px;background:#f4f4f5;font-family:Arial,Helvetica,sans-serif;color:#18181b;">
     <div style="max-width:520px;margin:0 auto;background:#ffffff;border-radius:16px;padding:32px;">
-      <p style="margin:0 0 8px;font-size:12px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;color:#71717a;">OMSCSync</p>
+      <p style="margin:0 0 8px;font-size:12px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;color:#71717a;">OSAS</p>
       <h1 style="margin:0 0 16px;font-size:22px;">Password reset code</h1>
       <p style="margin:0 0 16px;font-size:14px;line-height:1.6;">Hi ${escapeHtml(name)}, use the code below to set a new password. It expires in ${payload.expiresMinutes} minutes and works once.</p>
       <p style="margin:24px 0;font-size:36px;font-weight:800;letter-spacing:0.35em;text-align:center;color:#134e4a;">${payload.code}</p>
@@ -96,7 +96,7 @@ export async function sendPasswordResetEmail(payload: PasswordResetEmail): Promi
   const { subject, text, html } = buildPasswordResetEmail(payload);
 
   const apiKey = isEmailDeliveryConfigured() ? process.env.RESEND_API_KEY : undefined;
-  const from = process.env.EMAIL_FROM || 'OMSCSync <onboarding@resend.dev>';
+  const from = process.env.EMAIL_FROM || 'OSAS <onboarding@resend.dev>';
 
   if (!apiKey) {
     console.warn(`[email:dev] email delivery disabled — reset code for ${payload.to} is ${payload.code}`);

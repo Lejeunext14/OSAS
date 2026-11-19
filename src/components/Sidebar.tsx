@@ -166,7 +166,7 @@ const AppSidebar: React.FC<AppSidebarProps> = ({
 						<div className="absolute -inset-1 bg-linear-to-r from-primary-600 to-primary-900 rounded-xl blur opacity-25 group-hover:opacity-50 transition duration-300"></div>
 						<img
 							src="/logo.png"
-							alt="OMSC Sync"
+							alt="OSAS"
 							className={`relative rounded-[100px] bg-white shadow-sm transition-all duration-300 ${
 								isCollapsed ? "h-10 w-10 p-1" : "h-12 w-12 p-1.5"
 							}`}
@@ -175,10 +175,7 @@ const AppSidebar: React.FC<AppSidebarProps> = ({
 					{!isCollapsed && (
 						<div className="flex flex-col flex-1 min-w-0">
 							<span className="text-xl font-black text-gray-900 dark:text-gray-100 tracking-tighter uppercase">
-								OMSC{" "}
-								<span className="text-primary-900 dark:text-primary-400">
-									Sync
-								</span>
+								O<span className="text-primary-900 dark:text-primary-400">SAS</span>
 							</span>
 							<span className="text-[10px] font-bold text-gray-400 dark:text-gray-500 uppercase tracking-widest leading-none">
 								{isAdmin ? "Admin Portal" : isOrg ? "Org Portal" : "Student Portal"}

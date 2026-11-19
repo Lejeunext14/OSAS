@@ -3,7 +3,7 @@ import { USER_REGISTRY } from './mockRegistry';
 
 class AuthService {
     private static instance: AuthService;
-    private readonly SESSION_KEY = 'omscsync_session';
+    private readonly SESSION_KEY = 'osas_session';
 
     private constructor() {}
 

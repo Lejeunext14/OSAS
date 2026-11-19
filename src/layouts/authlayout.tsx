@@ -53,11 +53,11 @@ const AuthLayout: React.FC = () => {
   // page the user lands on after signing in. A sessionStorage marker flips it
   // off for the rest of the session (survives navigation & refresh) and is
   // cleared on sign-out.
-  const [welcomed, setWelcomed] = useState<boolean>(() => !!sessionStorage.getItem("omscsync_welcomed"));
+  const [welcomed, setWelcomed] = useState<boolean>(() => !!sessionStorage.getItem("osas_welcomed"));
 
   useEffect(() => {
     if (user && !welcomed) {
-      sessionStorage.setItem("omscsync_welcomed", "1");
+      sessionStorage.setItem("osas_welcomed", "1");
       // eslint-disable-next-line react-hooks/set-state-in-effect
       setWelcomed(true);
     }
@@ -142,7 +142,7 @@ const AuthLayout: React.FC = () => {
           <Settings size={14} /> Settings
         </button>
         <button
-          onClick={() => { sessionStorage.removeItem("omscsync_welcomed"); logout(); navigate('/login'); }}
+          onClick={() => { sessionStorage.removeItem("osas_welcomed"); logout(); navigate('/login'); }}
           className="w-full flex items-center gap-3 px-4 py-3 rounded-2xl text-[10px] font-black uppercase tracking-widest text-red-500 hover:bg-red-50 dark:hover:bg-red-900/10 transition-all cursor-pointer"
         >
           <X size={14} /> Sign Out
@@ -231,7 +231,7 @@ const AuthLayout: React.FC = () => {
             <div className="flex items-center gap-2">
               <img src="/logo.png" alt="OMSC" className="h-6 w-6 rounded-full" />
               <span className="font-extrabold text-sm tracking-tight text-gray-900 dark:text-gray-100">
-                OMSC <span className="text-primary-900 dark:text-primary-400">Sync</span>
+                O<span className="text-primary-900 dark:text-primary-400">SAS</span>
               </span>
             </div>
           </div>
@@ -354,7 +354,7 @@ const AuthLayout: React.FC = () => {
             <span className="text-sm text-gray-500 dark:text-gray-400 text-center md:text-left">
               © 2026{" "}
               <a href="#" className="hover:underline font-medium text-primary-900 dark:text-primary-400">
-                OMSC Sync
+                OSAS
               </a>
               . Occidental Mindoro State College.
             </span>

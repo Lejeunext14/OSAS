@@ -12,7 +12,7 @@ import { SemesterTerm } from '@prisma/client';
 
 // ===========================================================================
 // COMBINED TEST SUITE: UNIT & INTEGRATION TESTING
-// System: OMSCSync
+// System: OSAS
 // Scope:
 //   - Part 1: Unit Testing (Domain Services, Pure Functions, Business Rules)
 //   - Part 2: Integration Testing (Express API Routes, PostgreSQL DB, RBAC)

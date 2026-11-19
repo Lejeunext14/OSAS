@@ -1,4 +1,4 @@
-# OMSCSync: SAS Pre-Processing & Records Support System
+# OSAS: SAS Pre-Processing & Records Support System
 ## Panel Recommendations Checklist & Implementation Roadmap
 
 > **Document Type:** System Scope Expansion & Research Action Plan  
@@ -9,7 +9,7 @@
 
 ## 1. Executive Summary & Problem Realignment
 
-Based on the research panel recommendations, **OMSCSync** is transitioning from a clearance-focused tool into an **Integrated Student Affairs and Services (SAS) Pre-Processing and Records Validation Support System**.
+Based on the research panel recommendations, **OSAS** is transitioning from a clearance-focused tool into an **Integrated Student Affairs and Services (SAS) Pre-Processing and Records Validation Support System**.
 
 ### Primary Paradigm Shift
 - **Not an Appointment System:** The system is explicitly designed as a **pre-processing support system** that assists SAS staff in organizing, checking, and validating student-related records *prior* to official in-office transactions and service issuance.
@@ -20,7 +20,7 @@ Based on the research panel recommendations, **OMSCSync** is transitioning from 
 
 ## 2. Research Panel Recommendations vs. Codebase Audit
 
-| # | Panel Recommendation Item | Current OMSCSync Status | Planned Action & Architecture Touchpoint |
+| # | Panel Recommendation Item | Current OSAS Status | Planned Action & Architecture Touchpoint |
 |---|---|---|---|
 | 1 | **Broaden Scope Beyond Clearance** | Focused on clearance checklists | Expand schema and UI to encompass full SAS records and transactions |
 | 2 | **Violation Records & Disciplinary Tracking** | Not present | Create `StudentViolation` model, service, and admin interface |
@@ -169,7 +169,7 @@ Based on the research panel recommendations, **OMSCSync** is transitioning from 
 
 ```mermaid
 gantt
-    title OMSCSync SAS System Expansion Schedule
+    title OSAS SAS System Expansion Schedule
     dateFormat  YYYY-MM-DD
     section Phase 1: Core Schema & Rules
     Database Schema Extensions (Violations, Attendance, Enrollment) :done, 2026-09-09, 5d

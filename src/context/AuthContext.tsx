@@ -23,7 +23,7 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
     const lastActivityRef = useRef<number>(0);
 
     const logout = useCallback(() => {
-        sessionStorage.removeItem('omscsync_welcomed');
+        sessionStorage.removeItem('osas_welcomed');
         api.auth.logout();
         authService.logout();
         setUser(null);
@@ -122,7 +122,7 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
             if (res && res.user) {
                 setUser(res.user);
                 const session: Session = { user: res.user };
-                localStorage.setItem('omscsync_session', JSON.stringify(session));
+                localStorage.setItem('osas_session', JSON.stringify(session));
                 return res.user;
             }
         } catch (err: unknown) {

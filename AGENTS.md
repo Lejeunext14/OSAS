@@ -1,4 +1,4 @@
-# OMSCSync — Agent Instructions
+# OSAS — Agent Instructions
 
 ## Project Overview
 
@@ -59,7 +59,7 @@ prisma/               # Database schema & seed
 ## Key Patterns
 
 - **RBAC:** Three roles — Admin, Organization, Student. Route protection via `ProtectedRoute` component with `allowedRoles` prop (`src/components/ProtectedRoute.tsx`).
-- **API client:** `src/services/api.ts` — singleton `ApiClient` class. All API calls go through `api.*` methods. Auth token stored in `localStorage` as `omscsync_token`.
+- **API client:** `src/services/api.ts` — singleton `ApiClient` class. All API calls go through `api.*` methods. Auth token stored in `localStorage` as `osas_token`.
 - **Backend auth:** JWT-based. Login at `/api/v1/auth/login`, user verification at `/api/v1/auth/me`.
 - **Database:** Prisma with Neon PostgreSQL. Schema uses enums (UserRole, StudentStatus, ReqStatus, etc.) and UUID primary keys. Tables: `users`, `profiles`, `organizations`, `org_memberships`, `academic_terms`, `requirement_definitions`, `student_requirements`, `calendar_events`, `audit_logs`, `backup_records`, `archive_documents`.
 - **Server-side:** Express with JSON body limit 50MB (data import). Routes prefixed `/api/v1/`.
@@ -78,7 +78,7 @@ Required `.env` vars (see `.env.example`):
 | `VITE_API_URL` | Frontend → backend URL (default: `http://localhost:5000/api/v1`) |
 | `AWS_S3_BUCKET` | S3 bucket for document uploads (set to `uploads` in Vercel; undefined locally → falls back to `.uploads/` dir) |
 | `RESEND_API_KEY` | Resend API key for password-reset emails. Unset → the reset code is only logged to the server console (dev) |
-| `EMAIL_FROM` | From address for reset emails (defaults to `OMSCSync <onboarding@resend.dev>`) |
+| `EMAIL_FROM` | From address for reset emails (defaults to `OSAS <onboarding@resend.dev>`) |
 
 ## Deploy
 

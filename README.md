@@ -1,4 +1,4 @@
-# OMSCSync
+# OSAS
 
 **A Web-Based Data Integration and Rule-Based Validation Support System with Analytics Dashboard for the Student Affairs and Services Office**
 

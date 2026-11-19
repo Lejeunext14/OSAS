@@ -1,4 +1,4 @@
-# OMSCSync Development Access Credentials
+# OSAS Development Access Credentials
 # NOTE: This file is for DEVELOPMENT MODE ONLY. 
 # Do not use these credentials in a production environment.
 

@@ -1,7 +1,7 @@
-# OMSCSync DFD — Alignment Rules & Style Guide
+# OSAS DFD — Alignment Rules & Style Guide
 
 **Reference File:** `docs/diagrams/dfd-0-1-2-styled.drawio`
-**Purpose:** Canonical styling conventions for all OMSCSync Data Flow Diagrams. Any new or modified DFD must conform to these rules.
+**Purpose:** Canonical styling conventions for all OSAS Data Flow Diagrams. Any new or modified DFD must conform to these rules.
 
 ---
 
@@ -332,4 +332,4 @@ verticalLabelPosition=bottom;verticalAlign=top;align=center;
 
 ---
 
-> **Rule:** Any `.drawio` file created or modified for OMSCSync DFDs MUST follow these alignment rules. Use the reference file `dfd-0-1-2-styled.drawio` as the canonical implementation. If a new element type is needed, open an issue to extend this guide.
+> **Rule:** Any `.drawio` file created or modified for OSAS DFDs MUST follow these alignment rules. Use the reference file `dfd-0-1-2-styled.drawio` as the canonical implementation. If a new element type is needed, open an issue to extend this guide.

@@ -1,4 +1,4 @@
-# OMSCSync Action Items & Evaluation Roadmap
+# OSAS Action Items & Evaluation Roadmap
 
 **Target Date:** November 18–19, 2026 Evaluation
 

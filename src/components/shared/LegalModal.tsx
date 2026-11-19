@@ -16,7 +16,7 @@ const LegalModal: React.FC<LegalModalProps> = ({ show, onClose, initialTab = "pr
             show={show}
             onClose={onClose}
             title={activeTab === "privacy" ? "Privacy Policy" : "Terms of Service"}
-            subtitle="OMSC Sync Legal Information"
+            subtitle="OSAS Legal Information"
             icon={activeTab === "privacy" ? ShieldCheck : FileText}
         >
             <div className="space-y-8 text-left">
@@ -62,14 +62,14 @@ const LegalModal: React.FC<LegalModalProps> = ({ show, onClose, initialTab = "pr
                             </section>
                             <section className="space-y-3">
                                 <h4 className="font-black text-gray-900 dark:text-gray-100 uppercase tracking-tight">4. Third Parties</h4>
-                                <p>OMSC Sync does not share personal student data with external third-party advertisers or data brokers.</p>
+                                <p>OSAS does not share personal student data with external third-party advertisers or data brokers.</p>
                             </section>
                         </div>
                     ) : (
                         <div className="space-y-6 text-sm text-gray-500 dark:text-gray-400 leading-relaxed">
                             <section className="space-y-3">
                                 <h4 className="font-black text-gray-900 dark:text-gray-100 uppercase tracking-tight">1. Acceptable Use</h4>
-                                <p>Users agree to use OMSC Sync solely for legitimate academic and administrative purposes within Occidental Mindoro State College.</p>
+                                <p>Users agree to use OSAS solely for legitimate academic and administrative purposes within Occidental Mindoro State College.</p>
                             </section>
                             <section className="space-y-3">
                                 <h4 className="font-black text-gray-900 dark:text-gray-100 uppercase tracking-tight">2. Identity Integrity</h4>
@@ -77,7 +77,7 @@ const LegalModal: React.FC<LegalModalProps> = ({ show, onClose, initialTab = "pr
                             </section>
                             <section className="space-y-3">
                                 <h4 className="font-black text-gray-900 dark:text-gray-100 uppercase tracking-tight">3. System Availability</h4>
-                                <p>While we strive for 24/7 uptime, scheduled maintenance may occur. OMSC Sync is not liable for administrative delays caused by system downtime.</p>
+                                <p>While we strive for 24/7 uptime, scheduled maintenance may occur. OSAS is not liable for administrative delays caused by system downtime.</p>
                             </section>
                             <section className="space-y-3">
                                 <h4 className="font-black text-gray-900 dark:text-gray-100 uppercase tracking-tight">4. Modifications</h4>

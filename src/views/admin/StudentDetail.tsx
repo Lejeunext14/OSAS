@@ -136,8 +136,8 @@ const StudentDetail: React.FC = () => {
     }, []);
 
     useEffect(() => {
-        document.title = 'Student Profile | OMSC Sync';
-        return () => { document.title = 'OMSC Sync'; };
+        document.title = 'Student Profile | OSAS';
+        return () => { document.title = 'OSAS — OMSC Student Affairs and Services'; };
     }, []);
 
     useEffect(() => {

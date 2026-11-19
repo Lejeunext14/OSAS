@@ -1,4 +1,4 @@
-# OMSCSync — MIS Office Technical Integration Blueprint (D3)
+# OSAS — MIS Office Technical Integration Blueprint (D3)
 
 > **Status:** Draft (2026-09-17). Prepared for MIS coordination review.
 > **Scope:** API exposure, authentication/authorization, security mechanisms, data layer, storage, and server deployment specifications for institutional integration.
@@ -8,7 +8,7 @@
 
 ## 1. System Overview
 
-OMSCSync is a **student affairs pre-processing and records validation system** for the SAS office. It is a decoupled SPA + API architecture:
+OSAS is a **student affairs pre-processing and records validation system** for the SAS office. It is a decoupled SPA + API architecture:
 
 ```
                   ┌────────────────────────────────────────────────────┐
@@ -29,7 +29,7 @@ OMSCSync is a **student affairs pre-processing and records validation system** f
                    └──────────┘  └──────────────┘   └───────────────┘
 ```
 
-- **Frontend:** React 19, TypeScript, Vite, Tailwind CSS 4. Single `ApiClient` (`src/services/api.ts`) talks only to the API; the auth token lives in `localStorage` key `omscsync_token`.
+- **Frontend:** React 19, TypeScript, Vite, Tailwind CSS 4. Single `ApiClient` (`src/services/api.ts`) talks only to the API; the auth token lives in `localStorage` key `osas_token`.
 - **Backend:** Express 5. All routes prefixed `/api/v1/`. JSON body limit 50MB in dev (Neon/Vercel serverless caps ~4.5MB per request — see §7).
 - **Database:** Neon Postgres managed by Prisma 5. UUID primary keys, enums for role/status types.
 - **Storage:** S3-compatible object storage for proof documents and backups (Neon Object Storage in cloud; local `.uploads/`/`.backups/` dirs as dev fallback).
@@ -211,7 +211,7 @@ Body limit applies globally; file uploads use `multipart/form-data` via multer (
 | GET `/backups`, POST `/backups/manual`, POST `/backups/:id/restore` — using `pg_dump` piped to object storage. |
 
 ### Health
-`GET /health` → `{ status: "ok", service: "omscsync-api", timestamp }` (public).
+`GET /health` → `{ status: "ok", service: "osas-api", timestamp }` (public).
 
 ---
 

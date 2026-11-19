@@ -105,7 +105,7 @@ export const ForgotPasswordModal: React.FC<ForgotPasswordModalProps> = ({ show, 
 			) : step === "request" ? (
 				<form onSubmit={handleRequest} className="space-y-6 py-1 text-left">
 					<div className="rounded-2xl border border-primary-100 bg-primary-50 p-5 text-xs leading-relaxed text-primary-900 dark:border-primary-900/30 dark:bg-primary-900/10 dark:text-primary-300">
-						Enter the email address bound to your OMSCSync account. We will send a 6-digit code that expires in 15
+						Enter the email address bound to your OSAS account. We will send a 6-digit code that expires in 15
 						minutes.
 					</div>
 

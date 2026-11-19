@@ -48,5 +48,5 @@ app.use('/api/v1/guidelines', guidelinesRouter);
 
 // Healthcheck
 app.get('/health', (req, res) => {
-  res.json({ status: 'ok', service: 'omscsync-api', timestamp: new Date() });
+  res.json({ status: 'ok', service: 'osas-api', timestamp: new Date() });
 });

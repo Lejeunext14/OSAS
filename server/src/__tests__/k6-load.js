@@ -2,7 +2,7 @@ import http from 'k6/http';
 import { check, sleep, group } from 'k6';
 
 // ===========================================================================
-// Grafana k6 Load & Performance Testing Suite — OMSCSync
+// Grafana k6 Load & Performance Testing Suite — OSAS
 // Standard: ISO/IEC 25010 Performance Efficiency (Time Behavior & Capacity)
 // Target: Local server (http://localhost:5000) or remote production endpoint
 // ===========================================================================

@@ -5,7 +5,7 @@ import { initBackupScheduler } from './services/backup.service.js';
 const PORT = Number(process.env.PORT) || 5000;
 
 const server = app.listen(PORT, () => {
-  console.log(`OMSCSync Backend API server running on http://localhost:${PORT}`);
+  console.log(`OSAS Backend API server running on http://localhost:${PORT}`);
 });
 
 server.on('error', (err: NodeJS.ErrnoException) => {
