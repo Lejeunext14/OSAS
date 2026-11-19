@@ -24,6 +24,7 @@ reportsRouter.get('/summary', authenticateToken, requireRoles(UserRole.ADMIN), a
       completedCount: summary.completedCount,
       inProgressCount: summary.inProgressCount,
       needsAttentionCount: summary.needsAttentionCount,
+      graduatedCount: summary.graduatedCount,
       departmentStats: summary.departmentStats,
       activeTerm: summary.activeTerm,
     });

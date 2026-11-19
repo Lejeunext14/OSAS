@@ -19,6 +19,7 @@ export interface ComplianceSummary {
   completedCount: number;
   inProgressCount: number;
   needsAttentionCount: number;
+  graduatedCount: number;
   departmentStats: Record<string, { total: number; cleared: number }>;
   activeTerm: string;
   roster: ComplianceRosterRow[];
@@ -50,11 +51,13 @@ export async function computeComplianceSummary(): Promise<ComplianceSummary> {
   let completedCount = 0;
   let inProgressCount = 0;
   let needsAttentionCount = 0;
+  let graduatedCount = 0;
 
   const departmentStats: Record<string, { total: number; cleared: number }> = {};
   const roster: ComplianceRosterRow[] = [];
 
   for (const st of students) {
+    if (st.profile?.status === 'GRADUATED') graduatedCount += 1;
     const dept = st.profile?.department || 'Unassigned';
     if (!departmentStats[dept]) {
       departmentStats[dept] = { total: 0, cleared: 0 };
@@ -92,6 +95,7 @@ export async function computeComplianceSummary(): Promise<ComplianceSummary> {
     completedCount,
     inProgressCount,
     needsAttentionCount,
+    graduatedCount,
     departmentStats,
     activeTerm: activeTerm ? `${activeTerm.academicYear} ${activeTerm.term}` : 'No Active Term',
     roster,

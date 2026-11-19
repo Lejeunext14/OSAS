@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from "react";
 import { Card, Button } from "flowbite-react";
 import { useNavigate } from "react-router-dom";
-import { AlertTriangle, Building2, CheckCircle2, ChevronRight, Clock3, FileText, Users, Download, CalendarDays, UploadCloud, Trash2, Plus, Loader2 } from "lucide-react";
+import { AlertTriangle, Building2, CheckCircle2, ChevronRight, Clock3, FileText, Users, Download, CalendarDays, UploadCloud, Trash2, Plus, Loader2, GraduationCap } from "lucide-react";
 import { api, type ReportsSummaryResponse, type StudentGuidelineItem } from "../../services/api";
 import CustomModal from "../../components/shared/CustomModal";
 import ManualEnrollmentWizard from "../../components/admin/ManualEnrollmentWizard";
@@ -175,8 +175,7 @@ const AdminOverview: React.FC = () => {
 			bg: "bg-primary-50",
 			trend: orgCount !== null ? `${orgCount} registered groups` : statTrend,
 			target: "/admin/organizations"
-		},
-		{ 
+		},		{
 			title: "Cleared Students", 
 			value: liveReport ? String(liveReport.completedCount) : statPlaceholder, 
 			icon: FileText, 
@@ -184,6 +183,15 @@ const AdminOverview: React.FC = () => {
 			bg: "bg-green-50",
 			trend: liveReport ? `${liveReport.completedCount} of ${liveReport.totalStudents} cleared` : statTrend,
 			target: "/admin/report"
+		},
+		{
+			title: "Graduated / Alumni",
+			value: liveReport ? String(liveReport.graduatedCount ?? 0) : statPlaceholder,
+			icon: GraduationCap,
+			color: "text-indigo-600",
+			bg: "bg-indigo-50",
+			trend: liveReport ? `${liveReport.graduatedCount ?? 0} graduates on record` : statTrend,
+			target: "/admin/students"
 		},
 	];
 
@@ -197,7 +205,7 @@ const AdminOverview: React.FC = () => {
 					</div>
 				) : null}
 				{/* Stats Grid */}
-				<div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
+				<div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
 					{stats.map((stat) => (
 						<Card 
 							key={stat.title} 

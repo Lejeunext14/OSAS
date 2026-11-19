@@ -933,6 +933,96 @@ studentsRouter.post(
   }
 );
 
+// POST /api/v1/students/bulk-status - Bulk update academic status (e.g. end-of-year graduation)
+studentsRouter.post(
+  '/bulk-status',
+  authenticateToken,
+  requireRoles(UserRole.ADMIN),
+  async (req: Request, res: Response) => {
+    try {
+      const { studentIds, status } = req.body;
+      const validStatuses = Object.values(StudentStatus) as string[];
+
+      if (!Array.isArray(studentIds) || studentIds.length === 0) {
+        res.status(400).json({ error: 'studentIds array is required' });
+        return;
+      }
+      if (!status || !validStatuses.includes(String(status))) {
+        res.status(400).json({ error: 'status must be a valid StudentStatus value' });
+        return;
+      }
+      const nextStatus = String(status) as StudentStatus;
+
+      const students = await prisma.user.findMany({
+        where: { id: { in: studentIds.map(String) }, role: UserRole.STUDENT },
+        select: { id: true, profile: { select: { id: true } } },
+      });
+      if (students.length === 0) {
+        res.status(404).json({ error: 'No matching students found' });
+        return;
+      }
+
+      const profileIds = students.flatMap((st) => (st.profile ? [st.profile.id] : []));
+      await prisma.profile.updateMany({
+        where: { id: { in: profileIds } },
+        data: { status: nextStatus },
+      });
+
+      // Keep status-scoped requirements in step (e.g. the yearbook claim for GRADUATED)
+      const activeTerm = await prisma.academicTerm.findFirst({ where: { isActive: true } });
+      const ids = students.map((st) => st.id);
+      if (activeTerm) {
+        const statusDefs = await prisma.requirementDefinition.findMany({
+          where: { orgId: null, targetStatus: { not: null } },
+          select: { id: true, targetStatus: true },
+        });
+        const applicableIds = statusDefs.filter((d) => d.targetStatus === nextStatus).map((d) => d.id);
+        const staleIds = statusDefs.filter((d) => d.targetStatus !== nextStatus).map((d) => d.id);
+
+        if (applicableIds.length > 0) {
+          await prisma.studentRequirement.createMany({
+            data: ids.flatMap((studentId) =>
+              applicableIds.map((requirementId) => ({
+                studentId,
+                requirementId,
+                termId: activeTerm.id,
+                status: ReqStatus.PENDING,
+              }))
+            ),
+            skipDuplicates: true,
+          });
+        }
+
+        if (staleIds.length > 0) {
+          await prisma.studentRequirement.deleteMany({
+            where: {
+              studentId: { in: ids },
+              termId: activeTerm.id,
+              requirementId: { in: staleIds },
+              status: ReqStatus.PENDING,
+            },
+          });
+        }
+      }
+
+      await prisma.auditLog.create({
+        data: {
+          actorId: req.user?.userId,
+          action: 'STUDENTS_BULK_STATUS_UPDATE',
+          targetEntity: 'Profile',
+          targetId: ids.join(','),
+          payloadDelta: { studentIds: ids, status: nextStatus, updatedBy: req.user?.loginId },
+        },
+      });
+
+      res.json({ updated: profileIds.length, status: nextStatus });
+    } catch (error) {
+      console.error('Bulk student status update error:', error);
+      res.status(500).json({ error: 'Failed to update student statuses' });
+    }
+  }
+);
+
 // POST /api/v1/students/requirements/:reqId/document - Student submits a proof document for a requirement
 studentsRouter.post(
   '/requirements/:reqId/document',

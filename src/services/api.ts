@@ -346,6 +346,7 @@ export interface ReportsSummaryResponse {
   completedCount: number;
   inProgressCount: number;
   needsAttentionCount: number;
+  graduatedCount: number;
   departmentStats: Record<string, { total: number; cleared: number }>;
   activeTerm: string;
 }
@@ -960,6 +961,16 @@ class ApiClient {
       return this.request<{ message: string; count: number; status: string }>('/students/requirements/bulk-verify', {
         method: 'POST',
         body: JSON.stringify({ requirementIds, status, remarks }),
+      });
+    },
+
+    bulkSetStatus: async (
+      studentIds: string[],
+      status: 'ACTIVE' | 'DROPPED' | 'GRADUATED' | 'ON_LEAVE'
+    ): Promise<{ updated: number; status: string }> => {
+      return this.request<{ updated: number; status: string }>('/students/bulk-status', {
+        method: 'POST',
+        body: JSON.stringify({ studentIds, status }),
       });
     },
 

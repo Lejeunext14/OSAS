@@ -1,5 +1,5 @@
 import React, { useMemo, useState, useEffect } from "react";
-import { Search, Filter, Users, AlertTriangle, Trash2, ShieldCheck } from "lucide-react";
+import { Search, Filter, Users, AlertTriangle, Trash2, ShieldCheck, GraduationCap } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { api, type StudentListItem } from "../../services/api";
 import ManualEnrollmentWizard from "../../components/admin/ManualEnrollmentWizard";
@@ -11,9 +11,10 @@ import { useToast } from "../../context/ToastContext";
 
 const statusClass: Record<string, string> = {
 	Active: "bg-green-50 text-green-700 ring-green-600/20",
-	Suspended: "bg-red-50 text-red-700 ring-red-600/20",
 	Pending: "bg-amber-50 text-amber-700 ring-amber-600/20",
 	Dropped: "bg-gray-100 text-gray-700 ring-gray-600/20",
+	Graduated: "bg-indigo-50 text-indigo-700 ring-indigo-600/20",
+	"On Leave": "bg-sky-50 text-sky-700 ring-sky-600/20",
 };
 
 const GOOD_MORAL_BADGES: Record<string, { label: string; badge: string }> = {
@@ -29,8 +30,20 @@ const DISCIPLINARY_BADGES: Record<string, { label: string; badge: string }> = {
 	"Active Sanction": { label: "Active Sanction", badge: "text-red-600 dark:text-red-400 font-black" },
 };
 
+// Mirrors the Prisma StudentStatus enum (the API also returns "Pending" for
+// unverified accounts), so no status can silently fall out of the roster.
+const STATUS_LABELS: Record<string, string> = {
+	ACTIVE: "Active",
+	PENDING: "Pending",
+	DROPPED: "Dropped",
+	GRADUATED: "Graduated",
+	ON_LEAVE: "On Leave",
+};
+
+const STATUS_FILTERS = ["Active", "Pending", "Dropped", "Graduated", "On Leave"];
+
 const normalizeStatus = (status?: string): string =>
-	status ? status.charAt(0).toUpperCase() + status.slice(1).toLowerCase() : "Active";
+	STATUS_LABELS[(status || "").toUpperCase()] ?? "Active";
 
 type MappedStudent = {
 	id: string;
@@ -61,12 +74,9 @@ const StudentManagement: React.FC = () => {
 	const navigate = useNavigate();
 	const toast = useToast();
 	const [searchTerm, setSearchTerm] = useState("");
-	const [selectedStatuses, setSelectedStatuses] = useState<string[]>([
-		"Active",
-		"Suspended",
-		"Pending",
-		"Dropped",
-	]);
+	const [selectedStatuses, setSelectedStatuses] = useState<string[]>(STATUS_FILTERS);
+	const [selectedStudentIds, setSelectedStudentIds] = useState<string[]>([]);
+	const [bulkGraduating, setBulkGraduating] = useState(false);
 	const [filters, setFilters] = useState({
 		year: "All Years",
 		section: "All Sections",
@@ -201,6 +211,38 @@ const StudentManagement: React.FC = () => {
 		setFilters(prev => ({ ...prev, [name]: value }));
 	};
 
+	const toggleSelected = (id: string) => {
+		setSelectedStudentIds((current) =>
+			current.includes(id) ? current.filter((selected) => selected !== id) : [...current, id],
+		);
+	};
+
+	const allVisibleSelected =
+		students.length > 0 && students.every((student) => selectedStudentIds.includes(student.id));
+
+	const toggleSelectAllVisible = () => {
+		setSelectedStudentIds(allVisibleSelected ? [] : students.map((student) => student.id));
+	};
+
+	const handleBulkGraduate = async () => {
+		if (selectedStudentIds.length === 0) return;
+		const confirmed = window.confirm(
+			`Mark ${selectedStudentIds.length} student(s) as GRADUATED?\n\nTheir active-term clearance gains the yearbook requirement, which SAS must still verify.`,
+		);
+		if (!confirmed) return;
+		setBulkGraduating(true);
+		try {
+			const result = await api.students.bulkSetStatus(selectedStudentIds, "GRADUATED");
+			toast.success("Students Marked as Graduated", `${result.updated} record(s) updated`);
+			setSelectedStudentIds([]);
+			await fetchStudents();
+		} catch (err) {
+			toast.error("Bulk Update Failed", err instanceof Error ? err.message : "Could not update students");
+		} finally {
+			setBulkGraduating(false);
+		}
+	};
+
 	const handleDelete = async (e: React.MouseEvent, student: { id: string; studentId: string }) => {
 		e.stopPropagation();
 		const name = student.studentId || student.id;
@@ -304,7 +346,7 @@ const StudentManagement: React.FC = () => {
 							</div>
 
 							<div className="flex gap-3">
-								{["Active", "Suspended", "Pending"].map((status) => (
+								{STATUS_FILTERS.map((status) => (
 									<button
 										key={status}
 										onClick={() => toggleStatus(status)}
@@ -456,10 +498,45 @@ const StudentManagement: React.FC = () => {
 
 			{/* Table Card */}
 			<Card className="border-none shadow-sm overflow-hidden p-0 bg-white dark:bg-gray-900">
+				{selectedStudentIds.length > 0 && (
+					<div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between px-10 py-4 bg-indigo-50/60 dark:bg-indigo-900/10 border-b border-indigo-100 dark:border-indigo-900/30">
+						<p className="text-[10px] font-black uppercase tracking-widest text-indigo-700 dark:text-indigo-300">
+							{selectedStudentIds.length} student(s) selected
+						</p>
+						<div className="flex items-center gap-3">
+							<button
+								type="button"
+								onClick={() => setSelectedStudentIds([])}
+								disabled={bulkGraduating}
+								className="px-5 py-2.5 rounded-2xl text-[10px] font-black uppercase tracking-widest text-gray-500 dark:text-gray-400 hover:bg-white dark:hover:bg-gray-800 transition disabled:opacity-50"
+							>
+								Clear
+							</button>
+							<button
+								type="button"
+								onClick={handleBulkGraduate}
+								disabled={bulkGraduating}
+								className="inline-flex items-center gap-2 px-6 py-2.5 rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white text-[10px] font-black uppercase tracking-widest shadow-md transition disabled:opacity-50"
+							>
+								<GraduationCap className="h-4 w-4" />
+								{bulkGraduating ? "Updating..." : "Mark as Graduated"}
+							</button>
+						</div>
+					</div>
+				)}
 				<div className="overflow-x-auto">
 					<table className="min-w-full divide-y divide-gray-50 dark:divide-gray-800 text-left">
 						<thead>
 							<tr className="bg-gray-50/50 dark:bg-gray-800/50">
+								<th className="px-6 py-6">
+									<input
+										type="checkbox"
+										checked={allVisibleSelected}
+										onChange={toggleSelectAllVisible}
+										aria-label="Select all visible students"
+										className="w-4 h-4 rounded border-gray-300 dark:border-gray-600 text-primary-900 focus:ring-primary-900/30 dark:bg-gray-800 cursor-pointer"
+									/>
+								</th>
 								<th className="px-10 py-6 text-[10px] font-black uppercase tracking-[0.2em] text-gray-400 dark:text-gray-500">Identity</th>
 								<th className="px-10 py-6 text-[10px] font-black uppercase tracking-[0.2em] text-gray-400 dark:text-gray-500">Course</th>
 								<th className="px-10 py-6 text-[10px] font-black uppercase tracking-[0.2em] text-gray-400 dark:text-gray-500">Student ID</th>
@@ -471,7 +548,7 @@ const StudentManagement: React.FC = () => {
 						<tbody className="divide-y divide-gray-50 dark:divide-gray-800 bg-white dark:bg-gray-900">
 							{loadError ? (
 								<tr>
-									<td colSpan={6} className="px-10 py-12">
+									<td colSpan={7} className="px-10 py-12">
 										<div className="flex items-center gap-3 justify-center text-red-600 dark:text-red-400">
 											<AlertTriangle size={20} />
 											<p className="text-sm font-bold">{loadError}</p>
@@ -480,13 +557,13 @@ const StudentManagement: React.FC = () => {
 								</tr>
 							) : loading ? (
 								<tr>
-									<td colSpan={6} className="px-10 py-12 text-center">
+									<td colSpan={7} className="px-10 py-12 text-center">
 										<p className="text-sm font-bold text-gray-400 dark:text-gray-500 uppercase tracking-widest">Loading Students...</p>
 									</td>
 								</tr>
 							) : students.length === 0 ? (
 								<tr>
-									<td colSpan={6} className="px-10 py-24 text-center">
+									<td colSpan={7} className="px-10 py-24 text-center">
 										<div className="flex flex-col items-center gap-4">
 											<div className="p-6 rounded-full bg-gray-50 dark:bg-gray-800 text-gray-300 dark:text-gray-600">
 												<Search size={40} />
@@ -502,6 +579,15 @@ const StudentManagement: React.FC = () => {
 									onClick={() => navigate(`/admin/students/${student.id}`)}
 									className="group hover:bg-primary-50/30 dark:hover:bg-primary-900/5 transition-colors cursor-pointer"
 								>
+									<td className="px-6 py-6" onClick={(e) => e.stopPropagation()}>
+										<input
+											type="checkbox"
+											checked={selectedStudentIds.includes(student.id)}
+											onChange={() => toggleSelected(student.id)}
+											aria-label={`Select ${student.profile.firstName} ${student.profile.lastName}`.trim()}
+											className="w-4 h-4 rounded border-gray-300 dark:border-gray-600 text-primary-900 focus:ring-primary-900/30 dark:bg-gray-800 cursor-pointer"
+										/>
+									</td>
 									<td className="whitespace-nowrap px-10 py-6">
 										<div className="flex items-center gap-6">
 											<div className="h-12 w-12 rounded-2xl bg-gray-100 dark:bg-gray-800 flex items-center justify-center text-gray-500 dark:text-gray-400 font-black text-sm group-hover:bg-primary-900 dark:group-hover:bg-primary-400 group-hover:text-white dark:group-hover:text-black transition-all duration-300 shadow-sm">
