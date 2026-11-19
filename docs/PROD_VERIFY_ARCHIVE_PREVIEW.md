@@ -8,7 +8,7 @@
 
 ## 1. What Was Tested
 
-After pushing `9f1c385` (auto-triggering Vercel CI/CD), the following were verified against production (`https://omsc-sync.vercel.app`):
+After pushing `9f1c385` (auto-triggering Vercel CI/CD), the following were verified against production (`https://omsc-osas.vercel.app`):
 
 1. Deployment of the new commit went out (Production deployment, age ~3 min at time of testing).
 2. SPA reachable (HTTP 200 on `/`).

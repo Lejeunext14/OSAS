@@ -1,6 +1,20 @@
 # OSAS
 
-**A Web-Based Data Integration and Rule-Based Validation Support System with Analytics Dashboard for the Student Affairs and Services Office**
+**OMSC Student Affairs and Services — a web-based student affairs pre-processing, records validation and analytics system for Occidental Mindoro State College.**
+
+OSAS is the working platform of the Student Affairs and Services (SAS) office. It replaces spreadsheet-and-counter workflows with one record per student: SAS staff import official enrollment data, define the requirements each student organization checks, validate submitted documents, and monitor clearance across programs, campuses and terms. Students sign in to see exactly what they still owe and upload proof, while organizations see only their own members. Every import, verification, adjustment and deletion is written to an audit trail.
+
+## Features
+
+- **Student records and enrollment** — one dossier per student (program, campus, year level, section, status) with academic history and a student-number login.
+- **Bulk data import** — CSV/spreadsheet enrollment imports that sync requirement rows, log an audit entry and auto-publish a pending archive document for SAS verification.
+- **Requirement tracking** — per-organization requirement definitions with student-level status, bulk checklist tools and automatic rules (e.g. yearbook for graduating students, good-moral eligibility).
+- **Clearance monitoring** — per-requirement and overall clearance status, with admin override and audit reasons.
+- **Document workflow** — student proof uploads, SAS document archive with verification states, preview/download and S3-backed storage.
+- **Admin dashboard and analytics** — overview metrics, student management, reports and exportable analytics for SAS decision-making.
+- **Organization portals** — SSG, PADC, OM, FM and BEeD dashboards for member lists, requirements and uploads.
+- **Calendar and events** — academic-term calendar with admin-managed events.
+- **Accounts and access** — three roles (Admin, Organization, Student) enforced end to end, JWT sessions, email-code password resets and deactivation of unverified self-registrations.
 
 ---
 
@@ -69,7 +83,7 @@ npm run test:load               # Vitest concurrent load test
 
 # k6 load test (requires local API server: npm run server)
 npm run test:k6                 # Runs against http://localhost:5000/api/v1
-npm run test:k6:prod            # Runs against https://omsc-sync.vercel.app/api/v1
+npm run test:k6:prod            # Runs against https://omsc-osas.vercel.app/api/v1
 
 # Full Vitest suite
 npm test

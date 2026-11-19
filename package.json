@@ -18,7 +18,7 @@
     "test:unit-integration": "dotenv -e .env.test -- vitest run server/src/__tests__/unit-and-integration.test.ts",
     "test:load": "dotenv -e .env.test -- vitest run server/src/__tests__/load.test.ts",
     "test:k6": "k6 run server/src/__tests__/k6-load.js",
-    "test:k6:prod": "BASE_URL=https://omsc-sync.vercel.app/api/v1 k6 run server/src/__tests__/k6-load.js",
+    "test:k6:prod": "BASE_URL=https://omsc-osas.vercel.app/api/v1 k6 run server/src/__tests__/k6-load.js",
     "test:watch": "dotenv -e .env.test -- vitest",
     "test:branch": "neon checkout test --project-id rough-pond-06438831 && echo 'Test branch checked out for .env.test'",
     "db:push": "prisma db push",
