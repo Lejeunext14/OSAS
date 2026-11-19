@@ -43,7 +43,7 @@
 ## ✉️ Password Reset Emails
 # Every demo account has an email bound for password resets (Forgot password → email code).
 # Students: <school ID>@omsc.edu.ph (e.g. 903111222@omsc.edu.ph)
-# Admins: sas.supervisor@omsc.edu.ph, maria.reyes@omsc.edu.ph, jose.villanueva@omsc.edu.ph
+# Admins: ADMIN001 → omscsync@gmail.com, sas.supervisor@omsc.edu.ph, maria.reyes@omsc.edu.ph, jose.villanueva@omsc.edu.ph
 
 ## 🎓 Student Credentials (Use numerical School ID)
 - Account ID: 903111222
