@@ -4,6 +4,7 @@ import { Sun, Moon, Monitor, Eye, EyeOff, ShieldAlert } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
 import { useTheme, type Theme } from "../context/ThemeContext";
 import StudentSelfRegistrationModal from "../components/shared/StudentSelfRegistrationModal";
+import ForgotPasswordModal from "../components/shared/ForgotPasswordModal";
 
 const Login: React.FC = () => {
 	const [studentId, setStudentId] = useState("");
@@ -13,6 +14,7 @@ const Login: React.FC = () => {
 	const [isLoading, setIsLoading] = useState(false);
 	const [themeSpinning, setThemeSpinning] = useState(false);
 	const [showRegisterModal, setShowRegisterModal] = useState(false);
+	const [showForgotModal, setShowForgotModal] = useState(false);
 
 	const { login, user } = useAuth();
 	const { theme, setTheme } = useTheme();
@@ -190,12 +192,13 @@ const Login: React.FC = () => {
 								/>
 								Remember me
 							</label>
-							<a
-								href="#"
+							<button
+								type="button"
+								onClick={() => setShowForgotModal(true)}
 								className="text-sm font-semibold text-primary-900 dark:text-primary-400 hover:text-primary-800 dark:hover:text-primary-300 transition"
 							>
 								Forgot password?
-							</a>
+							</button>
 						</div>
 
 						{/* Sign In button */}
@@ -251,6 +254,11 @@ const Login: React.FC = () => {
                     Your account is protected
 				</p>
 			</div>
+
+			{/* Forgot Password Modal (mounted only while open so each attempt starts fresh) */}
+			{showForgotModal && (
+				<ForgotPasswordModal show onClose={() => setShowForgotModal(false)} />
+			)}
 
 			{/* Student Online Self-Registration Modal */}
 			<StudentSelfRegistrationModal

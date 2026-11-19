@@ -1,14 +1,27 @@
 import { Router, Request, Response } from 'express';
-import { randomUUID } from 'node:crypto';
+import { createHash, randomInt, randomUUID } from 'node:crypto';
 import jwt from 'jsonwebtoken';
 import { UserRole, StudentStatus } from '@prisma/client';
 import { prisma } from '../lib/prisma.js';
 import { authenticateToken } from '../middleware/auth.middleware.js';
 import { RuleEngineService, KNOWN_COURSES } from '../services/ruleEngine.service.js';
+import { sendPasswordResetEmail } from '../services/email.service.js';
 
 export const authRouter = Router();
 const JWT_SECRET = process.env.JWT_SECRET || 'omscsync-jwt-secret-key-2026';
 const SESSION_INACTIVITY_LIMIT_MS = 15 * 60 * 1000; // 15 minutes
+const RESET_CODE_TTL_MS = 15 * 60 * 1000; // 15 minutes
+const RESET_CODE_TTL_MINUTES = RESET_CODE_TTL_MS / 60_000;
+const RESET_REQUEST_COOLDOWN_MS = 60 * 1000; // one email per minute per account
+
+// Reset codes are stored hashed, bound to the account they were issued for.
+function hashResetCode(userId: string, code: string): string {
+  return createHash('sha256').update(`${userId}:${code}`).digest('hex');
+}
+
+function normalizeEmail(raw: unknown): string {
+  return String(raw ?? '').trim().toLowerCase();
+}
 
 // POST /api/v1/auth/login
 authRouter.post('/login', async (req: Request, res: Response) => {
@@ -306,6 +319,163 @@ authRouter.put('/password', authenticateToken, async (req: Request, res: Respons
   } catch (error) {
     console.error('Password update error:', error);
     res.status(500).json({ error: 'Failed to update password' });
+  }
+});
+
+// POST /api/v1/auth/forgot-password (Public: email a 6-digit reset code to the account email)
+authRouter.post('/forgot-password', async (req: Request, res: Response) => {
+  try {
+    const email = normalizeEmail(req.body?.email);
+    if (!email) {
+      res.status(400).json({ error: 'Your account email is required' });
+      return;
+    }
+
+    // Never reveal whether an account exists: answer identically either way.
+    const genericResponse = {
+      message:
+        'If that email is registered to an OMSCSync account, we sent a 6-digit reset code. It expires in 15 minutes.',
+    };
+
+    const profile = await prisma.profile.findFirst({
+      where: { email: { equals: email, mode: 'insensitive' } },
+      include: { user: true },
+    });
+    if (!profile || !profile.user.isActive) {
+      res.json(genericResponse);
+      return;
+    }
+
+    const user = profile.user;
+    const latest = await prisma.passwordResetRequest.findFirst({
+      where: { userId: user.id },
+      orderBy: { requestedAt: 'desc' },
+    });
+    if (latest && Date.now() - latest.requestedAt.getTime() < RESET_REQUEST_COOLDOWN_MS) {
+      // Throttle repeats so the button cannot be used to spam an inbox.
+      res.json(genericResponse);
+      return;
+    }
+
+    const code = String(randomInt(0, 1_000_000)).padStart(6, '0');
+    const codeExpiresAt = new Date(Date.now() + RESET_CODE_TTL_MS);
+    const created = await prisma.passwordResetRequest.create({
+      data: {
+        userId: user.id,
+        status: 'CODE_ISSUED',
+        codeHash: hashResetCode(user.id, code),
+        codeExpiresAt,
+      },
+    });
+
+    await prisma.auditLog.create({
+      data: {
+        actorId: user.id,
+        action: 'PASSWORD_RESET_REQUESTED',
+        targetEntity: 'User',
+        targetId: user.id,
+        payloadDelta: { requestId: created.id, loginId: user.loginId },
+      },
+    });
+
+    try {
+      await sendPasswordResetEmail({
+        to: profile.email!,
+        name: [profile.firstName, profile.lastName].filter(Boolean).join(' '),
+        code,
+        expiresMinutes: RESET_CODE_TTL_MINUTES,
+      });
+    } catch (emailError) {
+      console.error('Password reset email delivery failed:', emailError);
+      // Cancel the code so the queue does not hold a code the user never received.
+      await prisma.passwordResetRequest.update({
+        where: { id: created.id },
+        data: { status: 'CANCELLED', codeHash: null, resolvedAt: new Date() },
+      });
+    }
+
+    res.json(genericResponse);
+  } catch (error) {
+    console.error('Forgot password error:', error);
+    res.status(500).json({ error: 'Failed to submit password reset request' });
+  }
+});
+
+// POST /api/v1/auth/reset-password (Public: complete reset with an emailed code)
+authRouter.post('/reset-password', async (req: Request, res: Response) => {
+  try {
+    const email = normalizeEmail(req.body?.email);
+    const code = String(req.body?.code || '').trim();
+    const newPassword = String(req.body?.newPassword || '');
+
+    if (!email || !code || !newPassword) {
+      res.status(400).json({ error: 'Account email, reset code, and new password are required' });
+      return;
+    }
+    if (newPassword.length < 6) {
+      res.status(400).json({ error: 'New password must be at least 6 characters long' });
+      return;
+    }
+
+    const invalidCode = 'Invalid or expired reset code. Request a new code from the login page.';
+    if (!/^\d{6}$/.test(code)) {
+      res.status(400).json({ error: invalidCode });
+      return;
+    }
+
+    const profile = await prisma.profile.findFirst({
+      where: { email: { equals: email, mode: 'insensitive' } },
+      include: { user: true },
+    });
+    if (!profile) {
+      res.status(400).json({ error: invalidCode });
+      return;
+    }
+    const user = profile.user;
+
+    const request = await prisma.passwordResetRequest.findFirst({
+      where: {
+        userId: user.id,
+        status: 'CODE_ISSUED',
+        codeExpiresAt: { gt: new Date() },
+      },
+      orderBy: { requestedAt: 'desc' },
+    });
+
+    if (!request || request.codeHash !== hashResetCode(user.id, code)) {
+      res.status(400).json({ error: invalidCode });
+      return;
+    }
+
+    await prisma.user.update({
+      where: { id: user.id },
+      data: {
+        passwordHash: newPassword,
+        activeDeviceId: null,
+        activeSessionId: null,
+        lastActiveAt: null,
+      },
+    });
+
+    await prisma.passwordResetRequest.update({
+      where: { id: request.id },
+      data: { status: 'COMPLETED', codeHash: null, resolvedAt: new Date() },
+    });
+
+    await prisma.auditLog.create({
+      data: {
+        actorId: user.id,
+        action: 'PASSWORD_RESET_COMPLETED',
+        targetEntity: 'User',
+        targetId: user.id,
+        payloadDelta: { requestId: request.id, loginId: user.loginId },
+      },
+    });
+
+    res.json({ message: 'Password reset successfully. You can now sign in with your new password.' });
+  } catch (error) {
+    console.error('Reset password error:', error);
+    res.status(500).json({ error: 'Failed to reset password' });
   }
 });
 

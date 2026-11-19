@@ -77,6 +77,8 @@ Required `.env` vars (see `.env.example`):
 | `PORT` | API server port (default: 5000) |
 | `VITE_API_URL` | Frontend → backend URL (default: `http://localhost:5000/api/v1`) |
 | `AWS_S3_BUCKET` | S3 bucket for document uploads (set to `uploads` in Vercel; undefined locally → falls back to `.uploads/` dir) |
+| `RESEND_API_KEY` | Resend API key for password-reset emails. Unset → the reset code is only logged to the server console (dev) |
+| `EMAIL_FROM` | From address for reset emails (defaults to `OMSCSync <onboarding@resend.dev>`) |
 
 ## Deploy
 

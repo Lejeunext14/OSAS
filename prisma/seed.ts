@@ -7,6 +7,7 @@ import {
   ReqStatus, 
   CalendarEventType 
 } from '@prisma/client';
+import { DEMO_ADMINS, DEMO_STUDENTS, DEMO_ADMIN_PASSWORD, DEMO_STUDENT_PASSWORD } from './demoAccounts.js';
 
 const prisma = new PrismaClient();
 
@@ -74,22 +75,28 @@ async function main() {
   }
 
 
-  // 4. Seed Admin User
-  const adminUser = await prisma.user.create({
-    data: {
-      loginId: 'ADM555SUPV',
-      passwordHash: 'password789', // In production: argon2 hash
-      role: UserRole.ADMIN,
-      profile: {
-        create: {
-          firstName: 'SAS',
-          lastName: 'Supervisor',
-          department: 'OIT Student Life',
-          bio: 'Student Affairs and Services Administrator',
+  // 4. Seed Admin Users
+  let adminUser: Awaited<ReturnType<typeof prisma.user.create>> | null = null;
+  for (const admin of DEMO_ADMINS) {
+    const created = await prisma.user.create({
+      data: {
+        loginId: admin.loginId,
+        passwordHash: DEMO_ADMIN_PASSWORD, // In production: argon2 hash
+        role: UserRole.ADMIN,
+        profile: {
+          create: {
+            firstName: admin.firstName,
+            lastName: admin.lastName,
+            email: admin.email,
+            department: admin.department,
+            bio: admin.bio,
+          },
         },
       },
-    },
-  });
+    });
+    if (!adminUser) adminUser = created;
+  }
+  const adminUserId = adminUser!.id;
 
 
   // 5. Seed Organizations
@@ -126,88 +133,16 @@ async function main() {
 
 
   // 6. Seed Students & Profiles
-  const studentsData = [
-    {
-      loginId: '903111222',
-      schoolId: '903111222',
-      firstName: 'Alex',
-      lastName: 'Burdell',
-      course: 'BSIT',
-      department: 'College of Computer Studies',
-      yearLevel: '3rd Year',
-      section: 'A',
-      campus: 'San Jose',
-      status: StudentStatus.ACTIVE,
-      bio: 'Dedicated BSIT student focused on technical community contribution.',
-      allCleared: true,
-    },
-    {
-      loginId: '903111333',
-      schoolId: '903111333',
-      firstName: 'Mika',
-      lastName: 'Santos',
-      course: 'BSBA-OM',
-      department: 'College of Business Administration',
-      yearLevel: '2nd Year',
-      section: 'B',
-      campus: 'San Jose',
-      status: StudentStatus.ACTIVE,
-      bio: 'Business administration major with interest in operations and logistics.',
-      allCleared: false,
-    },
-    {
-      loginId: '903111444',
-      schoolId: '903111444',
-      firstName: 'Noel',
-      lastName: 'Garcia',
-      course: 'BEEd',
-      department: 'College of Education',
-      yearLevel: '4th Year',
-      section: 'A',
-      campus: 'Sablayan',
-      status: StudentStatus.ACTIVE,
-      bio: 'Aspiring educator dedicated to primary school excellence.',
-      allCleared: false,
-    },
-    {
-      loginId: '903111555',
-      schoolId: '903111555',
-      firstName: 'Sarah',
-      lastName: 'Connor',
-      course: 'BSIT',
-      department: 'College of Computer Studies',
-      yearLevel: '1st Year',
-      section: 'C',
-      campus: 'Mamburao',
-      status: StudentStatus.DROPPED,
-      bio: 'Protecting the future of OMSC.',
-      allCleared: false,
-    },
-    {
-      loginId: '903111666',
-      schoolId: '903111666',
-      firstName: 'Rica',
-      lastName: 'Diaz',
-      course: 'BSOA',
-      department: 'College of Business and Accountancy',
-      yearLevel: '2nd Year',
-      section: 'A',
-      campus: 'San Jose',
-      status: StudentStatus.ACTIVE,
-      bio: 'Office administration student focused on organizational efficiency.',
-      allCleared: false,
-    },
-  ];
-
-  for (const st of studentsData) {
+  for (const st of DEMO_STUDENTS) {
     const user = await prisma.user.create({
       data: {
         loginId: st.loginId,
-        passwordHash: 'password123',
+        passwordHash: DEMO_STUDENT_PASSWORD,
         role: UserRole.STUDENT,
         profile: {
           create: {
             schoolId: st.schoolId,
+            email: st.email,
             firstName: st.firstName,
             lastName: st.lastName,
             course: st.course,
@@ -249,6 +184,7 @@ async function main() {
       'BSIT': ['req_padc', 'req_it_club'],
       'BEEd': ['req_ymo', 'req_edu_club'],
       'BSBA-OM': ['req_joes', 'req_biz_club'],
+      'BSBA-FM': ['req_jfms'],
       'BSOA': ['req_oeas'],
     };
 
@@ -266,9 +202,21 @@ async function main() {
           requirementId: reqId,
           termId: activeTerm.id,
           status: isCleared ? ReqStatus.CLEARED : ReqStatus.PENDING,
-          verifiedById: isCleared ? adminUser.id : null,
+          verifiedById: isCleared ? adminUserId : null,
           verifiedAt: isCleared ? new Date() : null,
           remarks: isCleared ? 'Verified by SAS Office' : null,
+        },
+      });
+    }
+
+    // Graduating-only claims (e.g. yearbook) are bound by status, never auto-cleared
+    if (st.status === StudentStatus.GRADUATED) {
+      await prisma.studentRequirement.create({
+        data: {
+          studentId: user.id,
+          requirementId: createdReqs['req_yearbook'],
+          termId: activeTerm.id,
+          status: ReqStatus.PENDING,
         },
       });
     }

@@ -92,6 +92,13 @@ enum AttendanceStatus {
   ABSENT
 }
 
+enum PasswordResetStatus {
+  PENDING
+  CODE_ISSUED
+  COMPLETED
+  CANCELLED
+}
+
 enum EnrollmentType {
   REGULAR
   IRREGULAR
@@ -125,8 +132,24 @@ model User {
   archiveUploaded ArchiveDocument[] @relation("ArchiveUploaders")
   archiveVerified ArchiveDocument[] @relation("ArchiveVerifiers")
   guidelinesUploaded StudentGuideline[] @relation("GuidelineUploaders")
+  passwordResets PasswordResetRequest[]
 
   @@map("users")
+}
+
+model PasswordResetRequest {
+  id            String              @id @default(uuid())
+  userId        String
+  user          User                @relation(fields: [userId], references: [id], onDelete: Cascade)
+  status        PasswordResetStatus @default(PENDING)
+  codeHash      String?
+  codeExpiresAt DateTime?
+  requestedAt   DateTime            @default(now())
+  resolvedAt    DateTime?
+  resolvedById  String?
+
+  @@index([userId, status])
+  @@map("password_reset_requests")
 }
 
 model Profile {
@@ -136,6 +159,7 @@ model Profile {
   
   firstName       String?
   lastName        String?
+  email           String?       @unique // bound account email — used for password reset codes
   schoolId        String?       @unique
   course          String?       // BSIT, BEEd, BSOA, BSBA-FM, BSBA-OM
   department      String?       // College of Computer Studies, etc.

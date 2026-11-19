@@ -15,6 +15,7 @@ import {
   normalizeCleanupRule,
   enforceRetentionPolicy,
 } from '../services/backup.service.js';
+import { __getEmailOutbox, __clearEmailOutbox } from '../services/email.service.js';
 
 // ---------------------------------------------------------------------------
 // Seed baseline (prisma/seed.ts):
@@ -228,6 +229,118 @@ describe('Authentication', () => {
       .send({ currentPassword: 'password123', newPassword: '123' });
     expect(res.status).toBe(400);
     expect(res.body.error).toMatch(/at least 6 characters/i);
+  });
+});
+
+describe('Forgot Password Reset Flow (email code)', () => {
+  const RESET_STUDENT_ID = '900100777';
+  const RESET_EMAIL = 'reset.tester@omsc.edu.ph';
+
+  function latestEmailedCode(): string {
+    const emails = __getEmailOutbox().filter((mail) => mail.to === RESET_EMAIL);
+    const code = emails[emails.length - 1]?.text.match(/\b(\d{6})\b/)?.[1];
+    expect(code).toBeTruthy();
+    return code!;
+  }
+
+  beforeAll(async () => {
+    await prisma.user.deleteMany({ where: { loginId: RESET_STUDENT_ID } });
+    await prisma.user.create({
+      data: {
+        loginId: RESET_STUDENT_ID,
+        passwordHash: 'password123',
+        role: 'STUDENT',
+        profile: {
+          create: {
+            schoolId: RESET_STUDENT_ID,
+            email: RESET_EMAIL,
+            firstName: 'Reset',
+            lastName: 'Tester',
+            course: 'BSIT',
+            status: 'ACTIVE',
+          },
+        },
+      },
+    });
+    __clearEmailOutbox();
+  });
+
+  afterAll(async () => {
+    const user = await prisma.user.findUnique({ where: { loginId: RESET_STUDENT_ID } });
+    if (user) {
+      await prisma.auditLog.deleteMany({ where: { actorId: user.id } });
+      await prisma.user.delete({ where: { id: user.id } });
+    }
+    __clearEmailOutbox();
+  });
+
+  it('emails a code to the bound address without revealing whether the account exists', async () => {
+    const known = await request(app).post('/api/v1/auth/forgot-password').send({ email: RESET_EMAIL });
+    expect(known.status).toBe(200);
+    expect(known.body.message).toMatch(/6-digit reset code/i);
+
+    const unknown = await request(app)
+      .post('/api/v1/auth/forgot-password')
+      .send({ email: 'nobody-at-all@omsc.edu.ph' });
+    expect(unknown.status).toBe(200);
+    expect(unknown.body.message).toBe(known.body.message);
+
+    const sent = __getEmailOutbox();
+    expect(sent).toHaveLength(1); // only the registered address received anything
+    expect(sent[0].to).toBe(RESET_EMAIL);
+    expect(sent[0].subject).toMatch(/password reset/i);
+
+    const stored = await prisma.passwordResetRequest.findFirst({
+      where: { user: { loginId: RESET_STUDENT_ID } },
+      orderBy: { requestedAt: 'desc' },
+    });
+    expect(stored?.status).toBe('CODE_ISSUED');
+    expect(stored?.codeHash).toMatch(/^[a-f0-9]{64}$/);
+
+    // The code itself must never be persisted or echoed back.
+    const emailedCode = latestEmailedCode();
+    expect(stored?.codeHash).not.toContain(emailedCode);
+    expect(JSON.stringify(known.body)).not.toContain(emailedCode);
+  });
+
+  it('throttles repeat requests so the inbox is not spammed', async () => {
+    const again = await request(app).post('/api/v1/auth/forgot-password').send({ email: RESET_EMAIL });
+    expect(again.status).toBe(200);
+
+    const count = await prisma.passwordResetRequest.count({ where: { user: { loginId: RESET_STUDENT_ID } } });
+    expect(count).toBe(1);
+    expect(__getEmailOutbox().filter((mail) => mail.to === RESET_EMAIL)).toHaveLength(1);
+  });
+
+  it('rejects a wrong code, then resets with the emailed code', async () => {
+    const code = latestEmailedCode();
+
+    const wrong = await request(app)
+      .post('/api/v1/auth/reset-password')
+      .send({ email: RESET_EMAIL, code: '000000', newPassword: 'newpass456' });
+    expect(wrong.status).toBe(400);
+
+    const reset = await request(app)
+      .post('/api/v1/auth/reset-password')
+      .send({ email: RESET_EMAIL, code, newPassword: 'newpass456' });
+    expect(reset.status).toBe(200);
+
+    const oldLogin = await request(app)
+      .post('/api/v1/auth/login')
+      .send({ loginId: RESET_STUDENT_ID, password: 'password123' });
+    expect(oldLogin.status).toBe(401);
+
+    const newLogin = await request(app)
+      .post('/api/v1/auth/login')
+      .send({ loginId: RESET_STUDENT_ID, password: 'newpass456' });
+    expect(newLogin.status).toBe(200);
+  });
+
+  it('rejects reusing a consumed reset code', async () => {
+    const res = await request(app)
+      .post('/api/v1/auth/reset-password')
+      .send({ email: RESET_EMAIL, code: latestEmailedCode(), newPassword: 'another789' });
+    expect(res.status).toBe(400);
   });
 });
 
@@ -882,8 +995,8 @@ describe('Organizations API', () => {
       .set('Authorization', `Bearer ${adminToken}`);
     expect(res.status).toBe(200);
     expect(res.body.requirementName).toBe('OEAS Clearance');
-    expect(res.body.checklist.length).toBe(1);
-    expect(res.body.checklist[0].course).toBe('BSOA');
+    expect(res.body.checklist.length).toBeGreaterThanOrEqual(1);
+    expect((res.body.checklist as Array<{ course: string }>).every((row) => row.course === 'BSOA')).toBe(true);
   });
 
   it('blocks an org account from reading another organization\u2019s checklist (403)', async () => {

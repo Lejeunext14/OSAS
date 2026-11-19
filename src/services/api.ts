@@ -916,6 +916,20 @@ class ApiClient {
         body: JSON.stringify(data),
       });
     },
+
+    forgotPassword: async (email: string): Promise<{ message: string }> => {
+      return this.request<{ message: string }>('/auth/forgot-password', {
+        method: 'POST',
+        body: JSON.stringify({ email }),
+      });
+    },
+
+    resetPassword: async (data: { email: string; code: string; newPassword: string }): Promise<{ message: string }> => {
+      return this.request<{ message: string }>('/auth/reset-password', {
+        method: 'POST',
+        body: JSON.stringify(data),
+      });
+    },
   };
 
   // Students Endpoints

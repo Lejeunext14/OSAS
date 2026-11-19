@@ -11,6 +11,14 @@
 - Password: password789
 - Role: Admin (Supervisory Access)
 
+- Account ID: ADM101SAS
+- Password: password789
+- Role: Admin (SAS Clearance Coordinator)
+
+- Account ID: ADM102SAS
+- Password: password789
+- Role: Admin (Records & Verification Officer)
+
 ## 🏢 Organization Credentials
 - Account ID: ORG-SSG
 - Password: ssg123
@@ -32,6 +40,11 @@
 - Password: beed123
 - Role: BEeD (BEeD)
 
+## ✉️ Password Reset Emails
+# Every demo account has an email bound for password resets (Forgot password → email code).
+# Students: <school ID>@omsc.edu.ph (e.g. 903111222@omsc.edu.ph)
+# Admins: sas.supervisor@omsc.edu.ph, maria.reyes@omsc.edu.ph, jose.villanueva@omsc.edu.ph
+
 ## 🎓 Student Credentials (Use numerical School ID)
 - Account ID: 903111222
 - Password: password123
@@ -48,3 +61,39 @@
 - Account ID: 903111555
 - Password: password123
 - Role: Student (Sarah Connor)
+
+- Account ID: 903111666
+- Password: password123
+- Role: Student (Rica Diaz)
+
+- Account ID: 903111777
+- Password: password123
+- Role: Student (Danica Reyes, BSBA-FM)
+
+- Account ID: 903111888
+- Password: password123
+- Role: Student (Paolo Mendoza, BSIT)
+
+- Account ID: 903111999
+- Password: password123
+- Role: Student (Jasmine Torres, BEEd, Graduated)
+
+- Account ID: 903112111
+- Password: password123
+- Role: Student (Kevin Ramos, BSOA)
+
+- Account ID: 903112222
+- Password: password123
+- Role: Student (Liza Fernandez, BSBA-OM, On Leave)
+
+- Account ID: 903112333
+- Password: password123
+- Role: Student (Marco Aquino, BSIT, Graduated)
+
+- Account ID: 903112444
+- Password: password123
+- Role: Student (Angelica Bautista, BEEd)
+
+- Account ID: 903112555
+- Password: password123
+- Role: Student (Rico Navarro, BSOA)

@@ -493,11 +493,13 @@ const Settings: React.FC = () => {
 
   // Add Admin-only menu items
   if (isAdmin) {
-    menuItems.push({
-      id: 'system',
-      label: 'System Management',
-      icon: Monitor,
-    });
+    menuItems.push(
+      {
+        id: 'system',
+        label: 'System Management',
+        icon: Monitor,
+      }
+    );
   }
 
   const renderContent = () => {
