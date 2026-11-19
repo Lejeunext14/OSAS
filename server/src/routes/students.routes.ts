@@ -63,6 +63,16 @@ studentsRouter.get(
        whereClause.profile = profileWhere;
      }
 
+     // Organizations are scoped to the course they handle (PADC → BSIT, YMO → BEEd, …).
+     // SSG has no target course and therefore keeps seeing every student.
+     if (req.user?.role === UserRole.ORGANIZATION) {
+       const actorOrg = await prisma.organization.findFirst({ where: { userId: req.user.userId } });
+       if (actorOrg?.targetCourse) {
+         profileWhere.course = actorOrg.targetCourse;
+         whereClause.profile = profileWhere;
+       }
+     }
+
      const { termId: requestedTermId } = req.query;
      let targetTerm = null;
      if (requestedTermId && String(requestedTermId) !== 'all') {
@@ -291,6 +301,17 @@ studentsRouter.get('/:id', authenticateToken, async (req: Request, res: Response
     // Students may only view their own record; admin/org may view any.
     if (req.user?.role === UserRole.STUDENT && student.id !== req.user?.userId) {
       res.status(403).json({ error: 'Forbidden' });
+      return;
+    }
+
+    // Course-scoped organizations may only open students of their own course
+    // (or students who are members of the organization).
+    if (
+      actorOrg?.targetCourse &&
+      student.profile?.course !== actorOrg.targetCourse &&
+      !student.memberships.some((m) => m.orgId === actorOrg.id)
+    ) {
+      res.status(403).json({ error: "This student is outside your organization's course" });
       return;
     }
 
