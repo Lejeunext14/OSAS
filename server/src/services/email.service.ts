@@ -24,9 +24,14 @@ export interface SentEmail {
 const OUTBOX_LIMIT = 50;
 const outbox: SentEmail[] = [];
 
+/** Tests never send real mail, even when a key is present in the environment. */
+function isTestRun(): boolean {
+  return process.env.NODE_ENV === 'test' || Boolean(process.env.VITEST);
+}
+
 /** True when real delivery (Resend) is configured. */
 export function isEmailDeliveryConfigured(): boolean {
-  return Boolean(process.env.RESEND_API_KEY);
+  return Boolean(process.env.RESEND_API_KEY) && !isTestRun();
 }
 
 /** Test/dev hook: recently "sent" messages, newest last. */
@@ -90,11 +95,11 @@ export function buildPasswordResetEmail(payload: PasswordResetEmail): { subject:
 export async function sendPasswordResetEmail(payload: PasswordResetEmail): Promise<{ delivered: boolean }> {
   const { subject, text, html } = buildPasswordResetEmail(payload);
 
-  const apiKey = process.env.RESEND_API_KEY;
+  const apiKey = isEmailDeliveryConfigured() ? process.env.RESEND_API_KEY : undefined;
   const from = process.env.EMAIL_FROM || 'OMSCSync <onboarding@resend.dev>';
 
   if (!apiKey) {
-    console.warn(`[email:dev] RESEND_API_KEY is not set — reset code for ${payload.to} is ${payload.code}`);
+    console.warn(`[email:dev] email delivery disabled — reset code for ${payload.to} is ${payload.code}`);
     remember({ to: payload.to, subject, text, sentAt: new Date(), provider: 'console' });
     return { delivered: false };
   }

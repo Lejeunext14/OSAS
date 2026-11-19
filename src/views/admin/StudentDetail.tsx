@@ -18,7 +18,8 @@ import {
     Users,
     CalendarCheck,
     Building2,
-    Download
+    Download,
+    Mail
 } from "lucide-react";
 import { api, type ViolationRecord, type StudentAttendanceRecord, type StudentDetailResponse } from "../../services/api";
 import { Card, Badge, TextInput, Select } from "flowbite-react";
@@ -157,6 +158,7 @@ const StudentDetail: React.FC = () => {
                     profile: {
                         firstName: liveData.firstName || "",
                         lastName: liveData.lastName || "",
+                        email: liveData.email ?? null,
                         schoolId: liveData.studentId || liveData.loginId,
                         createdAt: liveData.createdAt,
                         course: liveData.course || "BSIT",
@@ -172,6 +174,7 @@ const StudentDetail: React.FC = () => {
                 setFormData({
                     firstName: liveData.firstName || "",
                     lastName: liveData.lastName || "",
+                    email: liveData.email || "",
                     schoolId: liveData.studentId || liveData.loginId,
                     course: liveData.course || "BSIT",
                     status: liveData.status || "ACTIVE",
@@ -268,6 +271,7 @@ const StudentDetail: React.FC = () => {
                 await api.students.update(student.id, {
                     firstName: formData.firstName,
                     lastName: formData.lastName,
+                    email: formData.email,
                     course: formData.course,
                     status: formData.status,
                     campus: formData.campus || undefined,
@@ -293,6 +297,7 @@ const StudentDetail: React.FC = () => {
                 ...student.profile,
                 firstName: formData.firstName,
                 lastName: formData.lastName,
+                email: formData.email,
                 course: formData.course,
                 status: formData.status,
                 schoolId: formData.schoolId,
@@ -613,6 +618,7 @@ const StudentDetail: React.FC = () => {
                             { label: "Year Level", value: formData.yearLevel || "—", icon: User, name: "yearLevel", type: "select", options: ["1st Year", "2nd Year", "3rd Year", "4th Year"] },
                             { label: "Section", value: formData.section || "—", icon: User, name: "section" },
                             { label: "Student Number", value: formData.schoolId || "—", icon: IdCard, name: "schoolId", readOnly: true },
+                            { label: "Account Email", value: formData.email || "—", icon: Mail, name: "email", type: "email" },
                             { label: "Account Created", value: student?.profile?.createdAt ? new Date(student.profile.createdAt).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' }) : "—", icon: CalendarIcon, name: "registrationDate", readOnly: true },
                             { label: "Status", value: statusLabel(formData.status), icon: Activity, name: "status", type: "select", options: ["ACTIVE", "DROPPED", "GRADUATED", "ON_LEAVE"] },
                         ].map((field, idx) => (
@@ -633,8 +639,10 @@ const StudentDetail: React.FC = () => {
                                     ) : (
                                         <TextInput 
                                             name={field.name} 
+                                            type={field.type === "email" ? "email" : "text"}
                                             value={field.value} 
                                             onChange={handleInputChange}
+                                            placeholder={field.name === "email" ? "student@omsc.edu.ph" : undefined}
                                             className="font-bold"
                                         />
                                     )

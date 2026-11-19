@@ -133,7 +133,7 @@ const OrgStudentDetail: React.FC = () => {
     const studentInfo = {
         firstName: detail.firstName || "",
         lastName: detail.lastName || "",
-        email: `${(detail.firstName || "").toLowerCase()}.${(detail.lastName || "").toLowerCase()}@omsc.edu.ph`,
+        email: detail.email || "—",
         schoolId: detail.studentId || detail.loginId || "",
         course: detail.course || "",
         department: detail.department || "N/A",

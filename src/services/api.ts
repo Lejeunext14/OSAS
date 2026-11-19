@@ -98,6 +98,7 @@ export interface StudentDetailResponse {
   createdAt?: string;
   firstName?: string;
   lastName?: string;
+  email?: string | null;
   course?: string;
   department?: string;
   year?: string;

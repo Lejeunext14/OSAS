@@ -351,6 +351,7 @@ studentsRouter.get('/:id', authenticateToken, async (req: Request, res: Response
       createdAt: student.createdAt.toISOString(),
       firstName: student.profile?.firstName,
       lastName: student.profile?.lastName,
+      email: student.profile?.email ?? null,
       course: student.profile?.course,
       department: student.profile?.department,
       year: student.profile?.yearLevel,
@@ -782,6 +783,7 @@ studentsRouter.put(
       const {
         firstName,
         lastName,
+        email,
         course,
         department,
         yearLevel,
@@ -812,6 +814,26 @@ studentsRouter.put(
         return;
       }
 
+      // Email is the password-reset channel, so it must be a valid, unique address.
+      let nextEmail: string | null | undefined;
+      if (email !== undefined) {
+        const normalizedEmail = String(email ?? '').trim().toLowerCase();
+        if (!normalizedEmail) {
+          nextEmail = null;
+        } else {
+          if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedEmail)) {
+            res.status(400).json({ error: 'Enter a valid email address' });
+            return;
+          }
+          const emailOwner = await prisma.profile.findUnique({ where: { email: normalizedEmail } });
+          if (emailOwner && emailOwner.id !== current.profile.id) {
+            res.status(409).json({ error: 'That email is already linked to another account' });
+            return;
+          }
+          nextEmail = normalizedEmail;
+        }
+      }
+
       // Check if course changed or year/section changed to add to academic history
       const currentHistory = (current.profile.academicHistory as Prisma.JsonArray) || [];
       const historySnapshot = {
@@ -828,6 +850,7 @@ studentsRouter.put(
         data: {
           firstName: firstName !== undefined ? firstName : current.profile.firstName,
           lastName: lastName !== undefined ? lastName : current.profile.lastName,
+          email: nextEmail !== undefined ? nextEmail : current.profile.email,
           course: course !== undefined ? course : current.profile.course,
           department: department !== undefined ? department : current.profile.department,
           yearLevel: yearLevel !== undefined ? yearLevel : current.profile.yearLevel,

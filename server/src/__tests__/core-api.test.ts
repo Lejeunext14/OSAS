@@ -546,6 +546,34 @@ describe('Students API', () => {
     expect(JSON.stringify(audit?.payloadDelta)).not.toContain('password');
   });
 
+  it('lets an admin bind a reset email, and rejects invalid or duplicate addresses', async () => {
+    const bound = await request(app)
+      .put(`/api/v1/students/${ENROLLED_ID}`)
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({ email: 'Enrollee.Tester@OMSC.edu.ph' });
+    expect(bound.status).toBe(200);
+    expect(bound.body.email).toBe('enrollee.tester@omsc.edu.ph');
+
+    const duplicate = await request(app)
+      .put(`/api/v1/students/${ENROLLED_ID}`)
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({ email: '903111222@omsc.edu.ph' });
+    expect(duplicate.status).toBe(409);
+
+    const invalid = await request(app)
+      .put(`/api/v1/students/${ENROLLED_ID}`)
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({ email: 'not-an-email' });
+    expect(invalid.status).toBe(400);
+
+    const cleared = await request(app)
+      .put(`/api/v1/students/${ENROLLED_ID}`)
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({ email: '' });
+    expect(cleared.status).toBe(200);
+    expect(cleared.body.email).toBeNull();
+  });
+
   it('rejects a short reset password (400)', async () => {
     const res = await request(app)
       .put(`/api/v1/students/${ENROLLED_ID}`)

@@ -3,6 +3,7 @@ export type UserRole = "Student" | "Organization" | "Admin" | "SuperAdmin";
 export interface UserProfile {
 	firstName?: string;
 	lastName?: string;
+	email?: string | null;
 	orgName?: string;
 	orgCode?: string;
 	orgId?: string;
