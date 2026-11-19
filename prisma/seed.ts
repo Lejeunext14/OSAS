@@ -62,6 +62,9 @@ async function main() {
     { code: 'req_jfms', name: 'JFMS Clearance', category: ReqCategory.DEPARTMENTAL, targetCourse: 'BSBA-FM', orderIndex: 11 },
     { code: 'req_oeas', name: 'OEAS Clearance', category: ReqCategory.DEPARTMENTAL, targetCourse: 'BSOA', orderIndex: 11 },
     { code: 'req_biz_club', name: 'Business Club Receipt', category: ReqCategory.DEPARTMENTAL, targetCourse: 'BSBA-OM', orderIndex: 12 },
+
+    // Graduating-only: claimed after clearance is complete
+    { code: 'req_yearbook', name: 'Yearbook / Graduation Pictorial Claim', category: ReqCategory.ADMINISTRATIVE, targetStatus: StudentStatus.GRADUATED, orderIndex: 13 },
   ];
 
   const createdReqs: Record<string, string> = {};

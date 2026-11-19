@@ -64,7 +64,7 @@ export interface StudentListItem {
    status: string;
    isActive?: boolean;
    progress: number;
-   overallStatus: string;
+   overallStatus: 'CLEARED' | 'IN_PROGRESS' | 'NEEDS_ATTENTION';
    statusNote?: string;
    isFullyCleared?: boolean;
    totalRequirements: number;
@@ -114,7 +114,7 @@ export interface StudentDetailResponse {
     department: string;
   }>;
   progress: number;
-  overallStatus: string;
+  overallStatus: 'CLEARED' | 'IN_PROGRESS' | 'NEEDS_ATTENTION';
   statusNote?: string;
   isFullyCleared?: boolean;
   requirements: Array<{
@@ -216,6 +216,7 @@ export interface RequirementDefinitionItem {
   description?: string | null;
   category: 'ADMINISTRATIVE' | 'DEPARTMENTAL' | 'ORGANIZATION';
   targetCourse: string | null;
+  targetStatus: 'ACTIVE' | 'DROPPED' | 'GRADUATED' | 'ON_LEAVE' | null;
   isMandatory: boolean;
   orderIndex: number;
   orgId: string | null;
@@ -260,6 +261,7 @@ export interface CreateRequirementDefinitionPayload {
   description?: string | null;
   category?: 'ADMINISTRATIVE' | 'DEPARTMENTAL' | 'ORGANIZATION';
   targetCourse?: string | null;
+  targetStatus?: 'ACTIVE' | 'DROPPED' | 'GRADUATED' | 'ON_LEAVE' | null;
   isMandatory?: boolean;
 }
 
@@ -268,6 +270,7 @@ export interface UpdateRequirementDefinitionPayload {
   description?: string | null;
   category?: 'ADMINISTRATIVE' | 'DEPARTMENTAL' | 'ORGANIZATION';
   targetCourse?: string | null;
+  targetStatus?: 'ACTIVE' | 'DROPPED' | 'GRADUATED' | 'ON_LEAVE' | null;
   isMandatory?: boolean;
   orderIndex?: number;
 }

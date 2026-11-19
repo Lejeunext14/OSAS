@@ -24,6 +24,7 @@ export const AdminRequirementModal: React.FC<AdminRequirementModalProps> = ({
 		name: "",
 		category: 'ADMINISTRATIVE' as 'ADMINISTRATIVE' | 'DEPARTMENTAL' | 'ORGANIZATION',
 		targetCourse: "ALL",
+		targetStatus: "ALL",
 		description: "",
 		isMandatory: true,
 	});
@@ -38,6 +39,7 @@ export const AdminRequirementModal: React.FC<AdminRequirementModalProps> = ({
 							name: editingRequirement.name,
 							category: editingRequirement.category as 'ADMINISTRATIVE' | 'DEPARTMENTAL' | 'ORGANIZATION',
 							targetCourse: editingRequirement.targetCourse || "ALL",
+							targetStatus: editingRequirement.targetStatus || "ALL",
 							description: editingRequirement.description || "",
 							isMandatory: editingRequirement.isMandatory !== false,
 						}
@@ -45,6 +47,7 @@ export const AdminRequirementModal: React.FC<AdminRequirementModalProps> = ({
 							name: "",
 							category: 'ADMINISTRATIVE',
 							targetCourse: "ALL",
+							targetStatus: "ALL",
 							description: "",
 							isMandatory: true,
 						}
@@ -68,6 +71,7 @@ export const AdminRequirementModal: React.FC<AdminRequirementModalProps> = ({
 				name: trimmedName,
 				category: form.category,
 				targetCourse: form.targetCourse === "ALL" ? null : form.targetCourse,
+				targetStatus: form.targetStatus === "ALL" ? null : (form.targetStatus as 'ACTIVE' | 'DROPPED' | 'GRADUATED' | 'ON_LEAVE'),
 				description: form.description.trim() || null,
 				isMandatory: form.isMandatory,
 			});
@@ -136,6 +140,22 @@ export const AdminRequirementModal: React.FC<AdminRequirementModalProps> = ({
 							))}
 						</Select>
 					</div>
+				</div>
+
+				<div className="space-y-2">
+					<Label className="text-xs font-bold uppercase tracking-wider text-gray-700 dark:text-gray-300">
+						Applicable Student Status
+					</Label>
+					<Select
+						value={form.targetStatus}
+						onChange={(e) => setForm((prev) => ({ ...prev, targetStatus: e.target.value }))}
+					>
+						<option value="ALL">All Students</option>
+						<option value="ACTIVE">Active</option>
+						<option value="GRADUATED">Graduated / Alumni (e.g. yearbook claim)</option>
+						<option value="ON_LEAVE">On Leave</option>
+						<option value="DROPPED">Dropped</option>
+					</Select>
 				</div>
 
 				<div className="space-y-2">

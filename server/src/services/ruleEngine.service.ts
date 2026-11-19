@@ -1,5 +1,5 @@
 import { prisma } from '../lib/prisma.js';
-import { Prisma, ReqStatus, ViolationSeverity, ViolationStatus, GoodMoralStatus } from '@prisma/client';
+import { Prisma, ReqStatus, StudentStatus, ViolationSeverity, ViolationStatus, GoodMoralStatus } from '@prisma/client';
 
 export interface ClearanceEvaluation {
   totalRequirements: number;
@@ -54,12 +54,15 @@ export class RuleEngineService {
   }
 
   /**
-   * Get all global requirement definitions applicable to a course (including course-specific and general)
+   * Get all global requirement definitions applicable to a course (including course-specific and general).
+   * Status-scoped definitions (e.g. the GRADUATED-only yearbook claim) are excluded here and
+   * are bound by syncStatusRequirements instead.
    */
   static async getRequiredDefinitionsForCourse(course: string, db: Prisma.TransactionClient | typeof prisma = prisma) {
     return db.requirementDefinition.findMany({
       where: {
         orgId: null,
+        targetStatus: null,
         OR: [
           { targetCourse: null },
           { targetCourse: course },
@@ -98,6 +101,55 @@ export class RuleEngineService {
       })),
       skipDuplicates: true,
     });
+  }
+
+  /**
+   * Binds requirement definitions that only apply to a specific student status
+   * (e.g. the yearbook / graduation pictorial claim for GRADUATED students) and
+   * drops still-unverified assignments that no longer match the student's status.
+   * Returns the number of newly created student requirement rows.
+   */
+  static async syncStatusRequirements(
+    studentId: string,
+    status: StudentStatus,
+    termId: string,
+    db: Prisma.TransactionClient | typeof prisma = prisma
+  ): Promise<number> {
+    const statusDefs = await db.requirementDefinition.findMany({
+      where: { orgId: null, targetStatus: { not: null } },
+      select: { id: true, targetStatus: true },
+    });
+    if (statusDefs.length === 0) return 0;
+
+    const applicableIds = statusDefs.filter((d) => d.targetStatus === status).map((d) => d.id);
+    const staleIds = statusDefs.filter((d) => d.targetStatus !== status).map((d) => d.id);
+
+    let created = 0;
+    if (applicableIds.length > 0) {
+      const result = await db.studentRequirement.createMany({
+        data: applicableIds.map((requirementId) => ({
+          studentId,
+          requirementId,
+          termId,
+          status: ReqStatus.PENDING,
+        })),
+        skipDuplicates: true,
+      });
+      created = result.count;
+    }
+
+    if (staleIds.length > 0) {
+      await db.studentRequirement.deleteMany({
+        where: {
+          studentId,
+          termId,
+          requirementId: { in: staleIds },
+          status: ReqStatus.PENDING,
+        },
+      });
+    }
+
+    return created;
   }
 
   /**

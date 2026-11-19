@@ -22,6 +22,7 @@ interface RequirementDefinitionModalProps {
     description?: string | null;
     category: ReqCategory;
     targetCourse?: string | null;
+    targetStatus?: 'ACTIVE' | 'DROPPED' | 'GRADUATED' | 'ON_LEAVE' | null;
     isMandatory: boolean;
   }) => void;
   editing?: RequirementDefinitionItem | null;
@@ -40,6 +41,7 @@ const RequirementDefinitionModal: React.FC<RequirementDefinitionModalProps> = ({
     description: "",
     category: "ADMINISTRATIVE" as ReqCategory,
     targetCourse: "",
+    targetStatus: "",
     isMandatory: true,
   });
 
@@ -53,6 +55,7 @@ const RequirementDefinitionModal: React.FC<RequirementDefinitionModalProps> = ({
             description: editing.description ?? "",
             category: editing.category as ReqCategory,
             targetCourse: editing.targetCourse ?? "",
+            targetStatus: editing.targetStatus ?? "",
             isMandatory: editing.isMandatory,
           }
         : {
@@ -60,6 +63,7 @@ const RequirementDefinitionModal: React.FC<RequirementDefinitionModalProps> = ({
             description: "",
             category: "ADMINISTRATIVE",
             targetCourse: "",
+            targetStatus: "",
             isMandatory: true,
           }
     );
@@ -73,6 +77,7 @@ const RequirementDefinitionModal: React.FC<RequirementDefinitionModalProps> = ({
       description: form.description.trim() || null,
       category: form.category,
       targetCourse: form.targetCourse || null,
+      targetStatus: (form.targetStatus || null) as 'ACTIVE' | 'DROPPED' | 'GRADUATED' | 'ON_LEAVE' | null,
       isMandatory: form.isMandatory,
     });
   };
@@ -143,6 +148,21 @@ const RequirementDefinitionModal: React.FC<RequirementDefinitionModalProps> = ({
                   {course}
                 </option>
               ))}
+            </select>
+          </div>
+
+          <div className="space-y-3">
+            <Label className={labelClass}>Target Student Status</Label>
+            <select
+              value={form.targetStatus}
+              onChange={(e) => setForm({ ...form, targetStatus: e.target.value })}
+              className={selectClass}
+            >
+              <option value="">All Statuses</option>
+              <option value="ACTIVE">Active</option>
+              <option value="GRADUATED">Graduated / Alumni</option>
+              <option value="ON_LEAVE">On Leave</option>
+              <option value="DROPPED">Dropped</option>
             </select>
           </div>
 

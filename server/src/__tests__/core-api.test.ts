@@ -149,23 +149,29 @@ describe('Authentication', () => {
     expect(res.status).toBe(401);
   });
 
-  it('rejects login for a deactivated account (401)', async () => {
+  it('rejects login for a deactivated account (403, pending ID verification)', async () => {
     await prisma.user.create({
       data: { loginId: DEACTIVATED_ID, passwordHash: 'password123', role: 'STUDENT', isActive: false },
     });
     const res = await request(app).post('/api/v1/auth/login').send({ loginId: DEACTIVATED_ID, password: 'password123' });
-    expect(res.status).toBe(401);
+    expect(res.status).toBe(403);
+    expect(res.body.isPendingVerification).toBe(true);
   });
 
+  // Each login rotates activeSessionId, so /auth/me (which enforces the single-session
+  // rule) must be called with a token minted right before the request, not the
+  // beforeAll token that the login tests above have already superseded.
   it('returns the current user profile from /auth/me', async () => {
-    const res = await request(app).get('/api/v1/auth/me').set('Authorization', `Bearer ${studentToken}`);
+    const token = await loginAs(SEED_STUDENT_1, 'password123');
+    const res = await request(app).get('/api/v1/auth/me').set('Authorization', `Bearer ${token}`);
     expect(res.status).toBe(200);
     expect(res.body.role).toBe('Student');
     expect(res.body.profile.schoolId).toBe(SEED_STUDENT_1);
   });
 
   it('returns org metadata (orgCode, orgId) from /auth/me for an organization account', async () => {
-    const res = await request(app).get('/api/v1/auth/me').set('Authorization', `Bearer ${orgToken}`);
+    const token = await loginAs('ORG-PADC', 'padc123');
+    const res = await request(app).get('/api/v1/auth/me').set('Authorization', `Bearer ${token}`);
     expect(res.status).toBe(200);
     expect(res.body.role).toBe('Organization');
     expect(res.body.profile.orgName).toContain('Android');
@@ -235,7 +241,7 @@ describe('Students API', () => {
     expect(alex).toBeTruthy();
     expect(alex!.course).toBe('BSIT');
     expect(alex!.progress).toBe(100);
-    expect(alex!.overallStatus).toBe('Completed');
+    expect(alex!.overallStatus).toBe('CLEARED');
   });
 
   it('supports course + search filters', async () => {
@@ -1598,12 +1604,13 @@ describe('Calendar API', () => {
     const res = await request(app).get('/api/v1/calendar').set('Authorization', `Bearer ${studentToken}`);
     expect(res.status).toBe(200);
     const body = res.body as Array<{ title: string; type: string }>;
-    // SEED_STUDENT_1 is not an active member of PADC in the seed fixture,
-    // so they see campus-wide MANDATORY + ADMINISTRATIVE events and not PADC Workshop
-    expect(body.length).toBe(2);
+    // Students see campus-wide events (General Assembly, Requirements Deadline) plus
+    // ORGANIZATION events from orgs targeting their course — SEED_STUDENT_1 is BSIT and
+    // PADC targets BSIT, so PADC Workshop is included even without an explicit membership.
+    expect(body.length).toBe(3);
     expect(body.some((e) => e.title === 'General Assembly')).toBe(true);
-    expect(body.some((e) => e.title === 'PADC Workshop')).toBe(false);
-    expect(body.every((e) => e.type !== 'ORGANIZATION')).toBe(true);
+    expect(body.some((e) => e.title === 'PADC Workshop')).toBe(true);
+    expect(body.some((e) => e.type === 'ORGANIZATION')).toBe(true);
   });
 
   it('allows a student to view organization events for their active memberships', async () => {

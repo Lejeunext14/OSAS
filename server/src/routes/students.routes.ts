@@ -162,7 +162,7 @@ studentsRouter.get(
          const clearedReqs = st.requirements.filter((r) => r.status === ReqStatus.CLEARED).length;
          const progress = totalReqs > 0 ? Math.round((clearedReqs / totalReqs) * 100) : 0;
          const isFullyCleared = totalReqs > 0 && clearedReqs === totalReqs;
-         const overallStatus = isFullyCleared ? 'For signing of clearance' : progress > 50 ? 'Partially Cleared' : 'Not Cleared';
+         const overallStatus = isFullyCleared ? 'CLEARED' : progress < 40 ? 'NEEDS_ATTENTION' : 'IN_PROGRESS';
          const statusNote = isFullyCleared
            ? 'All requirements completed — For signing of clearance'
            : `${clearedReqs} of ${totalReqs} requirements cleared (${totalReqs - clearedReqs} remaining)`;
@@ -315,6 +315,26 @@ studentsRouter.get('/:id', authenticateToken, async (req: Request, res: Response
       return;
     }
 
+    // Status-scoped requirements (e.g. the yearbook claim for GRADUATED students)
+    if (targetTerm && student.profile?.status) {
+      try {
+        const created = await RuleEngineService.syncStatusRequirements(
+          student.id,
+          student.profile.status,
+          targetTerm.id
+        );
+        if (created > 0) {
+          student.requirements = await prisma.studentRequirement.findMany({
+            where: { studentId: student.id, termId: targetTerm.id },
+            include: { requirement: true, verifiedBy: { include: { profile: true } } },
+            orderBy: { requirement: { orderIndex: 'asc' } },
+          });
+        }
+      } catch (error) {
+        console.error('Status requirement sync skipped:', error);
+      }
+    }
+
     const totalReqs = student.requirements.length;
     const clearedReqs = student.requirements.filter((r) => r.status === ReqStatus.CLEARED).length;
     const progress = totalReqs > 0 ? Math.round((clearedReqs / totalReqs) * 100) : 0;
@@ -322,7 +342,7 @@ studentsRouter.get('/:id', authenticateToken, async (req: Request, res: Response
     const statusNote = isFullyCleared
       ? 'All requirements completed — For signing of clearance'
       : `${clearedReqs} of ${totalReqs} requirements cleared (${totalReqs - clearedReqs} remaining)`;
-    const overallStatus = isFullyCleared ? 'For signing of clearance' : 'PENDING';
+    const overallStatus = isFullyCleared ? 'CLEARED' : progress < 40 ? 'NEEDS_ATTENTION' : 'IN_PROGRESS';
 
     res.json({
       id: student.id,
@@ -828,6 +848,11 @@ studentsRouter.put(
           await RuleEngineService.removeStaleOrgMemberships(current.id, current.profile.course, course);
         }
         await RuleEngineService.syncDefaultOrgMemberships(current.id, course, activeTerm.id);
+      }
+
+      // Keep status-scoped requirements (e.g. yearbook claim) in step with the new status
+      if (activeTerm) {
+        await RuleEngineService.syncStatusRequirements(current.id, updatedProfile.status, activeTerm.id);
       }
 
       if (password !== undefined && password !== null) {

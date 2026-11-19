@@ -218,6 +218,7 @@ model RequirementDefinition {
   description  String?              @db.Text
   category     ReqCategory
   targetCourse String?              // BSIT, BEEd, etc. (null if applicable universally)
+  targetStatus StudentStatus?       // e.g. GRADUATED (null if applicable regardless of status)
   isMandatory  Boolean              @default(true)
   orderIndex   Int                  @default(0)
 

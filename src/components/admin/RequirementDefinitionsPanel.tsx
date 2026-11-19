@@ -59,6 +59,7 @@ const RequirementDefinitionsPanel: React.FC<RequirementDefinitionsPanelProps> = 
 		description?: string | null;
 		category: ReqCategory;
 		targetCourse?: string | null;
+		targetStatus?: 'ACTIVE' | 'DROPPED' | 'GRADUATED' | 'ON_LEAVE' | null;
 		isMandatory: boolean;
 	}) => {
 		setSaving(true);
@@ -176,6 +177,7 @@ const RequirementDefinitionsPanel: React.FC<RequirementDefinitionsPanelProps> = 
 									<th className="px-4 py-5 text-[10px] font-black uppercase tracking-widest text-gray-400">Category</th>
 									<th className="px-4 py-5 text-[10px] font-black uppercase tracking-widest text-gray-400">Scope</th>
 									<th className="px-4 py-5 text-[10px] font-black uppercase tracking-widest text-gray-400">Target Course</th>
+									<th className="px-4 py-5 text-[10px] font-black uppercase tracking-widest text-gray-400">Target Status</th>
 									<th className="px-4 py-5 text-[10px] font-black uppercase tracking-widest text-gray-400">Mandatory</th>
 									<th className="px-10 py-5 text-[10px] font-black uppercase tracking-widest text-gray-400 text-right">Actions</th>
 								</tr>
@@ -214,6 +216,13 @@ const RequirementDefinitionsPanel: React.FC<RequirementDefinitionsPanelProps> = 
 										</td>
 										<td className="px-4 py-6 text-xs font-bold text-gray-500 dark:text-gray-400">
 											{req.targetCourse ?? "All"}
+										</td>
+										<td className="px-4 py-6 text-xs font-bold text-gray-500 dark:text-gray-400">
+											{req.targetStatus ? (
+												<span className="inline-flex items-center rounded-lg bg-amber-50 dark:bg-amber-900/20 px-2.5 py-1 text-[9px] font-black uppercase tracking-widest text-amber-600 dark:text-amber-400 border border-amber-100 dark:border-amber-900/30">
+													{req.targetStatus}
+												</span>
+											) : "All"}
 										</td>
 										<td className="px-4 py-6">
 											{req.isMandatory ? (
