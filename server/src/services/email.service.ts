@@ -24,6 +24,11 @@ export interface SentEmail {
 const OUTBOX_LIMIT = 50;
 const outbox: SentEmail[] = [];
 
+/** True when real delivery (Resend) is configured. */
+export function isEmailDeliveryConfigured(): boolean {
+  return Boolean(process.env.RESEND_API_KEY);
+}
+
 /** Test/dev hook: recently "sent" messages, newest last. */
 export function __getEmailOutbox(): SentEmail[] {
   return outbox;

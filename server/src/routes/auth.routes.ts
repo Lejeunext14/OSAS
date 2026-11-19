@@ -5,7 +5,7 @@ import { UserRole, StudentStatus } from '@prisma/client';
 import { prisma } from '../lib/prisma.js';
 import { authenticateToken } from '../middleware/auth.middleware.js';
 import { RuleEngineService, KNOWN_COURSES } from '../services/ruleEngine.service.js';
-import { sendPasswordResetEmail } from '../services/email.service.js';
+import { isEmailDeliveryConfigured, sendPasswordResetEmail } from '../services/email.service.js';
 
 export const authRouter = Router();
 const JWT_SECRET = process.env.JWT_SECRET || 'omscsync-jwt-secret-key-2026';
@@ -325,6 +325,12 @@ authRouter.put('/password', authenticateToken, async (req: Request, res: Respons
 // POST /api/v1/auth/forgot-password (Public: email a 6-digit reset code to the account email)
 authRouter.post('/forgot-password', async (req: Request, res: Response) => {
   try {
+    // Delivering codes needs a provider; outside dev, refuse instead of promising an email.
+    if (process.env.NODE_ENV === 'production' && !isEmailDeliveryConfigured()) {
+      res.status(503).json({ error: 'Password reset by email is temporarily unavailable. Please contact SAS.' });
+      return;
+    }
+
     const email = normalizeEmail(req.body?.email);
     if (!email) {
       res.status(400).json({ error: 'Your account email is required' });
