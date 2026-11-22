@@ -14,6 +14,7 @@ import { violationsRouter } from './routes/violations.routes.js';
 import { documentsRouter } from './routes/documents.routes.js';
 import { settingsRouter } from './routes/settings.routes.js';
 import { guidelinesRouter } from './routes/guidelines.routes.js';
+import { securityRouter } from './routes/security.routes.js';
 
 dotenv.config();
 
@@ -30,6 +31,8 @@ export const app = express();
 
 app.use(cors(resolveCorsOptions()));
 app.use(express.json({ limit: '50mb' }));
+// Browsers post CSP reports with their own content types and tiny bodies.
+app.use(express.json({ type: ['application/csp-report', 'application/reports+json'], limit: '100kb' }));
 app.use(express.urlencoded({ extended: true, limit: '50mb' }));
 
 // API Routes
@@ -45,6 +48,7 @@ app.use('/api/v1/violations', violationsRouter);
 app.use('/api/v1/documents', documentsRouter);
 app.use('/api/v1/settings', settingsRouter);
 app.use('/api/v1/guidelines', guidelinesRouter);
+app.use('/api/v1/security', securityRouter);
 
 // Healthcheck
 app.get('/health', (req, res) => {
