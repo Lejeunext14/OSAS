@@ -355,6 +355,21 @@ export interface UpdateViolationPayload {
   isResolved?: boolean;
 }
 
+export interface CspViolationReport {
+  id: string;
+  directive: string | null;
+  blockedUri: string | null;
+  documentUri: string | null;
+  sourceFile: string | null;
+  userAgent: string | null;
+  createdAt: string;
+}
+
+export interface CspViolationListResponse {
+  items: CspViolationReport[];
+  total: number;
+}
+
 export interface ReportsSummaryResponse {
   totalStudents: number;
   completedCount: number;
@@ -1448,6 +1463,13 @@ class ApiClient {
 
     download: (id: string, fallbackName = 'guideline.pdf'): Promise<void> => {
       return this.downloadBinary(`/guidelines/${id}/download`, fallbackName);
+    },
+  };
+
+  // Security
+  security = {
+    getCspViolations: async (): Promise<CspViolationListResponse> => {
+      return this.request<CspViolationListResponse>('/security/csp-violations');
     },
   };
 

@@ -322,6 +322,19 @@ model AuditLog {
   @@map("audit_logs")
 }
 
+model CspViolation {
+  id          String   @id @default(uuid())
+  directive   String?
+  blockedUri  String?
+  documentUri String?
+  sourceFile  String?
+  userAgent   String?
+  createdAt   DateTime @default(now())
+
+  @@index([createdAt])
+  @@map("csp_violations")
+}
+
 model BackupRecord {
   id        String       @id @default(uuid())
   filename  String

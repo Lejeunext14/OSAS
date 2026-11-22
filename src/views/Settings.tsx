@@ -30,6 +30,7 @@ import { useToast } from '../context/ToastContext';
 import { api, type AcademicTermRecord, type RequirementDefinitionItem, type CreateRequirementDefinitionPayload } from '../services/api';
 import CustomModal from '../components/shared/CustomModal';
 import AdminRequirementModal from '../components/admin/AdminRequirementModal';
+import CspViolationsPanel from '../components/admin/CspViolationsPanel';
 import { pushNotifications } from '../services/pushNotification.service';
 
 
@@ -1107,6 +1108,8 @@ const Settings: React.FC = () => {
                   </button>
                 </div>
               </Card>
+
+              {isAdmin ? <CspViolationsPanel /> : null}
             </div>
           </div>
         );
