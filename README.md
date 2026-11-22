@@ -60,6 +60,27 @@ npm run build
 
 ---
 
+## 🔒 Deployment & Security Headers
+
+The frontend and API deploy to Vercel. Security headers are configured once in
+[`vercel.json`](./vercel.json) and apply to every route (SPA and `/api/*`):
+`Content-Security-Policy`, `X-Frame-Options`, `X-Content-Type-Options`,
+`Referrer-Policy` and `Permissions-Policy`.
+
+CSP violations are posted by the browser to `/api/v1/security/csp-report`
+(`report-to` + legacy `report-uri`), stored in `csp_violations`, and listed for
+admins under **Settings → Security → CSP Violations**.
+
+**HSTS:** `Strict-Transport-Security: max-age=63072000; includeSubDomains; preload`
+is already sent by Vercel, so it is intentionally not duplicated in `vercel.json`.
+The `preload` directive only takes effect after the domain is accepted into the
+[Chrome HSTS preload list](https://hstspreload.org/). Submit `*.vercel.app`
+domains only if you control the apex domain; for a custom domain, submit that
+domain at <https://hstspreload.org/> and keep `includeSubDomains; preload` set.
+Removal from the list takes months, so add it deliberately.
+
+---
+
 ## 🧪 Testing
 
 Tests are located in [`server/src/__tests__/`](./server/src/__tests__/) and use **Vitest** (with a global Neon test-branch DB via `.env.test`). Load testing uses **k6**.
