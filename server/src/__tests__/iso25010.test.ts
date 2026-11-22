@@ -162,7 +162,7 @@ describe('ISO/IEC 25010: Characteristic 3 — Compatibility', () => {
 
     expect(res.status).toBe(200);
     expect(res.headers['content-type']).toContain('officedocument.spreadsheetml.sheet');
-    expect(res.headers['content-disposition']).toMatch(/omsc-ssg-/);
+    expect(res.headers['content-disposition']).toMatch(/osas-ssg-/);
 
     const wb = new ExcelJS.Workbook();
     const workbook = await wb.xlsx.load(res.body as never);
