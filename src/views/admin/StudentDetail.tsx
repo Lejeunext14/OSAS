@@ -137,7 +137,7 @@ const StudentDetail: React.FC = () => {
 
     useEffect(() => {
         document.title = 'Student Profile | OSAS';
-        return () => { document.title = 'OSAS — OMSC Student Affairs and Services'; };
+        return () => { document.title = 'OSAS — OMSU Student Affairs and Services'; };
     }, []);
 
     useEffect(() => {

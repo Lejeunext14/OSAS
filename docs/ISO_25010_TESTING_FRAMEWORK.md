@@ -1,7 +1,7 @@
 # ISO/IEC 25010 Software Quality Testing Framework — OSAS
 
 > **Standard:** ISO/IEC 25010:2011 — *Systems and software engineering — Systems and software Quality Requirements and Evaluation (SQuaRE) — System and software quality models*  
-> **Application:** OSAS (OMSC Student Affairs and Services)  
+> **Application:** OSAS (OMSU Student Affairs and Services)  
 > **Target Audience:** Capstone Evaluation Panel, QA Engineers, Core Contributors, SAS/Registrar Stakeholders  
 > **Test Runner Ecosystem:** Vitest (API & Unit), Playwright (E2E & UI), k6/Artillery (Performance & Load)
 
@@ -211,7 +211,7 @@ Compatibility ensures OSAS performs its functions while sharing hardware/softwar
 
 #### Sub-Characteristics & Metrics
 1. **Co-existence:** Runs without collision alongside other services in shared Linux / Node / Cloud environments.
-2. **Interoperability:** Excel reports match official OMSC Registrar and SAS spreadsheet schemas (column headers, data formatting).
+2. **Interoperability:** Excel reports match official OMSU Registrar and SAS spreadsheet schemas (column headers, data formatting).
 
 #### Test Implementation (`server/src/__tests__/iso25010-compatibility.test.ts`)
 ```typescript

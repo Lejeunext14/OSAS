@@ -229,7 +229,7 @@ const AuthLayout: React.FC = () => {
               <Menu size={20} />
             </button>
             <div className="flex items-center gap-2">
-              <img src="/logo.png" alt="OMSC" className="h-6 w-6 rounded-full" />
+              <img src="/logo.png" alt="OMSU" className="h-6 w-6 rounded-full" />
               <span className="font-extrabold text-sm tracking-tight text-gray-900 dark:text-gray-100">
                 O<span className="text-primary-900 dark:text-primary-400">SAS</span>
               </span>
@@ -356,7 +356,7 @@ const AuthLayout: React.FC = () => {
               <a href="#" className="hover:underline font-medium text-primary-900 dark:text-primary-400">
                 OSAS
               </a>
-              . Occidental Mindoro State College.
+              . Occidental Mindoro State University.
             </span>
             <ul className="flex flex-wrap items-center justify-center md:justify-end gap-4 text-sm font-medium text-gray-500 dark:text-gray-400">
               <li>

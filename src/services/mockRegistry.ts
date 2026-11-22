@@ -70,7 +70,7 @@ export const USER_REGISTRY: User[] = [
             status: "Dropped",
             course: "BSIT",
             department: "College of Computer Studies",
-            bio: "Protecting the future of OMSC.",
+            bio: "Protecting the future of OMSU.",
             organizations: ["SSG"],
             campus: "Mamburao",
             year: "1st Year",

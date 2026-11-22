@@ -121,7 +121,7 @@ export const StudentSelfRegistrationModal: React.FC<StudentSelfRegistrationModal
 			show={show}
 			onClose={handleClose}
 			title={successData ? "Registration Awaiting Verification" : "Student Online Self-Registration"}
-			subtitle={successData ? "Action Required at Student Affairs Office" : "Occidental Mindoro State College Student Portal"}
+			subtitle={successData ? "Action Required at Student Affairs Office" : "Occidental Mindoro State University Student Portal"}
 			icon={successData ? CheckCircle2 : UserPlus}
 			maxWidth="max-w-2xl"
 		>

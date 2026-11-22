@@ -49,7 +49,7 @@ export function buildClearanceSlipPdf(data: ClearanceSlipData, generatedAt: Date
     doc.on('error', reject);
 
     // Header
-    doc.fontSize(20).fillColor('#0A2351').text('OMSC SYNC', { align: 'center' });
+    doc.fontSize(20).fillColor('#0A2351').text('OSAS', { align: 'center' });
     doc.fontSize(13).fillColor('#111827').text('Student Clearance Slip', { align: 'center' });
     doc.fontSize(9).fillColor('#6b7280').text(`Active Term: ${data.activeTerm}`, { align: 'center' });
     doc.moveDown(1.2);

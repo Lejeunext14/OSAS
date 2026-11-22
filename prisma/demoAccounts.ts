@@ -114,7 +114,7 @@ export const DEMO_STUDENTS: DemoStudent[] = [
     section: 'C',
     campus: 'Mamburao',
     status: StudentStatus.DROPPED,
-    bio: 'Protecting the future of OMSC.',
+    bio: 'Protecting the future of OMSU.',
     allCleared: false,
   },
   {

@@ -124,7 +124,7 @@ export async function buildSasWorkbook(summary: ComplianceSummary): Promise<Buff
   const wb = new ExcelJS.Workbook();
 
   const summarySheet = wb.addWorksheet('Summary');
-  summarySheet.addRow(['OMSC Student Clearance Report']);
+  summarySheet.addRow(['OMSU Student Clearance Report']);
   summarySheet.addRow(['Active Term', summary.activeTerm]);
   summarySheet.addRow(['Generated At', new Date().toISOString()]);
   summarySheet.addRow([]);
@@ -182,7 +182,7 @@ export async function buildFullReportWorkbook(
   const wb = new ExcelJS.Workbook();
 
   const summarySheet = wb.addWorksheet('Summary');
-  summarySheet.addRow(['OMSC Student Clearance Report']);
+  summarySheet.addRow(['OMSU Student Clearance Report']);
   summarySheet.addRow(['Active Term', ledgers.activeTerm]);
   summarySheet.addRow(['Generated At', new Date().toISOString()]);
   summarySheet.addRow([]);
@@ -321,7 +321,7 @@ export async function buildImportBatchWorkbook(batch: {
   const wb = new ExcelJS.Workbook();
 
   const metaSheet = wb.addWorksheet('Import Summary');
-  metaSheet.addRow(['OMSC Data Import']);
+  metaSheet.addRow(['OMSU Data Import']);
   metaSheet.addRow(['File Name', batch.fileName]);
   metaSheet.addRow(['Term', batch.term]);
   metaSheet.addRow(['Imported At', new Date().toISOString()]);

@@ -96,7 +96,7 @@ const Login: React.FC = () => {
 						O<span className="text-primary-900 dark:text-primary-400">SAS</span>
 					</h1>
 					<p className="text-sm text-gray-500 dark:text-gray-400 mt-1.5 font-medium">
-						OMSC Student Affairs and Services
+						OMSU Student Affairs and Services
 					</p>
 				</div>
 

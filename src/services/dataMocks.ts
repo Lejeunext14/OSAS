@@ -16,7 +16,7 @@ export const DASHBOARD_ACTIVITY = [
 	{
 		id: "act_002",
 		title: "Organization files updated",
-		detail: "OMSC Agora submitted updated officer information.",
+		detail: "OMSU Agora submitted updated officer information.",
 		time: "Today, 8:45 AM",
 		target: "/admin/organizations"
 	},

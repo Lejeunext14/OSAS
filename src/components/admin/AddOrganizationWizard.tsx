@@ -95,7 +95,7 @@ const AddOrganizationWizard: React.FC<AddOrganizationWizardProps> = ({ show, onC
 									<Building2 size={16} />
 								</div>
 								<TextInput 
-									placeholder="e.g. OMSC Agora" 
+									placeholder="e.g. OMSU Agora" 
 									required 
 									value={orgName}
 									onChange={(e) => setOrgName(e.target.value)}

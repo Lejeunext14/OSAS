@@ -1,6 +1,6 @@
 # OSAS
 
-**OMSC Student Affairs and Services — a web-based student affairs pre-processing, records validation and analytics system for Occidental Mindoro State College.**
+**OMSU Student Affairs and Services — a web-based student affairs pre-processing, records validation and analytics system for Occidental Mindoro State University.**
 
 OSAS is the working platform of the Student Affairs and Services (SAS) office. It replaces spreadsheet-and-counter workflows with one record per student: SAS staff import official enrollment data, define the requirements each student organization checks, validate submitted documents, and monitor clearance across programs, campuses and terms. Students sign in to see exactly what they still owe and upload proof, while organizations see only their own members. Every import, verification, adjustment and deletion is written to an audit trail.
 

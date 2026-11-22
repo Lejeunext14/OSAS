@@ -69,7 +69,7 @@ const LegalModal: React.FC<LegalModalProps> = ({ show, onClose, initialTab = "pr
                         <div className="space-y-6 text-sm text-gray-500 dark:text-gray-400 leading-relaxed">
                             <section className="space-y-3">
                                 <h4 className="font-black text-gray-900 dark:text-gray-100 uppercase tracking-tight">1. Acceptable Use</h4>
-                                <p>Users agree to use OSAS solely for legitimate academic and administrative purposes within Occidental Mindoro State College.</p>
+                                <p>Users agree to use OSAS solely for legitimate academic and administrative purposes within Occidental Mindoro State University.</p>
                             </section>
                             <section className="space-y-3">
                                 <h4 className="font-black text-gray-900 dark:text-gray-100 uppercase tracking-tight">2. Identity Integrity</h4>
