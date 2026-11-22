@@ -177,7 +177,7 @@ reportsRouter.get('/export', authenticateToken, requireRoles(UserRole.ADMIN), as
 
     const dateStamp = new Date().toISOString().slice(0, 10).replace(/-/g, '');
     res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
-    res.setHeader('Content-Disposition', `attachment; filename="omsc-sas-report-${dateStamp}.xlsx"`);
+    res.setHeader('Content-Disposition', `attachment; filename="osas-sas-report-${dateStamp}.xlsx"`);
     res.end(buffer);
   } catch (error) {
     console.error('Reports export error:', error);

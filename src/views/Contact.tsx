@@ -27,7 +27,7 @@ const Contact: React.FC = () => {
                             </div>
                             <div className="space-y-3">
                                 <Label className="text-[10px] font-black uppercase tracking-widest text-gray-400 ml-1">Institutional Email</Label>
-                                <TextInput type="email" placeholder="student@omsc.edu.ph" required className="[&>div>input]:rounded-2xl" />
+                                <TextInput type="email" placeholder="student@omsu.edu.ph" required className="[&>div>input]:rounded-2xl" />
                             </div>
                         </div>
                         <div className="space-y-3">

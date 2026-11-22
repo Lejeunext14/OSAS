@@ -118,7 +118,7 @@ export const ForgotPasswordModal: React.FC<ForgotPasswordModalProps> = ({ show, 
 							type="email"
 							value={email}
 							onChange={(e) => setEmail(e.target.value)}
-							placeholder="e.g. 903XXXXXX@omsc.edu.ph"
+							placeholder="e.g. 903XXXXXX@omsu.edu.ph"
 							className={inputClass}
 							autoComplete="email"
 						/>

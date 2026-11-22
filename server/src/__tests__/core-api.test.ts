@@ -1636,7 +1636,7 @@ describe('Reports Export API', () => {
       .set('Authorization', `Bearer ${adminToken}`);
     expect(res.status).toBe(200);
     expect(res.headers['content-type']).toContain('officedocument.spreadsheetml.sheet');
-    expect(res.headers['content-disposition']).toMatch(/attachment; filename="omsc-sas-report-\d{8}\.xlsx"/);
+    expect(res.headers['content-disposition']).toMatch(/attachment; filename="osas-sas-report-\d{8}\.xlsx"/);
 
     const buf = res.body as Buffer;
     expect(buf.toString('utf-8', 0, 2)).toBe('PK');
@@ -1696,7 +1696,7 @@ describe('Reports Export API', () => {
       .set('Authorization', `Bearer ${orgToken}`);
     expect(res.status).toBe(200);
     expect(res.headers['content-type']).toContain('officedocument.spreadsheetml.sheet');
-    expect(res.headers['content-disposition']).toMatch(/attachment; filename="omsc-padc-\d{8}\.xlsx"/);
+    expect(res.headers['content-disposition']).toMatch(/attachment; filename="osas-padc-\d{8}\.xlsx"/);
 
     const wb = new ExcelJS.Workbook();
     const workbook = await wb.xlsx.load(res.body as never);
@@ -1715,7 +1715,7 @@ describe('Reports Export API', () => {
       .get('/api/v1/organizations/SSG/clearance-checklist/export')
       .set('Authorization', `Bearer ${adminToken}`);
     expect(res.status).toBe(200);
-    expect(res.headers['content-disposition']).toMatch(/omsc-ssg-/);
+    expect(res.headers['content-disposition']).toMatch(/osas-ssg-/);
   });
 
   it('rejects a cross-org checklist export (403)', async () => {

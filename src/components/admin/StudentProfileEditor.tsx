@@ -98,7 +98,7 @@ const StudentProfileEditor: React.FC<StudentProfileEditorProps> = ({ student, sh
 						<p className="text-xs font-bold text-primary-900 dark:text-primary-400 uppercase tracking-widest">{student.profile.course}</p>
 						<div className="flex flex-wrap justify-center md:justify-start gap-4 mt-3">
 							<div className="flex items-center gap-2 text-[10px] font-bold text-gray-400 uppercase tracking-widest">
-								<Mail size={12} /> {student.profile.firstName?.toLowerCase()}@omsc.edu.ph
+								<Mail size={12} /> {student.profile.firstName?.toLowerCase()}@omsu.edu.ph
 							</div>
 							<div className="flex items-center gap-2 text-[10px] font-bold text-gray-400 uppercase tracking-widest">
 								<MapPin size={12} /> San Jose

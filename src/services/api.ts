@@ -1136,7 +1136,7 @@ class ApiClient {
 
     exportClearanceChecklist: async (id: string, params?: Record<string, string>): Promise<void> => {
       const query = params ? `?${new URLSearchParams(params).toString()}` : '';
-      return this.downloadBinary(`/organizations/${id}/clearance-checklist/export${query}`, 'omsc-checklist.xlsx');
+      return this.downloadBinary(`/organizations/${id}/clearance-checklist/export${query}`, 'osas-checklist.xlsx');
     },
 
     getOrgReportSummary: async (id: string): Promise<{ organization: string; orgCode: string; activeTerm: string; totalStudents: number; clearedCount: number; pendingCount: number; complianceRate: number }> => {
@@ -1461,7 +1461,7 @@ class ApiClient {
 
     exportXlsx: async (): Promise<void> => {
       const dateStamp = new Date().toISOString().slice(0, 10).replace(/-/g, '');
-      return this.downloadBinary('/reports/export', `omsc-sas-report-${dateStamp}.xlsx`);
+      return this.downloadBinary('/reports/export', `osas-sas-report-${dateStamp}.xlsx`);
     },
 
     getLedgers: async (): Promise<ReportLedgersResponse> => {

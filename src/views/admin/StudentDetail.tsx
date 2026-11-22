@@ -642,7 +642,7 @@ const StudentDetail: React.FC = () => {
                                             type={field.type === "email" ? "email" : "text"}
                                             value={field.value} 
                                             onChange={handleInputChange}
-                                            placeholder={field.name === "email" ? "student@omsc.edu.ph" : undefined}
+                                            placeholder={field.name === "email" ? "student@omsu.edu.ph" : undefined}
                                             className="font-bold"
                                         />
                                     )

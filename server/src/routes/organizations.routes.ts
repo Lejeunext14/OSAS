@@ -397,7 +397,7 @@ organizationsRouter.get(
 
       const dateStamp = new Date().toISOString().slice(0, 10).replace(/-/g, '');
       res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
-      res.setHeader('Content-Disposition', `attachment; filename="omsc-${payload.orgCode.toLowerCase()}-${dateStamp}.xlsx"`);
+      res.setHeader('Content-Disposition', `attachment; filename="osas-${payload.orgCode.toLowerCase()}-${dateStamp}.xlsx"`);
       res.end(buffer);
     } catch (error) {
       console.error('Export org clearance checklist error:', error);
