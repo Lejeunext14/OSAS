@@ -1,6 +1,7 @@
 import { Router, Request, Response } from 'express';
 import { authenticateToken, requireRoles } from '../middleware/auth.middleware.js';
-import { UserRole } from '@prisma/client';
+import { UserRole, ReqStatus } from '@prisma/client';
+import { prisma } from '../lib/prisma.js';
 import {
   computeComplianceSummary,
   computeClearanceAnalytics,
@@ -104,6 +105,116 @@ reportsRouter.get(
     } catch (error) {
       console.error('Reports ledgers error:', error);
       res.status(500).json({ error: 'Failed to load report ledgers' });
+    }
+  }
+);
+
+// DELETE /api/v1/reports/ledgers/memberships/:id - Admin removes an organization membership record
+reportsRouter.delete(
+  '/ledgers/memberships/:id',
+  authenticateToken,
+  requireRoles(UserRole.ADMIN),
+  async (req: Request, res: Response) => {
+    try {
+      const id = String(req.params.id);
+      const existing = await prisma.orgMembership.findUnique({ where: { id } });
+      if (!existing) {
+        res.status(404).json({ error: 'Membership record not found' });
+        return;
+      }
+
+      await prisma.orgMembership.delete({ where: { id } });
+
+      await prisma.auditLog.create({
+        data: {
+          actorId: req.user?.userId,
+          action: 'MEMBERSHIP_DELETE',
+          targetEntity: 'OrgMembership',
+          targetId: id,
+          payloadDelta: { orgId: existing.orgId, userId: existing.userId },
+        },
+      });
+
+      res.json({ message: 'Membership record deleted', id });
+    } catch (error) {
+      console.error('Membership delete error:', error);
+      res.status(500).json({ error: 'Failed to delete membership record' });
+    }
+  }
+);
+
+// DELETE /api/v1/reports/ledgers/submissions/:id - Admin removes a submitted proof document
+// from a requirement record (the requirement row itself is kept).
+reportsRouter.delete(
+  '/ledgers/submissions/:id',
+  authenticateToken,
+  requireRoles(UserRole.ADMIN),
+  async (req: Request, res: Response) => {
+    try {
+      const id = String(req.params.id);
+      const existing = await prisma.studentRequirement.findUnique({ where: { id } });
+      if (!existing || !existing.proofDocumentUrl) {
+        res.status(404).json({ error: 'Submitted document not found' });
+        return;
+      }
+
+      await prisma.studentRequirement.update({
+        where: { id },
+        data: {
+          proofDocumentUrl: null,
+          fileName: null,
+          status: existing.status === ReqStatus.SUBMITTED ? ReqStatus.PENDING : existing.status,
+        },
+      });
+
+      await prisma.auditLog.create({
+        data: {
+          actorId: req.user?.userId,
+          action: 'REQUIREMENT_DOCUMENT_DELETE',
+          targetEntity: 'StudentRequirement',
+          targetId: id,
+          payloadDelta: { studentId: existing.studentId, fileName: existing.fileName },
+        },
+      });
+
+      res.json({ message: 'Submitted document deleted', id });
+    } catch (error) {
+      console.error('Submitted document delete error:', error);
+      res.status(500).json({ error: 'Failed to delete submitted document' });
+    }
+  }
+);
+
+// DELETE /api/v1/reports/ledgers/clearances/:id - Admin removes a student requirement (clearance) record
+reportsRouter.delete(
+  '/ledgers/clearances/:id',
+  authenticateToken,
+  requireRoles(UserRole.ADMIN),
+  async (req: Request, res: Response) => {
+    try {
+      const id = String(req.params.id);
+      const existing = await prisma.studentRequirement.findUnique({ where: { id } });
+      if (!existing) {
+        res.status(404).json({ error: 'Clearance record not found' });
+        return;
+      }
+
+      await prisma.studentRequirement.delete({ where: { id } });
+
+      await prisma.auditLog.create({
+        data: {
+          actorId: req.user?.userId,
+          action: 'CLEARANCE_DELETE',
+          targetEntity: 'StudentRequirement',
+          targetId: id,
+          payloadDelta: { studentId: existing.studentId, requirementId: existing.requirementId, termId: existing.termId },
+        },
+      });
+
+      res.json({ message: 'Clearance record deleted', id });
+    } catch (error) {
+      console.error('Clearance delete error:', error);
+      res.status(500).json({ error: 'Failed to delete clearance record' });
     }
   }
 );

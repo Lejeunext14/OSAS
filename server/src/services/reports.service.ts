@@ -3,6 +3,7 @@ import { UserRole, ReqStatus } from '@prisma/client';
 import ExcelJS from 'exceljs';
 
 export interface ComplianceRosterRow {
+  id: string;
   schoolId: string;
   name: string;
   course: string | null;
@@ -78,6 +79,7 @@ export async function computeComplianceSummary(): Promise<ComplianceSummary> {
     }
 
     roster.push({
+      id: st.id,
       schoolId: st.profile?.schoolId || st.loginId,
       name: `${st.profile?.firstName || ''} ${st.profile?.lastName || ''}`.trim(),
       course: st.profile?.course ?? null,

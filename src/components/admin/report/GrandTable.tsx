@@ -18,6 +18,8 @@ interface GrandTableProps<T> {
 	searchKeys?: (row: T) => string;
 	csvFileName?: string;
 	emptyMessage?: string;
+	/** Extra action cell rendered at the end of every row. */
+	renderActions?: (row: T) => React.ReactNode;
 }
 
 type SortDir = "asc" | "desc";
@@ -48,7 +50,7 @@ function downloadCsv(filename: string, headerRow: Array<string | number>, bodyRo
 	URL.revokeObjectURL(url);
 }
 
-function GrandTable<T>({ columns, rows, searchable = true, searchKeys, csvFileName, emptyMessage }: GrandTableProps<T>) {
+function GrandTable<T>({ columns, rows, searchable = true, searchKeys, csvFileName, emptyMessage, renderActions }: GrandTableProps<T>) {
 	const [search, setSearch] = useState("");
 	const [sortKey, setSortKey] = useState<string | null>(null);
 	const [sortDir, setSortDir] = useState<SortDir>("asc");
@@ -152,12 +154,17 @@ function GrandTable<T>({ columns, rows, searchable = true, searchKeys, csvFileNa
 									</span>
 								</th>
 							))}
+							{renderActions ? (
+								<th className="px-10 py-5 text-[10px] font-black uppercase tracking-[0.2em] text-gray-400 dark:text-gray-500 whitespace-nowrap text-right">
+									Action
+								</th>
+							) : null}
 						</tr>
 					</thead>
 					<tbody className="divide-y divide-gray-50 dark:divide-gray-800 bg-white dark:bg-gray-900">
 						{filtered.length === 0 ? (
 							<tr>
-								<td colSpan={columns.length}>
+								<td colSpan={columns.length + (renderActions ? 1 : 0)}>
 									<div className="py-16 flex flex-col items-center justify-center gap-4 text-center">
 										<div className="h-12 w-12 rounded-2xl bg-gray-50 dark:bg-gray-800 flex items-center justify-center text-gray-400 dark:text-gray-500">
 											<Inbox size={22} />
@@ -180,6 +187,11 @@ function GrandTable<T>({ columns, rows, searchable = true, searchKeys, csvFileNa
 											</div>
 										</td>
 									))}
+									{renderActions ? (
+										<td className="whitespace-nowrap px-10 py-5 text-right">
+											<div className="inline-flex items-center justify-end">{renderActions(row)}</div>
+										</td>
+									) : null}
 								</tr>
 							))
 						)}

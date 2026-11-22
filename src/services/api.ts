@@ -478,6 +478,7 @@ export interface ReportLedgerStudent {
 }
 
 export interface ComplianceRosterRow {
+  id: string;
   schoolId: string;
   name: string;
   course: string | null;
@@ -1176,6 +1177,11 @@ class ApiClient {
         body: JSON.stringify(data),
       });
     },
+
+    /** Permanently expunge a violation record (Admin only). */
+    remove: async (id: string): Promise<{ message: string }> => {
+      return this.request<{ message: string }>(`/violations/${id}`, { method: 'DELETE' });
+    },
   };
 
   // Data Integration & Spreadsheet Pipeline
@@ -1474,6 +1480,18 @@ class ApiClient {
 
     getImportBatch: async (id: string): Promise<ImportBatchDetailResponse> => {
       return this.request<ImportBatchDetailResponse>(`/reports/import-batches/${id}`);
+    },
+
+    deleteMembership: async (id: string): Promise<{ message: string; id: string }> => {
+      return this.request<{ message: string; id: string }>(`/reports/ledgers/memberships/${id}`, { method: 'DELETE' });
+    },
+
+    deleteSubmission: async (id: string): Promise<{ message: string; id: string }> => {
+      return this.request<{ message: string; id: string }>(`/reports/ledgers/submissions/${id}`, { method: 'DELETE' });
+    },
+
+    deleteClearance: async (id: string): Promise<{ message: string; id: string }> => {
+      return this.request<{ message: string; id: string }>(`/reports/ledgers/clearances/${id}`, { method: 'DELETE' });
     },
   };
 

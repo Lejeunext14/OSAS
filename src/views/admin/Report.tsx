@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { Card, Select, Badge } from "flowbite-react";
-import { Download, FileBarChart, FileText, Search, Filter, ExternalLink, FileInput, Database, ChevronLeft, Loader2, Archive, Upload } from "lucide-react";
+import { Download, FileBarChart, FileText, Search, Filter, ExternalLink, FileInput, Database, ChevronLeft, Loader2, Archive, Upload, Trash2, AlertTriangle } from "lucide-react";
+import CustomModal from "../../components/shared/CustomModal";
 import ReportViewerModal from "../../components/admin/ReportViewerModal";
 import GrandTable, { type GrandTableColumn } from "../../components/admin/report/GrandTable";
 import SASDocumentUploadModal from "../../components/admin/SASDocumentUploadModal";
@@ -39,6 +40,15 @@ const statusStyles: Record<string, string> = {
 };
 
 type ReportTabId = "archive" | "records";
+
+type MasterlistDeleteKind = "student" | "membership" | "violation" | "submission" | "clearance";
+
+interface MasterlistDeleteTarget {
+	kind: MasterlistDeleteKind;
+	id: string;
+	label: string;
+	detail: string;
+}
 
 type RecordType =
 	| "students"
@@ -157,7 +167,40 @@ const OrganizationArchiveSection: React.FC<{
 	onInspect,
 }) => {
 	const [showUploadModal, setShowUploadModal] = useState(false);
+	const [deleteTarget, setDeleteTarget] = useState<OrganizationReport | null>(null);
+	const [deleteConfirm, setDeleteConfirm] = useState("");
+	const [deleting, setDeleting] = useState(false);
+	const [deleteError, setDeleteError] = useState<string | null>(null);
 	const reportRows = useMemo(() => documents.map(archiveToReport), [documents]);
+
+	const closeDeleteModal = () => {
+		if (deleting) return;
+		setDeleteTarget(null);
+		setDeleteConfirm("");
+		setDeleteError(null);
+	};
+
+	const openDeleteModal = (report: OrganizationReport) => {
+		setDeleteTarget(report);
+		setDeleteConfirm("");
+		setDeleteError(null);
+	};
+
+	const handleDelete = async () => {
+		if (!deleteTarget || deleteConfirm.trim().toUpperCase() !== "DELETE") return;
+		setDeleting(true);
+		setDeleteError(null);
+		try {
+			await api.documents.remove(deleteTarget.sourceId);
+			setDeleteTarget(null);
+			setDeleteConfirm("");
+			onRefresh();
+		} catch (e) {
+			setDeleteError(e instanceof Error ? e.message : "Could not delete document");
+		} finally {
+			setDeleting(false);
+		}
+	};
 
 	const categories = useMemo(() => {
 		const set = new Set<string>();
@@ -352,9 +395,23 @@ const OrganizationArchiveSection: React.FC<{
 											</span>
 										</td>
 										<td className="whitespace-nowrap px-10 py-6 text-right">
-											<div className="inline-flex items-center gap-2 px-5 py-2.5 rounded-2xl bg-white dark:bg-gray-800 border border-gray-100 dark:border-gray-700 text-[10px] font-black uppercase tracking-widest text-gray-600 dark:text-gray-400 group-hover:border-primary-900 dark:group-hover:border-primary-400 group-hover:text-primary-900 dark:group-hover:text-primary-400 transition-all">
-												<ExternalLink className="h-4 w-4" />
-												Inspect
+											<div className="inline-flex items-center gap-2">
+												<button
+													type="button"
+													onClick={(e) => {
+														e.stopPropagation();
+														openDeleteModal(report);
+													}}
+													title="Delete document"
+													aria-label={`Delete ${report.name}`}
+													className="inline-flex items-center justify-center h-11 w-11 rounded-2xl bg-white dark:bg-gray-800 border border-gray-100 dark:border-gray-700 text-gray-400 hover:text-red-600 hover:border-red-200 dark:hover:border-red-900/50 hover:bg-red-50 dark:hover:bg-red-900/10 transition-all"
+												>
+													<Trash2 className="h-4 w-4" />
+												</button>
+												<div className="inline-flex items-center gap-2 px-5 py-2.5 rounded-2xl bg-white dark:bg-gray-800 border border-gray-100 dark:border-gray-700 text-[10px] font-black uppercase tracking-widest text-gray-600 dark:text-gray-400 group-hover:border-primary-900 dark:group-hover:border-primary-400 group-hover:text-primary-900 dark:group-hover:text-primary-400 transition-all">
+													<ExternalLink className="h-4 w-4" />
+													Inspect
+												</div>
 											</div>
 										</td>
 									</tr>
@@ -371,6 +428,63 @@ const OrganizationArchiveSection: React.FC<{
 				onClose={() => setShowUploadModal(false)}
 				onSuccess={onRefresh}
 			/>
+
+			{/* Delete confirmation — requires typing DELETE */}
+			<CustomModal
+				show={!!deleteTarget}
+				onClose={closeDeleteModal}
+				title="Confirm Document Deletion"
+				subtitle={deleteTarget ? `Archive Ref: ${deleteTarget.id}` : undefined}
+				icon={Trash2}
+				iconColor="text-red-600"
+				maxWidth="max-w-md"
+			>
+				<div className="space-y-6 text-left">
+					<div className="p-4 rounded-2xl bg-gray-50 dark:bg-gray-800/50 space-y-2 border border-gray-100 dark:border-gray-700">
+						<p className="text-xs font-bold text-gray-700 dark:text-gray-300">
+							Are you sure you want to permanently delete <span className="font-black text-gray-900 dark:text-white">{deleteTarget?.name}</span>? This action cannot be undone.
+						</p>
+						<p className="text-[11px] font-medium text-gray-500 dark:text-gray-400">
+							To proceed, please type <span className="font-mono font-black text-gray-900 dark:text-white uppercase tracking-wider">DELETE</span> below:
+						</p>
+					</div>
+
+					<div className="space-y-2">
+						<input
+							type="text"
+							autoFocus
+							placeholder="Type DELETE to confirm"
+							value={deleteConfirm}
+							onChange={(e) => setDeleteConfirm(e.target.value)}
+							className="w-full text-center rounded-2xl border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 p-3.5 text-sm font-black uppercase tracking-widest text-gray-900 dark:text-white focus:ring-2 focus:ring-primary-900/20"
+						/>
+					</div>
+
+					{deleteError ? (
+						<p className="text-xs font-bold text-red-600 dark:text-red-400">{deleteError}</p>
+					) : null}
+
+					<div className="flex items-center justify-end gap-3 pt-4 border-t border-gray-100 dark:border-gray-800">
+						<button
+							type="button"
+							onClick={closeDeleteModal}
+							disabled={deleting}
+							className="inline-flex items-center justify-center px-4 py-2 rounded-xl text-xs font-bold uppercase tracking-wider bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-300 border-none shadow-sm disabled:opacity-40 disabled:cursor-not-allowed"
+						>
+							Cancel
+						</button>
+						<button
+							type="button"
+							disabled={deleting || deleteConfirm.trim().toUpperCase() !== "DELETE"}
+							onClick={handleDelete}
+							className="inline-flex items-center justify-center gap-2 px-6 py-2.5 rounded-xl font-black uppercase tracking-widest text-xs text-white bg-red-600 hover:bg-red-700 transition-all shadow-md active:scale-95 disabled:opacity-40 disabled:cursor-not-allowed"
+						>
+							{deleting ? <Loader2 className="h-4 w-4 animate-spin" /> : <AlertTriangle className="h-4 w-4" />}
+							{deleting ? "Deleting..." : "Delete Document"}
+						</button>
+					</div>
+				</div>
+			</CustomModal>
 		</>
 	);
 };
@@ -525,6 +639,11 @@ const Report: React.FC = () => {
 	const [publishingId, setPublishingId] = useState<string | null>(null);
 	const [publishError, setPublishError] = useState<string | null>(null);
 
+	const [masterlistDeleteTarget, setMasterlistDeleteTarget] = useState<MasterlistDeleteTarget | null>(null);
+	const [masterlistDeleteConfirm, setMasterlistDeleteConfirm] = useState("");
+	const [masterlistDeleting, setMasterlistDeleting] = useState(false);
+	const [masterlistDeleteError, setMasterlistDeleteError] = useState<string | null>(null);
+
 	const [exporting, setExporting] = useState(false);
 	const [exportError, setExportError] = useState<string | null>(null);
 
@@ -672,7 +791,74 @@ const Report: React.FC = () => {
 		}
 	};
 
-	const renderGrandTable = <T,>(title: string, subtitle: string, columns: GrandTableColumn<T>[], rows: T[], csvFileName: string, emptyMessage: string) => {
+	const openMasterlistDelete = (target: MasterlistDeleteTarget) => {
+		setMasterlistDeleteTarget(target);
+		setMasterlistDeleteConfirm("");
+		setMasterlistDeleteError(null);
+	};
+
+	const closeMasterlistDelete = () => {
+		if (masterlistDeleting) return;
+		setMasterlistDeleteTarget(null);
+		setMasterlistDeleteConfirm("");
+		setMasterlistDeleteError(null);
+	};
+
+	const refreshReportData = async () => {
+		const [ledgerData, summaryData] = await Promise.all([
+			api.reports.getLedgers(),
+			api.reports.getSummary(),
+		]);
+		setLedgers(ledgerData);
+		setSummary(summaryData);
+	};
+
+	const handleMasterlistDelete = async () => {
+		const target = masterlistDeleteTarget;
+		if (!target || masterlistDeleteConfirm.trim().toUpperCase() !== "DELETE") return;
+		setMasterlistDeleting(true);
+		setMasterlistDeleteError(null);
+		try {
+			switch (target.kind) {
+				case "student":
+					await api.students.delete(target.id);
+					break;
+				case "membership":
+					await api.reports.deleteMembership(target.id);
+					break;
+				case "violation":
+					await api.violations.remove(target.id);
+					break;
+				case "submission":
+					await api.reports.deleteSubmission(target.id);
+					break;
+				case "clearance":
+					await api.reports.deleteClearance(target.id);
+					break;
+			}
+			setMasterlistDeleteTarget(null);
+			setMasterlistDeleteConfirm("");
+			await refreshReportData();
+		} catch (err) {
+			setMasterlistDeleteError(err instanceof Error ? err.message : "Could not delete record");
+		} finally {
+			setMasterlistDeleting(false);
+		}
+	};
+
+	const renderDeleteAction = (target: MasterlistDeleteTarget) => (
+		<button
+			type="button"
+			onClick={() => openMasterlistDelete(target)}
+			title="Delete record"
+			aria-label={`Delete ${target.label}`}
+			className="inline-flex items-center justify-center h-10 w-10 rounded-2xl bg-white dark:bg-gray-800 border border-gray-100 dark:border-gray-700 text-gray-400 hover:text-red-600 hover:border-red-200 dark:hover:border-red-900/50 hover:bg-red-50 dark:hover:bg-red-900/10 transition-all"
+		>
+			<Trash2 className="h-4 w-4" />
+		</button>
+	);
+
+	const renderGrandTable = <T,>(title: string, subtitle: string, columns: GrandTableColumn<T>[], rows: T[], csvFileName: string, emptyMessage: string, renderActions?: (row: T) => React.ReactNode) => {
 		return (
 			<div className="space-y-8">
 				<div className="flex items-baseline justify-between flex-wrap gap-4">
@@ -683,7 +869,7 @@ const Report: React.FC = () => {
 						</p>
 					</div>
 				</div>
-				<GrandTable columns={columns} rows={rows} csvFileName={csvFileName} emptyMessage={emptyMessage} />
+				<GrandTable columns={columns} rows={rows} csvFileName={csvFileName} emptyMessage={emptyMessage} renderActions={renderActions} />
 			</div>
 		);
 	};
@@ -692,17 +878,29 @@ const Report: React.FC = () => {
 		if (!ledgers) return null;
 		switch (recordType) {
 			case "students":
-				return renderGrandTable("Student Records", "Master student registry", studentColumns, ledgers.students, "student-records.csv", "No student records");
+				return renderGrandTable("Student Records", "Master student registry", studentColumns, ledgers.students, "student-records.csv", "No student records", (r) =>
+					renderDeleteAction({ kind: "student", id: r.id, label: r.name || r.schoolId, detail: `Student record • ${r.schoolId}` })
+				);
 			case "roster":
-				return renderGrandTable("Student Clearance List", "Per-student clearance progress", rosterColumns, ledgers.roster, "student-clearance-list.csv", "No clearance list data for the active semester");
+				return renderGrandTable("Student Clearance List", "Per-student clearance progress", rosterColumns, ledgers.roster, "student-clearance-list.csv", "No clearance list data for the active semester", (r) =>
+					renderDeleteAction({ kind: "student", id: r.id, label: r.name || r.schoolId, detail: `Student clearance record • ${r.schoolId}` })
+				);
 			case "memberships":
-				return renderGrandTable("Organization Members", "Student organization memberships", membershipColumns, ledgers.memberships, "organization-members.csv", "No organization memberships yet");
+				return renderGrandTable("Organization Members", "Student organization memberships", membershipColumns, ledgers.memberships, "organization-members.csv", "No organization memberships yet", (r) =>
+					renderDeleteAction({ kind: "membership", id: r.id, label: r.studentName || r.schoolId, detail: `${r.org} membership • ${r.position}` })
+				);
 			case "violations":
-				return renderGrandTable("Violation Records", "Student violation records", violationColumns, ledgers.violations, "violation-records.csv", "No violation records yet");
+				return renderGrandTable("Violation Records", "Student violation records", violationColumns, ledgers.violations, "violation-records.csv", "No violation records yet", (r) =>
+					renderDeleteAction({ kind: "violation", id: r.id, label: r.caseNumber, detail: `${r.studentName} • ${r.offenseTitle}` })
+				);
 			case "documents":
-				return renderGrandTable("Submitted Documents", "Submitted requirement documents", docColumns, ledgers.docSubmissions, "submitted-documents.csv", "No submitted documents yet");
+				return renderGrandTable("Submitted Documents", "Submitted requirement documents", docColumns, ledgers.docSubmissions, "submitted-documents.csv", "No submitted documents yet", (r) =>
+					renderDeleteAction({ kind: "submission", id: r.id, label: r.filename || r.type, detail: `${r.studentName} • ${r.type}` })
+				);
 			case "clearances":
-				return renderGrandTable("Clearance Status", "Per-requirement clearance state", clearanceColumns, ledgers.clearances, "clearance-status.csv", "No clearance records for the active term");
+				return renderGrandTable("Clearance Status", "Per-requirement clearance state", clearanceColumns, ledgers.clearances, "clearance-status.csv", "No clearance records for the active term", (r) =>
+					renderDeleteAction({ kind: "clearance", id: r.id, label: r.requirement, detail: `${r.studentName} • ${r.requirement}` })
+				);
 			default:
 				return null;
 		}
@@ -962,6 +1160,63 @@ const Report: React.FC = () => {
 					/>
 				</>
 			) : null}
+
+			{/* Masterlist record deletion — requires typing DELETE */}
+			<CustomModal
+				show={!!masterlistDeleteTarget}
+				onClose={closeMasterlistDelete}
+				title="Confirm Record Deletion"
+				subtitle={masterlistDeleteTarget?.detail}
+				icon={Trash2}
+				iconColor="text-red-600"
+				maxWidth="max-w-md"
+			>
+				<div className="space-y-6 text-left">
+					<div className="p-4 rounded-2xl bg-gray-50 dark:bg-gray-800/50 space-y-2 border border-gray-100 dark:border-gray-700">
+						<p className="text-xs font-bold text-gray-700 dark:text-gray-300">
+							Are you sure you want to permanently delete <span className="font-black text-gray-900 dark:text-white">{masterlistDeleteTarget?.label}</span>? This action cannot be undone.
+						</p>
+						<p className="text-[11px] font-medium text-gray-500 dark:text-gray-400">
+							To proceed, please type <span className="font-mono font-black text-gray-900 dark:text-white uppercase tracking-wider">DELETE</span> below:
+						</p>
+					</div>
+
+					<div className="space-y-2">
+						<input
+							type="text"
+							autoFocus
+							placeholder="Type DELETE to confirm"
+							value={masterlistDeleteConfirm}
+							onChange={(e) => setMasterlistDeleteConfirm(e.target.value)}
+							className="w-full text-center rounded-2xl border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 p-3.5 text-sm font-black uppercase tracking-widest text-gray-900 dark:text-white focus:ring-2 focus:ring-primary-900/20"
+						/>
+					</div>
+
+					{masterlistDeleteError ? (
+						<p className="text-xs font-bold text-red-600 dark:text-red-400">{masterlistDeleteError}</p>
+					) : null}
+
+					<div className="flex items-center justify-end gap-3 pt-4 border-t border-gray-100 dark:border-gray-800">
+						<button
+							type="button"
+							onClick={closeMasterlistDelete}
+							disabled={masterlistDeleting}
+							className="inline-flex items-center justify-center px-4 py-2 rounded-xl text-xs font-bold uppercase tracking-wider bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-300 border-none shadow-sm disabled:opacity-40 disabled:cursor-not-allowed"
+						>
+							Cancel
+						</button>
+						<button
+							type="button"
+							disabled={masterlistDeleting || masterlistDeleteConfirm.trim().toUpperCase() !== "DELETE"}
+							onClick={handleMasterlistDelete}
+							className="inline-flex items-center justify-center gap-2 px-6 py-2.5 rounded-xl font-black uppercase tracking-widest text-xs text-white bg-red-600 hover:bg-red-700 transition-all shadow-md active:scale-95 disabled:opacity-40 disabled:cursor-not-allowed"
+						>
+							{masterlistDeleting ? <Loader2 className="h-4 w-4 animate-spin" /> : <AlertTriangle className="h-4 w-4" />}
+							{masterlistDeleting ? "Deleting..." : "Delete Record"}
+						</button>
+					</div>
+				</div>
+			</CustomModal>
 
 			<ReportViewerModal
 				report={selectedReport}
