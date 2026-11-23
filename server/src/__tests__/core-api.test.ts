@@ -1656,6 +1656,59 @@ describe('Reports API', () => {
     expect(unknown.body.error).toMatch(/term not found/i);
   });
 
+  it('includes per-organization comparison and ranking', async () => {
+    const org = await prisma.organization.findUnique({ where: { orgCode: PADC_ORG } });
+    const student = await prisma.user.findUnique({ where: { loginId: SEED_STUDENT_1 } });
+    expect(org).toBeTruthy();
+    expect(student).toBeTruthy();
+
+    let createdMembershipId: string | null = null;
+    const existing = await prisma.orgMembership.findUnique({
+      where: { orgId_userId: { orgId: org!.id, userId: student!.id } },
+    });
+    if (!existing) {
+      const created = await prisma.orgMembership.create({
+        data: { orgId: org!.id, userId: student!.id, status: 'ACTIVE' },
+      });
+      createdMembershipId = created.id;
+    }
+
+    try {
+      const res = await request(app)
+        .get('/api/v1/reports/analytics')
+        .set('Authorization', `Bearer ${adminToken}`);
+      expect(res.status).toBe(200);
+
+      const organizations = res.body.byOrganization as Array<{
+        orgCode: string;
+        totalStudents: number;
+        clearedStudents: number;
+        inProgressStudents: number;
+        notClearedStudents: number;
+        percentage: number;
+        rank: number;
+      }>;
+      expect(Array.isArray(organizations)).toBe(true);
+      expect(organizations.length).toBeGreaterThan(0);
+
+      const padc = organizations.find((o) => o.orgCode === PADC_ORG);
+      expect(padc).toBeTruthy();
+      expect(padc!.totalStudents).toBeGreaterThanOrEqual(1);
+      expect(padc!.clearedStudents + padc!.inProgressStudents + padc!.notClearedStudents).toBe(padc!.totalStudents);
+
+      organizations.forEach((orgRow, index) => {
+        expect(orgRow.rank).toBe(index + 1);
+        if (index > 0) {
+          expect(organizations[index - 1].percentage).toBeGreaterThanOrEqual(orgRow.percentage);
+        }
+      });
+    } finally {
+      if (createdMembershipId) {
+        await prisma.orgMembership.delete({ where: { id: createdMembershipId } });
+      }
+    }
+  });
+
   it('supports all-semesters analytics', async () => {
     const res = await request(app)
       .get('/api/v1/reports/analytics?allTerms=true')

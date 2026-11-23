@@ -446,6 +446,19 @@ export interface YearLevelAnalyticsItem {
   clearedRequirements: number;
 }
 
+export interface OrganizationAnalyticsItem {
+  orgId: string;
+  orgCode: string;
+  orgName: string;
+  totalStudents: number;
+  clearedStudents: number;
+  inProgressStudents: number;
+  notClearedStudents: number;
+  clearanceRate: string;
+  percentage: number;
+  rank: number;
+}
+
 export interface SimpleAnalyticsExplanation {
   headline: string;
   statusDescription: string;
@@ -470,6 +483,7 @@ export interface ClearanceAnalytics {
   rosterSource?: 'ENROLLMENT' | 'REQUIREMENTS';
   byDepartment?: DepartmentAnalyticsItem[];
   byYearLevel?: YearLevelAnalyticsItem[];
+  byOrganization?: OrganizationAnalyticsItem[];
   simpleExplanation?: SimpleAnalyticsExplanation;
 }
 

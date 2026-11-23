@@ -187,12 +187,14 @@ const AdminOverview: React.FC = () => {
 		? Math.round((liveReport.inProgressCount / liveReport.totalStudents) * 100)
 		: 0;
 
-	const studentDistribution = [
-		{ label: "BSIT", value: liveReport?.departmentStats?.['BSIT']?.total ?? 0, color: "#1e3a8a" },
-		{ label: "BSBA-OM", value: liveReport?.departmentStats?.['BSBA-OM']?.total ?? 0, color: "#2563eb" },
-		{ label: "BEeD", value: liveReport?.departmentStats?.['BEEd']?.total ?? 0, color: "#10b981" },
-		{ label: "BSBA-FM", value: liveReport?.departmentStats?.['BSBA-FM']?.total ?? 0, color: "#f59e0b" },
-	];
+	const distributionColors = ["#1e3a8a", "#2563eb", "#10b981", "#f59e0b", "#8b5cf6", "#ec4899", "#14b8a6", "#ef4444"];
+	const studentDistribution = Object.entries(liveReport?.departmentStats ?? {})
+		.sort(([, a], [, b]) => b.total - a.total)
+		.map(([label, stats], index) => ({
+			label,
+			value: stats.total,
+			color: distributionColors[index % distributionColors.length],
+		}));
 
 	const completionStatus = [
 		{ label: "Fully Completed", value: liveReport?.completedCount ?? 0, color: "#10b981" },
@@ -200,7 +202,7 @@ const AdminOverview: React.FC = () => {
 		{ label: "Not Cleared", value: liveReport?.needsAttentionCount ?? 0, color: "#ef4444" },
 	];
 
-	const hasDistribution = liveReport !== null && studentDistribution.some((d) => d.value > 0);
+	const hasDistribution = liveReport !== null && studentDistribution.length > 0;
 	const hasCompletion = liveReport !== null && completionStatus.some((d) => d.value > 0);
 
 	const stats = [
@@ -370,8 +372,8 @@ const AdminOverview: React.FC = () => {
 						<div className="grid grid-cols-1 md:grid-cols-2 gap-8">
 							<Card className="border-none shadow-sm p-8 bg-white dark:bg-gray-900 text-left hover:shadow-md transition-all">
 								<div className="mb-10">
-									<h2 className="text-2xl font-black text-gray-900 dark:text-gray-100 tracking-tight uppercase">Program Distribution</h2>
-									<p className="text-sm font-bold text-gray-400 dark:text-gray-500 uppercase tracking-widest mt-1.5">Enrollment by academic program</p>
+									<h2 className="text-2xl font-black text-gray-900 dark:text-gray-100 tracking-tight uppercase">Enrollment Distribution</h2>
+									<p className="text-sm font-bold text-gray-400 dark:text-gray-500 uppercase tracking-widest mt-1.5">Enrollment by department / academic program</p>
 								</div>
 								{hasDistribution ? (
 									<PieChart data={studentDistribution} size={200} />

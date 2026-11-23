@@ -9,6 +9,7 @@ import {
 	Clock3,
 	RefreshCw,
 	Building2,
+	Users,
 	Activity,
 	Zap,
 	GraduationCap,
@@ -76,6 +77,7 @@ const Analytics: React.FC = () => {
 		{ id: "overview", label: "Overview & Summary", icon: BarChart3 },
 		{ id: "by-dept", label: "By Department", icon: Building2 },
 		{ id: "by-year", label: "By Year Level", icon: GraduationCap },
+		{ id: "by-org", label: "By Organization", icon: Users },
 	];
 
 	return (
@@ -443,6 +445,10 @@ const Analytics: React.FC = () => {
 			{tab === "by-year" && (
 				<YearLevelAnalyticsTab data={data} loading={loading} error={error} refresh={loadData} />
 			)}
+
+			{tab === "by-org" && (
+				<OrganizationAnalyticsTab data={data} loading={loading} error={error} refresh={loadData} />
+			)}
 		</div>
 	);
 };
@@ -618,6 +624,148 @@ const DepartmentAnalyticsTab: React.FC<{
 										{dept.clearedRequirements} / {dept.totalRequirements} verified
 									</span>
 								</div>
+							</div>
+						))}
+					</div>
+				</div>
+			)}
+		</Card>
+	);
+};
+
+const OrganizationAnalyticsTab: React.FC<{
+	data: ClearanceAnalytics | null;
+	loading: boolean;
+	error: string | null;
+	refresh: () => Promise<void>;
+}> = ({ data, loading, error, refresh }) => {
+	const organizations = data?.byOrganization ?? [];
+	const totalStudents = organizations.reduce((sum, org) => sum + org.totalStudents, 0);
+
+	return (
+		<Card className="border-none shadow-sm overflow-hidden p-8 bg-white dark:bg-gray-900 text-left space-y-8">
+			<div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+				<div className="space-y-1">
+					<div className="flex items-center gap-3">
+						<div className="p-2.5 rounded-xl bg-purple-50 dark:bg-purple-900/20 text-purple-700 dark:text-purple-400">
+							<Users size={20} />
+						</div>
+						<h3 className="text-xl font-black text-gray-900 dark:text-gray-100 uppercase tracking-tight">
+							Organization Clearance Ranking
+						</h3>
+					</div>
+					<p className="text-xs font-bold text-gray-400 dark:text-gray-500 uppercase tracking-widest ml-11">
+						Students in each organization's scope, ranked by fully-cleared count for {data?.activeTerm ?? "the selected term"}
+					</p>
+				</div>
+				<button
+					type="button"
+					onClick={refresh}
+					className="flex items-center gap-2 text-xs font-black uppercase tracking-widest text-primary-900 dark:text-primary-400 hover:underline cursor-pointer"
+				>
+					<RefreshCw size={14} className={loading ? "animate-spin" : ""} /> Refresh
+				</button>
+			</div>
+
+			{error ? (
+				<div className="flex items-center gap-3 justify-center text-red-600 bg-red-50 dark:bg-red-900/20 rounded-2xl p-5">
+					<AlertTriangle size={18} />
+					<p className="text-xs font-bold">{error}</p>
+				</div>
+			) : loading ? (
+				<div className="py-20 flex flex-col items-center justify-center gap-3 text-gray-400">
+					<RefreshCw size={28} className="animate-spin text-primary-900" />
+					<p className="text-xs font-bold uppercase tracking-widest">Loading organization metrics…</p>
+				</div>
+			) : organizations.length === 0 ? (
+				<div className="py-16 text-center rounded-3xl bg-gray-50/50 dark:bg-gray-800/30 border border-gray-100 dark:border-gray-800">
+					<Users size={40} className="mx-auto text-gray-300 dark:text-gray-600 mb-3" />
+					<p className="text-xs font-bold text-gray-400 uppercase tracking-widest">
+						No students in any organization's scope for this term's roster.
+					</p>
+				</div>
+			) : (
+				<div className="space-y-6">
+					<div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+						<div className="p-5 rounded-2xl bg-gray-50/60 dark:bg-gray-800/40 border border-gray-100 dark:border-gray-800">
+							<p className="text-[10px] font-black uppercase tracking-widest text-gray-400">Organizations Compared</p>
+							<p className="text-2xl font-black text-gray-900 dark:text-gray-100 mt-1">{organizations.length}</p>
+						</div>
+						<div className="p-5 rounded-2xl bg-gray-50/60 dark:bg-gray-800/40 border border-gray-100 dark:border-gray-800">
+							<p className="text-[10px] font-black uppercase tracking-widest text-gray-400">Students in Scope</p>
+							<p className="text-2xl font-black text-gray-900 dark:text-gray-100 mt-1">{totalStudents}</p>
+						</div>
+						<div className="p-5 rounded-2xl bg-gray-50/60 dark:bg-gray-800/40 border border-gray-100 dark:border-gray-800">
+							<p className="text-[10px] font-black uppercase tracking-widest text-gray-400">Top Organization</p>
+							<p className="text-2xl font-black text-gray-900 dark:text-gray-100 mt-1 truncate">{organizations[0]?.orgCode ?? "—"}</p>
+							<p className="text-[10px] font-bold text-green-600 dark:text-green-400 mt-0.5">{organizations[0]?.clearanceRate ?? "—"} cleared</p>
+						</div>
+					</div>
+
+					<div className="p-6 rounded-3xl bg-gray-50/60 dark:bg-gray-800/40 border border-gray-100 dark:border-gray-800 space-y-4 overflow-x-auto">
+						<div className="flex items-center justify-between">
+							<h4 className="text-xs font-black uppercase tracking-widest text-gray-500 dark:text-gray-400">
+								Completion Leaderboard (Highest to Lowest)
+							</h4>
+							<span className="text-[10px] font-black uppercase tracking-widest text-gray-400">
+								{totalStudents} student records
+							</span>
+						</div>
+
+						<table className="w-full min-w-[640px] text-left">
+							<thead>
+								<tr className="text-[10px] font-black uppercase tracking-widest text-gray-400 border-b border-gray-200 dark:border-gray-700">
+									<th className="py-3 pr-3">Rank</th>
+									<th className="py-3 pr-3">Organization</th>
+									<th className="py-3 px-3 text-right">Students</th>
+									<th className="py-3 px-3 text-right">Cleared</th>
+									<th className="py-3 px-3 text-right">In Progress</th>
+									<th className="py-3 px-3 text-right">Pending</th>
+									<th className="py-3 pl-3 text-right">Rate</th>
+								</tr>
+							</thead>
+							<tbody className="divide-y divide-gray-200/60 dark:divide-gray-700/60">
+								{organizations.map((org) => (
+									<tr key={org.orgId} className="text-xs text-gray-700 dark:text-gray-300">
+										<td className="py-3 pr-3">
+											<span className="w-6 h-6 rounded-lg bg-primary-100 dark:bg-primary-900/30 text-primary-900 dark:text-primary-300 text-[10px] font-black inline-flex items-center justify-center">
+												{org.rank}
+											</span>
+										</td>
+										<td className="py-3 pr-3">
+											<p className="font-black text-gray-900 dark:text-gray-100">{org.orgCode}</p>
+											<p className="text-[10px] font-semibold text-gray-400 truncate max-w-[220px]">{org.orgName}</p>
+										</td>
+										<td className="py-3 px-3 text-right font-bold">{org.totalStudents}</td>
+										<td className="py-3 px-3 text-right font-black text-green-600 dark:text-green-400">{org.clearedStudents}</td>
+										<td className="py-3 px-3 text-right font-bold text-amber-600 dark:text-amber-400">{org.inProgressStudents}</td>
+										<td className="py-3 px-3 text-right font-bold text-gray-500">{org.notClearedStudents}</td>
+										<td className="py-3 pl-3 text-right font-black text-primary-900 dark:text-primary-400">{org.clearanceRate}</td>
+									</tr>
+								))}
+							</tbody>
+						</table>
+					</div>
+
+					<div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+						{organizations.map((org) => (
+							<div key={org.orgId} className="p-6 rounded-3xl bg-white dark:bg-gray-900 border border-gray-100 dark:border-gray-800 shadow-sm space-y-4">
+								<div className="flex items-start justify-between gap-3">
+									<div>
+										<p className="text-[10px] font-black uppercase tracking-widest text-gray-400">Rank {org.rank} · {org.orgCode}</p>
+										<h4 className="text-base font-black text-gray-900 dark:text-gray-100">{org.orgName}</h4>
+									</div>
+									<span className="px-3 py-1 rounded-xl text-xs font-black bg-primary-50 dark:bg-primary-900/20 text-primary-900 dark:text-primary-400">
+										{org.clearanceRate}
+									</span>
+								</div>
+								<div className="w-full bg-gray-100 dark:bg-gray-800 rounded-full h-2.5 overflow-hidden flex">
+									<div className="h-full bg-green-500" style={{ width: `${org.percentage}%` }} />
+									<div className="h-full bg-amber-400" style={{ width: `${org.totalStudents > 0 ? Math.round((org.inProgressStudents / org.totalStudents) * 100) : 0}%` }} />
+								</div>
+								<p className="text-xs font-semibold text-gray-500 dark:text-gray-400">
+									{org.clearedStudents} cleared · {org.inProgressStudents} in progress · {org.notClearedStudents} pending of {org.totalStudents} students
+								</p>
 							</div>
 						))}
 					</div>

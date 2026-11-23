@@ -472,6 +472,20 @@ export interface YearLevelAnalyticsItem {
   clearedRequirements: number;
 }
 
+export interface OrganizationAnalyticsItem {
+  orgId: string;
+  orgCode: string;
+  orgName: string;
+  totalStudents: number;
+  clearedStudents: number;
+  inProgressStudents: number;
+  notClearedStudents: number;
+  clearanceRate: string;
+  percentage: number;
+  /** 1-based position when ranked by clearance rate. */
+  rank: number;
+}
+
 export interface SimpleAnalyticsExplanation {
   headline: string;
   statusDescription: string;
@@ -496,6 +510,7 @@ export interface ClearanceAnalytics {
   rosterSource: TermRosterSource | 'ALL_STUDENTS';
   byDepartment: DepartmentAnalyticsItem[];
   byYearLevel: YearLevelAnalyticsItem[];
+  byOrganization: OrganizationAnalyticsItem[];
   simpleExplanation: SimpleAnalyticsExplanation;
 }
 
@@ -593,6 +608,7 @@ export async function computeClearanceAnalytics(options: ClearanceAnalyticsOptio
     clearedRequirements: number;
   }
   const yearMap = new Map<string, YearBucket>();
+  const studentStatus = new Map<string, { cleared: boolean; inProgress: boolean }>();
 
   for (const st of students) {
     const dept = st.profile?.department || 'Unassigned';
@@ -611,6 +627,7 @@ export async function computeClearanceAnalytics(options: ClearanceAnalyticsOptio
     } else {
       notClearedStudents++;
     }
+    studentStatus.set(st.id, { cleared: isCleared, inProgress: isInProgress });
 
     // Dept bucket
     if (!deptMap.has(dept)) {
@@ -686,6 +703,73 @@ export async function computeClearanceAnalytics(options: ClearanceAnalyticsOptio
       return orderA - orderB;
     });
 
+  // Per-organization comparison for the same term roster. An organization's
+  // scope mirrors the org dashboard: students in its target course plus active
+  // members outside that course. Orgs with no students in scope are omitted.
+  const [organizations, memberships] = await Promise.all([
+    prisma.organization.findMany({
+      where: { status: 'ACTIVE' },
+      select: { id: true, orgCode: true, orgName: true, targetCourse: true },
+      orderBy: { orgCode: 'asc' },
+    }),
+    students.length === 0
+      ? Promise.resolve([])
+      : prisma.orgMembership.findMany({
+          where: { status: 'ACTIVE', userId: { in: students.map((st) => st.id) } },
+          select: { orgId: true, userId: true },
+        }),
+  ]);
+
+  const membersByOrg = new Map<string, Set<string>>();
+  for (const membership of memberships) {
+    const set = membersByOrg.get(membership.orgId) ?? new Set<string>();
+    set.add(membership.userId);
+    membersByOrg.set(membership.orgId, set);
+  }
+
+  const byOrganization: OrganizationAnalyticsItem[] = organizations
+    .map((org) => {
+      const memberIds = membersByOrg.get(org.id) ?? new Set<string>();
+      let totalStudents = 0;
+      let clearedStudents = 0;
+      let inProgressStudents = 0;
+      let notClearedStudents = 0;
+
+      for (const st of students) {
+        const inScope = memberIds.has(st.id) || (org.targetCourse ? st.profile?.course === org.targetCourse : true);
+        if (!inScope) continue;
+        const status = studentStatus.get(st.id);
+        if (!status) continue;
+
+        totalStudents += 1;
+        if (status.cleared) clearedStudents += 1;
+        else if (status.inProgress) inProgressStudents += 1;
+        else notClearedStudents += 1;
+      }
+
+      const pct = totalStudents > 0 ? Math.round((clearedStudents / totalStudents) * 100) : 0;
+      return {
+        orgId: org.id,
+        orgCode: org.orgCode,
+        orgName: org.orgName,
+        totalStudents,
+        clearedStudents,
+        inProgressStudents,
+        notClearedStudents,
+        clearanceRate: `${pct}%`,
+        percentage: pct,
+        rank: 0,
+      };
+    })
+    .filter((org) => org.totalStudents > 0)
+    .sort((a, b) =>
+      b.percentage - a.percentage ||
+      b.clearedStudents - a.clearedStudents ||
+      b.totalStudents - a.totalStudents ||
+      a.orgCode.localeCompare(b.orgCode)
+    )
+    .map((org, index) => ({ ...org, rank: index + 1 }));
+
   const totalStudents = students.length;
   const overallStudentPct = totalStudents > 0 ? Math.round((fullyClearedStudents / totalStudents) * 100) : 0;
 
@@ -759,6 +843,7 @@ export async function computeClearanceAnalytics(options: ClearanceAnalyticsOptio
     rosterSource: termRoster ? termRoster.source : 'ALL_STUDENTS',
     byDepartment,
     byYearLevel,
+    byOrganization,
     simpleExplanation,
   };
 }
