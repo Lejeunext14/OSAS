@@ -192,10 +192,13 @@ const StudentDashboard: React.FC = () => {
         `${t.academicYear} ${t.term.replace('_SEMESTER', '').replace('FIRST', '1st Sem').replace('SECOND', '2nd Sem').replace('SUMMER', 'Summer')}`;
 
     const isActiveTerm = activeTerm?.id === selectedTermId;
+    const selectedTerm = termsList.find((t) => t.id === selectedTermId) ?? null;
 
-    const activeTermLabel = activeTerm
-        ? formatTermLabel(activeTerm)
-        : '—';
+    const activeTermLabel = selectedTerm
+        ? `${formatTermLabel(selectedTerm)}${selectedTerm.isActive ? ' (Active)' : ''}`
+        : activeTerm
+            ? formatTermLabel(activeTerm)
+            : '—';
 
     const createdAtLabel = createdAt
         ? new Date(createdAt).toLocaleDateString('en-PH', { year: 'numeric', month: 'long', day: 'numeric' })
@@ -339,7 +342,7 @@ const StudentDashboard: React.FC = () => {
                                 )}
                                 <div className="h-14 w-14 rounded-full border-4 border-primary-50 dark:border-primary-900/20 border-t-primary-900 dark:border-t-primary-400 flex items-center justify-center shadow-inner shrink-0">
                                     <span className="text-[10px] font-black text-primary-900 dark:text-primary-400">
-                                        {requirements.length > 0 ? Math.round((requirements.filter(r => r.status === 'Checked').length / requirements.length) * 100) : 0}%
+                                        {progressPct}%
                                     </span>
                                 </div>
                             </div>

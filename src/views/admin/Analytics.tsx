@@ -1,11 +1,12 @@
 import React, { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
 import { Card } from "flowbite-react";
 import {
 	AlertTriangle,
+	ArrowLeft,
 	BarChart3,
 	CheckCircle2,
 	Clock3,
-	Gauge,
 	RefreshCw,
 	Building2,
 	Activity,
@@ -14,70 +15,62 @@ import {
 	Sparkles,
 	ChevronRight,
 	Info,
-	Users,
 } from "lucide-react";
-import { api, type ClearanceAnalytics } from "../../services/api";
+import { api, type AcademicTermRecord, type ClearanceAnalytics } from "../../services/api";
+
+const formatTermLabel = (t: { academicYear: string; term: string }) =>
+	`${t.academicYear} ${t.term.replace('_SEMESTER', '').replace('FIRST', '1st Sem').replace('SECOND', '2nd Sem').replace('SUMMER', 'Summer')}`;
 
 const Analytics: React.FC = () => {
 	const [data, setData] = useState<ClearanceAnalytics | null>(null);
 	const [loading, setLoading] = useState(true);
 	const [error, setError] = useState<string | null>(null);
 	const [tab, setTab] = useState<string>("overview");
+	const [termsList, setTermsList] = useState<AcademicTermRecord[]>([]);
+	// '' = current active term, otherwise a specific term id.
+	const [selectedTermId, setSelectedTermId] = useState<string>("");
+	const [refreshKey, setRefreshKey] = useState(0);
 
-	const loadData = async () => {
-		setLoading(true);
-		setError(null);
-		try {
-			const a = await api.reports.getAnalytics();
-			setData(a);
-		} catch (err) {
-			setError(err instanceof Error ? err.message : "Could not load clearance analytics");
-		} finally {
-			setLoading(false);
-		}
-	};
+	const activeTerm = termsList.find((t) => t.isActive) ?? null;
+	const rosterLabel = data?.rosterSource === 'ENROLLMENT'
+		? 'Enrollment roster'
+		: data?.rosterSource === 'REQUIREMENTS'
+			? 'Requirement-based roster'
+			: 'All student records';
 
 	useEffect(() => {
-		// eslint-disable-next-line react-hooks/set-state-in-effect
-		loadData();
+		api.terms.getAll()
+			.then(setTermsList)
+			.catch((err) => console.error('Failed to load academic terms:', err));
 	}, []);
 
-	const statPlaceholder = loading ? "…" : "—";
+	useEffect(() => {
+		let cancelled = false;
+		// eslint-disable-next-line react-hooks/set-state-in-effect -- term/refresh changes start a new fetch
+		setLoading(true);
+		setError(null);
+		api.reports.getAnalytics(
+			selectedTermId === 'ALL'
+				? { allTerms: true }
+				: selectedTermId
+					? { termId: selectedTermId }
+					: undefined
+		)
+			.then((analytics) => {
+				if (!cancelled) setData(analytics);
+			})
+			.catch((err) => {
+				if (!cancelled) setError(err instanceof Error ? err.message : "Could not load clearance analytics");
+			})
+			.finally(() => {
+				if (!cancelled) setLoading(false);
+			});
+		return () => { cancelled = true; };
+	}, [selectedTermId, refreshKey]);
 
-	const stats = [
-		{
-			title: "Enrolled Students",
-			value: data?.totalStudents !== undefined ? String(data.totalStudents) : statPlaceholder,
-			icon: Users,
-			color: "text-blue-600",
-			bg: "bg-blue-50",
-			trend: data?.activeTerm ? `Term: ${data.activeTerm}` : "All enrolled students",
-		},
-		{
-			title: "Fully Cleared",
-			value: data?.fullyClearedStudents !== undefined ? String(data.fullyClearedStudents) : (data ? String(data.totalCleared) : statPlaceholder),
-			icon: CheckCircle2,
-			color: "text-green-600",
-			bg: "bg-green-50",
-			trend: data?.studentClearanceRate ? `${data.studentClearanceRate} completed all clearance` : (data ? `${data.clearanceRate} requirement rate` : "100% requirements approved"),
-		},
-		{
-			title: "In Progress",
-			value: data?.inProgressStudents !== undefined ? String(data.inProgressStudents) : statPlaceholder,
-			icon: Clock3,
-			color: "text-amber-600",
-			bg: "bg-amber-50",
-			trend: "Partial requirements approved",
-		},
-		{
-			title: "Needs Follow-up",
-			value: data?.notClearedStudents !== undefined ? String(data.notClearedStudents) : (data ? String(data.totalPending) : statPlaceholder),
-			icon: AlertTriangle,
-			color: "text-red-600",
-			bg: "bg-red-50",
-			trend: "No requirements signed off yet",
-		},
-	];
+	const loadData = async () => {
+		setRefreshKey((key) => key + 1);
+	};
 
 	const tabs = [
 		{ id: "overview", label: "Overview & Summary", icon: BarChart3 },
@@ -104,21 +97,49 @@ const Analytics: React.FC = () => {
 									Term: {data.activeTerm}
 								</span>
 							) : null}
+							{data ? (
+								<span className="px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-widest bg-gray-100 dark:bg-gray-800 text-gray-500 dark:text-gray-400">
+									{rosterLabel}
+								</span>
+							) : null}
 						</div>
 						<h1 className="text-3xl font-black text-gray-900 dark:text-gray-100 tracking-tight uppercase">
 							Analytics Dashboard
 						</h1>
 						<p className="text-sm font-bold text-gray-400 dark:text-gray-500 uppercase tracking-widest">
-							Institutional compliance trends and operations metrics
+							Trends, breakdowns, and decision support · Snapshot counts live on Overview
 						</p>
 					</div>
 
-					<div className="flex items-center gap-3">
+					<div className="flex flex-col sm:flex-row sm:items-center gap-3">
+						{termsList.length > 0 && (
+							<select
+								value={selectedTermId}
+								onChange={(e) => setSelectedTermId(e.target.value)}
+								aria-label="Analytics semester scope"
+								className="h-12 rounded-2xl border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800 text-xs font-black uppercase tracking-widest text-gray-700 dark:text-gray-200 px-5 focus:ring-2 focus:ring-primary-900/10 cursor-pointer"
+							>
+								<option value="">
+									{activeTerm ? `Current term — ${formatTermLabel(activeTerm)}` : 'Current term (none active)'}
+								</option>
+								{termsList.filter((t) => !t.isActive).map((t) => (
+									<option key={t.id} value={t.id}>{formatTermLabel(t)}</option>
+								))}
+								<option value="ALL">All semesters (lifetime)</option>
+							</select>
+						)}
+						<Link
+							to="/admin"
+							className="inline-flex items-center justify-center gap-2 rounded-2xl bg-white dark:bg-gray-800 border border-gray-100 dark:border-gray-700 px-6 py-3.5 text-xs font-black uppercase tracking-widest text-gray-600 dark:text-gray-300 transition hover:text-primary-900 dark:hover:text-primary-400 hover:border-primary-900/20"
+						>
+							<ArrowLeft size={16} />
+							<span>Overview</span>
+						</Link>
 						<button
 							type="button"
 							onClick={loadData}
 							disabled={loading}
-							className="inline-flex items-center gap-2 rounded-2xl bg-primary-900 hover:bg-black dark:hover:bg-primary-800 px-6 py-3.5 text-xs font-black uppercase tracking-widest text-white shadow-xl shadow-primary-900/20 transition-all duration-200 cursor-pointer disabled:opacity-50"
+							className="inline-flex items-center justify-center gap-2 rounded-2xl bg-primary-900 hover:bg-black dark:hover:bg-primary-800 px-6 py-3.5 text-xs font-black uppercase tracking-widest text-white shadow-xl shadow-primary-900/20 transition-all duration-200 cursor-pointer disabled:opacity-50"
 						>
 							<RefreshCw className={`h-4 w-4 ${loading ? "animate-spin" : ""}`} />
 							<span>Refresh Telemetry</span>
@@ -133,38 +154,6 @@ const Analytics: React.FC = () => {
 					<p className="text-sm font-bold uppercase tracking-wide">{error}</p>
 				</div>
 			) : null}
-
-			{/* Stats Metric Cards Grid */}
-			<div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
-				{stats.map((stat) => (
-					<Card
-						key={stat.title}
-						className="relative overflow-hidden border-none shadow-sm hover:shadow-md transition-all duration-300 group bg-white dark:bg-gray-900 text-left"
-					>
-						<div
-							className={`absolute top-0 right-0 -mr-4 -mt-4 w-32 h-32 rounded-full ${stat.bg} dark:bg-primary-900/10 opacity-50 group-hover:scale-110 transition-transform duration-500`}
-						/>
-						<div className="relative z-10 p-4">
-							<div className="flex items-center gap-4 mb-4">
-								<div className={`p-3 rounded-2xl ${stat.bg} dark:bg-primary-900/20`}>
-									<stat.icon className={`h-6 w-6 ${stat.color} dark:text-primary-400`} />
-								</div>
-								<p className="text-xs font-bold text-gray-400 dark:text-gray-500 uppercase tracking-widest leading-none">
-									{stat.title}
-								</p>
-							</div>
-							<div className="flex items-baseline gap-2">
-								<p className="text-4xl font-black text-gray-900 dark:text-gray-100 tracking-tight">
-									{stat.value}
-								</p>
-							</div>
-							<p className="mt-3 text-[10px] font-semibold text-gray-400 dark:text-gray-500 uppercase tracking-wider">
-								{stat.trend}
-							</p>
-						</div>
-					</Card>
-				))}
-			</div>
 
 			{/* Filter Tabs Navigation */}
 			<div className="flex items-center gap-2 overflow-x-auto pb-2 border-b border-gray-100 dark:border-gray-800">
@@ -216,45 +205,6 @@ const Analytics: React.FC = () => {
 								<p className="text-sm font-medium text-primary-200/90 leading-relaxed">
 									{data?.simpleExplanation?.statusDescription || "Students are actively submitting requirements for administrative and departmental validation."}
 								</p>
-							</div>
-
-							{/* 4 Simple Quick-Read Metric Blocks */}
-							<div className="grid grid-cols-2 lg:grid-cols-4 gap-4 pt-2">
-								<div className="p-4 rounded-2xl bg-white/10 backdrop-blur-xs border border-white/10 space-y-1">
-									<div className="flex items-center justify-between">
-										<span className="text-[10px] font-black uppercase tracking-wider text-green-300">Fully Cleared</span>
-										<CheckCircle2 size={16} className="text-green-400" />
-									</div>
-									<p className="text-3xl font-black text-white">{data?.fullyClearedStudents ?? (data?.totalCleared ?? 0)}</p>
-									<p className="text-[10px] text-primary-200 font-semibold">100% requirements approved</p>
-								</div>
-
-								<div className="p-4 rounded-2xl bg-white/10 backdrop-blur-xs border border-white/10 space-y-1">
-									<div className="flex items-center justify-between">
-										<span className="text-[10px] font-black uppercase tracking-wider text-amber-300">In Progress</span>
-										<Clock3 size={16} className="text-amber-400" />
-									</div>
-									<p className="text-3xl font-black text-white">{data?.inProgressStudents ?? 0}</p>
-									<p className="text-[10px] text-primary-200 font-semibold">Partial requirements cleared</p>
-								</div>
-
-								<div className="p-4 rounded-2xl bg-white/10 backdrop-blur-xs border border-white/10 space-y-1">
-									<div className="flex items-center justify-between">
-										<span className="text-[10px] font-black uppercase tracking-wider text-orange-300">Needs Follow-up</span>
-										<AlertTriangle size={16} className="text-orange-400" />
-									</div>
-									<p className="text-3xl font-black text-white">{data?.notClearedStudents ?? (data?.totalPending ?? 0)}</p>
-									<p className="text-[10px] text-primary-200 font-semibold">Awaiting first sign-offs</p>
-								</div>
-
-								<div className="p-4 rounded-2xl bg-white/10 backdrop-blur-xs border border-white/10 space-y-1">
-									<div className="flex items-center justify-between">
-										<span className="text-[10px] font-black uppercase tracking-wider text-blue-300">Completion Rate</span>
-										<Gauge size={16} className="text-blue-400" />
-									</div>
-									<p className="text-3xl font-black text-white">{data?.studentClearanceRate ?? (data?.clearanceRate ?? "0%")}</p>
-									<p className="text-[10px] text-primary-200 font-semibold">All enrolled students</p>
-								</div>
 							</div>
 
 							{/* Highlights in Simple Terms */}

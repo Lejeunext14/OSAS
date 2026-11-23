@@ -19,7 +19,9 @@ export const reportsRouter = Router();
 // GET /api/v1/reports/summary
 reportsRouter.get('/summary', authenticateToken, requireRoles(UserRole.ADMIN), async (req: Request, res: Response) => {
   try {
-    const summary = await computeComplianceSummary();
+    const termId = typeof req.query.termId === 'string' && req.query.termId ? req.query.termId : undefined;
+    const allTerms = req.query.allTerms === 'true';
+    const summary = await computeComplianceSummary({ termId, allTerms });
     res.json({
       totalStudents: summary.totalStudents,
       completedCount: summary.completedCount,
@@ -28,8 +30,16 @@ reportsRouter.get('/summary', authenticateToken, requireRoles(UserRole.ADMIN), a
       graduatedCount: summary.graduatedCount,
       departmentStats: summary.departmentStats,
       activeTerm: summary.activeTerm,
+      term: summary.term,
+      termLabel: summary.termLabel,
+      scope: summary.scope,
+      rosterSource: summary.rosterSource,
     });
   } catch (error) {
+    if (error instanceof Error && error.message === 'TERM_NOT_FOUND') {
+      res.status(400).json({ error: 'Academic term not found' });
+      return;
+    }
     console.error('Reports summary error:', error);
     res.status(500).json({ error: 'Failed to compute reports summary' });
   }
@@ -42,13 +52,19 @@ reportsRouter.get(
   requireRoles(UserRole.ADMIN),
   async (req: Request, res: Response) => {
     try {
-      const analytics = await computeClearanceAnalytics();
+      const termId = typeof req.query.termId === 'string' && req.query.termId ? req.query.termId : undefined;
+      const allTerms = req.query.allTerms === 'true';
+      const analytics = await computeClearanceAnalytics({ termId, allTerms });
       if (!analytics) {
         res.status(400).json({ error: 'No active academic term configured' });
         return;
       }
       res.json(analytics);
     } catch (error) {
+      if (error instanceof Error && error.message === 'TERM_NOT_FOUND') {
+        res.status(400).json({ error: 'Academic term not found' });
+        return;
+      }
       console.error('Reports analytics error:', error);
       res.status(500).json({ error: 'Failed to compute clearance analytics' });
     }

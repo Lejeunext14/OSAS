@@ -634,6 +634,12 @@ export class DataIntegrationService {
     const result = await prisma.$transaction(
       async (tx) => {
         let created = 0;
+        const enrollmentRows: Array<{
+          studentId: string;
+          course: string;
+          yearLevel: string;
+          section: string;
+        }> = [];
 
         if (newRecords.length > 0) {
           // 1) Bulk insert users (one statement)
@@ -684,7 +690,21 @@ export class DataIntegrationService {
                 ],
               };
             }),
-          });
+          });          if (activeTerm) {
+            // One enrollment row per student per imported term. This is the
+            // authoritative term roster used by dashboards and analytics.
+            enrollmentRows.push(
+              ...users.map((u) => {
+                const rec = newRecords.find((r) => r.schoolId === u.loginId)!;
+                return {
+                  studentId: u.id,
+                  course: rec.course,
+                  yearLevel: rec.yearLevel,
+                  section: rec.section,
+                };
+              })
+            );
+          }
 
           // 4) Synchronize requirement rules and default org memberships for new students
           if (activeTerm) {
@@ -733,6 +753,14 @@ export class DataIntegrationService {
 
           for (const u of knownUsers) {
             const rec = knownRecords.find((r) => r.schoolId === u.loginId)!;
+            if (activeTerm) {
+              enrollmentRows.push({
+                studentId: u.id,
+                course: rec.course,
+                yearLevel: rec.yearLevel,
+                section: rec.section,
+              });
+            }
             const existing = await tx.profile.findUnique({
               where: { userId: u.id },
               select: { academicHistory: true, firstName: true, lastName: true, aliasList: true },
@@ -813,6 +841,30 @@ export class DataIntegrationService {
               activeTerm.id,
               tx
             );
+          }
+        }
+
+        // 5a) Upsert this term's enrollment rows after profiles/requirements have
+        // been written. Existing rows keep their enrollment type and units; the
+        // roster fields follow the imported file.
+        if (activeTerm && enrollmentRows.length > 0) {
+          for (const row of enrollmentRows) {
+            await tx.enrollmentRecord.upsert({
+              where: { studentId_termId: { studentId: row.studentId, termId: activeTerm.id } },
+              create: {
+                studentId: row.studentId,
+                termId: activeTerm.id,
+                course: row.course,
+                yearLevel: row.yearLevel,
+                section: row.section,
+              },
+              update: {
+                course: row.course,
+                yearLevel: row.yearLevel,
+                section: row.section,
+                isEnrolled: true,
+              },
+            });
           }
         }
 

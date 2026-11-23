@@ -32,7 +32,10 @@ These are **instructor directives**, not SAS-approved decisions. Treat the membe
 | Single active session | Existing | Login stores `activeSessionId`/`activeDeviceId` and rejects a second device while the first is active; `/auth/me` and `/auth/heartbeat` invalidate superseded sessions. Token-level enforcement on every request was evaluated and deliberately not added because it broke same-device re-authentication — see the recording's device-level wording |
 | Cleanup script | Done and applied | `server/src/scripts/cleanup-inapplicable-requirements.ts`; applied on 2026-11-23 for `2025-2026 SECOND_SEMESTER`, deleted 12 inapplicable PENDING rows; re-run reports 0 remaining |
 | Seeded defs → org IDs | **Not done** | `req_padc`/`req_joes`/`req_jfms`/`req_ymo`/`req_oeas` still `orgId: null`; cleanup uses the seeded code map until SAS confirms |
-| EnrollmentRecord backfill | **Not done** | Decision 5 / Phase 3 |
+| Dashboard term scope | Done | `/reports/summary` accepts `?termId=` and `?allTerms=true`; Admin Overview has a semester selector and every card/panel shows the selected scope. Admin Analytics also accepts `?termId=`/`?allTerms=true` (current term, past terms, or all semesters) and shows trends/breakdowns instead of duplicating Overview's count cards. Org and Student dashboards display the selected term |
+| Dashboard placeholder metrics | Done | Removed hardcoded `91%`, `2.4h`, `+4 active`, and pending `3`; completion/in-progress/needs-attention and graduated counts now come from the selected term. Program distribution still uses the fixed course list |
+| EnrollmentRecord backfill | Done and applied | `server/src/scripts/backfill-enrollment-records.ts` (dry-run default, `--apply`, `--term`, `--json`); applied 2026-11-24: created 30 rows across `2026-2027 FIRST_SEMESTER` (10) and `2025-2026 SECOND_SEMESTER` (20). Re-runs are create-only/idempotent |
+| Enrollment-backed rosters | Done | `server/src/services/termRoster.service.ts` resolves the term roster from `EnrollmentRecord`, unioned with requirement activity so a partial import cannot drop existing students; explicit `isEnrolled=false` still excludes. Summary/Analytics return `rosterSource`, surfaced in the Overview roster label. Data imports write enrollment rows for the active term |
 | Tests | Added | `server/src/__tests__/requirement-scope.test.ts` (13 tests: applicability, SSG campus-wide, clearance summary, scoped assignment, SAS-only guards); passes against local Postgres |
 
 Audit output at the time of writing: 20 students, 6 orgs, 21 definitions, 375 rows; PENDING scope drift on the active term totals 12 rows after treating SSG as campus-wide (`req_padc` 7 across terms, `req_padc_custom` 4, `req_ymo` 3, `req_oeas` 1, `req_joes` 1). BEEd had 0 active members because the seed used `BEED` while the org row is `BEEd`; lookups are now case-insensitive.
@@ -47,10 +50,10 @@ Audit output at the time of writing: 20 students, 6 orgs, 21 definitions, 375 ro
 | Term scoping | `StudentRequirement` is per `termId`; sync helpers already accept terms |
 | Reports | SAS summary + ledgers in `server/src/services/reports.service.ts`; ExcelJS exports |
 | Import validation | Header detection + column mapping + validation in `server/src/services/dataIntegration.service.ts` |
-| Enrollment model | `EnrollmentRecord` exists (student, term, course, yearLevel, section, type, isEnrolled, units); the student list reads it for the enrollment-type filter, but nothing writes it — imports only update profiles |
+| Enrollment model | `EnrollmentRecord` exists (student, term, course, yearLevel, section, type, isEnrolled, units); data imports upsert rows for the active term and `backfill-enrollment-records.ts` synthesized historical rows. Term dashboards/analytics now use it as the roster source |
 | Clearance slip | PDF builder in `server/src/services/clearanceSlip.service.ts` |
 
-Real gaps: hardcoded course/org→requirement maps, org requirements assigned to non-members, dashboards ignoring the selected term, duplicated clearance logic across four views, enrollment history not captured, and no strict import template.
+Real gaps: hardcoded course/org→requirement maps, org requirements assigned to non-members, duplicated clearance logic across four views, and no strict import template. Enrollment history is now captured for imports and backfilled for existing terms; dashboards are term-scoped and label whether the roster came from enrollments or the requirement-row fallback.
 
 ## Phase 0 — Audit & remaining decisions (blocking, ~1–2 days)
 
@@ -93,18 +96,18 @@ D1 and D2 are decided (see log). Remaining:
 
 **Acceptance:** a non-member of ORG-X never receives ORG-X's member-only requirement; adding a new org/course requirement needs no code change.
 
-## Phase 3 — Dashboard & analytics (M/L, ~1.5 weeks)
+## Phase 3 — Dashboard & analytics (M/L, ~1.5 weeks; term filtering done)
 
 1. **Enrollment history (decision 5).** Populate `EnrollmentRecord` per term:
    - Import writes one row per student per imported term (course, year level, section, enrollment type, isEnrolled).
-   - Backfill: for existing terms, synthesize enrollment rows from current profiles where `StudentRequirement` rows exist, flag them as synthetic in a note/audit so the origin is clear.
-   - Term roster = `EnrollmentRecord` where `isEnrolled = true`; fall back to profiles when a term has no records, and label the dashboard accordingly.
-2. **Term-scope the backend.** `GET /reports/summary?termId=`, analytics, and org comparisons accept `termId` (default active). Filter `StudentRequirement` by the selected term and population by enrollment.
+   - Backfill: ~~for existing terms, synthesize enrollment rows from current profiles where `StudentRequirement` rows exist~~ **Done:** `backfill-enrollment-records.ts`, applied 2026-11-24 (30 rows).
+   - Term roster = `EnrollmentRecord` where `isEnrolled = true`, unioned with requirement activity for partial imports; fall back to requirement rows when a term has no enrollment records, and label the source in the UI.
+2. **Term-scope the backend.** ~~`GET /reports/summary?termId=`~~ **Done:** summary accepts `termId` (default active) or `allTerms=true`; `/reports/analytics?termId=` is term-scoped too, with `allTerms=true` for lifetime analytics. Both now resolve population through the enrollment-backed term roster. Still to do: org comparisons.
 3. **Comparison endpoints.**
    - SAS: per-org completion rate, cleared/in-progress/not-cleared counts, org ranking.
    - Org: cleared vs not-cleared members, members vs non-members, growth vs previous term (`OrgMembership.joinedAt`).
-4. **Overview UI.** Wire the AY/semester selector to every card; remove the hardcoded "2.4h Review speed" (`src/views/admin/Overview.tsx:277`) — compute a median approval time from `verifiedAt` and audit history, or drop it; derive course stats from `departmentStats` instead of the hardcoded BSIT/BSBA list.
-5. **Clarify labels.** Tooltip/definition per metric and the term it covers.
+4. **Overview UI.** ~~Wire the AY/semester selector to every card; remove the hardcoded "2.4h Review speed"~~ **Done:** selector supports current term, any past term, and all semesters; all cards and panels use the selected scope, and the placeholder operations metrics were replaced with live term-scoped counts. Still to do: derive course stats from `departmentStats` instead of the hardcoded BSIT/BSBA list.
+5. **Clarify labels.** ~~Tooltip/definition per metric and the term it covers.~~ **Done for term scope:** the page header names the scope and each card's trend line repeats it.
 
 **Acceptance:** switching term changes every count and uses that term's roster; a two-term fixture yields different numbers; no placeholder metrics.
 

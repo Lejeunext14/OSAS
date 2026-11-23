@@ -6,6 +6,7 @@ import { UserRole, ReqStatus, StudentStatus, NotificationType, Prisma } from '@p
 import { RuleEngineService, KNOWN_COURSES } from '../services/ruleEngine.service.js';
 import { backfillOrgRequirementAssignments, resolveOrganizationRequirementDef } from '../services/orgClearance.service.js';
 import { requirementAppliesToStudent } from '../services/requirementApplicability.service.js';
+import { resolveTermRoster } from '../services/termRoster.service.js';
 import { buildClearanceSlipPdf } from '../services/clearanceSlip.service.js';
 import { storeRequirementDocument, downloadRequirementDocument } from '../services/documentStorage.service.js';
 import { createNotification, createNotifications, notifyRoles } from '../services/notification.service.js';
@@ -83,12 +84,18 @@ studentsRouter.get(
      let targetTerm = null;
      if (requestedTermId && String(requestedTermId) !== 'all') {
        targetTerm = await prisma.academicTerm.findUnique({ where: { id: String(requestedTermId) } });
-     }
-     if (!targetTerm) {
-       targetTerm = await prisma.academicTerm.findFirst({ where: { isActive: true } });
+     }    if (!targetTerm) {
+      targetTerm = await prisma.academicTerm.findFirst({ where: { isActive: true } });
     }
 
-     const students = await prisma.user.findMany({
+    // An explicitly requested term scopes the roster itself, not just the
+    // requirement rows attached to each student.
+    if (requestedTermId && String(requestedTermId) !== 'all' && targetTerm) {
+      const roster = await resolveTermRoster(targetTerm.id);
+      whereClause.id = { in: roster.studentIds };
+    }
+
+    const students = await prisma.user.findMany({
        where: whereClause,
        include: {
          profile: true,

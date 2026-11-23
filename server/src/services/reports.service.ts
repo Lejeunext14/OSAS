@@ -1,6 +1,7 @@
 import { prisma } from '../lib/prisma.js';
 import { UserRole, ReqStatus } from '@prisma/client';
 import ExcelJS from 'exceljs';
+import { resolveTermRoster, type TermRosterSource } from './termRoster.service.js';
 
 export interface ComplianceRosterRow {
   id: string;
@@ -15,6 +16,15 @@ export interface ComplianceRosterRow {
   overallStatus: 'Cleared' | 'Partially Cleared' | 'Not Cleared';
 }
 
+export type ComplianceSummaryScope = 'TERM' | 'ALL_TERMS' | 'NO_TERM';
+
+export interface ComplianceSummaryTerm {
+  id: string;
+  academicYear: string;
+  term: string;
+  isActive: boolean;
+}
+
 export interface ComplianceSummary {
   totalStudents: number;
   completedCount: number;
@@ -23,7 +33,19 @@ export interface ComplianceSummary {
   graduatedCount: number;
   departmentStats: Record<string, { total: number; cleared: number }>;
   activeTerm: string;
+  /** The term the counts are scoped to; null for all-terms or no active term. */
+  term: ComplianceSummaryTerm | null;
+  termLabel: string;
+  scope: ComplianceSummaryScope;
+  rosterSource: TermRosterSource | 'ALL_STUDENTS';
   roster: ComplianceRosterRow[];
+}
+
+export interface ComplianceSummaryOptions {
+  /** Defaults to the active term when omitted. */
+  termId?: string;
+  /** Count every term's requirement rows instead of one term. */
+  allTerms?: boolean;
 }
 
 export type OverallStatus = ComplianceRosterRow['overallStatus'];
@@ -34,20 +56,32 @@ function toOverallStatus(totalReqs: number, clearedReqs: number): OverallStatus 
   return 'Not Cleared';
 }
 
-export async function computeComplianceSummary(): Promise<ComplianceSummary> {
+export async function computeComplianceSummary(options: ComplianceSummaryOptions = {}): Promise<ComplianceSummary> {
   const activeTerm = await prisma.academicTerm.findFirst({ where: { isActive: true } });
 
-  const totalStudents = await prisma.user.count({ where: { role: UserRole.STUDENT } });
+  let term = options.allTerms ? null : activeTerm;
+  if (!options.allTerms && options.termId) {
+    term = await prisma.academicTerm.findUnique({ where: { id: options.termId } });
+    if (!term) throw new Error('TERM_NOT_FOUND');
+  }
+
+  // Population is the term roster (EnrollmentRecord first, requirement rows as
+  // the labeled legacy fallback). Without a term, every student is included.
+  const termRoster = term ? await resolveTermRoster(term.id) : null;
   const students = await prisma.user.findMany({
-    where: { role: UserRole.STUDENT },
+    where: {
+      role: UserRole.STUDENT,
+      ...(termRoster ? { id: { in: termRoster.studentIds } } : {}),
+    },
     include: {
       requirements: {
-        where: activeTerm ? { termId: activeTerm.id } : undefined,
+        where: term ? { termId: term.id } : undefined,
       },
       profile: true,
     },
     orderBy: [{ profile: { lastName: 'asc' } }, { loginId: 'asc' }],
   });
+  const totalStudents = students.length;
 
   let completedCount = 0;
   let inProgressCount = 0;
@@ -100,6 +134,21 @@ export async function computeComplianceSummary(): Promise<ComplianceSummary> {
     graduatedCount,
     departmentStats,
     activeTerm: activeTerm ? `${activeTerm.academicYear} ${activeTerm.term}` : 'No Active Term',
+    term: term
+      ? {
+          id: term.id,
+          academicYear: term.academicYear,
+          term: term.term,
+          isActive: term.isActive,
+        }
+      : null,
+    termLabel: term
+      ? `${term.academicYear} ${term.term}`
+      : options.allTerms
+        ? 'All semesters'
+        : 'No active term',
+    scope: term ? 'TERM' : options.allTerms ? 'ALL_TERMS' : 'NO_TERM',
+    rosterSource: termRoster ? termRoster.source : 'ALL_STUDENTS',
     roster,
   };
 }
@@ -444,6 +493,7 @@ export interface ClearanceAnalytics {
   inProgressStudents: number;
   notClearedStudents: number;
   studentClearanceRate: string;
+  rosterSource: TermRosterSource | 'ALL_STUDENTS';
   byDepartment: DepartmentAnalyticsItem[];
   byYearLevel: YearLevelAnalyticsItem[];
   simpleExplanation: SimpleAnalyticsExplanation;
@@ -457,17 +507,31 @@ function startOfWeekUtc(d: Date): string {
   return date.toISOString().slice(0, 10);
 }
 
-export async function computeClearanceAnalytics(): Promise<ClearanceAnalytics | null> {
+export interface ClearanceAnalyticsOptions {
+  /** Defaults to the active term when omitted. */
+  termId?: string;
+  /** Aggregate every term instead of one term. */
+  allTerms?: boolean;
+}
+
+export async function computeClearanceAnalytics(options: ClearanceAnalyticsOptions = {}): Promise<ClearanceAnalytics | null> {
   const activeTerm = await prisma.academicTerm.findFirst({ where: { isActive: true } });
-  if (!activeTerm) return null;
+  let term = options.allTerms ? null : activeTerm;
+  if (!options.allTerms && options.termId) {
+    term = await prisma.academicTerm.findUnique({ where: { id: options.termId } });
+    if (!term) throw new Error('TERM_NOT_FOUND');
+  }
+  if (!term && !options.allTerms) return null;
+
+  const termFilter = term ? { termId: term.id } : {};
 
   const cleared = await prisma.studentRequirement.findMany({
-    where: { termId: activeTerm.id, status: ReqStatus.CLEARED, verifiedAt: { not: null } },
+    where: { ...termFilter, status: ReqStatus.CLEARED, verifiedAt: { not: null } },
     select: { verifiedAt: true },
   });
   const totalCleared = cleared.length;
   const totalPending = await prisma.studentRequirement.count({
-    where: { termId: activeTerm.id, status: ReqStatus.PENDING },
+    where: { ...termFilter, status: ReqStatus.PENDING },
   });
 
   const buckets = new Map<string, number>();
@@ -489,13 +553,17 @@ export async function computeClearanceAnalytics(): Promise<ClearanceAnalytics | 
 
   const total = totalCleared + totalPending;
 
-  // Student-level breakdown by Department and Year Level
+  // Student-level breakdown by Department and Year Level.
+  const termRoster = term ? await resolveTermRoster(term.id) : null;
   const students = await prisma.user.findMany({
-    where: { role: UserRole.STUDENT },
+    where: {
+      role: UserRole.STUDENT,
+      ...(termRoster ? { id: { in: termRoster.studentIds } } : {}),
+    },
     include: {
       profile: true,
       requirements: {
-        where: { termId: activeTerm.id },
+        where: term ? { termId: term.id } : undefined,
       },
     },
   });
@@ -678,7 +746,7 @@ export async function computeClearanceAnalytics(): Promise<ClearanceAnalytics | 
   };
 
   return {
-    activeTerm: `${activeTerm.academicYear} ${activeTerm.term}`,
+    activeTerm: term ? `${term.academicYear} ${term.term}` : 'All semesters',
     totalCleared,
     totalPending,
     clearanceRate: total > 0 ? `${Math.round((totalCleared / total) * 100)}%` : 'N/A',
@@ -688,6 +756,7 @@ export async function computeClearanceAnalytics(): Promise<ClearanceAnalytics | 
     inProgressStudents,
     notClearedStudents,
     studentClearanceRate: `${overallStudentPct}%`,
+    rosterSource: termRoster ? termRoster.source : 'ALL_STUDENTS',
     byDepartment,
     byYearLevel,
     simpleExplanation,

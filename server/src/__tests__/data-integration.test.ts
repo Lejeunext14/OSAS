@@ -234,6 +234,18 @@ describe('Data Integration API', () => {
       expect(beedCodes).toContain('req_ymo');
       expect(beedCodes).toContain('req_edu_club');
 
+      // Import also writes one EnrollmentRecord per student for the term.
+      const activeTerm = await prisma.academicTerm.findFirst({ where: { isActive: true } });
+      expect(activeTerm).toBeTruthy();
+      for (const user of [bsit, beed]) {
+        const enrollment = await prisma.enrollmentRecord.findUnique({
+          where: { studentId_termId: { studentId: user!.id, termId: activeTerm!.id } },
+        });
+        expect(enrollment?.course).toBe(user!.profile?.course);
+        expect(enrollment?.yearLevel).toBe(user!.profile?.yearLevel);
+        expect(enrollment?.isEnrolled).toBe(true);
+      }
+
       // Audit log / history
       const log = await prisma.auditLog.findFirst({
         where: { action: 'DATA_IMPORT_BATCH', payloadDelta: { path: ['fileName'], equals: IMPORT_LOG_FILE } },
@@ -283,6 +295,13 @@ describe('Data Integration API', () => {
 
       const created = await prisma.user.count({ where: { loginId: '912399991' } });
       expect(created).toBe(1);
+
+      const activeTerm = await prisma.academicTerm.findFirst({ where: { isActive: true } });
+      const updatedEnrollment = await prisma.enrollmentRecord.findUnique({
+        where: { studentId_termId: { studentId: users[0].id, termId: activeTerm!.id } },
+      });
+      expect(updatedEnrollment?.yearLevel).toBe('3rd Year');
+      expect(updatedEnrollment?.section).toBe('C');
 
       // Cleanup
       await prisma.user.deleteMany({ where: { loginId: { in: ['912399991'] } } });

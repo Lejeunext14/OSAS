@@ -2,11 +2,14 @@ import React, { useState, useEffect } from "react";
 import { Card, Button } from "flowbite-react";
 import { useNavigate } from "react-router-dom";
 import { AlertTriangle, Building2, CheckCircle2, ChevronRight, Clock3, FileText, Users, Download, CalendarDays, UploadCloud, Trash2, Plus, Loader2, GraduationCap } from "lucide-react";
-import { api, type ReportsSummaryResponse, type StudentGuidelineItem } from "../../services/api";
+import { api, type AcademicTermRecord, type ReportsSummaryResponse, type StudentGuidelineItem } from "../../services/api";
 import CustomModal from "../../components/shared/CustomModal";
 import ManualEnrollmentWizard from "../../components/admin/ManualEnrollmentWizard";
 import PieChart from "../../components/shared/PieChart";
 import { DASHBOARD_ACTIVITY } from "../../services/dataMocks";
+
+const formatTermLabel = (t: { academicYear: string; term: string }) =>
+	`${t.academicYear} ${t.term.replace('_SEMESTER', '').replace('FIRST', '1st Sem').replace('SECOND', '2nd Sem').replace('SUMMER', 'Summer')}`;
 
 const AdminOverview: React.FC = () => {
 	const navigate = useNavigate();
@@ -17,6 +20,9 @@ const AdminOverview: React.FC = () => {
 	const [selectedActivity, setSelectedActivity] = useState<typeof DASHBOARD_ACTIVITY[0] | null>(null);
 	const [liveReport, setLiveReport] = useState<ReportsSummaryResponse | null>(null);
 	const [orgCount, setOrgCount] = useState<number | null>(null);
+	const [termsList, setTermsList] = useState<AcademicTermRecord[]>([]);
+	// '' = current active term, 'ALL' = every semester, otherwise a term id.
+	const [selectedTermId, setSelectedTermId] = useState<string>('');
 	const [reportLoading, setReportLoading] = useState(true);
 	const [reportError, setReportError] = useState<string | null>(null);
 	const [isExporting, setIsExporting] = useState(false);
@@ -118,29 +124,68 @@ const AdminOverview: React.FC = () => {
 	};
 
 	useEffect(() => {
+		api.terms.getAll()
+			.then(setTermsList)
+			.catch((err) => console.error('Failed to load academic terms:', err));
+	}, []);
+
+	useEffect(() => {
+		let cancelled = false;
 		const loadReport = async () => {
 			setReportLoading(true);
 			setReportError(null);
 			try {
+				const summaryParams = selectedTermId === 'ALL'
+					? { allTerms: true }
+					: selectedTermId
+						? { termId: selectedTermId }
+						: undefined;
 				const [summary, orgs] = await Promise.all([
-					api.reports.getSummary(),
+					api.reports.getSummary(summaryParams),
 					api.organizations.getAll(),
 				]);
+				if (cancelled) return;
 				if (summary) {
 					setLiveReport(summary);
 				}
 				setOrgCount(orgs?.length ?? 0);
 			} catch (err) {
-				setReportError(err instanceof Error ? err.message : "Could not load dashboard summary");
+				if (!cancelled) setReportError(err instanceof Error ? err.message : "Could not load dashboard summary");
 			} finally {
-				setReportLoading(false);
+				if (!cancelled) setReportLoading(false);
 			}
 		};
 		loadReport();
-	}, []);
+		return () => { cancelled = true; };
+	}, [selectedTermId]);
 
 	const statPlaceholder = reportLoading ? "…" : "—";
 	const statTrend = reportLoading ? "Loading live data…" : "Unavailable";
+
+	const activeTerm = termsList.find((t) => t.isActive) ?? null;
+	const selectedTerm = selectedTermId && selectedTermId !== 'ALL'
+		? termsList.find((t) => t.id === selectedTermId) ?? null
+		: null;
+	const scopeLabel = selectedTermId === 'ALL'
+		? 'All semesters (lifetime)'
+		: selectedTerm
+			? formatTermLabel(selectedTerm)
+			: activeTerm
+				? `${formatTermLabel(activeTerm)} (active)`
+				: 'No active term';
+
+	const rosterLabel = liveReport?.rosterSource === 'ENROLLMENT'
+		? 'enrollment records'
+		: liveReport?.rosterSource === 'REQUIREMENTS'
+			? 'requirement records (no enrollment data for this term)'
+			: 'all student records';
+
+	const completionPct = liveReport && liveReport.totalStudents > 0
+		? Math.round((liveReport.completedCount / liveReport.totalStudents) * 100)
+		: 0;
+	const inProgressPct = liveReport && liveReport.totalStudents > 0
+		? Math.round((liveReport.inProgressCount / liveReport.totalStudents) * 100)
+		: 0;
 
 	const studentDistribution = [
 		{ label: "BSIT", value: liveReport?.departmentStats?.['BSIT']?.total ?? 0, color: "#1e3a8a" },
@@ -152,6 +197,7 @@ const AdminOverview: React.FC = () => {
 	const completionStatus = [
 		{ label: "Fully Completed", value: liveReport?.completedCount ?? 0, color: "#10b981" },
 		{ label: "Partially Cleared", value: liveReport?.inProgressCount ?? 0, color: "#f59e0b" },
+		{ label: "Not Cleared", value: liveReport?.needsAttentionCount ?? 0, color: "#ef4444" },
 	];
 
 	const hasDistribution = liveReport !== null && studentDistribution.some((d) => d.value > 0);
@@ -164,7 +210,7 @@ const AdminOverview: React.FC = () => {
 			icon: Users, 
 			color: "text-blue-600",
 			bg: "bg-blue-50",
-			trend: liveReport ? `Active Term: ${liveReport.activeTerm}` : statTrend,
+			trend: liveReport ? scopeLabel : statTrend,
 			target: "/admin/students"
 		},
 		{ 
@@ -181,7 +227,7 @@ const AdminOverview: React.FC = () => {
 			icon: FileText, 
 			color: "text-green-600",
 			bg: "bg-green-50",
-			trend: liveReport ? `${liveReport.completedCount} of ${liveReport.totalStudents} cleared` : statTrend,
+			trend: liveReport ? `${liveReport.completedCount} of ${liveReport.totalStudents} cleared · ${scopeLabel}` : statTrend,
 			target: "/admin/report"
 		},
 		{
@@ -190,7 +236,7 @@ const AdminOverview: React.FC = () => {
 			icon: GraduationCap,
 			color: "text-indigo-600",
 			bg: "bg-indigo-50",
-			trend: liveReport ? `${liveReport.graduatedCount ?? 0} graduates on record` : statTrend,
+			trend: liveReport ? `${liveReport.graduatedCount ?? 0} graduates · ${scopeLabel}` : statTrend,
 			target: "/admin/students"
 		},
 	];
@@ -204,6 +250,37 @@ const AdminOverview: React.FC = () => {
 						<p className="text-sm font-bold">{reportError}</p>
 					</div>
 				) : null}
+				{/* Scope header: every count below follows this selection. */}
+				<div className="flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between text-left">
+					<div>
+						<h1 className="text-3xl font-black text-gray-900 dark:text-gray-100 tracking-tight uppercase">Campus Overview</h1>
+						<p className="mt-2 text-sm font-bold text-gray-400 dark:text-gray-500 uppercase tracking-widest">
+							Showing <span className="text-primary-900 dark:text-primary-400">{scopeLabel}</span>
+							<span className="text-gray-300 dark:text-gray-600"> · </span>
+							{rosterLabel}
+						</p>
+					</div>
+					<div className="flex flex-col gap-2 sm:items-end">
+						<label htmlFor="dashboard-term" className="text-[10px] font-black uppercase tracking-widest text-gray-400 dark:text-gray-500">
+							Semester scope
+						</label>
+						<select
+							id="dashboard-term"
+							value={selectedTermId}
+							onChange={(e) => setSelectedTermId(e.target.value)}
+							className="h-12 rounded-2xl border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800 text-xs font-black uppercase tracking-widest text-gray-700 dark:text-gray-200 px-5 focus:ring-2 focus:ring-primary-900/10 cursor-pointer"
+						>
+							<option value="">
+								{activeTerm ? `Current term — ${formatTermLabel(activeTerm)}` : 'Current term (none active)'}
+							</option>
+							{termsList.filter((t) => !t.isActive).map((t) => (
+								<option key={t.id} value={t.id}>{formatTermLabel(t)}</option>
+							))}
+							<option value="ALL">All semesters (lifetime)</option>
+						</select>
+					</div>
+				</div>
+
 				{/* Stats Grid */}
 				<div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
 					{stats.map((stat) => (
@@ -242,18 +319,9 @@ const AdminOverview: React.FC = () => {
 									<h2 className="text-2xl font-black text-gray-900 dark:text-gray-100 tracking-tight uppercase">Admin Operations</h2>
 									<p className="text-sm font-bold text-gray-400 dark:text-gray-500 uppercase tracking-widest mt-1.5">Real-time campus status</p>
 								</div>
-								<div className="flex items-center gap-2">
-									<div className="flex -space-x-2">
-										{[1, 2, 3].map((i) => (
-											<div key={i} className="w-10 h-10 rounded-full border-2 border-white dark:border-gray-800 bg-gray-200 dark:bg-gray-700 flex items-center justify-center text-[10px] font-bold text-gray-500 shadow-sm">
-												{String.fromCharCode(64 + i)}
-											</div>
-										))}
-									</div>
-									<span className="text-[10px] font-black text-gray-400 dark:text-gray-500 uppercase tracking-widest ml-2">
-										+4 active
-									</span>
-								</div>
+								<span className="text-[10px] font-black text-gray-400 dark:text-gray-500 uppercase tracking-widest">
+									{scopeLabel}
+								</span>
 							</div>
 
 							<div className="grid grid-cols-1 gap-8 sm:grid-cols-3 text-left">
@@ -262,34 +330,32 @@ const AdminOverview: React.FC = () => {
 										<CheckCircle2 className="h-8 w-8 text-green-600 dark:text-green-500" />
 										<span className="text-[10px] font-black text-green-600 dark:text-green-500 uppercase tracking-widest bg-green-50 dark:bg-green-900/20 px-3 py-1 rounded-full">Good</span>
 									</div>
-									<p className="text-4xl font-black text-gray-900 dark:text-gray-100 tracking-tight">91%</p>
+									<p className="text-4xl font-black text-gray-900 dark:text-gray-100 tracking-tight">{liveReport ? `${completionPct}%` : statPlaceholder}</p>
 									<p className="text-xs font-bold text-gray-400 dark:text-gray-500 uppercase tracking-widest mt-2">Requirements completion</p>
 									<div className="mt-6 h-2 w-full bg-gray-100 dark:bg-gray-700 rounded-full overflow-hidden">
-										<div className="h-full bg-green-500 rounded-full" style={{ width: '91%' }} />
+										<div className="h-full bg-green-500 rounded-full" style={{ width: `${completionPct}%` }} />
 									</div>
 								</div>
 
 								<div className="p-8 rounded-2xl bg-gray-50/50 dark:bg-gray-800/50 border border-gray-100 dark:border-gray-700 group hover:border-amber-100 dark:hover:border-amber-900/30 hover:bg-amber-50/30 dark:hover:bg-amber-900/10 transition-all duration-300 cursor-pointer" onClick={() => navigate("/admin/students")}>
 									<div className="flex items-center justify-between mb-6">
 										<Clock3 className="h-8 w-8 text-amber-600 dark:text-amber-500" />
-										<span className="text-[10px] font-black text-amber-600 dark:text-amber-500 uppercase tracking-widest bg-amber-50 dark:bg-amber-900/20 px-3 py-1 rounded-full">Avg</span>
+										<span className="text-[10px] font-black text-amber-600 dark:text-amber-500 uppercase tracking-widest bg-amber-50 dark:bg-amber-900/20 px-3 py-1 rounded-full">In progress</span>
 									</div>
-									<p className="text-4xl font-black text-gray-900 dark:text-gray-100 tracking-tight">2.4h</p>
-									<p className="text-xs font-bold text-gray-400 dark:text-gray-500 uppercase tracking-widest mt-2">Review speed</p>
-									<div className="mt-6 flex gap-1.5">
-										{[1, 2, 3, 4, 5].map((i) => (
-											<div key={i} className={`h-2 flex-1 rounded-full ${i <= 3 ? 'bg-amber-400' : 'bg-gray-100 dark:bg-gray-700'}`} />
-										))}
+									<p className="text-4xl font-black text-gray-900 dark:text-gray-100 tracking-tight">{liveReport ? String(liveReport.inProgressCount) : statPlaceholder}</p>
+									<p className="text-xs font-bold text-gray-400 dark:text-gray-500 uppercase tracking-widest mt-2">Partially cleared students</p>
+									<div className="mt-6 h-2 w-full bg-gray-100 dark:bg-gray-700 rounded-full overflow-hidden">
+										<div className="h-full bg-amber-400 rounded-full" style={{ width: `${inProgressPct}%` }} />
 									</div>
 								</div>
 
 								<div className="p-8 rounded-2xl bg-gray-50/50 dark:bg-gray-800/50 border border-gray-100 dark:border-gray-700 group hover:border-red-100 dark:hover:border-red-900/30 hover:bg-red-50/30 dark:hover:bg-red-900/10 transition-all duration-300">
 									<div className="flex items-center justify-between mb-6">
 										<AlertTriangle className="h-8 w-8 text-red-600 dark:text-red-500" />
-										<span className="text-[10px] font-black text-red-600 dark:text-red-500 uppercase tracking-widest bg-red-50 dark:bg-red-900/20 px-3 py-1 rounded-full">Alert</span>
+										<span className="text-[10px] font-black text-red-600 dark:text-red-500 uppercase tracking-widest bg-red-50 dark:bg-red-900/20 px-3 py-1 rounded-full">Not cleared</span>
 									</div>
-									<p className="text-4xl font-black text-gray-900 dark:text-gray-100 tracking-tight">3</p>
-									<p className="text-xs font-bold text-gray-400 dark:text-gray-500 uppercase tracking-widest mt-2">Pending items</p>
+									<p className="text-4xl font-black text-gray-900 dark:text-gray-100 tracking-tight">{liveReport ? String(liveReport.needsAttentionCount) : statPlaceholder}</p>
+									<p className="text-xs font-bold text-gray-400 dark:text-gray-500 uppercase tracking-widest mt-2">Needs attention</p>
 									<button 
 										className="mt-6 text-[10px] font-black text-red-600 dark:text-red-400 uppercase tracking-widest hover:underline text-left"
 										onClick={() => navigate("/admin/students")}
@@ -311,7 +377,7 @@ const AdminOverview: React.FC = () => {
 									<PieChart data={studentDistribution} size={200} />
 								) : (
 									<p className="text-sm font-bold text-gray-400 dark:text-gray-500 uppercase tracking-widest text-center py-10">
-										{reportLoading ? "Loading…" : "No distribution data available for the active term."}
+										{reportLoading ? "Loading…" : `No distribution data for ${scopeLabel}.`}
 									</p>
 								)}
 							</Card>
@@ -325,7 +391,7 @@ const AdminOverview: React.FC = () => {
 									<PieChart data={completionStatus} size={200} />
 								) : (
 									<p className="text-sm font-bold text-gray-400 dark:text-gray-500 uppercase tracking-widest text-center py-10">
-										{reportLoading ? "Loading…" : "No completion data available for the active term."}
+										{reportLoading ? "Loading…" : `No completion data for ${scopeLabel}.`}
 									</p>
 								)}
 							</Card>

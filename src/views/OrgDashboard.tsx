@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useState } from "react";
 import { Card } from "flowbite-react";
 import { BadgeCheck, Clock3, Users, ShieldCheck } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
-import { api, type ClearanceChecklistResponse, type StudentListItem } from "../services/api";
+import { api, type AcademicTermRecord, type ClearanceChecklistResponse, type StudentListItem } from "../services/api";
 import PieChart from "../components/shared/PieChart";
 
 const OrgDashboard: React.FC = () => {
@@ -12,15 +12,28 @@ const OrgDashboard: React.FC = () => {
 
 	const [roster, setRoster] = useState<StudentListItem[]>([]);
 	const [checklist, setChecklist] = useState<ClearanceChecklistResponse | null>(null);
+	const [termsList, setTermsList] = useState<AcademicTermRecord[]>([]);
+	const [selectedTermId, setSelectedTermId] = useState<string>("");
 	const [ready, setReady] = useState(false);
+
+	useEffect(() => {
+		api.terms.getAll()
+			.then((terms) => {
+				setTermsList(terms);
+				const active = terms.find((t) => t.isActive);
+				if (active) setSelectedTermId(active.id);
+			})
+			.catch(() => { /* non-critical */ });
+	}, []);
 
 	useEffect(() => {
 		let cancelled = false;
 		const load = async () => {
 			try {
+				const termParam = selectedTermId ? { termId: selectedTermId } : undefined;
 				const [students, checklistRes] = await Promise.all([
-					api.students.getAll(),
-					orgCode ? api.organizations.getClearanceChecklist(orgCode) : Promise.resolve(null),
+					api.students.getAll(termParam),
+					orgCode ? api.organizations.getClearanceChecklist(orgCode, termParam) : Promise.resolve(null),
 				]);
 				if (cancelled) return;
 				setRoster(students);
@@ -35,7 +48,14 @@ const OrgDashboard: React.FC = () => {
 		return () => {
 			cancelled = true;
 		};
-	}, [orgCode]);
+	}, [orgCode, selectedTermId]);
+
+	const formatTermLabel = (t: { academicYear: string; term: string }) =>
+		`${t.academicYear} ${t.term.replace('_SEMESTER', '').replace('FIRST', '1st Sem').replace('SECOND', '2nd Sem').replace('SUMMER', 'Summer')}`;
+	const selectedTerm = termsList.find((t) => t.id === selectedTermId) ?? null;
+	const termLabel = selectedTerm
+		? `${formatTermLabel(selectedTerm)}${selectedTerm.isActive ? ' (Active)' : ''}`
+		: 'Current term';
 
 	const clearedCount = checklist?.checklist.filter((c) => c.status === "CLEARED").length ?? 0;
 	const pendingCount = checklist ? checklist.checklist.length - clearedCount : 0;
@@ -54,7 +74,7 @@ const OrgDashboard: React.FC = () => {
 				icon: Users,
 				color: "text-primary-900",
 				bg: "bg-primary-50",
-                trend: "Organization Directory"
+                trend: `${termLabel} roster`
 			},
 			{
 				label: "Cleared Members",
@@ -81,7 +101,7 @@ const OrgDashboard: React.FC = () => {
 				trend: "Target: 100%"
 			},
 		];
-	}, [roster, checklist, clearedCount, pendingCount, ready]);
+	}, [roster, checklist, clearedCount, pendingCount, ready, termLabel]);
 
 	// Requirements distribution for the pie chart (this org's clearance records)
 	const requirementStats = useMemo(() => {
@@ -116,11 +136,30 @@ const OrgDashboard: React.FC = () => {
                                     Recognized Student Organization
 								</span>
 								<span className="px-3 py-1 rounded-xl bg-gray-50 dark:bg-gray-800 text-[10px] font-black uppercase tracking-widest text-gray-500 dark:text-gray-400 border border-gray-100 dark:border-gray-700">
-									Q2 2026 Active
+									{termLabel}
 								</span>
 							</div>
 						</div>
 					</div>
+					{termsList.length > 1 && (
+						<div className="flex flex-col gap-2 md:items-end">
+							<label htmlFor="org-dashboard-term" className="text-[10px] font-black uppercase tracking-widest text-gray-400 dark:text-gray-500">
+								Semester scope
+							</label>
+							<select
+								id="org-dashboard-term"
+								value={selectedTermId}
+								onChange={(e) => setSelectedTermId(e.target.value)}
+								className="h-12 rounded-2xl border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800 text-xs font-black uppercase tracking-widest text-gray-700 dark:text-gray-200 px-5 focus:ring-2 focus:ring-primary-900/10 cursor-pointer"
+							>
+								{termsList.map((t) => (
+									<option key={t.id} value={t.id}>
+										{formatTermLabel(t)}{t.isActive ? ' (Active)' : ''}
+									</option>
+								))}
+							</select>
+						</div>
+					)}
 				</div>
 			</Card>
 

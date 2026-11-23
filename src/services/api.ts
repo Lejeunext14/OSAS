@@ -410,6 +410,10 @@ export interface ReportsSummaryResponse {
   graduatedCount: number;
   departmentStats: Record<string, { total: number; cleared: number }>;
   activeTerm: string;
+  term: { id: string; academicYear: string; term: string; isActive: boolean } | null;
+  termLabel: string;
+  scope: 'TERM' | 'ALL_TERMS' | 'NO_TERM';
+  rosterSource: 'ENROLLMENT' | 'REQUIREMENTS' | 'ALL_STUDENTS';
 }
 
 export interface AnalyticsWeekPoint {
@@ -463,6 +467,7 @@ export interface ClearanceAnalytics {
   inProgressStudents?: number;
   notClearedStudents?: number;
   studentClearanceRate?: string;
+  rosterSource?: 'ENROLLMENT' | 'REQUIREMENTS';
   byDepartment?: DepartmentAnalyticsItem[];
   byYearLevel?: YearLevelAnalyticsItem[];
   simpleExplanation?: SimpleAnalyticsExplanation;
@@ -1526,12 +1531,22 @@ class ApiClient {
 
   // Reports & Analytics
   reports = {
-    getSummary: async (): Promise<ReportsSummaryResponse> => {
-      return this.request<ReportsSummaryResponse>('/reports/summary');
+    getSummary: async (params?: { termId?: string; allTerms?: boolean }): Promise<ReportsSummaryResponse> => {
+      const query = params?.allTerms
+        ? '?allTerms=true'
+        : params?.termId
+          ? `?${new URLSearchParams({ termId: params.termId }).toString()}`
+          : '';
+      return this.request<ReportsSummaryResponse>(`/reports/summary${query}`);
     },
 
-    getAnalytics: async (): Promise<ClearanceAnalytics> => {
-      return this.request<ClearanceAnalytics>('/reports/analytics');
+    getAnalytics: async (params?: { termId?: string; allTerms?: boolean }): Promise<ClearanceAnalytics> => {
+      const query = params?.allTerms
+        ? '?allTerms=true'
+        : params?.termId
+          ? `?${new URLSearchParams({ termId: params.termId }).toString()}`
+          : '';
+      return this.request<ClearanceAnalytics>(`/reports/analytics${query}`);
     },
 
     getDecisionSupport: async (): Promise<DecisionSupportData> => {

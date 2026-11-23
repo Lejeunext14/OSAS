@@ -1527,6 +1527,7 @@ describe('Reports API', () => {
     expect(res.body.activeTerm).toContain('2025-2026');
     expect(typeof res.body.completedCount).toBe('number');
     expect(typeof res.body.needsAttentionCount).toBe('number');
+    expect(res.body.rosterSource).toMatch(/^(ENROLLMENT|REQUIREMENTS)$/);
     expect(res.body.departmentStats).toBeTruthy();
     // All four departments should be represented once the BSOA student is seeded.
     expect(Object.keys(res.body.departmentStats)).toEqual(
@@ -1537,6 +1538,61 @@ describe('Reports API', () => {
         'College of Business and Accountancy',
       ])
     );
+  });
+
+  it('scopes summary counts to the requested term', async () => {
+    const active = await prisma.academicTerm.findFirst({ where: { isActive: true } });
+    expect(active).toBeTruthy();
+
+    const res = await request(app)
+      .get(`/api/v1/reports/summary?termId=${active!.id}`)
+      .set('Authorization', `Bearer ${adminToken}`);
+    expect(res.status).toBe(200);
+    expect(res.body.scope).toBe('TERM');
+    expect(res.body.term.id).toBe(active!.id);
+    expect(res.body.termLabel).toContain(active!.academicYear);
+
+    const emptyTerm = await prisma.academicTerm.upsert({
+      where: { academicYear_term: { academicYear: '2099-2100', term: 'FIRST_SEMESTER' } },
+      create: {
+        academicYear: '2099-2100',
+        term: 'FIRST_SEMESTER',
+        startDate: new Date('2099-06-01'),
+        endDate: new Date('2099-10-31'),
+        isActive: false,
+      },
+      update: { isActive: false },
+    });
+    try {
+      const empty = await request(app)
+        .get(`/api/v1/reports/summary?termId=${emptyTerm.id}`)
+        .set('Authorization', `Bearer ${adminToken}`);
+      expect(empty.status).toBe(200);
+      expect(empty.body.totalStudents).toBe(0);
+      expect(empty.body.completedCount).toBe(0);
+      expect(empty.body.departmentStats).toEqual({});
+    } finally {
+      await prisma.academicTerm.delete({ where: { id: emptyTerm.id } });
+    }
+  });
+
+  it('supports the all-semesters summary scope', async () => {
+    const res = await request(app)
+      .get('/api/v1/reports/summary?allTerms=true')
+      .set('Authorization', `Bearer ${adminToken}`);
+    expect(res.status).toBe(200);
+    expect(res.body.scope).toBe('ALL_TERMS');
+    expect(res.body.term).toBeNull();
+    expect(res.body.termLabel).toBe('All semesters');
+    expect(res.body.totalStudents).toBeGreaterThanOrEqual(5);
+  });
+
+  it('rejects an unknown termId for the summary', async () => {
+    const res = await request(app)
+      .get('/api/v1/reports/summary?termId=00000000-0000-0000-0000-000000000000')
+      .set('Authorization', `Bearer ${adminToken}`);
+    expect(res.status).toBe(400);
+    expect(res.body.error).toMatch(/term not found/i);
   });
 
   it('returns 403 for a student', async () => {
@@ -1566,6 +1622,48 @@ describe('Reports API', () => {
     const sum = body.weekly.reduce((acc, p) => acc + p.clearedCount, 0);
     expect(sum).toBe(body.totalCleared);
     expect(body.clearanceRate).toMatch(/%$/);
+  });
+
+  it('scopes analytics to the requested term and rejects unknown terms', async () => {
+    const emptyTerm = await prisma.academicTerm.upsert({
+      where: { academicYear_term: { academicYear: '2098-2099', term: 'SECOND_SEMESTER' } },
+      create: {
+        academicYear: '2098-2099',
+        term: 'SECOND_SEMESTER',
+        startDate: new Date('2098-11-01'),
+        endDate: new Date('2099-03-31'),
+        isActive: false,
+      },
+      update: { isActive: false },
+    });
+    try {
+      const res = await request(app)
+        .get(`/api/v1/reports/analytics?termId=${emptyTerm.id}`)
+        .set('Authorization', `Bearer ${adminToken}`);
+      expect(res.status).toBe(200);
+      expect(res.body.activeTerm).toContain('2098-2099');
+      expect(res.body.totalStudents).toBe(0);
+      expect(res.body.totalCleared).toBe(0);
+      expect(res.body.weekly).toEqual([]);
+    } finally {
+      await prisma.academicTerm.delete({ where: { id: emptyTerm.id } });
+    }
+
+    const unknown = await request(app)
+      .get('/api/v1/reports/analytics?termId=00000000-0000-0000-0000-000000000000')
+      .set('Authorization', `Bearer ${adminToken}`);
+    expect(unknown.status).toBe(400);
+    expect(unknown.body.error).toMatch(/term not found/i);
+  });
+
+  it('supports all-semesters analytics', async () => {
+    const res = await request(app)
+      .get('/api/v1/reports/analytics?allTerms=true')
+      .set('Authorization', `Bearer ${adminToken}`);
+    expect(res.status).toBe(200);
+    expect(res.body.activeTerm).toBe('All semesters');
+    expect(res.body.rosterSource).toBe('ALL_STUDENTS');
+    expect(res.body.totalStudents).toBeGreaterThanOrEqual(5);
   });
 
   it('restricts /reports/analytics to admins (403 student, 401 unauth)', async () => {
