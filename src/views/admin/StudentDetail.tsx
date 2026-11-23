@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from "react";
+import React, { useState, useEffect } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { 
     ChevronLeft, 
@@ -121,6 +121,13 @@ const StudentDetail: React.FC = () => {
     const [activeSemester, setActiveSemester] = useState<string>("");
     const [termsList, setTermsList] = useState<Array<{ id: string; academicYear: string; term: string; isActive: boolean }>>([]);
     const [selectedTermId, setSelectedTermId] = useState<string>("");
+    // Canonical clearance values from the API; used for every displayed metric.
+    const [clearance, setClearance] = useState<{
+        progress: number;
+        isFullyCleared: boolean;
+        total: number;
+        cleared: number;
+    } | null>(null);
 
     useEffect(() => {
         api.terms.getAll()
@@ -204,6 +211,12 @@ const StudentDetail: React.FC = () => {
 
                 setViolations(liveData.violations ?? []);
                 setGoodMoral(liveData.goodMoralEvaluation ?? null);
+                setClearance({
+                    progress: liveData.progress ?? 0,
+                    isFullyCleared: !!liveData.isFullyCleared,
+                    total: liveData.totalRequirements ?? (liveData.requirements?.length ?? 0),
+                    cleared: liveData.clearedRequirements ?? 0,
+                });
 
                 api.students.getAttendance(id)
                     .then(setAttendance)
@@ -235,6 +248,13 @@ const StudentDetail: React.FC = () => {
         if (student?.id) {
             try {
                 await api.students.toggleRequirement(student.id, reqId, nextStatus);
+                const refreshed = await api.students.getById(student.id, selectedTermId || undefined);
+                setClearance({
+                    progress: refreshed.progress ?? 0,
+                    isFullyCleared: !!refreshed.isFullyCleared,
+                    total: refreshed.totalRequirements ?? (refreshed.requirements?.length ?? 0),
+                    cleared: refreshed.clearedRequirements ?? 0,
+                });
             } catch (err) {
                 console.warn("Requirement toggle API call failed:", err);
                 return;
@@ -243,15 +263,11 @@ const StudentDetail: React.FC = () => {
         toast.success("Requirement Updated", currentReq?.name ?? "Status changed");
     };
 
-    const overallClearance = useMemo(() => {
-        const allReqsCleared = requirements.length > 0 && requirements.every(r => r.status === 'Checked');
-        return allReqsCleared ? 'CLEARED' : 'PENDING';
-    }, [requirements]);
-
-    const isFullyCleared = overallClearance === 'CLEARED';
-    const clearedCount = requirements.filter(r => r.status === 'Checked').length;
-    const totalCount = requirements.length;
-    const clearanceProgress = totalCount > 0 ? Math.round((clearedCount / totalCount) * 100) : 0;
+    const overallClearance = clearance?.isFullyCleared ? 'CLEARED' : 'PENDING';
+    const isFullyCleared = clearance?.isFullyCleared ?? false;
+    const clearedCount = clearance?.cleared ?? 0;
+    const totalCount = clearance?.total ?? 0;
+    const clearanceProgress = clearance?.progress ?? 0;
 
     const handleSave = async () => {
         let passwordToSend: string | undefined;

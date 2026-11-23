@@ -1,15 +1,17 @@
 import { Router, Request, Response } from 'express';
 import { prisma } from '../lib/prisma.js';
 import { authenticateToken, requireRoles } from '../middleware/auth.middleware.js';
-import { UserRole, ReqStatus, OrgStatus, ReqCategory } from '@prisma/client';
+import { UserRole, ReqStatus, OrgStatus, ReqCategory, RequirementScope, NotificationType } from '@prisma/client';
 import {
   resolveOrganizationRequirementDef,
   getOrgClearanceChecklist,
   assignOrgRequirementToStudents,
   backfillOrgRequirementAssignments,
 } from '../services/orgClearance.service.js';
+import { resolveRequirementScope } from '../services/requirementApplicability.service.js';
 import { buildOrgChecklistWorkbook } from '../services/reports.service.js';
 import { RuleEngineService } from '../services/ruleEngine.service.js';
+import { createNotifications } from '../services/notification.service.js';
 
 export const organizationsRouter = Router();
 
@@ -32,6 +34,7 @@ organizationsRouter.get('/', authenticateToken, async (req: Request, res: Respon
       category: o.category,
       targetCourse: o.targetCourse,
       status: o.status,
+      showViolations: o.showViolations,
       memberCount: o._count.memberships,
       createdAt: o.createdAt,
     }));
@@ -145,7 +148,7 @@ organizationsRouter.patch(
   async (req: Request, res: Response) => {
     try {
       const id = String(req.params.id);
-      const { orgName, category, targetCourse, status } = req.body;
+      const { orgName, category, targetCourse, status, showViolations } = req.body;
 
       const org = await prisma.organization.findFirst({
         where: { OR: [{ id }, { orgCode: id }] },
@@ -174,6 +177,7 @@ organizationsRouter.patch(
           ...(category !== undefined && { category }),
           ...(targetCourse !== undefined && { targetCourse }),
           ...(status !== undefined && { status: status as OrgStatus }),
+          ...(showViolations !== undefined && { showViolations: Boolean(showViolations) }),
         },
       });
 
@@ -407,10 +411,11 @@ organizationsRouter.get(
 );
 
 // POST /api/v1/organizations/:id/clearance-checklist/bulk-update - Bulk sign-off student clearance
+// SAS is the approver (decision 2026-11-23); organizations can only view this checklist.
 organizationsRouter.post(
   '/:id/clearance-checklist/bulk-update',
   authenticateToken,
-  requireRoles(UserRole.ADMIN, UserRole.ORGANIZATION),
+  requireRoles(UserRole.ADMIN),
   async (req: Request, res: Response) => {
     try {
       const id = String(req.params.id);
@@ -453,9 +458,32 @@ organizationsRouter.post(
 
       const targetStatus: ReqStatus = status === 'CLEARED' ? ReqStatus.CLEARED : ReqStatus.PENDING;
 
+      // Enforce applicability: a sign-off may only touch students the
+      // requirement actually applies to (members for org-owned defs).
+      const scope = resolveRequirementScope({ ...reqDef, orgCode: org.orgCode });
+      const eligible = await prisma.user.findMany({
+        where: {
+          id: { in: studentIds.map(String) },
+          role: UserRole.STUDENT,
+          ...(scope === RequirementScope.ORG_MEMBERS
+            ? { memberships: { some: { orgId: org.id, status: 'ACTIVE' } } }
+            : scope === RequirementScope.COURSE
+              ? { profile: { course: reqDef.targetCourse || org.targetCourse || '' } }
+              : {}),
+        },
+        select: { id: true },
+      });
+      const eligibleIds = eligible.map((s) => s.id);
+      if (eligibleIds.length === 0) {
+        res.status(400).json({
+          error: 'None of the selected students are eligible for this requirement (check membership/course scope)',
+        });
+        return;
+      }
+
       // Upsert/Update student requirement records in transaction
       const updates = await prisma.$transaction(
-        studentIds.map((studentId: string) =>
+        eligibleIds.map((studentId: string) =>
           prisma.studentRequirement.upsert({
             where: {
               studentId_requirementId_termId: {
@@ -494,9 +522,22 @@ organizationsRouter.post(
         },
       });
 
+      await createNotifications(
+        updates.map((u) => ({
+          userId: u.studentId,
+          type: NotificationType.CLEARANCE,
+          title: targetStatus === ReqStatus.CLEARED ? 'Clearance Signed Off' : 'Clearance Reopened',
+          message: targetStatus === ReqStatus.CLEARED
+            ? `${org.orgName} signed off your clearance requirement.`
+            : `${org.orgName} reopened your clearance requirement. ${remarks ? `Remarks: ${remarks}` : ''}`.trim(),
+          link: '/student',
+        }))
+      );
+
       res.json({
-        message: `Successfully updated ${updates.length} students`,
+        message: `Successfully updated ${updates.length} student${updates.length === 1 ? '' : 's'}`,
         updatedCount: updates.length,
+        skippedCount: studentIds.length - eligibleIds.length,
         status: targetStatus,
       });
     } catch (error) {
@@ -567,7 +608,7 @@ organizationsRouter.get(
 organizationsRouter.post(
   '/:id/requirements',
   authenticateToken,
-  requireRoles(UserRole.ADMIN, UserRole.ORGANIZATION),
+  requireRoles(UserRole.ADMIN),
   async (req: Request, res: Response) => {
     try {
       const id = String(req.params.id);
@@ -583,13 +624,17 @@ organizationsRouter.post(
         return;
       }
 
-      const { name, description, targetCourse, isMandatory } = req.body;
+      const { name, description, targetCourse, isMandatory, scope } = req.body;
       if (!name || typeof name !== 'string' || name.trim().length === 0) {
         res.status(400).json({ error: 'Name is required' });
         return;
       }
       if (name.length > 200) {
         res.status(400).json({ error: 'Name must be 200 characters or less' });
+        return;
+      }
+      if (scope !== undefined && !Object.values(RequirementScope).includes(scope)) {
+        res.status(400).json({ error: 'scope must be a valid RequirementScope value' });
         return;
       }
 
@@ -610,6 +655,11 @@ organizationsRouter.post(
           category: ReqCategory.ORGANIZATION,
           isMandatory: isMandatory !== undefined ? Boolean(isMandatory) : true,
           targetCourse,
+          scope:
+            scope ??
+            (org.orgCode.toUpperCase() === 'SSG'
+              ? RequirementScope.ALL_STUDENTS
+              : RequirementScope.ORG_MEMBERS),
           orderIndex: (maxOrder._max.orderIndex ?? 0) + 1,
           orgId: org.id,
         },
@@ -645,7 +695,7 @@ organizationsRouter.post(
 organizationsRouter.patch(
   '/:id/requirements/:reqId',
   authenticateToken,
-  requireRoles(UserRole.ADMIN, UserRole.ORGANIZATION),
+  requireRoles(UserRole.ADMIN),
   async (req: Request, res: Response) => {
     try {
       const id = String(req.params.id);
@@ -670,13 +720,17 @@ organizationsRouter.patch(
         return;
       }
 
-      const { name, description, targetCourse, isMandatory } = req.body;
+      const { name, description, targetCourse, isMandatory, scope } = req.body;
       if (name !== undefined && (typeof name !== 'string' || name.trim().length === 0)) {
         res.status(400).json({ error: 'Name cannot be empty' });
         return;
       }
       if (name && name.length > 200) {
         res.status(400).json({ error: 'Name must be 200 characters or less' });
+        return;
+      }
+      if (scope !== undefined && scope !== null && !Object.values(RequirementScope).includes(scope)) {
+        res.status(400).json({ error: 'scope must be a valid RequirementScope value' });
         return;
       }
 
@@ -687,6 +741,7 @@ organizationsRouter.patch(
           ...(description !== undefined && { description: description?.trim() || null }),
           ...(targetCourse !== undefined && { targetCourse }),
           ...(isMandatory !== undefined && { isMandatory: Boolean(isMandatory) }),
+          ...(scope !== undefined && { scope }),
         },
       });
 
@@ -712,7 +767,7 @@ organizationsRouter.patch(
 organizationsRouter.delete(
   '/:id/requirements/:reqId',
   authenticateToken,
-  requireRoles(UserRole.ADMIN, UserRole.ORGANIZATION),
+  requireRoles(UserRole.ADMIN),
   async (req: Request, res: Response) => {
     try {
       const id = String(req.params.id);
@@ -1018,7 +1073,7 @@ organizationsRouter.patch(
 organizationsRouter.post(
   '/:id/requirements/reorder',
   authenticateToken,
-  requireRoles(UserRole.ADMIN, UserRole.ORGANIZATION),
+  requireRoles(UserRole.ADMIN),
   async (req: Request, res: Response) => {
     try {
       const id = String(req.params.id);

@@ -1,12 +1,13 @@
 import { Router, Request, Response } from 'express';
 import { prisma } from '../lib/prisma.js';
 import { authenticateToken, requireRoles } from '../middleware/auth.middleware.js';
-import { UserRole, ReqCategory, StudentStatus } from '@prisma/client';
+import { UserRole, ReqCategory, StudentStatus, RequirementScope } from '@prisma/client';
 
 export const settingsRouter = Router();
 
 const VALID_CATEGORIES = new Set<string>(Object.values(ReqCategory));
 const VALID_STATUSES = new Set<string>(Object.values(StudentStatus));
+const VALID_SCOPES = new Set<string>(Object.values(RequirementScope));
 
 function formatDef(d: {
   id: string;
@@ -16,6 +17,7 @@ function formatDef(d: {
   category: ReqCategory;
   targetCourse: string | null;
   targetStatus: StudentStatus | null;
+  scope: RequirementScope | null;
   isMandatory: boolean;
   orderIndex: number;
   orgId: string | null;
@@ -30,6 +32,7 @@ function formatDef(d: {
     category: d.category,
     targetCourse: d.targetCourse,
     targetStatus: d.targetStatus,
+    scope: d.scope,
     isMandatory: d.isMandatory,
     orderIndex: d.orderIndex,
     orgId: d.orgId,
@@ -96,7 +99,7 @@ settingsRouter.post(
   requireRoles(UserRole.ADMIN),
   async (req: Request, res: Response) => {
     try {
-      const { name, description, category, targetCourse, targetStatus, isMandatory } = req.body;
+      const { name, description, category, targetCourse, targetStatus, scope, isMandatory } = req.body;
 
       if (!name || typeof name !== 'string' || name.trim().length === 0) {
         res.status(400).json({ error: 'Name is required' });
@@ -108,6 +111,10 @@ settingsRouter.post(
       }
       if (!category || !VALID_CATEGORIES.has(category)) {
         res.status(400).json({ error: 'Category must be a valid ReqCategory value' });
+        return;
+      }
+      if (scope !== undefined && scope !== null && !VALID_SCOPES.has(scope)) {
+        res.status(400).json({ error: 'Scope must be a valid RequirementScope value' });
         return;
       }
       if (targetStatus && !VALID_STATUSES.has(targetStatus)) {
@@ -130,6 +137,7 @@ settingsRouter.post(
           category: category as ReqCategory,
           targetCourse: targetCourse?.trim() || null,
           targetStatus: (targetStatus as StudentStatus) || null,
+          scope: (scope as RequirementScope) || null,
           isMandatory: isMandatory !== undefined ? Boolean(isMandatory) : true,
           orderIndex: (maxOrder._max.orderIndex ?? 0) + 1,
           orgId: null,
@@ -155,7 +163,7 @@ settingsRouter.patch(
   async (req: Request, res: Response) => {
     try {
       const id = String(req.params.id);
-      const { name, description, category, targetCourse, targetStatus, isMandatory, orderIndex } = req.body;
+      const { name, description, category, targetCourse, targetStatus, scope, isMandatory, orderIndex } = req.body;
 
       const existing = await prisma.requirementDefinition.findUnique({
         where: { id },
@@ -182,6 +190,10 @@ settingsRouter.patch(
         res.status(400).json({ error: 'Target status must be a valid StudentStatus value' });
         return;
       }
+      if (scope !== undefined && scope !== null && !VALID_SCOPES.has(scope)) {
+        res.status(400).json({ error: 'Scope must be a valid RequirementScope value' });
+        return;
+      }
 
       const updated = await prisma.requirementDefinition.update({
         where: { id },
@@ -191,6 +203,7 @@ settingsRouter.patch(
           ...(category !== undefined && { category: category as ReqCategory }),
           ...(targetCourse !== undefined && { targetCourse: targetCourse?.trim() || null }),
           ...(targetStatus !== undefined && { targetStatus: (targetStatus as StudentStatus) || null }),
+          ...(scope !== undefined && { scope: (scope as RequirementScope) || null }),
           ...(isMandatory !== undefined && { isMandatory: Boolean(isMandatory) }),
           ...(orderIndex !== undefined && { orderIndex: Number(orderIndex) }),
         },

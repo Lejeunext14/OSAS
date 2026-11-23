@@ -1,5 +1,6 @@
 import { prisma } from '../lib/prisma.js';
-import { Organization, RequirementDefinition, ReqStatus, UserRole, Prisma } from '@prisma/client';
+import { Organization, RequirementDefinition, ReqStatus, RequirementScope, UserRole, Prisma } from '@prisma/client';
+import { resolveRequirementScope } from './requirementApplicability.service.js';
 
 /**
  * Maps each seeded organization to the requirement definition that represents
@@ -44,42 +45,53 @@ export async function resolveOrganizationRequirementDef(
 }
 
 /**
- * Assigns one org-custom requirement to every student it applies to for the
- * given term, as PENDING records. Without this the requirement only exists as
- * a definition and never appears on member profiles or the Master Checklist.
+ * Assigns one org requirement to every student it applies to for the given
+ * term, as PENDING records.
  *
- * Eligible students are those enrolled in the requirement's course (falling
- * back to the org's own target course). When neither is set — e.g. a
- * campus-wide org such as SSG — every student is eligible, matching the
- * population the org clearance checklist lists.
+ * Applicability follows the requirement scope (decision 2026-11-23):
+ *   - ORG_MEMBERS (default for org-owned defs): ACTIVE members only.
+ *   - COURSE: students of the requirement/org target course.
+ *   - ALL_STUDENTS: every student (e.g. campus-wide SSG requirements).
+ *
+ * Course enrollment alone never grants an org requirement; that union was the
+ * source of non-members seeing club fees.
  */
 export async function assignOrgRequirementToStudents(
-  org: Pick<Organization, 'id' | 'targetCourse'>,
-  def: Pick<RequirementDefinition, 'id' | 'targetCourse'>,
-  termId: string
+  org: Pick<Organization, 'id' | 'orgCode' | 'targetCourse'>,
+  def: Pick<RequirementDefinition, 'id' | 'targetCourse' | 'orgId' | 'scope'>,
+  termId: string,
+  db: Prisma.TransactionClient | typeof prisma = prisma
 ): Promise<number> {
-  const course = def.targetCourse || org.targetCourse || null;
+  const scope = resolveRequirementScope({ ...def, orgCode: org.orgCode });
+  let studentIds: string[];
 
-  const students = await prisma.user.findMany({
-    where: {
-      role: UserRole.STUDENT,
-      ...(course
-        ? {
-            OR: [
-              { profile: { course } },
-              { memberships: { some: { orgId: org.id, status: 'ACTIVE' } } },
-            ],
-          }
-        : {}),
-    },
-    select: { id: true },
-  });
+  if (scope === RequirementScope.ALL_STUDENTS) {
+    const students = await db.user.findMany({
+      where: { role: UserRole.STUDENT },
+      select: { id: true },
+    });
+    studentIds = students.map((s) => s.id);
+  } else if (scope === RequirementScope.COURSE) {
+    const course = def.targetCourse || org.targetCourse || null;
+    if (!course) return 0;
+    const students = await db.user.findMany({
+      where: { role: UserRole.STUDENT, profile: { course } },
+      select: { id: true },
+    });
+    studentIds = students.map((s) => s.id);
+  } else {
+    const members = await db.orgMembership.findMany({
+      where: { orgId: org.id, status: 'ACTIVE' },
+      select: { userId: true },
+    });
+    studentIds = members.map((m) => m.userId);
+  }
 
-  if (students.length === 0) return 0;
+  if (studentIds.length === 0) return 0;
 
-  const result = await prisma.studentRequirement.createMany({
-    data: students.map((st) => ({
-      studentId: st.id,
+  const result = await db.studentRequirement.createMany({
+    data: studentIds.map((studentId) => ({
+      studentId,
       requirementId: def.id,
       termId,
       status: ReqStatus.PENDING,
@@ -96,7 +108,7 @@ export async function assignOrgRequirementToStudents(
  * every read of the org's requirement list.
  */
 export async function backfillOrgRequirementAssignments(
-  org: Pick<Organization, 'id' | 'targetCourse'>,
+  org: Pick<Organization, 'id' | 'orgCode' | 'targetCourse'>,
   termId: string
 ): Promise<void> {
   const defs = await prisma.requirementDefinition.findMany({ where: { orgId: org.id } });
@@ -149,10 +161,13 @@ export async function getOrgClearanceChecklist(
   if (!targetTerm) return null;
 
   const reqDef = await resolveOrganizationRequirementDef(org);
+  const scope = reqDef
+    ? resolveRequirementScope({ ...reqDef, orgCode: org.orgCode })
+    : RequirementScope.ORG_MEMBERS;
 
   const profileWhere: Prisma.ProfileWhereInput = {};
   if (filters.course) profileWhere.course = filters.course;
-  else if (org.targetCourse) profileWhere.course = org.targetCourse;
+  else if (scope === RequirementScope.COURSE) profileWhere.course = reqDef?.targetCourse || org.targetCourse;
 
   if (filters.year) profileWhere.yearLevel = filters.year;
   if (filters.section) profileWhere.section = filters.section;
@@ -160,6 +175,9 @@ export async function getOrgClearanceChecklist(
   const students = await prisma.user.findMany({
     where: {
       role: UserRole.STUDENT,
+      ...(scope === RequirementScope.ORG_MEMBERS
+        ? { memberships: { some: { orgId: org.id, status: 'ACTIVE' } } }
+        : {}),
       profile: Object.keys(profileWhere).length > 0 ? profileWhere : undefined,
     },
     include: {

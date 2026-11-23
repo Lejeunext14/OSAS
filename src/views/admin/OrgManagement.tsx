@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useMemo } from "react";
 import { Card, Button } from "flowbite-react";
-import { Building2, CalendarCheck, Users, Filter, Settings, AlertTriangle, Trash2 } from "lucide-react";
+import { Building2, CalendarCheck, Users, Filter, Settings, AlertTriangle, Trash2, ShieldAlert } from "lucide-react";
 import { api, type OrganizationListItem } from "../../services/api";
 import type { User } from "../../types/auth";
 import OrgProfileEditor from "../../components/admin/OrgProfileEditor";
@@ -16,6 +16,7 @@ const OrgManagement: React.FC = () => {
 	const [isDeleting, setIsDeleting] = useState(false);
 	const [deleteError, setDeleteError] = useState<string | null>(null);
 	const [showAddModal, setShowAddModal] = useState(false);
+	const [togglingViolations, setTogglingViolations] = useState<string | null>(null);
 	const [loading, setLoading] = useState(true);
 	const [loadError, setLoadError] = useState<string | null>(null);
 
@@ -48,6 +49,23 @@ const OrgManagement: React.FC = () => {
 			toast.success("Organization Updated", updatedOrg.profile.orgName);
 		} catch (err) {
 			console.warn("Org update failed:", err);
+		}
+	};
+
+	const handleToggleViolations = async (org: { id: string; orgId: string; showViolations?: boolean; profile: { orgName: string } }) => {
+		setTogglingViolations(org.id);
+		try {
+			await api.organizations.update(org.id, { showViolations: !org.showViolations });
+			toast.success(
+				org.showViolations ? "Violations Hidden" : "Violations Visible",
+				`${org.profile.orgName} will ${org.showViolations ? 'no longer' : 'now'} see its own filed violations.`
+			);
+			await fetchOrgs();
+		} catch (err) {
+			console.warn("Violation visibility update failed:", err);
+			toast.error("Update Failed", err instanceof Error ? err.message : "Could not change violation visibility.");
+		} finally {
+			setTogglingViolations(null);
 		}
 	};
 
@@ -92,6 +110,7 @@ const OrgManagement: React.FC = () => {
 				status: o.status,
 				course: o.targetCourse || undefined,
 			},
+			showViolations: o.showViolations,
 		}));
 	}, [liveOrgs]);
 
@@ -236,6 +255,20 @@ const OrgManagement: React.FC = () => {
 											>
 												<Settings className="h-3.5 w-3.5" />
 												Configure
+											</button>
+											<button
+												type="button"
+												onClick={() => handleToggleViolations(org)}
+												disabled={togglingViolations === org.id}
+												title={org.showViolations ? 'Orgs see their own filed violations — click to hide' : 'Violations hidden — click to opt this org in'}
+												className={`inline-flex items-center gap-2 px-3 py-2 rounded-xl border text-[10px] font-black uppercase tracking-widest transition-all shadow-sm disabled:opacity-50 ${
+													org.showViolations
+														? 'bg-amber-50 dark:bg-amber-900/20 border-amber-100 dark:border-amber-900/30 text-amber-700 dark:text-amber-400'
+														: 'bg-white dark:bg-gray-800 border-gray-100 dark:border-gray-700 text-gray-400 dark:text-gray-500'
+												}`}
+											>
+												<ShieldAlert className="h-3.5 w-3.5" />
+												{org.showViolations ? 'Violations On' : 'Violations Off'}
 											</button>
 											<button
 												type="button"

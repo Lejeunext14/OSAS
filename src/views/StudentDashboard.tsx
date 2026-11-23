@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo, useCallback } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { Card, Badge, Alert, Toast } from 'flowbite-react';
 import { 
   Phone, 
@@ -76,6 +76,14 @@ const StudentDashboard: React.FC = () => {
     const [selectedTermId, setSelectedTermId] = useState<string>('');
     const [activeTerm, setActiveTerm] = useState<AcademicTermRecord | null>(null);
     const [createdAt, setCreatedAt] = useState<string | null>(null);
+    // Canonical clearance values computed by the server; never recalculated here.
+    const [clearance, setClearance] = useState<{
+        progress: number;
+        isFullyCleared: boolean;
+        recommendedForSigning: boolean;
+        total: number;
+        cleared: number;
+    } | null>(null);
 
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState<string | null>(null);
@@ -148,6 +156,13 @@ const StudentDashboard: React.FC = () => {
             );
             setViolations(liveData.violations ?? []);
             setCreatedAt(liveData.createdAt ?? null);
+            setClearance({
+                progress: liveData.progress ?? 0,
+                isFullyCleared: !!liveData.isFullyCleared,
+                recommendedForSigning: !!liveData.recommendedForSigning,
+                total: liveData.totalRequirements ?? (liveData.requirements?.length ?? 0),
+                cleared: liveData.clearedRequirements ?? 0,
+            });
         } catch (err) {
             setError(err instanceof Error ? err.message : 'Could not load your clearance records');
         } finally {
@@ -166,16 +181,12 @@ const StudentDashboard: React.FC = () => {
 
 
 
-    // overallClearance is requirements-only — no mock payments gate it
-    const overallClearance = useMemo(() => {
-        if (requirements.length === 0) return 'PENDING';
-        return requirements.every((r) => r.status === 'Checked') ? 'CLEARED' : 'PENDING';
-    }, [requirements]);
-
-    const clearedReqsCount = useMemo(() => requirements.filter((r) => r.status === 'Checked').length, [requirements]);
-    const totalReqsCount = requirements.length;
-    const progressPct = totalReqsCount > 0 ? Math.round((clearedReqsCount / totalReqsCount) * 100) : 0;
-    const isFullyCleared = overallClearance === 'CLEARED';
+    // Clearance is requirements-only and server-derived — no mock payments gate it.
+    const overallClearance = clearance?.isFullyCleared ? 'CLEARED' : 'PENDING';
+    const clearedReqsCount = clearance?.cleared ?? 0;
+    const totalReqsCount = clearance?.total ?? 0;
+    const progressPct = clearance?.progress ?? 0;
+    const isFullyCleared = clearance?.isFullyCleared ?? false;
 
     const formatTermLabel = (t: AcademicTermRecord) =>
         `${t.academicYear} ${t.term.replace('_SEMESTER', '').replace('FIRST', '1st Sem').replace('SECOND', '2nd Sem').replace('SUMMER', 'Summer')}`;

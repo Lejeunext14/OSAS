@@ -2,8 +2,9 @@ import { Router, Request, Response, NextFunction } from 'express';
 import multer from 'multer';
 import { prisma } from '../lib/prisma.js';
 import { authenticateToken, requireRoles } from '../middleware/auth.middleware.js';
-import { UserRole } from '@prisma/client';
+import { UserRole, NotificationType } from '@prisma/client';
 import { DataIntegrationService, ImportValidationError } from '../services/dataIntegration.service.js';
+import { notifyRoles } from '../services/notification.service.js';
 
 export const dataIntegrationRouter = Router();
 
@@ -176,6 +177,17 @@ dataIntegrationRouter.post(
           actorId: req.user?.userId,
         },
         Array.isArray(resolutions) ? resolutions : []
+      );
+
+      await notifyRoles(
+        [UserRole.ADMIN, UserRole.SUPERADMIN],
+        {
+          type: NotificationType.SYSTEM,
+          title: 'Data Import Completed',
+          message: `${result.importedCount} records imported and ${result.updatedCount} updated from ${fileName || 'the uploaded file'}.`,
+          link: '/admin/data-integration',
+        },
+        { excludeUserId: req.user?.userId }
       );
 
       res.json(result);

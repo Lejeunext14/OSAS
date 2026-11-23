@@ -2,11 +2,13 @@ import { Router, Request, Response } from 'express';
 import multer from 'multer';
 import { prisma } from '../lib/prisma.js';
 import { authenticateToken, requireRoles } from '../middleware/auth.middleware.js';
-import { UserRole, ReqStatus, StudentStatus, Prisma } from '@prisma/client';
+import { UserRole, ReqStatus, StudentStatus, NotificationType, Prisma } from '@prisma/client';
 import { RuleEngineService, KNOWN_COURSES } from '../services/ruleEngine.service.js';
-import { resolveOrganizationRequirementDef, backfillOrgRequirementAssignments } from '../services/orgClearance.service.js';
+import { backfillOrgRequirementAssignments, resolveOrganizationRequirementDef } from '../services/orgClearance.service.js';
+import { requirementAppliesToStudent } from '../services/requirementApplicability.service.js';
 import { buildClearanceSlipPdf } from '../services/clearanceSlip.service.js';
 import { storeRequirementDocument, downloadRequirementDocument } from '../services/documentStorage.service.js';
+import { createNotification, createNotifications, notifyRoles } from '../services/notification.service.js';
 
 export const studentsRouter = Router();
 
@@ -65,13 +67,17 @@ studentsRouter.get(
 
      // Organizations are scoped to the course they handle (PADC → BSIT, YMO → BEEd, …).
      // SSG has no target course and therefore keeps seeing every student.
-     if (req.user?.role === UserRole.ORGANIZATION) {
-       const actorOrg = await prisma.organization.findFirst({ where: { userId: req.user.userId } });
-       if (actorOrg?.targetCourse) {
-         profileWhere.course = actorOrg.targetCourse;
-         whereClause.profile = profileWhere;
-       }
+     const actorOrg =
+       req.user?.role === UserRole.ORGANIZATION
+         ? await prisma.organization.findFirst({ where: { userId: req.user.userId } })
+         : null;
+     if (actorOrg?.targetCourse) {
+       profileWhere.course = actorOrg.targetCourse;
+       whereClause.profile = profileWhere;
      }
+     // Violations are hidden from org accounts by default; SAS opts an org in
+     // only when its clearance process actually depends on them.
+     const canSeeViolations = !actorOrg || actorOrg.showViolations;
 
      const { termId: requestedTermId } = req.query;
      let targetTerm = null;
@@ -93,10 +99,9 @@ studentsRouter.get(
          memberships: {
            include: { organization: true },
          },
-         violations: {
-           include: { org: true },
-           orderBy: { incidentDate: 'desc' },
-         },
+         violations: canSeeViolations
+           ? { include: { org: true }, orderBy: { incidentDate: 'desc' } }
+           : { where: { id: '__hidden__' } },
          enrollments: {
            where: targetTerm ? { termId: targetTerm.id } : undefined,
          },
@@ -107,8 +112,8 @@ studentsRouter.get(
      // Apply post-fetch filters for computed fields
      let filteredStudents = students;
      
-     // Good Moral Status filter
-     if (goodMoralStatus && goodMoralStatus !== 'All') {
+     // Good Moral Status filter (hidden from orgs without violation access)
+     if (goodMoralStatus && goodMoralStatus !== 'All' && canSeeViolations) {
        const evaluations = await Promise.all(
          filteredStudents.map(st => RuleEngineService.evaluateGoodMoralEligibility(st.id))
        );
@@ -120,8 +125,8 @@ studentsRouter.get(
        filteredStudents = filteredStudents.filter(st => allowedIds.has(st.id));
      }
 
-     // Disciplinary Standing filter
-     if (disciplinaryStanding && disciplinaryStanding !== 'All') {
+     // Disciplinary Standing filter (hidden from orgs without violation access)
+     if (disciplinaryStanding && disciplinaryStanding !== 'All' && canSeeViolations) {
        filteredStudents = filteredStudents.filter(st => {
          const activeViolations = st.violations.filter(v => 
            v.status === 'UNDER_INVESTIGATION' || v.status === 'ACTIVE_RECORD'
@@ -158,17 +163,21 @@ studentsRouter.get(
      // Process students to add computed fields for frontend
      const processedStudents = await Promise.all(
        filteredStudents.map(async (st) => {
-         const totalReqs = st.requirements.length;
-         const clearedReqs = st.requirements.filter((r) => r.status === ReqStatus.CLEARED).length;
-         const progress = totalReqs > 0 ? Math.round((clearedReqs / totalReqs) * 100) : 0;
-         const isFullyCleared = totalReqs > 0 && clearedReqs === totalReqs;
-         const overallStatus = isFullyCleared ? 'CLEARED' : progress < 40 ? 'NEEDS_ATTENTION' : 'IN_PROGRESS';
-         const statusNote = isFullyCleared
-           ? 'All requirements completed — For signing of clearance'
-           : `${clearedReqs} of ${totalReqs} requirements cleared (${totalReqs - clearedReqs} remaining)`;
+         // Single source of truth for clearance math (SAS-approved CLEARED rows only).
+         const {
+           totalRequirements: totalReqs,
+           clearedRequirements: clearedReqs,
+           progressPercentage: progress,
+           overallStatus,
+           statusNote,
+           isFullyCleared,
+           recommendedForSigning,
+         } = RuleEngineService.summarizeClearance(st.requirements);
          
-         // Compute good moral status
-         const goodMoralEval = await RuleEngineService.evaluateGoodMoralEligibility(st.id);
+         // Compute good moral status only when the actor may see violations.
+         const goodMoralEval = canSeeViolations
+           ? await RuleEngineService.evaluateGoodMoralEligibility(st.id)
+           : null;
          
          // Compute disciplinary standing
          const activeViolations = st.violations.filter(v => 
@@ -206,6 +215,7 @@ studentsRouter.get(
            overallStatus,
            statusNote,
            isFullyCleared,
+           recommendedForSigning,
            totalRequirements: totalReqs,
            clearedRequirements: clearedReqs,
            updatedAt: st.updatedAt,
@@ -219,8 +229,8 @@ studentsRouter.get(
              verifiedAt: r.verifiedAt ? r.verifiedAt.toISOString() : null,
            })),
            // Add computed fields for the frontend filters
-           goodMoralStatus: goodMoralEval.status,
-           disciplinaryStanding: disciplinaryStandingValue,
+           goodMoralStatus: goodMoralEval?.status,
+           disciplinaryStanding: canSeeViolations ? disciplinaryStandingValue : undefined,
            orgAffiliation: orgAffiliationValue,
            enrollmentType: enrollmentTypeValue,
            memberships: st.memberships.map(m => ({
@@ -284,12 +294,15 @@ studentsRouter.get('/:id', authenticateToken, async (req: Request, res: Response
         memberships: {
           include: { organization: true },
         },
-        violations: {
-          // Org users only see their own org's violations; admin sees all
-          where: actorOrg ? { orgId: actorOrg.id } : undefined,
-          include: { org: true },
-          orderBy: { incidentDate: 'desc' },
-        },
+        violations:
+          !actorOrg || actorOrg.showViolations
+            ? {
+                // Orgs that opted in see only their own filed violations; admin sees all.
+                where: actorOrg ? { orgId: actorOrg.id } : undefined,
+                include: { org: true },
+                orderBy: { incidentDate: 'desc' },
+              }
+            : { where: { id: '__hidden__' }, include: { org: true } },
       },
     });
 
@@ -335,14 +348,15 @@ studentsRouter.get('/:id', authenticateToken, async (req: Request, res: Response
       }
     }
 
-    const totalReqs = student.requirements.length;
-    const clearedReqs = student.requirements.filter((r) => r.status === ReqStatus.CLEARED).length;
-    const progress = totalReqs > 0 ? Math.round((clearedReqs / totalReqs) * 100) : 0;
-    const isFullyCleared = totalReqs > 0 && clearedReqs === totalReqs;
-    const statusNote = isFullyCleared
-      ? 'All requirements completed — For signing of clearance'
-      : `${clearedReqs} of ${totalReqs} requirements cleared (${totalReqs - clearedReqs} remaining)`;
-    const overallStatus = isFullyCleared ? 'CLEARED' : progress < 40 ? 'NEEDS_ATTENTION' : 'IN_PROGRESS';
+    const {
+      totalRequirements,
+      clearedRequirements,
+      progressPercentage: progress,
+      overallStatus,
+      statusNote,
+      isFullyCleared,
+      recommendedForSigning,
+    } = RuleEngineService.summarizeClearance(student.requirements);
 
     res.json({
       id: student.id,
@@ -365,6 +379,9 @@ studentsRouter.get('/:id', authenticateToken, async (req: Request, res: Response
       overallStatus,
       statusNote,
       isFullyCleared,
+      recommendedForSigning,
+      totalRequirements,
+      clearedRequirements,
       requirements: student.requirements.map((r) => ({
         id: r.id,
         code: r.requirement.code,
@@ -398,7 +415,10 @@ studentsRouter.get('/:id', authenticateToken, async (req: Request, res: Response
         orgCode: v.org?.orgCode ?? null,
         orgName: v.org?.orgName ?? null,
       })),
-      goodMoralEvaluation: await RuleEngineService.evaluateGoodMoralEligibility(student.id),
+      goodMoralEvaluation:
+        !actorOrg || actorOrg.showViolations
+          ? await RuleEngineService.evaluateGoodMoralEligibility(student.id)
+          : null,
     });
   } catch (error) {
     console.error('Fetch student detail error:', error);
@@ -528,9 +548,7 @@ studentsRouter.get('/:id/clearance-slip', authenticateToken, async (req: Request
       return;
     }
 
-    const totalReqs = student.requirements.length;
-    const clearedReqs = student.requirements.filter((r) => r.status === ReqStatus.CLEARED).length;
-    const progress = totalReqs > 0 ? Math.round((clearedReqs / totalReqs) * 100) : 0;
+    const slipClearance = RuleEngineService.summarizeClearance(student.requirements);
 
     const buffer = await buildClearanceSlipPdf({
       schoolId: student.profile?.schoolId || student.loginId,
@@ -542,8 +560,8 @@ studentsRouter.get('/:id/clearance-slip', authenticateToken, async (req: Request
       campus: student.profile?.campus ?? null,
       status: student.profile?.status ?? null,
       activeTerm: targetTerm ? `${targetTerm.academicYear} ${targetTerm.term}` : '—',
-      progress,
-      overallStatus: totalReqs > 0 && clearedReqs === totalReqs ? 'CLEARED' : 'IN PROGRESS',
+      progress: slipClearance.progressPercentage,
+      overallStatus: slipClearance.isFullyCleared ? 'CLEARED' : 'IN PROGRESS',
       requirements: student.requirements.map((r) => ({
         name: r.requirement.name,
         category: r.requirement.category,
@@ -563,7 +581,9 @@ studentsRouter.get('/:id/clearance-slip', authenticateToken, async (req: Request
   }
 });
 
-// PATCH /api/v1/students/:id/requirements/:reqId - Toggle requirement verification
+// PATCH /api/v1/students/:id/requirements/:reqId - Requirement-level verification.
+// Organizations may verify their own requirements (instructor directive), but the
+// final clearance state remains derived automatically — there is no clearance toggle.
 studentsRouter.patch(
   '/:id/requirements/:reqId',
   authenticateToken,
@@ -576,6 +596,10 @@ studentsRouter.patch(
 
       const student = await prisma.user.findFirst({
         where: { OR: [{ id }, { loginId: id }], role: UserRole.STUDENT },
+        include: {
+          profile: { select: { course: true, status: true } },
+          memberships: { where: { status: 'ACTIVE' }, select: { orgId: true } },
+        },
       });
       if (!student) {
         res.status(404).json({ error: 'Student record not found' });
@@ -591,25 +615,47 @@ studentsRouter.patch(
         return;
       }
 
-      // Organization accounts may verify their own clearance requirement or any
-      // requirement the organization itself added (requirement.orgId === org.id).
+      // Organizations may only verify requirements they own, and only for
+      // students the requirement actually applies to.
       if (req.user?.role === UserRole.ORGANIZATION) {
-        const org = await prisma.organization.findUnique({ where: { userId: req.user?.userId } });
-        const def = org ? await resolveOrganizationRequirementDef(org) : null;
-        const ownsRequirement = !!org && existing.requirement.orgId === org.id;
-        if (!org || (!ownsRequirement && (!def || existing.requirementId !== def.id))) {
+        const org = await prisma.organization.findFirst({ where: { userId: req.user.userId } });
+        if (!org) {
+          res.status(403).json({ error: 'Organization account not found' });
+          return;
+        }
+        const orgDef = await resolveOrganizationRequirementDef(org);
+        const ownsRequirement = existing.requirement.orgId === org.id;
+        if (!ownsRequirement && (!orgDef || existing.requirementId !== orgDef.id)) {
           res.status(403).json({ error: 'Organization can only verify its own requirements' });
           return;
         }
+        const applies = requirementAppliesToStudent(
+          { ...existing.requirement, orgCode: org.orgCode },
+          {
+            course: student.profile?.course ?? null,
+            status: student.profile?.status ?? null,
+            activeOrgIds: new Set(student.memberships.map((m) => m.orgId)),
+          }
+        );
+        if (!applies) {
+          res.status(403).json({ error: 'This requirement does not apply to the selected student' });
+          return;
+        }
+      }
+
+      const nextStatus = (status as ReqStatus) || ReqStatus.CLEARED;
+      if (!Object.values(ReqStatus).includes(nextStatus)) {
+        res.status(400).json({ error: 'Invalid requirement status' });
+        return;
       }
 
       const updated = await prisma.studentRequirement.update({
         where: { id: existing.id },
         data: {
-          status: (status as ReqStatus) || ReqStatus.CLEARED,
+          status: nextStatus,
           remarks,
           verifiedById: req.user?.userId,
-          verifiedAt: status === ReqStatus.CLEARED ? new Date() : null,
+          verifiedAt: nextStatus === ReqStatus.CLEARED ? new Date() : null,
         },
         include: { requirement: true },
       });
@@ -624,6 +670,23 @@ studentsRouter.patch(
           payloadDelta: { studentId: id, requirementCode: updated.requirement.code, newStatus: updated.status },
         },
       });
+
+      if (updated.status !== existing.status) {
+        const requirementName = updated.requirement.name || updated.requirement.code;
+        const statusCopy: Record<string, string> = {
+          [ReqStatus.CLEARED]: `Your requirement "${requirementName}" has been cleared.`,
+          [ReqStatus.FLAGGED]: `Your requirement "${requirementName}" was flagged. ${remarks ? `Remarks: ${remarks}` : 'Please review it.'}`,
+          [ReqStatus.DEFICIENT]: `Your requirement "${requirementName}" was marked deficient. ${remarks ? `Remarks: ${remarks}` : 'Please submit the required documents.'}`,
+          [ReqStatus.SUBMITTED]: `Your requirement "${requirementName}" is now being reviewed.`,
+        };
+        await createNotification({
+          userId: student.id,
+          type: NotificationType.REQUIREMENT,
+          title: updated.status === ReqStatus.CLEARED ? 'Requirement Cleared' : 'Requirement Update',
+          message: statusCopy[updated.status] || `The status of "${requirementName}" changed to ${updated.status}.`,
+          link: '/student',
+        });
+      }
 
       res.json(updated);
     } catch (error) {
@@ -922,6 +985,11 @@ studentsRouter.post(
 
       const targetStatus = (status as ReqStatus) || ReqStatus.CLEARED;
 
+      const targets = await prisma.studentRequirement.findMany({
+        where: { id: { in: requirementIds } },
+        include: { requirement: true },
+      });
+
       const updateResult = await prisma.studentRequirement.updateMany({
         where: {
           id: { in: requirementIds },
@@ -943,6 +1011,19 @@ studentsRouter.post(
           payloadDelta: { count: updateResult.count, status: targetStatus },
         },
       });
+
+      const changed = targets.filter((t) => t.status !== targetStatus);
+      if (changed.length > 0) {
+        await createNotifications(
+          changed.map((t) => ({
+            userId: t.studentId,
+            type: NotificationType.REQUIREMENT,
+            title: targetStatus === ReqStatus.CLEARED ? 'Requirement Cleared' : 'Requirement Update',
+            message: `Your requirement "${t.requirement.name || t.requirement.code}" was updated to ${targetStatus.toLowerCase()} by SAS. ${remarks ? `Remarks: ${remarks}` : ''}`.trim(),
+            link: '/student',
+          }))
+        );
+      }
 
       res.json({
         message: `Successfully verified ${updateResult.count} requirements`,
@@ -1100,6 +1181,25 @@ studentsRouter.post(
         },
       });
 
+      // SAS staff review submitted proof documents.
+      const submitter = await prisma.user.findUnique({
+        where: { id: existing.studentId },
+        include: { profile: true },
+      });
+      const submitterName = [submitter?.profile?.firstName, submitter?.profile?.lastName]
+        .filter(Boolean)
+        .join(' ') || submitter?.loginId || 'A student';
+      await notifyRoles(
+        [UserRole.ADMIN, UserRole.SUPERADMIN],
+        {
+          type: NotificationType.DOCUMENT,
+          title: 'New Document Submitted',
+          message: `${submitterName} submitted a proof document for "${updated.requirement.name || updated.requirement.code}".`,
+          link: submitter ? `/admin/students/${submitter.id}` : '/admin/students',
+        },
+        { excludeUserId: req.user?.userId }
+      );
+
       res.status(201).json({ id: updated.id, status: updated.status, fileName: stored.fileName, url: stored.url });
     } catch (error) {
       console.error('Document upload error:', error);
@@ -1178,6 +1278,14 @@ studentsRouter.post(
             note: 'Physical student ID verified. Account approved and activated.',
           },
         },
+      });
+
+      await createNotification({
+        userId: student.id,
+        type: NotificationType.ACCOUNT,
+        title: 'Account Activated',
+        message: 'Your student ID was verified by SAS. Your account is now active and you can access the portal.',
+        link: '/student',
       });
 
       res.json({

@@ -1,24 +1,17 @@
 import React, { useCallback, useEffect, useState } from "react";
 import { Card } from "flowbite-react";
-import { ClipboardList, Plus, Trash2, Edit3, ShieldAlert, Globe, Building2 } from "lucide-react";
-import AddRequirementModal, { type OrgRequirementForm } from "../../components/org/AddRequirementModal";
+import { ClipboardList, ShieldAlert, Globe, Building2 } from "lucide-react";
 import { api, type RequirementDefinitionItem } from "../../services/api";
 import { useAuth } from "../../context/AuthContext";
-import { useToast } from "../../context/ToastContext";
 
 const Requirements: React.FC = () => {
 	const { user } = useAuth();
-	const toast = useToast();
 	const orgCode = user?.profile.orgCode || "";
 
 	const [reqs, setReqs] = useState<RequirementDefinitionItem[] | null>(null);
 	const [globalReqs, setGlobalReqs] = useState<RequirementDefinitionItem[] | null>(null);
 	const [loading, setLoading] = useState(true);
 	const [loadError, setLoadError] = useState<string | null>(null);
-	const [showAddModal, setShowAddModal] = useState(false);
-	const [editingReq, setEditingReq] = useState<RequirementDefinitionItem | null>(null);
-	const [saving, setSaving] = useState(false);
-	const [deleting, setDeleting] = useState<string | null>(null);
 
 	const fetchRequirements = useCallback(async () => {
 		if (!orgCode) return;
@@ -42,98 +35,23 @@ const Requirements: React.FC = () => {
 		fetchRequirements();
 	}, [fetchRequirements]);
 
-	const handleAddOrUpdate = async (data: OrgRequirementForm) => {
-		setSaving(true);
-		setLoadError(null);
-		try {
-			if (editingReq) {
-				await api.organizations.updateCustomRequirement(orgCode, editingReq.id, {
-					name: data.name,
-					description: data.description,
-				});
-				toast.success("Requirement Updated", data.name);
-			} else {
-				await api.organizations.createCustomRequirement(orgCode, {
-					name: data.name,
-					description: data.description,
-				});
-				toast.success("Requirement Created", data.name);
-			}
-			setEditingReq(null);
-			await fetchRequirements();
-		} catch (err) {
-			setLoadError(err instanceof Error ? err.message : "Failed to save requirement");
-		} finally {
-			setSaving(false);
-		}
-	};
-
-	const handleDelete = async (req: RequirementDefinitionItem) => {
-		const confirmed = window.confirm(
-			`Delete "${req.name}"?\n\nThis will remove the requirement from all member records. This cannot be undone.`
-		);
-		if (!confirmed) return;
-		setDeleting(req.id);
-		setLoadError(null);
-try {
-				try {
-					await api.organizations.deleteCustomRequirement(orgCode, req.id);
-				} catch (err) {
-					const message = err instanceof Error ? err.message : "";
-					if (message.includes("force") && message.includes("assigned")) {
-						if (window.confirm(`${message}\n\nForce delete anyway?`)) {
-							await api.organizations.deleteCustomRequirement(orgCode, req.id, true);
-						} else {
-							setLoadError(message);
-							return;
-						}
-					} else {
-						throw err;
-					}
-				}
-			toast.success("Requirement Deleted", req.name);
-			await fetchRequirements();
-		} catch (err) {
-			setLoadError(err instanceof Error ? err.message : "Failed to delete requirement");
-		} finally {
-			setDeleting(null);
-		}
-	};
-
-	const openEdit = (req: RequirementDefinitionItem) => {
-		setEditingReq(req);
-		setShowAddModal(true);
-	};
-
 	return (
 		<div className="space-y-10 animate-in fade-in slide-in-from-bottom-4 duration-500 pb-20">
-			{/* Action Header */}
+			{/* Header */}
 			<Card className="border-none shadow-sm overflow-hidden relative p-8 bg-white dark:bg-gray-900">
 				<div className="absolute top-0 right-0 p-12 opacity-[0.03] dark:opacity-[0.05] pointer-events-none text-gray-900 dark:text-white">
 					<ClipboardList size={160} />
 				</div>
 
-				<div className="relative z-10 flex flex-col gap-8 sm:flex-row sm:items-center sm:justify-between">
-					<div className="flex items-center gap-6">
-						<div className="p-4 rounded-2xl bg-primary-900/5 dark:bg-primary-900/20 text-primary-900 dark:text-primary-400">
-							<ClipboardList size={32} />
-						</div>
-						<div className="text-left">
-							<h2 className="text-3xl font-black text-gray-900 dark:text-gray-100 tracking-tight uppercase">Requirements</h2>
-							<p className="text-sm font-bold text-gray-400 dark:text-gray-500 uppercase tracking-widest mt-1">Configure student compliance mandatory files</p>
-						</div>
+				<div className="relative z-10 flex items-center gap-6">
+					<div className="p-4 rounded-2xl bg-primary-900/5 dark:bg-primary-900/20 text-primary-900 dark:text-primary-400">
+						<ClipboardList size={32} />
 					</div>
-
-					<div className="relative group">
-						<div className="absolute -inset-0.5 bg-linear-to-r from-primary-600 to-primary-900 rounded-2xl blur opacity-20 group-hover:opacity-40 transition duration-300"></div>
-						<button
-							type="button"
-							onClick={() => { setEditingReq(null); setShowAddModal(true); }}
-							className="relative w-full sm:w-auto inline-flex items-center justify-center gap-3 rounded-2xl bg-primary-900 dark:bg-primary-800 px-8 py-4 text-xs font-black uppercase tracking-widest text-white transition hover:bg-black dark:hover:bg-primary-700"
-						>
-							<Plus className="h-5 w-5" />
-							Add New Requirement
-						</button>
+					<div className="text-left">
+						<h2 className="text-3xl font-black text-gray-900 dark:text-gray-100 tracking-tight uppercase">Requirements</h2>
+						<p className="text-sm font-bold text-gray-400 dark:text-gray-500 uppercase tracking-widest mt-1">
+							Requirements are administered by SAS — this page is read-only
+						</p>
 					</div>
 				</div>
 
@@ -152,7 +70,9 @@ try {
 						<div className="py-20 text-center border-2 border-dashed border-gray-100 dark:border-gray-800 rounded-[3rem]">
 							<ShieldAlert size={48} className="mx-auto mb-4 text-gray-300" />
 							<p className="text-lg font-black text-gray-400 uppercase tracking-tight">No Custom Requirements</p>
-							<p className="text-sm font-bold text-gray-400 dark:text-gray-500 uppercase tracking-widest mt-1">Start by adding a new mandatory file type</p>
+							<p className="text-sm font-bold text-gray-400 dark:text-gray-500 uppercase tracking-widest mt-1">
+								SAS has not added any organization-specific requirements yet
+							</p>
 						</div>
 					) : (
 						(reqs ?? []).map((requirement) => (
@@ -175,23 +95,6 @@ try {
 											<p className="text-sm font-bold text-gray-400 dark:text-gray-500 uppercase tracking-widest">{requirement.description}</p>
 										) : null}
 									</div>
-								</div>
-								<div className="mt-6 sm:mt-0 flex gap-3">
-									<button
-										onClick={() => openEdit(requirement)}
-										className="flex items-center gap-2 px-5 py-2.5 rounded-xl bg-white dark:bg-gray-900 border border-gray-100 dark:border-gray-700 text-[10px] font-black uppercase tracking-widest text-gray-400 dark:text-gray-500 hover:text-primary-900 dark:hover:text-primary-400 hover:border-primary-200 transition-all"
-									>
-										<Edit3 size={14} />
-										Edit
-									</button>
-									<button
-										onClick={() => handleDelete(requirement)}
-										disabled={deleting === requirement.id}
-										className="flex items-center gap-2 px-5 py-2.5 rounded-xl bg-white dark:bg-gray-900 border border-gray-100 dark:border-gray-700 text-[10px] font-black uppercase tracking-widest text-red-400 dark:text-red-500 hover:text-red-600 dark:hover:text-red-400 hover:border-red-100 dark:hover:border-red-900/30 transition-all disabled:opacity-50"
-									>
-										<Trash2 size={14} />
-										{deleting === requirement.id ? "Deleting..." : "Delete"}
-									</button>
 								</div>
 							</div>
 						))
@@ -228,14 +131,6 @@ try {
 					</div>
 				)}
 			</Card>
-
-			<AddRequirementModal
-				show={showAddModal}
-				onClose={() => { setShowAddModal(false); setEditingReq(null); }}
-				onSave={handleAddOrUpdate}
-				editRequirement={editingReq ? { id: editingReq.id, name: editingReq.name, description: editingReq.description } : null}
-				saving={saving}
-			/>
 		</div>
 	);
 };

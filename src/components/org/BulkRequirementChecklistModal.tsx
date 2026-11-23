@@ -1,9 +1,8 @@
 import React, { useState, useMemo, useEffect } from "react";
 import { Label } from "flowbite-react";
-import { Search, CheckCircle2, Users, AlertTriangle, ChevronDown, ChevronRight, Clock, XCircle, Wand2 } from "lucide-react";
+import { Search, CheckCircle2, Users, AlertTriangle, ChevronDown, ChevronRight, Clock, XCircle } from "lucide-react";
 import CustomModal from "../shared/CustomModal";
 import { api, type ClearanceChecklistResponse, type RequirementDefinitionItem, type StudentListItem } from "../../services/api";
-import { useToast } from "../../context/ToastContext";
 
 interface BulkRequirementChecklistModalProps {
 	show: boolean;
@@ -12,8 +11,6 @@ interface BulkRequirementChecklistModalProps {
 	orgCode: string;
 	members?: Array<{ student: StudentListItem; orgStatus: "CLEARED" | "PENDING" | "N/A"; hasActiveViolations: boolean }>;
 }
-
-type CheckedStates = Record<string, boolean>;
 
 type ReqFilter = "all" | "pending" | "cleared";
 
@@ -26,8 +23,14 @@ const REQ_STATUS_CONFIG: Record<string, { label: string; color: string }> = {
 	Checked:    { label: "Cleared",   color: "bg-green-50 text-green-700 border-green-200 dark:bg-green-900/20 dark:text-green-400 dark:border-green-800" },
 };
 
+/**
+ * Master checklist for an organization.
+ *
+ * Organizations verify requirement-level compliance (their own requirements)
+ * here. There is no final clearance sign-off: the overall clearance state is
+ * derived automatically once every applicable requirement is CLEARED.
+ */
 const BulkRequirementChecklistModal: React.FC<BulkRequirementChecklistModalProps> = ({ show, onClose, orgName, orgCode, members }) => {
-	const toast = useToast();
 	const [searchTerm, setSearchTerm] = useState("");
 	const [filters, setFilters] = useState({ year: "All Years", section: "All Sections" });
 	const [reqFilter, setReqFilter] = useState<ReqFilter>("all");
@@ -35,16 +38,11 @@ const BulkRequirementChecklistModal: React.FC<BulkRequirementChecklistModalProps
 
 	const [liveData, setLiveData] = useState<ClearanceChecklistResponse | null>(null);
 	const [loadError, setLoadError] = useState<string | null>(null);
-	const [isSyncing, setIsSyncing] = useState(false);
-	const [syncMessage, setSyncMessage] = useState<string | null>(null);
-	const [checkedStates, setCheckedStates] = useState<CheckedStates>({});
-	const [selectAll, setSelectAll] = useState(false);
 	const [orgRequirementCodes, setOrgRequirementCodes] = useState<string[]>([]);
-	const [autoCheckThreshold, setAutoCheckThreshold] = useState(100);
-	const [autoCheckMessage, setAutoCheckMessage] = useState<string | null>(null);
-	// Locally tracked sign-offs on this org's own requirements, keyed by StudentRequirement id.
+	// Requirement-level sign-offs made in this session, keyed by StudentRequirement id.
 	const [reqOverrides, setReqOverrides] = useState<Record<string, string>>({});
 	const [togglingReqId, setTogglingReqId] = useState<string | null>(null);
+	const [toggleError, setToggleError] = useState<string | null>(null);
 
 	useEffect(() => {
 		if (!show) return;
@@ -55,19 +53,14 @@ const BulkRequirementChecklistModal: React.FC<BulkRequirementChecklistModalProps
 					api.organizations
 						.getCustomRequirements(orgCode)
 						.catch(() => [] as RequirementDefinitionItem[]),
-				]);					setOrgRequirementCodes(orgReqs.map((r) => r.code));
-					setAutoCheckMessage(null);
-					setReqOverrides({});
+				]);
+				setOrgRequirementCodes(orgReqs.map((r) => r.code));
+				setReqOverrides({});
+				setToggleError(null);
 				if (res && res.checklist) {
-					setSyncMessage(null);
 					setLoadError(null);
 					setLiveData(res);
-					const initialStates: CheckedStates = {};
-					res.checklist.forEach((item) => {
-						initialStates[item.studentId] = item.status === "CLEARED";
-					});
-					setCheckedStates(initialStates);
-					setSelectAll(res.checklist.length > 0 ? res.checklist.every((item) => item.status === "CLEARED") : false);
+					setExpandedStudents(new Set());
 				}
 			} catch (err) {
 				console.warn("Live checklist fetch failed:", err);
@@ -113,75 +106,6 @@ const BulkRequirementChecklistModal: React.FC<BulkRequirementChecklistModalProps
 		setFilters(prev => ({ ...prev, [name]: value }));
 	};
 
-	const handleCheckboxChange = (studentId: string) => {
-		setCheckedStates((prev) => ({
-			...prev,
-			[studentId]: !prev[studentId],
-		}));
-		setSelectAll(false);
-	};
-
-	const handleSelectAllChange = () => {
-		setSelectAll((prev) => {
-			const newValue = !prev;
-			setCheckedStates(() => {
-				const updated: CheckedStates = {};
-				liveData?.checklist.forEach((item) => {
-					updated[item.studentId] = newValue;
-				});
-				return updated;
-			});
-			return newValue;
-		});
-	};
-
-	const isOrgRequirement = (code: string) => orgRequirementCodes.includes(code);
-
-	const effectiveStatus = (req: { id: string; status: string }) => reqOverrides[req.id] ?? req.status;
-
-	// Progress a student has made on the requirements this org added itself.
-	const orgRequirementProgress = (studentId: string) => {
-		if (orgRequirementCodes.length === 0) return { total: 0, cleared: 0, percentage: 0 };
-		const reqs = memberRequirementsMap[studentId] || [];
-		const orgReqs = reqs.filter((r) => orgRequirementCodes.includes(r.code));
-		const cleared = orgReqs.filter((r) => {
-			const status = effectiveStatus(r);
-			return status === "CLEARED" || status === "Checked";
-		}).length;
-		return {
-			total: orgReqs.length,
-			cleared,
-			percentage: orgReqs.length > 0 ? Math.round((cleared / orgReqs.length) * 100) : 0,
-		};
-	};
-
-	const handleAutoCheck = () => {
-		if (!liveData) return;
-		const qualifying = rows.filter((item) => {
-			const progress = orgRequirementProgress(item.studentId);
-			return progress.total > 0 && progress.percentage >= autoCheckThreshold;
-		});
-
-		if (qualifying.length === 0) {
-			setAutoCheckMessage(
-				`No student met the ${autoCheckThreshold}% threshold on this organization's requirements.`
-			);
-			return;
-		}
-
-		setCheckedStates((prev) => {
-			const next: CheckedStates = { ...prev };
-			qualifying.forEach((item) => {
-				next[item.studentId] = true;
-			});
-			return next;
-		});
-		setSelectAll(false);
-		setAutoCheckMessage(
-			`Auto-checked ${qualifying.length} student${qualifying.length === 1 ? "" : "s"} who met ${autoCheckThreshold}% of this organization's requirements. Click Sync Changes to save.`
-		);
-	};
-
 	const toggleExpanded = (studentId: string) => {
 		setExpandedStudents((prev) => {
 			const next = new Set(prev);
@@ -194,10 +118,14 @@ const BulkRequirementChecklistModal: React.FC<BulkRequirementChecklistModalProps
 	const getPendingCount = (studentId: string) => {
 		const reqs = memberRequirementsMap[studentId] || [];
 		return reqs.filter((r) => {
-			const status = effectiveStatus(r);
+			const status = reqOverrides[r.id] ?? r.status;
 			return status !== "CLEARED" && status !== "Checked";
 		}).length;
 	};
+
+	const isOrgRequirement = (code: string) => orgRequirementCodes.includes(code);
+
+	const effectiveStatus = (req: { id: string; status: string }) => reqOverrides[req.id] ?? req.status;
 
 	const handleToggleOrgRequirement = async (
 		studentId: string,
@@ -206,19 +134,20 @@ const BulkRequirementChecklistModal: React.FC<BulkRequirementChecklistModalProps
 		const current = effectiveStatus(req);
 		const nextStatus = current === "CLEARED" || current === "Checked" ? "PENDING" : "CLEARED";
 		setTogglingReqId(req.id);
+		setToggleError(null);
 		try {
 			await api.students.toggleRequirement(
 				studentId,
 				req.id,
 				nextStatus,
 				nextStatus === "CLEARED"
-					? `Checked in Master Checklist by ${orgName}`
-					: `Unchecked in Master Checklist by ${orgName}`
+					? `Verified in Master Checklist by ${orgName}`
+					: `Unverified in Master Checklist by ${orgName}`
 			);
 			setReqOverrides((prev) => ({ ...prev, [req.id]: nextStatus }));
 		} catch (err) {
 			console.warn("Toggle org requirement failed:", err);
-			setAutoCheckMessage(`Could not update "${req.name}". Please try again.`);
+			setToggleError(err instanceof Error ? err.message : `Could not update "${req.name}".`);
 		} finally {
 			setTogglingReqId(null);
 		}
@@ -232,7 +161,7 @@ const BulkRequirementChecklistModal: React.FC<BulkRequirementChecklistModalProps
 			onClose={onClose}
 			maxWidth="max-w-7xl"
 			title="Master Requirement Checklist"
-			subtitle={`Batch process student records for ${orgName}`}
+			subtitle={`Verify your own requirements for ${orgName} — final clearance is automatic`}
 			icon={CheckCircle2}
 		>
 			<div className="flex flex-col h-full">
@@ -296,45 +225,6 @@ const BulkRequirementChecklistModal: React.FC<BulkRequirementChecklistModalProps
 							</button>
 						))}
 					</div>
-
-					{/* Auto Check: select students who met a share of this org's own requirements */}
-					<div className="mt-6 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4 p-4 rounded-2xl bg-white dark:bg-gray-900 border border-gray-100 dark:border-gray-800">
-						<div className="text-left">
-							<p className="flex items-center gap-2 text-[10px] font-black uppercase tracking-[0.2em] text-primary-900 dark:text-primary-400">
-								<Wand2 size={12} /> Auto Check
-							</p>
-							<p className="text-[10px] font-bold text-gray-400 dark:text-gray-500 mt-1">
-								{orgRequirementCodes.length > 0
-									? `Checks students who met the threshold of the ${orgRequirementCodes.length} requirement${orgRequirementCodes.length === 1 ? "" : "s"} this organization added. Review before syncing.`
-									: "This organization has not added any requirements yet, so there is nothing to auto check against."}
-							</p>
-						</div>
-						<div className="flex items-center gap-3">
-							<select
-								value={autoCheckThreshold}
-								onChange={(e) => setAutoCheckThreshold(Number(e.target.value))}
-								aria-label="Auto check threshold"
-								className="py-2.5 px-3 rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 text-[10px] font-black uppercase tracking-widest text-gray-600 dark:text-gray-300 cursor-pointer"
-							>
-								<option value={100}>100% met</option>
-								<option value={75}>75% met</option>
-								<option value={50}>50% met</option>
-							</select>
-							<button
-								type="button"
-								onClick={handleAutoCheck}
-								disabled={orgRequirementCodes.length === 0 || !liveData}
-								className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-primary-900 text-white text-[10px] font-black uppercase tracking-widest shadow-md shadow-primary-900/20 hover:bg-black transition-all disabled:opacity-40 disabled:cursor-not-allowed"
-							>
-								<Wand2 size={12} /> Auto Check
-							</button>
-						</div>
-						{autoCheckMessage && (
-							<p className="w-full text-[10px] font-bold text-gray-500 dark:text-gray-400">
-								{autoCheckMessage}
-							</p>
-						)}
-					</div>
 				</div>
 
 				{/* Table Body */}
@@ -361,18 +251,6 @@ const BulkRequirementChecklistModal: React.FC<BulkRequirementChecklistModalProps
 									<th className="px-8 py-5 text-[10px] font-black uppercase tracking-widest text-gray-400">Student Info</th>
 									<th className="px-8 py-5 text-[10px] font-black uppercase tracking-widest text-gray-400 text-center">Pending Items</th>
 									<th className="px-8 py-5 text-[10px] font-black uppercase tracking-widest text-center">{liveData.requirementName}</th>
-									<th className="px-8 py-5 text-[10px] font-black uppercase tracking-widest text-center">
-										<div className="flex items-center gap-2 justify-center">
-											<input
-												type="checkbox"
-												checked={selectAll}
-												onChange={handleSelectAllChange}
-												className="h-4 w-4 rounded border-primary-600 cursor-pointer accent-primary-600"
-												id="select-all-toggle"
-											/>
-											<span className="text-[9px] font-black text-gray-600 dark:text-gray-300 uppercase tracking-widest">Select All</span>
-										</div>
-									</th>
 								</tr>
 							</thead>
 							<tbody className="divide-y divide-gray-50 dark:divide-gray-800">
@@ -424,15 +302,6 @@ const BulkRequirementChecklistModal: React.FC<BulkRequirementChecklistModalProps
 													)}
 												</td>
 												<td className="px-8 py-5 text-center" onClick={(e) => e.stopPropagation()}>
-													<input
-														type="checkbox"
-														id={`chk-${item.studentId}`}
-														checked={!!checkedStates[item.studentId]}
-														onChange={() => handleCheckboxChange(item.studentId)}
-														className="h-5 w-5 rounded-lg border-gray-200 text-primary-900 focus:ring-primary-900/20 focus:ring-2 accent-primary-900 cursor-pointer"
-													/>
-												</td>
-												<td className="px-8 py-5 text-center" onClick={(e) => e.stopPropagation()}>
 													<span className={`inline-flex rounded-xl px-3 py-1 text-[9px] font-black uppercase tracking-widest border ${
 														item.status === "CLEARED"
 															? "bg-green-50 text-green-700 border-green-200 dark:bg-green-900/20 dark:text-green-400 dark:border-green-800"
@@ -446,16 +315,17 @@ const BulkRequirementChecklistModal: React.FC<BulkRequirementChecklistModalProps
 											{/* Expanded Requirement Items Sub-table */}
 											{isExpanded && reqs.length > 0 && (
 												<tr>
-													<td colSpan={5} className="p-0 bg-gray-50/60 dark:bg-gray-800/30">
-														<div className="px-16 py-4 space-y-2 border-t border-gray-100 dark:border-gray-800">																	<p className="text-[9px] font-black text-gray-400 uppercase tracking-[0.2em]">Individual Requirements</p>
-																	<p className="text-[9px] font-bold text-gray-400 dark:text-gray-500 mb-3">
-																		Check the boxes on this organization's own requirements to sign them off.
-																	</p>
-															<div className="grid grid-cols-1 gap-2">																		{reqs.map((req) => {
-																			const status = effectiveStatus(req);
+													<td colSpan={4} className="p-0 bg-gray-50/60 dark:bg-gray-800/30">
+														<div className="px-16 py-4 space-y-2 border-t border-gray-100 dark:border-gray-800">
+															<p className="text-[9px] font-black text-gray-400 uppercase tracking-[0.2em]">Individual Requirements</p>
+															<p className="text-[9px] font-bold text-gray-400 dark:text-gray-500 mb-3">
+																Check the boxes on this organization's own requirements to verify compliance. Final clearance is computed automatically.
+															</p>
+															<div className="grid grid-cols-1 gap-2">
+																{reqs.map((req) => {																			const status = effectiveStatus(req);
 																			const isCleared = status === "CLEARED" || status === "Checked";
-																			const cfg = REQ_STATUS_CONFIG[status] || { label: status, color: "bg-gray-50 text-gray-600 border-gray-200" };
 																			const isOrgReq = isOrgRequirement(req.code);
+																	const cfg = REQ_STATUS_CONFIG[status] || { label: status, color: "bg-gray-50 text-gray-600 border-gray-200" };
 																	return (
 																		<div
 																			key={req.id}
@@ -477,26 +347,27 @@ const BulkRequirementChecklistModal: React.FC<BulkRequirementChecklistModalProps
 																						<p className="text-[9px] font-bold text-gray-400 uppercase tracking-wider">{req.code} · {req.category}</p>
 																					)}
 																				</div>
-																			</div>																								<div className="flex items-center gap-3 shrink-0">
-																									{isOrgReq && (
-																										<label className="flex items-center gap-1.5 cursor-pointer" title="Sign off this organization requirement">
-																											<input
-																												type="checkbox"
-																												checked={isCleared}
-																												disabled={togglingReqId === req.id}
-																												onChange={() => handleToggleOrgRequirement(item.studentId, req)}
-																												className="h-4 w-4 rounded border-gray-300 text-primary-900 focus:ring-primary-900/20 focus:ring-2 accent-primary-900 cursor-pointer disabled:opacity-50"
-																											/>
-																											<span className="text-[9px] font-black uppercase tracking-widest text-gray-500 dark:text-gray-400">Sign off</span>
-																										</label>
-																									)}
-																									{req.remarks && (
-																										<span className="text-[9px] text-gray-400 italic max-w-[180px] truncate">{req.remarks}</span>
-																									)}
-																									<span className={`inline-flex px-2.5 py-0.5 rounded-lg border text-[9px] font-black uppercase tracking-widest ${cfg.color}`}>
-																										{cfg.label}
-																									</span>
-																								</div>
+																			</div>
+																			<div className="flex items-center gap-3 shrink-0">
+																				{isOrgReq && (
+																					<label className="flex items-center gap-1.5 cursor-pointer" title="Verify this organization requirement">
+																						<input
+																							type="checkbox"
+																							checked={isCleared}
+																							disabled={togglingReqId === req.id}
+																							onChange={() => handleToggleOrgRequirement(item.studentId, req)}
+																							className="h-4 w-4 rounded border-gray-300 text-primary-900 focus:ring-primary-900/20 focus:ring-2 accent-primary-900 cursor-pointer disabled:opacity-50"
+																						/>
+																						<span className="text-[9px] font-black uppercase tracking-widest text-gray-500 dark:text-gray-400">Verify</span>
+																					</label>
+																				)}
+																				{req.remarks && (
+																					<span className="text-[9px] text-gray-400 italic max-w-[180px] truncate">{req.remarks}</span>
+																				)}
+																				<span className={`inline-flex px-2.5 py-0.5 rounded-lg border text-[9px] font-black uppercase tracking-widest ${cfg.color}`}>
+																					{cfg.label}
+																				</span>
+																			</div>
 																		</div>
 																	);
 																})}
@@ -521,50 +392,19 @@ const BulkRequirementChecklistModal: React.FC<BulkRequirementChecklistModalProps
 					</span>
 				</div>
 
-				{syncMessage && (
-					<div className="mt-4 flex items-center gap-2 px-4 py-3 rounded-xl bg-green-50 dark:bg-green-900/10 text-green-700 dark:text-green-400 text-xs font-bold">
-						<CheckCircle2 size={16} />
-						{syncMessage}
+				{toggleError && (
+					<div className="mt-4 flex items-center gap-2 px-4 py-3 rounded-xl bg-red-50 dark:bg-red-900/10 text-red-600 dark:text-red-400 text-xs font-bold">
+						<AlertTriangle size={16} />
+						{toggleError}
 					</div>
 				)}
 
-				<div className="mt-10 pt-8 border-t border-gray-100 dark:border-gray-800 flex justify-end gap-4">
-					<button onClick={onClose} className="px-8 py-3 rounded-xl bg-gray-50 dark:bg-gray-800 text-[10px] font-black uppercase tracking-widest text-gray-400 hover:text-gray-600 transition-all">
-						Discard
-					</button>
-					<button
-						disabled={isSyncing}
-						onClick={async () => {
-							setIsSyncing(true);
-							setSyncMessage(null);
-							try {
-								const selectedIds = Object.entries(checkedStates)
-									.filter(([, isChecked]) => isChecked)
-									.map(([studentId]) => studentId);
-
-								if (selectedIds.length > 0) {
-									const status = selectAll ? 'PENDING' : 'CLEARED';
-									const result = await api.organizations.bulkUpdateClearance(
-										orgCode,
-										selectedIds,
-										status,
-										`Bulk ${status.toLowerCase()} signed off by ${orgName}`
-									);
-									const statusText = status === 'CLEARED' ? 'cleared' : 'set to pending';
-									setSyncMessage(`Successfully updated ${result.updatedCount} student${result.updatedCount === 1 ? "" : "s"} ${statusText}.`);
-									toast.success("Clearance Updated", `${result.updatedCount} student(s) ${statusText}`);
-								}
-								onClose();
-							} catch (err) {
-								console.warn("Bulk clearance sync failed:", err);
-								setSyncMessage("Sync failed. Please try again.");
-							} finally {
-								setIsSyncing(false);
-							}
-						}}
-						className="px-10 py-3 rounded-xl bg-primary-900 text-white text-[10px] font-black uppercase tracking-widest shadow-xl shadow-primary-900/20 hover:bg-black transition-all active:scale-95"
-					>
-						{isSyncing ? "Syncing..." : "Sync Changes"}
+				<div className="mt-10 pt-8 border-t border-gray-100 dark:border-gray-800 flex items-center justify-between gap-4">
+					<p className="text-[10px] font-bold text-gray-400 dark:text-gray-500">
+						Verify only your organization's requirements. Final clearance is automatic and cannot be signed off here.
+					</p>
+					<button onClick={onClose} className="px-8 py-3 rounded-xl bg-primary-900 text-white text-[10px] font-black uppercase tracking-widest shadow-xl shadow-primary-900/20 hover:bg-black transition-all active:scale-95">
+						Close
 					</button>
 				</div>
 			</div>

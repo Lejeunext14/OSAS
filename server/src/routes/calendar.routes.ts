@@ -3,9 +3,10 @@ import multer from 'multer';
 import ExcelJS from 'exceljs';
 import { prisma } from '../lib/prisma.js';
 import { authenticateToken, requireRoles } from '../middleware/auth.middleware.js';
-import { UserRole, CalendarEventType, AttendanceStatus, Prisma } from '@prisma/client';
+import { UserRole, CalendarEventType, AttendanceStatus, NotificationType, Prisma } from '@prisma/client';
 import { computeAttendanceCompliance, type AttendanceComplianceResult } from '../services/attendance.service.js';
 import { RuleEngineService } from '../services/ruleEngine.service.js';
+import { notifyStudents } from '../services/notification.service.js';
 
 export const calendarRouter = Router();
 
@@ -427,6 +428,16 @@ calendarRouter.post(
           },
         },
       });
+
+      await notifyStudents(
+        {
+          type: NotificationType.EVENT,
+          title: 'New Calendar Event',
+          message: `${created.title} — ${created.date.toISOString().slice(0, 10)} at ${created.time}, ${created.location}.`,
+          link: '/student/calendar',
+        },
+        { course: created.targetCourse }
+      );
 
       res.status(201).json(created);
     } catch (error) {

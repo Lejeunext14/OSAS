@@ -47,6 +47,14 @@ enum ReqStatus {
   DEFICIENT
 }
 
+// Who a requirement applies to. Null keeps the legacy derivation:
+// orgId set -> ORG_MEMBERS, targetCourse set -> COURSE, otherwise ALL_STUDENTS.
+enum RequirementScope {
+  ALL_STUDENTS
+  COURSE
+  ORG_MEMBERS
+}
+
 enum BackupType {
   AUTO
   MANUAL
@@ -107,6 +115,16 @@ enum EnrollmentType {
   SHIFTER
 }
 
+enum NotificationType {
+  REQUIREMENT
+  VIOLATION
+  ACCOUNT
+  DOCUMENT
+  CLEARANCE
+  EVENT
+  SYSTEM
+}
+
 model User {
   id           String    @id @default(uuid())
   loginId      String    @unique // studentId (e.g. 903111222), orgId (ORG-SSG), or adminId (ADM555SUPV)
@@ -133,8 +151,26 @@ model User {
   archiveVerified ArchiveDocument[] @relation("ArchiveVerifiers")
   guidelinesUploaded StudentGuideline[] @relation("GuidelineUploaders")
   passwordResets PasswordResetRequest[]
+  notifications Notification[]
 
   @@map("users")
+}
+
+model Notification {
+  id        String           @id @default(uuid())
+  userId    String
+  user      User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  type      NotificationType @default(SYSTEM)
+  title     String
+  message   String           @db.Text
+  link      String?          // in-app route to open when clicked
+  isRead    Boolean          @default(false)
+  readAt    DateTime?
+  createdAt DateTime         @default(now())
+
+  @@index([userId, isRead])
+  @@index([userId, createdAt])
+  @@map("notifications")
 }
 
 model PasswordResetRequest {
@@ -189,6 +225,9 @@ model Organization {
   category     String          // Student Government, Academic, etc.
   targetCourse String?         // Nullable: specific to course or campus-wide
   status       OrgStatus       @default(ACTIVE)
+  // Violations stay hidden from org accounts unless SAS opts the org in because
+  // its clearance process actually depends on them (instructor directive).
+  showViolations Boolean      @default(false)
   
   memberships        OrgMembership[]
   events             CalendarEvent[]
@@ -243,6 +282,7 @@ model RequirementDefinition {
   category     ReqCategory
   targetCourse String?              // BSIT, BEEd, etc. (null if applicable universally)
   targetStatus StudentStatus?       // e.g. GRADUATED (null if applicable regardless of status)
+  scope        RequirementScope?    // null = derive from orgId/targetCourse
   isMandatory  Boolean              @default(true)
   orderIndex   Int                  @default(0)
 

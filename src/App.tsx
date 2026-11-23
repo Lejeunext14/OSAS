@@ -32,6 +32,7 @@ import OrgStudentDetail from "./views/org/StudentDetail";
 import Profile from "./views/Profile";
 import Settings from "./views/Settings";
 import Contact from "./views/Contact";
+import Notifications from "./views/Notifications";
 
 function App() {
 	return (
@@ -107,6 +108,7 @@ function App() {
 								<Route path="/profile" element={<Profile />} />
 								<Route path="/settings" element={<Settings />} />
 								<Route path="/contact" element={<Contact />} />
+								<Route path="/notifications" element={<Notifications />} />
 							</Route>
 						</Route>
 

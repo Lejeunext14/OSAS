@@ -1,15 +1,19 @@
 import { prisma } from '../lib/prisma.js';
-import { Prisma, ReqStatus, StudentStatus, ViolationSeverity, ViolationStatus, GoodMoralStatus } from '@prisma/client';
+import { Prisma, ReqStatus, RequirementScope, StudentStatus, ViolationSeverity, ViolationStatus, GoodMoralStatus } from '@prisma/client';
+import { requirementAppliesToStudent, resolveRequirementScope } from './requirementApplicability.service.js';
 
 export interface ClearanceEvaluation {
   totalRequirements: number;
   clearedRequirements: number;
   pendingRequirements: number;
+  submittedRequirements: number;
   flaggedRequirements: number;
   progressPercentage: number;
   overallStatus: 'CLEARED' | 'IN_PROGRESS' | 'NEEDS_ATTENTION';
   statusNote: string;
   isFullyCleared: boolean;
+  /** True when every applicable requirement is CLEARED (SAS-approved). */
+  recommendedForSigning: boolean;
 }
 
 export interface GoodMoralEvaluation {
@@ -59,7 +63,7 @@ export class RuleEngineService {
    * are bound by syncStatusRequirements instead.
    */
   static async getRequiredDefinitionsForCourse(course: string, db: Prisma.TransactionClient | typeof prisma = prisma) {
-    return db.requirementDefinition.findMany({
+    const defs = await db.requirementDefinition.findMany({
       where: {
         orgId: null,
         targetStatus: null,
@@ -71,6 +75,10 @@ export class RuleEngineService {
       },
       orderBy: { orderIndex: 'asc' },
     });
+
+    // Membership-scoped definitions are bound through org membership, never
+    // through the course-wide sync, even if they were created as global rows.
+    return defs.filter((def) => resolveRequirementScope(def) !== RequirementScope.ORG_MEMBERS);
   }
 
   static isKnownCourse(course: string): boolean {
@@ -180,10 +188,14 @@ export class RuleEngineService {
     const orgCodes = this.DEFAULT_ORG_MEMBERSHIPS[course];
     if (!orgCodes || orgCodes.length === 0) return;
 
-    const orgs = await db.organization.findMany({
-      where: { orgCode: { in: orgCodes }, status: 'ACTIVE' },
+    // Compare case-insensitively: seeded org codes mix cases (BEEd vs BEED),
+    // which silently produced zero memberships for BEEd before this fix.
+    const wantedCodes = new Set(orgCodes.map((code) => code.toUpperCase()));
+    const allActiveOrgs = await db.organization.findMany({
+      where: { status: 'ACTIVE' },
       select: { id: true, orgCode: true },
     });
+    const orgs = allActiveOrgs.filter((org) => wantedCodes.has(org.orgCode.toUpperCase()));
     if (orgs.length === 0) return;
 
     await db.orgMembership.createMany({
@@ -214,14 +226,14 @@ export class RuleEngineService {
     db: Prisma.TransactionClient | typeof prisma = prisma
   ): Promise<void> {
     const oldCodes = this.DEFAULT_ORG_MEMBERSHIPS[oldCourse] ?? [];
-    const newCodes = new Set(this.DEFAULT_ORG_MEMBERSHIPS[newCourse] ?? []);
-    const staleCodes = oldCodes.filter((c) => !newCodes.has(c));
-    if (staleCodes.length === 0) return;
+    const newCodes = new Set((this.DEFAULT_ORG_MEMBERSHIPS[newCourse] ?? []).map((c) => c.toUpperCase()));
+    const staleCodes = new Set(
+      oldCodes.filter((c) => !newCodes.has(c.toUpperCase())).map((c) => c.toUpperCase())
+    );
+    if (staleCodes.size === 0) return;
 
-    const staleOrgs = await db.organization.findMany({
-      where: { orgCode: { in: staleCodes } },
-      select: { id: true },
-    });
+    const allOrgs = await db.organization.findMany({ select: { id: true, orgCode: true } });
+    const staleOrgs = allOrgs.filter((org) => staleCodes.has(org.orgCode.toUpperCase()));
     if (staleOrgs.length === 0) return;
 
     await db.orgMembership.deleteMany({
@@ -248,19 +260,21 @@ export class RuleEngineService {
     }
     if (neededCodes.size === 0) return;
 
-    const orgs = await db.organization.findMany({
-      where: { orgCode: { in: [...neededCodes] }, status: 'ACTIVE' },
+    const wantedCodes = new Set([...neededCodes].map((code) => code.toUpperCase()));
+    const allActiveOrgs = await db.organization.findMany({
+      where: { status: 'ACTIVE' },
       select: { id: true, orgCode: true },
     });
+    const orgs = allActiveOrgs.filter((org) => wantedCodes.has(org.orgCode.toUpperCase()));
     if (orgs.length === 0) return;
 
-    const orgByCode = new Map(orgs.map((o) => [o.orgCode, o]));
+    const orgByCode = new Map(orgs.map((o) => [o.orgCode.toUpperCase(), o]));
 
     const membershipRows: Array<{ orgId: string; userId: string; role: string; status: string }> = [];
     for (const s of students) {
       const codes = this.DEFAULT_ORG_MEMBERSHIPS[s.course] ?? [];
       for (const code of codes) {
-        const org = orgByCode.get(code);
+        const org = orgByCode.get(code.toUpperCase());
         if (!org) continue;
         membershipRows.push({ orgId: org.id, userId: s.studentId, role: 'MEMBER', status: 'ACTIVE' });
       }
@@ -272,8 +286,11 @@ export class RuleEngineService {
 
     // Bind org-custom requirements for each affected org
     for (const org of orgs) {
+      const orgCodeUpper = org.orgCode.toUpperCase();
       const orgStudentIds = students
-        .filter((s) => (this.DEFAULT_ORG_MEMBERSHIPS[s.course] ?? []).includes(org.orgCode))
+        .filter((s) =>
+          (this.DEFAULT_ORG_MEMBERSHIPS[s.course] ?? []).some((c) => c.toUpperCase() === orgCodeUpper)
+        )
         .map((s) => s.studentId);
       for (const studentId of orgStudentIds) {
         await this.syncOrgCustomRequirements(studentId, org.id, termId, db);
@@ -359,11 +376,31 @@ export class RuleEngineService {
     termId: string,
     db: Prisma.TransactionClient | typeof prisma = prisma
   ) {
-    const defs = await db.requirementDefinition.findMany({ where: { orgId } });
-    if (defs.length === 0) return;
+    const [defs, student, org] = await Promise.all([
+      db.requirementDefinition.findMany({ where: { orgId } }),
+      db.user.findUnique({
+        where: { id: studentId },
+        select: {
+          profile: { select: { course: true, status: true } },
+          memberships: { where: { orgId, status: 'ACTIVE' }, select: { orgId: true } },
+        },
+      }),
+      db.organization.findUnique({ where: { id: orgId }, select: { orgCode: true } }),
+    ]);
+    if (defs.length === 0 || !student) return;
+
+    const activeOrgIds = new Set(student.memberships.map((m) => m.orgId));
+    const applicable = defs.filter((def) =>
+      requirementAppliesToStudent({ ...def, orgCode: org?.orgCode }, {
+        course: student.profile?.course,
+        status: student.profile?.status,
+        activeOrgIds,
+      })
+    );
+    if (applicable.length === 0) return;
 
     await db.studentRequirement.createMany({
-      data: defs.map((def) => ({
+      data: applicable.map((def) => ({
         studentId,
         requirementId: def.id,
         termId,
@@ -374,24 +411,23 @@ export class RuleEngineService {
   }
 
   /**
-   * Evaluates the student's clearance status across all assigned requirements for the active term.
+   * Canonical clearance computation. Every surface (student view, admin list,
+   * detail pages, reports) must use this so the numbers cannot drift.
    */
-  static async evaluateClearance(studentId: string, termId: string): Promise<ClearanceEvaluation> {
-    const requirements = await prisma.studentRequirement.findMany({
-      where: {
-        studentId,
-        termId,
-      },
-    });
-
+  static summarizeClearance(
+    requirements: ReadonlyArray<{ status: ReqStatus | string }>
+  ): ClearanceEvaluation {
     const total = requirements.length;
     const cleared = requirements.filter((r) => r.status === ReqStatus.CLEARED).length;
-    const flagged = requirements.filter((r) => r.status === ReqStatus.FLAGGED || r.status === ReqStatus.DEFICIENT).length;
-    const pending = total - cleared - flagged;
+    const flagged = requirements.filter(
+      (r) => r.status === ReqStatus.FLAGGED || r.status === ReqStatus.DEFICIENT
+    ).length;
+    const submitted = requirements.filter((r) => r.status === ReqStatus.SUBMITTED).length;
+    const pending = total - cleared - flagged - submitted;
 
     const progress = total > 0 ? Math.round((cleared / total) * 100) : 0;
     const isFullyCleared = total > 0 && cleared === total;
-    
+
     let overallStatus: 'CLEARED' | 'IN_PROGRESS' | 'NEEDS_ATTENTION' = 'IN_PROGRESS';
     if (isFullyCleared) {
       overallStatus = 'CLEARED';
@@ -400,19 +436,31 @@ export class RuleEngineService {
     }
 
     const statusNote = isFullyCleared
-      ? 'All requirements completed — For signing of clearance'
+      ? 'All requirements cleared by SAS — ready for clearance slip'
       : `${cleared} of ${total} requirements cleared (${total - cleared} remaining)`;
 
     return {
       totalRequirements: total,
       clearedRequirements: cleared,
-      pendingRequirements: pending,
+      pendingRequirements: Math.max(pending, 0),
+      submittedRequirements: submitted,
       flaggedRequirements: flagged,
       progressPercentage: progress,
       overallStatus,
       statusNote,
       isFullyCleared,
+      recommendedForSigning: isFullyCleared,
     };
+  }
+
+  /**
+   * Evaluates the student's clearance status across all assigned requirements for the given term.
+   */
+  static async evaluateClearance(studentId: string, termId: string): Promise<ClearanceEvaluation> {
+    const requirements = await prisma.studentRequirement.findMany({
+      where: { studentId, termId },
+    });
+    return this.summarizeClearance(requirements);
   }
 
   /**

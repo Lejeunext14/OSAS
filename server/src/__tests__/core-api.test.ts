@@ -607,32 +607,46 @@ describe('Students API', () => {
   });
 
   it('allows an organization role to verify its own clearance requirement only', async () => {
-    const user = await prisma.user.findUnique({ where: { loginId: ENROLLED_ID } });
+    // SEED_STUDENT_1 stays BSIT, so req_padc applies to them.
+    const user = await prisma.user.findUnique({ where: { loginId: SEED_STUDENT_1 } });
 
     // PADC may sign off its own req_padc row.
     const padcReq = await prisma.studentRequirement.findFirst({
       where: { studentId: user!.id, requirement: { code: 'req_padc' } },
     });
+    const padcOriginalStatus = padcReq!.status;
     if (padcReq?.status !== 'PENDING') {
       await prisma.studentRequirement.update({ where: { id: padcReq!.id }, data: { status: 'PENDING' } });
     }
     const ok = await request(app)
-      .patch(`/api/v1/students/${ENROLLED_ID}/requirements/${padcReq!.id}`)
+      .patch(`/api/v1/students/${SEED_STUDENT_1}/requirements/${padcReq!.id}`)
       .set('Authorization', `Bearer ${orgToken}`)
       .send({ status: 'CLEARED' });
     expect(ok.status).toBe(200);
     expect(ok.body.status).toBe('CLEARED');
 
-    // PADC may NOT verify a non-PADC requirement (e.g. req_edu_club).
-    const eduReq = await prisma.studentRequirement.findFirst({
-      where: { studentId: user!.id, requirement: { code: 'req_edu_club' } },
+    // PADC may NOT verify a non-PADC requirement (e.g. req_it_club).
+    const otherReq = await prisma.studentRequirement.findFirst({
+      where: { studentId: user!.id, requirement: { code: 'req_it_club' } },
     });
-    await prisma.studentRequirement.update({ where: { id: eduReq!.id }, data: { status: 'PENDING' } });
+    const otherOriginalStatus = otherReq!.status;
+    await prisma.studentRequirement.update({ where: { id: otherReq!.id }, data: { status: 'PENDING' } });
     const denied = await request(app)
-      .patch(`/api/v1/students/${ENROLLED_ID}/requirements/${eduReq!.id}`)
+      .patch(`/api/v1/students/${SEED_STUDENT_1}/requirements/${otherReq!.id}`)
       .set('Authorization', `Bearer ${orgToken}`)
       .send({ status: 'CLEARED' });
     expect(denied.status).toBe(403);
+
+    // Restore the seeded statuses so later report exports still see the
+    // fully-cleared fixture.
+    await prisma.studentRequirement.update({
+      where: { id: padcReq!.id },
+      data: { status: padcOriginalStatus },
+    });
+    await prisma.studentRequirement.update({
+      where: { id: otherReq!.id },
+      data: { status: otherOriginalStatus },
+    });
   });
 
   it('returns 404 when patching a requirement that belongs to a different student', async () => {
@@ -986,13 +1000,13 @@ describe('Organizations API', () => {
     expect(audit).toBeTruthy();
   });
 
-  it('lets an organization account bulk-sign-off itself', async () => {
+  it('forbids an organization account from bulk final-clearance sign-off', async () => {
     const user = await prisma.user.findUnique({ where: { loginId: ORG_SUBJECT_ID } });
     const res = await request(app)
       .post(`/api/v1/organizations/${PADC_ORG}/clearance-checklist/bulk-update`)
       .set('Authorization', `Bearer ${orgToken}`)
       .send({ studentIds: [user!.id], status: 'CLEARED' });
-    expect(res.status).toBe(200);
+    expect(res.status).toBe(403);
   });
 
   it('rejects bulk-update without studentIds (400)', async () => {
@@ -1172,10 +1186,10 @@ describe('Requirement Definition Management', () => {
     }
   });
 
-  it('lets an org account create a custom requirement scoped to its own org', async () => {
+  it('lets an admin create a custom requirement scoped to an org', async () => {
     const res = await request(app)
       .post(`/api/v1/organizations/${PADC_ORG}/requirements`)
-      .set('Authorization', `Bearer ${orgToken}`)
+      .set('Authorization', `Bearer ${adminToken}`)
       .send({ name: 'PADC Custom Workshop', description: 'Document — attendance proof' });
 
     expect(res.status).toBe(201);
@@ -1207,23 +1221,31 @@ describe('Requirement Definition Management', () => {
   it('blocks an unknown org from creating requirements (404)', async () => {
     const res = await request(app)
       .post('/api/v1/organizations/NOPE/requirements')
-      .set('Authorization', `Bearer ${orgToken}`)
+      .set('Authorization', `Bearer ${adminToken}`)
       .send({ name: 'X' });
     expect(res.status).toBe(404);
+  });
+
+  it('rejects an organization account creating requirements (403)', async () => {
+    const res = await request(app)
+      .post(`/api/v1/organizations/${PADC_ORG}/requirements`)
+      .set('Authorization', `Bearer ${orgToken}`)
+      .send({ name: 'Org Should Not Create' });
+    expect(res.status).toBe(403);
   });
 
   it('rejects creating a requirement without a name (400)', async () => {
     const res = await request(app)
       .post(`/api/v1/organizations/${PADC_ORG}/requirements`)
-      .set('Authorization', `Bearer ${orgToken}`)
+      .set('Authorization', `Bearer ${adminToken}`)
       .send({});
     expect(res.status).toBe(400);
   });
 
-  it('allows an org account to update its own custom requirement', async () => {
+  it('allows an admin to update an org custom requirement', async () => {
     const res = await request(app)
       .patch(`/api/v1/organizations/${PADC_ORG}/requirements/${createdOrgReqId}`)
-      .set('Authorization', `Bearer ${orgToken}`)
+      .set('Authorization', `Bearer ${adminToken}`)
       .send({ name: 'PADC Custom Workshop V2', description: 'Payment Receipt — fee proof' });
     expect(res.status).toBe(200);
     expect(res.body.name).toBe('PADC Custom Workshop V2');
@@ -1277,7 +1299,7 @@ describe('Requirement Definition Management', () => {
   it('vetoes deleting a requirement already assigned to students without force', async () => {
     const res = await request(app)
       .delete(`/api/v1/organizations/${PADC_ORG}/requirements/${createdOrgReqId}`)
-      .set('Authorization', `Bearer ${orgToken}`);
+      .set('Authorization', `Bearer ${adminToken}`);
     expect(res.status).toBe(409);
     expect(res.body.usageCount).toBeGreaterThanOrEqual(1);
   });
@@ -1285,7 +1307,7 @@ describe('Requirement Definition Management', () => {
   it('force-deletes the used org custom requirement and cascades student rows', async () => {
     const res = await request(app)
       .delete(`/api/v1/organizations/${PADC_ORG}/requirements/${createdOrgReqId}?force=true`)
-      .set('Authorization', `Bearer ${orgToken}`);
+      .set('Authorization', `Bearer ${adminToken}`);
     expect(res.status).toBe(200);
 
     const orphan = await prisma.studentRequirement.findFirst({

@@ -225,7 +225,7 @@ describe('Combined Test Suite: Unit & Integration', () => {
         expect(Array.isArray(res.body.requirements)).toBe(true);
         expect(res.body.requirements.length).toBeGreaterThan(0);
         expect(typeof res.body.progress).toBe('number');
-        expect(['CLEARED', 'PENDING']).toContain(res.body.overallStatus);
+        expect(['CLEARED', 'IN_PROGRESS', 'NEEDS_ATTENTION']).toContain(res.body.overallStatus);
       });
 
       it('allows an organization to verify its assigned requirement definition', async () => {

@@ -1,8 +1,9 @@
 import { Router, Request, Response } from 'express';
 import { prisma } from '../lib/prisma.js';
 import { authenticateToken, requireRoles } from '../middleware/auth.middleware.js';
-import { UserRole, ViolationSeverity, ViolationStatus, Prisma, Organization } from '@prisma/client';
+import { UserRole, ViolationSeverity, ViolationStatus, NotificationType, Prisma, Organization } from '@prisma/client';
 import { RuleEngineService } from '../services/ruleEngine.service.js';
+import { createNotification } from '../services/notification.service.js';
 
 export const violationsRouter = Router();
 
@@ -76,6 +77,13 @@ violationsRouter.get(
     try {
       const { studentId, severity, status, search } = req.query;
       const actorOrg = await resolveActorOrg(req);
+
+      // Hidden by default: only orgs whose clearance process uses violations
+      // (SAS opt-in) may read them, and then only their own filed records.
+      if (actorOrg && !actorOrg.showViolations) {
+        res.json([]);
+        return;
+      }
 
       const where: Prisma.StudentViolationWhereInput = {};
 
@@ -231,6 +239,14 @@ violationsRouter.post(
       // Recalculate Good Moral status
       const goodMoral = await RuleEngineService.evaluateGoodMoralEligibility(student.id);
 
+      await createNotification({
+        userId: student.id,
+        type: NotificationType.VIOLATION,
+        title: 'Violation Record Filed',
+        message: `A ${violation.severity.toLowerCase()} violation (${violation.caseNumber}) was filed against you: ${violation.offenseTitle}.${actorOrg ? ` Filed by ${actorOrg.orgName}.` : ''}`,
+        link: '/student',
+      });
+
       res.status(201).json({
         violation: formatViolation(violation),
         goodMoralEvaluation: goodMoral,
@@ -327,6 +343,18 @@ violationsRouter.patch(
       });
 
       const goodMoral = await RuleEngineService.evaluateGoodMoralEligibility(updated.studentId);
+
+      if (updated.status !== existing.status || updated.isResolved !== existing.isResolved) {
+        await createNotification({
+          userId: updated.studentId,
+          type: NotificationType.VIOLATION,
+          title: updated.isResolved ? 'Violation Resolved' : 'Violation Case Updated',
+          message: updated.isResolved
+            ? `Your violation case ${updated.caseNumber} (${updated.offenseTitle}) has been resolved.`
+            : `Your violation case ${updated.caseNumber} (${updated.offenseTitle}) is now ${updated.status.replace(/_/g, ' ').toLowerCase()}.`,
+          link: '/student',
+        });
+      }
 
       res.json({
         violation: formatViolation(updated),

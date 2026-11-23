@@ -1,13 +1,37 @@
 import React, { useState, useEffect } from "react";
 import { Outlet, useLocation, useNavigate } from "react-router-dom";
-import { Menu, X, Bell, Search as SearchIcon, Settings, User } from "lucide-react";
+import {
+  Menu,
+  X,
+  Bell,
+  Search as SearchIcon,
+  Settings,
+  User,
+  ClipboardCheck,
+  ShieldAlert,
+  UserCheck,
+  FileText,
+  BadgeCheck,
+  CalendarDays,
+  Inbox,
+  type LucideIcon,
+} from "lucide-react";
 import { useAuth } from "../context/AuthContext";
 
 import AppSidebar from "../components/Sidebar";
 import LegalModal from "../components/shared/LegalModal";
-// No real notifications endpoint; using empty list as placeholder
-type MockNotification = { id: string; color: string; icon: React.FC<{ size: number }>; title: string; desc: string; time: string };
-const MOCK_NOTIFICATIONS: MockNotification[] = []; // placeholder for future API integration
+import { useNotifications, formatNotificationTime } from "../hooks/useNotifications";
+import type { NotificationType } from "../services/api";
+
+const NOTIFICATION_META: Record<NotificationType, { icon: LucideIcon; color: string }> = {
+  REQUIREMENT: { icon: ClipboardCheck, color: "text-emerald-500" },
+  VIOLATION: { icon: ShieldAlert, color: "text-red-500" },
+  ACCOUNT: { icon: UserCheck, color: "text-blue-500" },
+  DOCUMENT: { icon: FileText, color: "text-amber-500" },
+  CLEARANCE: { icon: BadgeCheck, color: "text-emerald-500" },
+  EVENT: { icon: CalendarDays, color: "text-blue-500" },
+  SYSTEM: { icon: Bell, color: "text-primary-900 dark:text-primary-400" },
+};
 
 const AuthLayout: React.FC = () => {
   const { user, isLoading } = useAuth();
@@ -22,7 +46,14 @@ const AuthLayout: React.FC = () => {
   const [showNotifications, setShowNotifications] = useState(false);
   const [showUserMenu, setShowUserMenu] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
-  const notificationCount = MOCK_NOTIFICATIONS.length;
+  const {
+    notifications,
+    unreadCount,
+    loading: notificationsLoading,
+    refresh: refreshNotifications,
+    markRead,
+    markAllRead,
+  } = useNotifications({ enablePush: true });
 
   const handleSearchKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
     if (e.key === 'Enter') {
@@ -94,29 +125,75 @@ const AuthLayout: React.FC = () => {
     </div>
   );
 
+  const openNotification = (id: string, link: string | null) => {
+    void markRead(id);
+    setShowNotifications(false);
+    if (link) navigate(link);
+  };
+
   const renderNotificationsPanel = (position: string) => (
-    <div className={`${position} w-[calc(100vw-2rem)] sm:w-80 max-w-sm bg-white dark:bg-gray-900 rounded-3xl sm:rounded-[2.5rem] shadow-2xl border border-gray-100 dark:border-gray-800 overflow-hidden z-50 animate-in fade-in slide-in-from-top-4 duration-200`}>
+    <div className={`${position} w-[calc(100vw-2rem)] sm:w-96 max-w-sm bg-white dark:bg-gray-900 rounded-3xl sm:rounded-[2.5rem] shadow-2xl border border-gray-100 dark:border-gray-800 overflow-hidden z-50 animate-in fade-in slide-in-from-top-4 duration-200`}>
       <div className="p-6 border-b border-gray-50 dark:border-gray-800 flex items-center justify-between text-left">
-        <h3 className="text-sm font-black text-gray-900 dark:text-gray-100 uppercase tracking-tight">Notifications</h3>
-        <button className="text-[10px] font-black text-primary-900 dark:text-primary-400 uppercase tracking-widest hover:underline">Mark all read</button>
+        <h3 className="text-sm font-black text-gray-900 dark:text-gray-100 uppercase tracking-tight">
+          Notifications
+          {unreadCount > 0 && (
+            <span className="ml-2 inline-flex items-center justify-center min-w-5 h-5 px-1.5 rounded-full bg-primary-900 text-white text-[9px] font-black">
+              {unreadCount}
+            </span>
+          )}
+        </h3>
+        <button
+          type="button"
+          onClick={() => void markAllRead()}
+          disabled={unreadCount === 0}
+          className="text-[10px] font-black text-primary-900 dark:text-primary-400 uppercase tracking-widest hover:underline disabled:text-gray-300 dark:disabled:text-gray-600 disabled:no-underline"
+        >
+          Mark all read
+        </button>
       </div>
       <div className="max-h-96 overflow-y-auto">
-        {MOCK_NOTIFICATIONS.map((n) => (
-          <div key={n.id} className="p-6 hover:bg-gray-50 dark:hover:bg-gray-800 transition-colors cursor-pointer border-b border-gray-50 dark:border-gray-800 last:border-0 text-left">
-            <div className="flex gap-4">
-              <div className={`mt-1 p-2 rounded-lg bg-gray-50 dark:bg-gray-900 ${n.color}`}>
-                <n.icon size={16} />
-              </div>
-              <div className="space-y-1">
-                <p className="text-xs font-black text-gray-900 dark:text-gray-100 uppercase tracking-tight">{n.title}</p>
-                <p className="text-xs text-gray-500 dark:text-gray-400 leading-relaxed">{n.desc}</p>
-                <p className="text-[9px] font-bold text-gray-400 uppercase tracking-widest pt-1">{n.time}</p>
-              </div>
-            </div>
+        {notificationsLoading && notifications.length === 0 ? (
+          <div className="p-8 text-center text-xs font-bold text-gray-400 uppercase tracking-widest">Loading…</div>
+        ) : notifications.length === 0 ? (
+          <div className="p-10 flex flex-col items-center gap-3 text-center">
+            <Inbox size={28} className="text-gray-300 dark:text-gray-600" />
+            <p className="text-xs font-bold text-gray-400 uppercase tracking-widest">You're all caught up</p>
+            <p className="text-[11px] text-gray-400">Clearance, violation, and event updates will appear here.</p>
           </div>
-        ))}
+        ) : (
+          notifications.map((n) => {
+            const meta = NOTIFICATION_META[n.type] ?? NOTIFICATION_META.SYSTEM;
+            const Icon = meta.icon;
+            return (
+              <button
+                key={n.id}
+                type="button"
+                onClick={() => openNotification(n.id, n.link)}
+                className={`w-full p-5 hover:bg-gray-50 dark:hover:bg-gray-800 transition-colors border-b border-gray-50 dark:border-gray-800 last:border-0 text-left ${n.isRead ? '' : 'bg-primary-50/40 dark:bg-primary-900/10'}`}
+              >
+                <div className="flex gap-4">
+                  <div className={`mt-1 p-2 rounded-lg bg-gray-50 dark:bg-gray-900 ${meta.color}`}>
+                    <Icon size={16} />
+                  </div>
+                  <div className="space-y-1 min-w-0 flex-1">
+                    <div className="flex items-start gap-2">
+                      <p className="text-xs font-black text-gray-900 dark:text-gray-100 uppercase tracking-tight flex-1">{n.title}</p>
+                      {!n.isRead && <span className="mt-1 h-2 w-2 rounded-full bg-primary-900 dark:bg-primary-400 shrink-0" />}
+                    </div>
+                    <p className="text-xs text-gray-500 dark:text-gray-400 leading-relaxed">{n.message}</p>
+                    <p className="text-[9px] font-bold text-gray-400 uppercase tracking-widest pt-1">{formatNotificationTime(n.createdAt)}</p>
+                  </div>
+                </div>
+              </button>
+            );
+          })
+        )}
       </div>
-      <button className="w-full p-4 bg-gray-50 dark:bg-gray-800/50 text-[10px] font-black text-gray-400 uppercase tracking-widest hover:text-primary-900 transition-colors">
+      <button
+        type="button"
+        onClick={() => { setShowNotifications(false); navigate('/notifications'); }}
+        className="w-full p-4 bg-gray-50 dark:bg-gray-800/50 text-[10px] font-black text-gray-400 uppercase tracking-widest hover:text-primary-900 transition-colors"
+      >
         View All Activity
       </button>
     </div>
@@ -155,6 +232,10 @@ const AuthLayout: React.FC = () => {
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setMobileSidebarOpen(false);
   }, [location.pathname]);
+
+  useEffect(() => {
+    if (showNotifications) void refreshNotifications();
+  }, [showNotifications, refreshNotifications]);
 
   useEffect(() => {
     if (!mobileSidebarOpen) return;
@@ -261,7 +342,9 @@ const AuthLayout: React.FC = () => {
               aria-label="Notifications"
             >
               <Bell size={18} />
-              <span className="absolute top-1.5 right-1.5 h-2 w-2 bg-red-500 rounded-full animate-pulse" />
+              {unreadCount > 0 && (
+                <span className="absolute top-1.5 right-1.5 h-2 w-2 bg-red-500 rounded-full animate-pulse" />
+              )}
             </button>
 
             {/* User Menu Avatar Mobile */}
@@ -322,7 +405,7 @@ const AuthLayout: React.FC = () => {
                     }`}
                   >
                     <Bell size={20} className="group-hover:scale-110 transition-transform" />
-                    {notificationCount > 0 && (
+                    {unreadCount > 0 && (
                       <span className="absolute top-2 right-2 h-2.5 w-2.5 bg-red-500 border-2 border-white dark:border-gray-900 rounded-full animate-pulse" />
                     )}
                   </button>

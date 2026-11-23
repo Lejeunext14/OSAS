@@ -2,9 +2,10 @@ import { Router, Request, Response } from 'express';
 import multer from 'multer';
 import { prisma } from '../lib/prisma.js';
 import { authenticateToken, requireRoles } from '../middleware/auth.middleware.js';
-import { UserRole } from '@prisma/client';
+import { UserRole, NotificationType } from '@prisma/client';
 import { storeArchiveDocument, downloadArchiveDocument } from '../services/documentStorage.service.js';
 import { publishImportBatchToArchive } from '../services/importArchive.service.js';
+import { createNotification, notifyRoles } from '../services/notification.service.js';
 
 export const documentsRouter = Router();
 
@@ -188,6 +189,20 @@ documentsRouter.post(
         },
       });
 
+      // Organization uploads need SAS verification; alert the reviewing staff.
+      if (doc.status === 'PENDING') {
+        await notifyRoles(
+          [UserRole.ADMIN, UserRole.SUPERADMIN],
+          {
+            type: NotificationType.DOCUMENT,
+            title: 'Document Awaiting Verification',
+            message: `${displayName(me)} uploaded "${doc.originalName}" to the organization archive.`,
+            link: '/admin/report',
+          },
+          { excludeUserId: me.id }
+        );
+      }
+
       res.status(201).json(await serializeDocument({
         id: doc.id,
         originalName: doc.originalName,
@@ -342,6 +357,14 @@ documentsRouter.patch(
           targetId: doc.id,
           payloadDelta: { originalName: doc.originalName },
         },
+      });
+
+      await createNotification({
+        userId: updated.uploadedById,
+        type: NotificationType.DOCUMENT,
+        title: 'Document Verified',
+        message: `Your archive upload "${updated.originalName}" has been verified by SAS.`,
+        link: updated.organizationId ? '/org/uploads' : '/admin/report',
       });
 
       res.json(await serializeDocument({

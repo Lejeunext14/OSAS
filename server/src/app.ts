@@ -15,6 +15,7 @@ import { documentsRouter } from './routes/documents.routes.js';
 import { settingsRouter } from './routes/settings.routes.js';
 import { guidelinesRouter } from './routes/guidelines.routes.js';
 import { securityRouter } from './routes/security.routes.js';
+import { notificationsRouter } from './routes/notifications.routes.js';
 
 dotenv.config();
 
@@ -49,6 +50,7 @@ app.use('/api/v1/documents', documentsRouter);
 app.use('/api/v1/settings', settingsRouter);
 app.use('/api/v1/guidelines', guidelinesRouter);
 app.use('/api/v1/security', securityRouter);
+app.use('/api/v1/notifications', notificationsRouter);
 
 // Healthcheck
 app.get('/health', (req, res) => {

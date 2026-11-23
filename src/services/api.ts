@@ -80,6 +80,7 @@ export interface StudentListItem {
    overallStatus: 'CLEARED' | 'IN_PROGRESS' | 'NEEDS_ATTENTION';
    statusNote?: string;
    isFullyCleared?: boolean;
+   recommendedForSigning?: boolean;
    totalRequirements: number;
    clearedRequirements: number;
    updatedAt: string;
@@ -131,6 +132,9 @@ export interface StudentDetailResponse {
   overallStatus: 'CLEARED' | 'IN_PROGRESS' | 'NEEDS_ATTENTION';
   statusNote?: string;
   isFullyCleared?: boolean;
+  recommendedForSigning?: boolean;
+  totalRequirements?: number;
+  clearedRequirements?: number;
   requirements: Array<{
     id: string;
     code: string;
@@ -187,6 +191,7 @@ export interface OrganizationListItem {
   category: string;
   targetCourse?: string | null;
   status: string;
+  showViolations?: boolean;
   memberCount: number;
   createdAt: string;
 }
@@ -231,6 +236,7 @@ export interface RequirementDefinitionItem {
   category: 'ADMINISTRATIVE' | 'DEPARTMENTAL' | 'ORGANIZATION';
   targetCourse: string | null;
   targetStatus: 'ACTIVE' | 'DROPPED' | 'GRADUATED' | 'ON_LEAVE' | null;
+  scope?: 'ORG_MEMBERS' | 'COURSE' | 'ALL_STUDENTS' | null;
   isMandatory: boolean;
   orderIndex: number;
   orgId: string | null;
@@ -276,6 +282,7 @@ export interface CreateRequirementDefinitionPayload {
   category?: 'ADMINISTRATIVE' | 'DEPARTMENTAL' | 'ORGANIZATION';
   targetCourse?: string | null;
   targetStatus?: 'ACTIVE' | 'DROPPED' | 'GRADUATED' | 'ON_LEAVE' | null;
+  scope?: 'ORG_MEMBERS' | 'COURSE' | 'ALL_STUDENTS' | null;
   isMandatory?: boolean;
 }
 
@@ -285,6 +292,7 @@ export interface UpdateRequirementDefinitionPayload {
   category?: 'ADMINISTRATIVE' | 'DEPARTMENTAL' | 'ORGANIZATION';
   targetCourse?: string | null;
   targetStatus?: 'ACTIVE' | 'DROPPED' | 'GRADUATED' | 'ON_LEAVE' | null;
+  scope?: 'ORG_MEMBERS' | 'COURSE' | 'ALL_STUDENTS' | null;
   isMandatory?: boolean;
   orderIndex?: number;
 }
@@ -353,6 +361,30 @@ export interface UpdateViolationPayload {
   sanctionDetails?: string;
   resolutionNotes?: string;
   isResolved?: boolean;
+}
+
+export type NotificationType =
+  | 'REQUIREMENT'
+  | 'VIOLATION'
+  | 'ACCOUNT'
+  | 'DOCUMENT'
+  | 'CLEARANCE'
+  | 'EVENT'
+  | 'SYSTEM';
+
+export interface AppNotification {
+  id: string;
+  type: NotificationType;
+  title: string;
+  message: string;
+  link: string | null;
+  isRead: boolean;
+  createdAt: string;
+}
+
+export interface NotificationListResponse {
+  items: AppNotification[];
+  unreadCount: number;
 }
 
 export interface CspViolationReport {
@@ -1072,7 +1104,7 @@ class ApiClient {
       });
     },
 
-    update: async (id: string, data: { orgName?: string; category?: string; targetCourse?: string; status?: string }): Promise<OrganizationListItem> => {
+    update: async (id: string, data: { orgName?: string; category?: string; targetCourse?: string; status?: string; showViolations?: boolean }): Promise<OrganizationListItem> => {
       return this.request<OrganizationListItem>(`/organizations/${id}`, {
         method: 'PATCH',
         body: JSON.stringify(data),
@@ -1091,8 +1123,8 @@ class ApiClient {
       return this.request<ClearanceChecklistResponse>(`/organizations/${id}/clearance-checklist${query}`);
     },
 
-    bulkUpdateClearance: async (id: string, studentIds: string[], status: 'CLEARED' | 'PENDING', remarks?: string): Promise<{ message: string; updatedCount: number; status: string }> => {
-      return this.request<{ message: string; updatedCount: number; status: string }>(`/organizations/${id}/clearance-checklist/bulk-update`, {
+    bulkUpdateClearance: async (id: string, studentIds: string[], status: 'CLEARED' | 'PENDING', remarks?: string): Promise<{ message: string; updatedCount: number; skippedCount?: number; status: string }> => {
+      return this.request<{ message: string; updatedCount: number; skippedCount?: number; status: string }>(`/organizations/${id}/clearance-checklist/bulk-update`, {
         method: 'POST',
         body: JSON.stringify({ studentIds, status, remarks }),
       });
@@ -1463,6 +1495,25 @@ class ApiClient {
 
     download: (id: string, fallbackName = 'guideline.pdf'): Promise<void> => {
       return this.downloadBinary(`/guidelines/${id}/download`, fallbackName);
+    },
+  };
+
+  // In-app notifications
+  notifications = {
+    list: async (limit = 50): Promise<NotificationListResponse> => {
+      return this.request<NotificationListResponse>(`/notifications?limit=${limit}`);
+    },
+
+    markRead: async (id: string): Promise<AppNotification> => {
+      return this.request<AppNotification>(`/notifications/${id}/read`, { method: 'PATCH' });
+    },
+
+    markAllRead: async (): Promise<{ message: string; updated: number }> => {
+      return this.request<{ message: string; updated: number }>('/notifications/read-all', { method: 'POST' });
+    },
+
+    remove: async (id: string): Promise<{ message: string; id: string }> => {
+      return this.request<{ message: string; id: string }>(`/notifications/${id}`, { method: 'DELETE' });
     },
   };
 

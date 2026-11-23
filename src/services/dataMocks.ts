@@ -1,9 +1,3 @@
-import { 
-    CheckCircle2, 
-    CalendarDays, 
-    Activity
-} from "lucide-react";
-
 // Dashboard Activity
 export const DASHBOARD_ACTIVITY = [
 	{
@@ -118,13 +112,6 @@ export const BACKUP_HISTORY = [
         checksum: "sha256:a1b2...c3d"
     },
 ] as const;
-
-// Notifications
-export const MOCK_NOTIFICATIONS = [
-    { id: 1, title: "Requirement Approved", time: "5m ago", desc: "Your SSG signature has been verified.", icon: CheckCircle2, color: "text-green-500" },
-    { id: 2, title: "New Calendar Event", time: "1h ago", desc: "Science Club added 'Chemistry Workshop'.", icon: CalendarDays, color: "text-blue-500" },
-    { id: 3, title: "System Update", time: "2h ago", desc: "Campus-wide sync completed successfully.", icon: Activity, color: "text-primary-900" },
-];
 
 // Expanded Requirement Matrix
 export const ADMINISTRATIVE_REQUIREMENTS = [
