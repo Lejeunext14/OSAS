@@ -30,11 +30,15 @@ beforeAll(async () => {
   adminToken = await loginAs(ADMIN_ID, ADMIN_PASS);
   studentToken = await loginAs('903111222', 'password123');
 
-  const [student, org, term] = await Promise.all([
+  const [student, term] = await Promise.all([
     prisma.user.findFirst({ where: { role: 'STUDENT' } }),
-    prisma.organization.findFirst(),
     prisma.academicTerm.findFirst({ where: { isActive: true } }),
   ]);
+  // Seeded students are already auto-enrolled in SSG and their course org, so
+  // use an org they do not belong to for the disposable ledger row.
+  const org = student
+    ? await prisma.organization.findFirst({ where: { memberships: { none: { userId: student.id } } } })
+    : null;
   if (!student || !org || !term) throw new Error('Seed data missing for ledger delete tests');
 
   const stamp = Date.now();

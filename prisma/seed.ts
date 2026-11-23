@@ -8,6 +8,7 @@ import {
   CalendarEventType 
 } from '@prisma/client';
 import { DEMO_ADMINS, DEMO_STUDENTS, DEMO_ADMIN_PASSWORD, DEMO_STUDENT_PASSWORD } from './demoAccounts.js';
+import { RuleEngineService } from '../server/src/services/ruleEngine.service.js';
 
 const prisma = new PrismaClient();
 
@@ -208,6 +209,10 @@ async function main() {
         },
       });
     }
+
+    // Match every other enrollment path: a student's course determines their
+    // default organizations (SSG campus-wide plus the course org).
+    await RuleEngineService.syncDefaultOrgMemberships(user.id, st.course, activeTerm.id, prisma);
 
     // Graduating-only claims (e.g. yearbook) are bound by status, never auto-cleared
     if (st.status === StudentStatus.GRADUATED) {

@@ -125,6 +125,15 @@ describe('Authentication', () => {
     expect(res.body.user.profile.orgId).toBeUndefined();
   });
 
+  it('auto-enrolls seeded students into SSG and their course organization', async () => {
+    const memberships = await prisma.orgMembership.findMany({
+      where: { user: { loginId: SEED_STUDENT_1 } },
+      include: { organization: { select: { orgCode: true } } },
+    });
+    const orgCodes = memberships.map((m) => m.organization.orgCode).sort();
+    expect(orgCodes).toEqual(['PADC', 'SSG']);
+  });
+
   it('logs in an organization account and returns orgName + orgCode', async () => {
     const res = await request(app).post('/api/v1/auth/login').send({ loginId: 'ORG-PADC', password: 'padc123' });
     expect(res.status).toBe(200);
@@ -1931,26 +1940,18 @@ describe('Calendar API', () => {
     const studentUser = await prisma.user.findUnique({ where: { loginId: SEED_STUDENT_1 } });
     expect(studentUser).toBeTruthy();
 
-    // Temporarily add membership to PADC
-    const membership = await prisma.orgMembership.create({
-      data: {
-        orgId: padcOrgId,
-        userId: studentUser!.id,
-        role: 'MEMBER',
-        status: 'ACTIVE',
-      },
+    // Seeded students are auto-enrolled through their course (BSIT -> PADC/SSG).
+    const membership = await prisma.orgMembership.findUnique({
+      where: { orgId_userId: { orgId: padcOrgId, userId: studentUser!.id } },
     });
+    expect(membership?.status).toBe('ACTIVE');
 
-    try {
-      const res = await request(app).get('/api/v1/calendar').set('Authorization', `Bearer ${studentToken}`);
-      expect(res.status).toBe(200);
-      const body = res.body as Array<{ title: string; type: string }>;
-      // Now sees the 2 campus-wide events + PADC Workshop (3 total)
-      expect(body.length).toBe(3);
-      expect(body.some((e) => e.title === 'PADC Workshop')).toBe(true);
-    } finally {
-      await prisma.orgMembership.delete({ where: { id: membership.id } });
-    }
+    const res = await request(app).get('/api/v1/calendar').set('Authorization', `Bearer ${studentToken}`);
+    expect(res.status).toBe(200);
+    const body = res.body as Array<{ title: string; type: string }>;
+    // Sees the 2 campus-wide events + PADC Workshop (3 total)
+    expect(body.length).toBe(3);
+    expect(body.some((e) => e.title === 'PADC Workshop')).toBe(true);
   });
 
   it('lets an organization see campus-wide events plus its own events', async () => {
