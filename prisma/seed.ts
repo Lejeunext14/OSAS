@@ -175,6 +175,7 @@ async function main() {
         course: st.course,
         yearLevel: st.yearLevel,
         section: st.section,
+        source: 'BACKFILL',
       },
     });
 

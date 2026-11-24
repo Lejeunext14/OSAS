@@ -40,7 +40,7 @@ const STATUS_LABELS: Record<string, string> = {
 	ON_LEAVE: "On Leave",
 };
 
-const STATUS_FILTERS = ["Active", "Pending", "Dropped", "Graduated", "On Leave"];
+const STATUS_FILTERS = ["Active", "Pending", "Dropped", "Graduated"];
 
 const normalizeStatus = (status?: string): string =>
 	STATUS_LABELS[(status || "").toUpperCase()] ?? "Active";
@@ -66,9 +66,10 @@ type MappedStudent = {
 		status: string;
 		goodMoralStatus: string;
 		disciplinaryStanding: string;
-		orgAffiliation: string;
-		enrollmentType: string;
-	};
+		orgAffiliation: string;		enrollmentType: string;
+		enrollmentStatus: 'ENROLLED' | 'NOT_ENROLLED' | 'NO_RECORD' | null;
+		enrollmentReason: string | null;
+		};
 };
 
 const StudentManagement: React.FC = () => {
@@ -85,8 +86,10 @@ const StudentManagement: React.FC = () => {
 		goodMoralStatus: "All",
 		disciplinaryStanding: "All",
 		orgAffiliation: "All",
-		enrollmentType: "All"
+		enrollmentType: "All",
+		enrollmentStatus: "All"
 	});
+	const [showNotEnrolled, setShowNotEnrolled] = useState(false);
 	const [showAddModal, setShowAddModal] = useState(false);
 	const [breakdownStudent, setBreakdownStudent] = useState<MappedStudent | null>(null);
 	const [verifyingStudent, setVerifyingStudent] = useState<MappedStudent | null>(null);
@@ -98,12 +101,15 @@ const StudentManagement: React.FC = () => {
 	const [loading, setLoading] = useState(true);
 	const [loadError, setLoadError] = useState<string | null>(null);
 
-	const fetchStudents = async (termId?: string) => {
+	const fetchStudents = async (termId?: string, includeNotEnrolled = showNotEnrolled) => {
 		setLoading(true);
 		setLoadError(null);
 		try {
 			const activeTermQuery = termId ?? selectedTermId;
-			const data = await api.students.getAll(activeTermQuery ? { termId: activeTermQuery } : undefined);
+			const params: Record<string, string> = {};
+			if (activeTermQuery) params.termId = activeTermQuery;
+			if (includeNotEnrolled) params.includeNotEnrolled = 'true';
+			const data = await api.students.getAll(Object.keys(params).length > 0 ? params : undefined);
 			setLiveStudents(data);
 		} catch (err) {
 			setLoadError(err instanceof Error ? err.message : "Could not load students");
@@ -170,8 +176,14 @@ const StudentManagement: React.FC = () => {
 				filters.enrollmentType === "All" || 
 				(st.enrollmentType === filters.enrollmentType);
 
+			const matchesEnrollmentStatus =
+				filters.enrollmentStatus === "All" ||
+				(filters.enrollmentStatus === "Enrolled" && st.enrollmentStatus === "ENROLLED") ||
+				(filters.enrollmentStatus === "Not Enrolled" && st.enrollmentStatus === "NOT_ENROLLED") ||
+				(filters.enrollmentStatus === "No Record" && st.enrollmentStatus === "NO_RECORD");
+
 			return matchesSearch && matchesStatus && matchesYear && matchesSection && matchesDept && 
-			       matchesGoodMoral && matchesDisciplinary && matchesOrgAffiliation && matchesEnrollmentType;
+			       matchesGoodMoral && matchesDisciplinary && matchesOrgAffiliation && matchesEnrollmentType && matchesEnrollmentStatus;
 		}).map((st) => ({
 			id: st.id,
 			studentId: st.studentId || st.loginId,
@@ -195,7 +207,9 @@ const StudentManagement: React.FC = () => {
 				goodMoralStatus: st.goodMoralStatus || "ELIGIBLE",
 				disciplinaryStanding: st.disciplinaryStanding || "Clean Record",
 				orgAffiliation: st.orgAffiliation || "None",
-				enrollmentType: st.enrollmentType || "REGULAR"
+				enrollmentType: st.enrollmentType || "REGULAR",
+				enrollmentStatus: st.enrollmentStatus ?? null,
+				enrollmentReason: st.enrollmentReason ?? null
 			},
 		} satisfies MappedStudent));
 	}, [searchTerm, selectedStatuses, filters, liveStudents]);
@@ -211,6 +225,15 @@ const StudentManagement: React.FC = () => {
 	const handleFilterChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
 		const { name, value } = e.target;
 		setFilters(prev => ({ ...prev, [name]: value }));
+		if (name === 'enrollmentStatus' && value !== 'All' && !showNotEnrolled) {
+			setShowNotEnrolled(true);
+			fetchStudents(selectedTermId, true);
+		}
+	};
+
+	const handleToggleNotEnrolled = (checked: boolean) => {
+		setShowNotEnrolled(checked);
+		fetchStudents(selectedTermId, checked);
 	};
 
 	const toggleSelected = (id: string) => {
@@ -365,7 +388,7 @@ const StudentManagement: React.FC = () => {
 					</div>
 
 					{/* Row 2: Advanced Category Filters */}
-					<div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-7 gap-6 pt-4 border-t border-gray-50 dark:border-gray-800/50">
+					<div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-8 gap-6 pt-4 border-t border-gray-50 dark:border-gray-800/50">
 						<div className="space-y-3 text-left">
 							<label className="flex items-center gap-2 text-[10px] font-black text-gray-400 dark:text-gray-500 uppercase tracking-[0.2em] ml-1">
 								Academic Year
@@ -494,7 +517,36 @@ const StudentManagement: React.FC = () => {
 								<option value="Not Enrolled">Not Enrolled</option>
 							</select>
 						</div>
+
+						<div className="space-y-3 text-left">
+							<label className="flex items-center gap-2 text-[10px] font-black text-gray-400 dark:text-gray-500 uppercase tracking-[0.2em] ml-1">
+								Enrollment Status
+							</label>
+							<select
+								name="enrollmentStatus"
+								value={filters.enrollmentStatus}
+								onChange={handleFilterChange}
+								className="w-full h-14 rounded-2xl border-none bg-gray-50 dark:bg-gray-800 text-sm font-bold text-gray-700 dark:text-gray-200 px-6 focus:ring-2 focus:ring-primary-900/10 transition-all appearance-none cursor-pointer"
+							>
+								<option value="All">All Statuses</option>
+								<option value="Enrolled">Enrolled</option>
+								<option value="Not Enrolled">Not Enrolled</option>
+								<option value="No Record">No Record</option>
+							</select>
+						</div>
 					</div>
+
+					<label className="flex items-center gap-3 pt-2 cursor-pointer select-none">
+						<input
+							type="checkbox"
+							checked={showNotEnrolled}
+							onChange={(e) => handleToggleNotEnrolled(e.target.checked)}
+							className="w-4 h-4 rounded border-gray-300 dark:border-gray-600 text-primary-900 focus:ring-primary-900/30 dark:bg-gray-800 cursor-pointer"
+						/>
+						<span className="text-[10px] font-bold text-gray-500 dark:text-gray-400 uppercase tracking-widest">
+							Include students with no enrollment or marked not enrolled
+						</span>
+					</label>
 				</div>
 			</Card>
 
@@ -600,9 +652,22 @@ const StudentManagement: React.FC = () => {
 													{student.profile.firstName} {student.profile.lastName}
 												</p>
 												<div className="flex flex-wrap items-center gap-2 pt-0.5">
-													<span className="text-[10px] font-bold text-gray-400 dark:text-gray-500 uppercase tracking-widest">
-														{student.profile.enrollmentType}
-													</span>
+													{student.profile.enrollmentStatus === 'NOT_ENROLLED' ? (
+														<span
+															title={student.profile.enrollmentReason || undefined}
+															className="inline-flex items-center px-2 py-0.5 rounded-md text-[9px] font-black uppercase tracking-wider bg-amber-50 dark:bg-amber-900/30 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-800"
+														>
+															Not Enrolled
+														</span>
+													) : student.profile.enrollmentStatus === 'NO_RECORD' ? (
+														<span className="inline-flex items-center px-2 py-0.5 rounded-md text-[9px] font-black uppercase tracking-wider bg-gray-100 dark:bg-gray-800 text-gray-500 dark:text-gray-400 border border-gray-200 dark:border-gray-700">
+															No Enrollment Record
+														</span>
+													) : (
+														<span className="text-[10px] font-bold text-gray-400 dark:text-gray-500 uppercase tracking-widest">
+															{student.profile.enrollmentType}
+														</span>
+													)}
 													{student.profile.goodMoralStatus && (
 														<span className={`inline-flex items-center px-2 py-0.5 rounded-md text-[9px] font-bold uppercase tracking-wider border ${
 															GOOD_MORAL_BADGES[student.profile.goodMoralStatus]?.badge || "bg-gray-50 text-gray-600 border-gray-200"

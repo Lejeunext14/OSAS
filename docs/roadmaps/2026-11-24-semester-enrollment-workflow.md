@@ -403,7 +403,9 @@ This slice fixes the correctness problem without requiring the full eligibility 
 - Organization custom requirements during activation are limited to enrolled students.
 - Data imports no longer silently re-enroll a student previously marked not enrolled.
 - `PATCH /terms/:id/enrollments/:studentId` supports late enrollment and not-enrolled decisions with a required reason and audit log.
-- The student profile has an enrollment banner and admin actions to enroll or mark not enrolled.
+- `EnrollmentRecord` now stores `statusReason`, `source`, `decidedById`, and `decidedAt`.
+- The student profile has an enrollment banner, decision reason/date, and admin actions to enroll or mark not enrolled.
+- Student Management can include not-enrolled and no-enrollment-record students and filter by enrollment status without changing official report counts.
 - The student dashboard shows a clear “Not enrolled for this semester” state.
 - Students without enrollment cannot view clearance requirements or upload proof documents.
 - The official student list uses enrolled students only when enrollment rows exist; requirement-row fallback remains for unbackfilled legacy terms.
@@ -412,8 +414,8 @@ This slice fixes the correctness problem without requiring the full eligibility 
 
 ### Remaining
 
-- Persist enrollment reason/decision fields directly on `EnrollmentRecord` instead of audit-log-only storage.
+- Apply the `EnrollmentRecord` schema additions to every deployed database (the repo uses `prisma db push`, not migrations).
 - Add the dedicated term enrollment screen with import preview and batch finalization.
 - Add eligibility evaluation and SAS exception overrides.
-- Add enrollment status to the student list filters and counts.
 - Reconcile existing production terms and backfill missing enrollment decisions before removing the legacy fallback.
+- Add summary counts for enrolled, not enrolled, and no record at the term level.

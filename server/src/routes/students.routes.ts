@@ -40,7 +40,7 @@ studentsRouter.get(
    requireRoles(UserRole.ADMIN, UserRole.ORGANIZATION),
    async (req: Request, res: Response) => {
    try {
-     const { search, course, year, section, status, campus, goodMoralStatus, disciplinaryStanding, orgAffiliation, enrollmentType } = req.query;
+     const { search, course, year, section, status, campus, goodMoralStatus, disciplinaryStanding, orgAffiliation, enrollmentType, enrollmentStatus } = req.query;
 
      const whereClause: Prisma.UserWhereInput = {
        role: UserRole.STUDENT,
@@ -88,9 +88,12 @@ studentsRouter.get(
       targetTerm = await prisma.academicTerm.findFirst({ where: { isActive: true } });
     }
 
-    // An explicitly requested term scopes the roster itself, not just the
-    // requirement rows attached to each student.
-    if (requestedTermId && String(requestedTermId) !== 'all' && targetTerm) {
+    // An explicitly requested term scopes the official student list itself, not
+    // just the requirement rows attached to each student. Admin management can
+    // opt into seeing not-enrolled and no-record students so they remain
+    // reachable for correction.
+    const includeNotEnrolled = String(req.query.includeNotEnrolled) === 'true';
+    if (requestedTermId && String(requestedTermId) !== 'all' && targetTerm && !includeNotEnrolled) {
       const roster = await resolveTermRoster(targetTerm.id);
       whereClause.id = { in: roster.studentIds };
     }
@@ -162,8 +165,19 @@ studentsRouter.get(
      if (enrollmentType && enrollmentType !== 'All') {
        filteredStudents = filteredStudents.filter(st => {
          const enrollment = st.enrollments[0];
-         if (!enrollment) return enrollmentType === 'Not Enrolled';
+         if (!enrollment || !enrollment.isEnrolled) return enrollmentType === 'Not Enrolled';
          return enrollment.enrollmentType === enrollmentType;
+       });
+     }
+
+     // Enrollment decision filter (separate from the academic enrollment type).
+     if (enrollmentStatus && enrollmentStatus !== 'All') {
+       filteredStudents = filteredStudents.filter(st => {
+         const enrollment = st.enrollments[0];
+         if (enrollmentStatus === 'Enrolled') return enrollment?.isEnrolled === true;
+         if (enrollmentStatus === 'Not Enrolled') return enrollment?.isEnrolled === false;
+         if (enrollmentStatus === 'No Record') return !enrollment;
+         return true;
        });
      }
 
@@ -243,6 +257,12 @@ studentsRouter.get(
            orgAffiliation: orgAffiliationValue,
            enrollmentType: enrollmentTypeValue,
            isEnrolled: targetTerm ? enrollmentRecord?.isEnrolled === true : null,
+           enrollmentStatus: targetTerm
+             ? enrollmentRecord
+               ? (enrollmentRecord.isEnrolled ? 'ENROLLED' : 'NOT_ENROLLED')
+               : 'NO_RECORD'
+             : null,
+           enrollmentReason: enrollmentRecord?.statusReason ?? null,
            memberships: st.memberships.map(m => ({
              orgCode: m.organization.orgCode,
              orgName: m.organization.orgName,
@@ -409,6 +429,9 @@ studentsRouter.get('/:id', authenticateToken, async (req: Request, res: Response
             termId: targetTerm.id,
             isEnrolled: isEnrolledForTerm,
             enrollmentType: enrollmentRecord?.enrollmentType ?? null,
+            statusReason: enrollmentRecord?.statusReason ?? null,
+            source: enrollmentRecord?.source ?? null,
+            decidedAt: enrollmentRecord?.decidedAt?.toISOString() ?? null,
           }
         : null,
       requirements: visibleRequirements.map((r) => ({

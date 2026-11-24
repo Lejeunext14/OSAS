@@ -645,6 +645,16 @@ const StudentDetail: React.FC = () => {
                                         ? 'This student receives the selected term\'s clearance requirements and appears in official counts.'
                                         : 'This student is excluded from the selected term\'s clearance list and official counts. Re-importing the file will not re-enroll them automatically.'}
                                 </p>
+                                {enrollmentState.statusReason ? (
+                                    <p className="text-xs font-bold text-gray-700 dark:text-gray-300">
+                                        Reason: {enrollmentState.statusReason}
+                                    </p>
+                                ) : null}
+                                {enrollmentState.decidedAt ? (
+                                    <p className="text-[10px] font-bold text-gray-400 dark:text-gray-500 uppercase tracking-widest">
+                                        Decision recorded {new Date(enrollmentState.decidedAt).toLocaleDateString('en-PH', { year: 'numeric', month: 'long', day: 'numeric' })}
+                                    </p>
+                                ) : null}
                             </div>
                         </div>
                         <button

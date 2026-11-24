@@ -120,6 +120,9 @@ describe('Semester enrollment workflow', () => {
       where: { studentId_termId: { studentId: testStudentId, termId: testTermId } },
     });
     expect(enrollment?.isEnrolled).toBe(true);
+    expect(enrollment?.statusReason).toContain('Late enrollment');
+    expect(enrollment?.source).toBe('LATE_ENROLLMENT');
+    expect(enrollment?.decidedAt).not.toBeNull();
 
     const requirementCount = await prisma.studentRequirement.count({
       where: { studentId: testStudentId, termId: testTermId },
@@ -162,6 +165,12 @@ describe('Semester enrollment workflow', () => {
     expect(res.status).toBe(200);
     expect(res.body.isEnrolled).toBe(false);
 
+    const enrollment = await prisma.enrollmentRecord.findUnique({
+      where: { studentId_termId: { studentId: testStudentId, termId: testTermId } },
+    });
+    expect(enrollment?.statusReason).toBe('Did not enroll on time');
+    expect(enrollment?.source).toBe('ADMIN_EXCLUSION');
+
     const studentDetail = await request(app)
       .get(`/api/v1/students/${testStudentId}?termId=${testTermId}`)
       .set('Authorization', `Bearer ${studentToken}`);
@@ -187,6 +196,21 @@ describe('Semester enrollment workflow', () => {
       .set('Authorization', `Bearer ${adminToken}`);
     expect(ledgers.status).toBe(200);
     expect(ledgers.body.roster.some((row: { schoolId: string }) => row.schoolId === TEST_STUDENT_LOGIN)).toBe(false);
+
+    const officialList = await request(app)
+      .get(`/api/v1/students?termId=${testTermId}`)
+      .set('Authorization', `Bearer ${adminToken}`);
+    expect(officialList.status).toBe(200);
+    expect(officialList.body.some((row: { studentId: string }) => row.studentId === TEST_STUDENT_LOGIN)).toBe(false);
+
+    const managementList = await request(app)
+      .get(`/api/v1/students?termId=${testTermId}&includeNotEnrolled=true&enrollmentStatus=Not Enrolled`)
+      .set('Authorization', `Bearer ${adminToken}`);
+    expect(managementList.status).toBe(200);
+    const managed = managementList.body.find((row: { studentId: string }) => row.studentId === TEST_STUDENT_LOGIN);
+    expect(managed).toBeTruthy();
+    expect(managed.enrollmentStatus).toBe('NOT_ENROLLED');
+    expect(managed.enrollmentReason).toBe('Did not enroll on time');
   });
 
   it('does not silently re-enroll a student when the same import is run again', async () => {

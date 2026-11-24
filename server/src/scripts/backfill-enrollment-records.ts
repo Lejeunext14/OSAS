@@ -89,6 +89,7 @@ async function main() {
         course: student.profile?.course ?? 'Unassigned',
         yearLevel: student.profile?.yearLevel ?? 'Unspecified',
         section: student.profile?.section ?? 'N/A',
+        source: 'BACKFILL',
       }));
 
     let created = 0;

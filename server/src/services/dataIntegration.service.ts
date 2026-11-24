@@ -881,6 +881,9 @@ export class DataIntegrationService {
                 course: row.course,
                 yearLevel: row.yearLevel,
                 section: row.section,
+                source: 'IMPORT',
+                decidedById: metadata.actorId ?? null,
+                decidedAt: new Date(),
               },
               update: {
                 course: row.course,

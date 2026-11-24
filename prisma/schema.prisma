@@ -504,6 +504,10 @@ model EnrollmentRecord {
   section        String         // A, B, C
   enrollmentType EnrollmentType @default(REGULAR)
   isEnrolled     Boolean        @default(true)
+  statusReason   String?
+  source         String         @default("UNKNOWN") // IMPORT, LATE_ENROLLMENT, ADMIN_EXCLUSION, BACKFILL
+  decidedById    String?
+  decidedAt      DateTime?
   unitsEnrolled  Int            @default(0)
   
   createdAt      DateTime       @default(now())

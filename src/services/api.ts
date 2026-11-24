@@ -89,6 +89,8 @@ export interface StudentListItem {
    orgAffiliation?: string;
    enrollmentType?: string;
    isEnrolled?: boolean | null;
+   enrollmentStatus?: 'ENROLLED' | 'NOT_ENROLLED' | 'NO_RECORD' | null;
+   enrollmentReason?: string | null;
    memberships?: Array<{
      orgCode: string;
      orgName: string;
@@ -125,6 +127,9 @@ export interface StudentDetailResponse {
     termId: string;
     isEnrolled: boolean;
     enrollmentType: string | null;
+    statusReason: string | null;
+    source: string | null;
+    decidedAt: string | null;
   } | null;
   bio?: string;
   academicHistory?: Array<{

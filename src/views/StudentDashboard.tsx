@@ -248,6 +248,11 @@ const StudentDashboard: React.FC = () => {
                             <p className="text-sm font-medium text-amber-800 dark:text-amber-300 leading-relaxed">
                                 You are not on the official enrollment list for {activeTermLabel}. Clearance requirements are hidden until SAS confirms your enrollment. Please contact the Student Affairs Office if you believe this is a mistake.
                             </p>
+                            {enrollment?.statusReason ? (
+                                <p className="text-xs font-bold text-amber-700 dark:text-amber-400">
+                                    Reason: {enrollment.statusReason}
+                                </p>
+                            ) : null}
                         </div>
                     </div>
                 </div>

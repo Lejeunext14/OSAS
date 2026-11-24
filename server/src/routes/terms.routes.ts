@@ -315,10 +315,17 @@ termsRouter.patch(
           where: { studentId_termId: { studentId: student.id, termId: term.id } },
         });
 
+        const decision = {
+          isEnrolled,
+          statusReason: reason,
+          source: isEnrolled ? 'LATE_ENROLLMENT' : 'ADMIN_EXCLUSION',
+          decidedById: req.user?.userId ?? null,
+          decidedAt: new Date(),
+        };
         const saved = existing
           ? await tx.enrollmentRecord.update({
               where: { id: existing.id },
-              data: { isEnrolled },
+              data: decision,
             })
           : await tx.enrollmentRecord.create({
               data: {
@@ -327,7 +334,7 @@ termsRouter.patch(
                 course,
                 yearLevel: student.profile?.yearLevel || '1st Year',
                 section: student.profile?.section || 'A',
-                isEnrolled,
+                ...decision,
               },
             });
 
