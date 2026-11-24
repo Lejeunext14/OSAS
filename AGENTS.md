@@ -64,6 +64,7 @@ prisma/               # Database schema & seed
 - **Database:** Prisma with Neon PostgreSQL. Schema uses enums (UserRole, StudentStatus, ReqStatus, etc.) and UUID primary keys. Tables: `users`, `profiles`, `organizations`, `org_memberships`, `academic_terms`, `requirement_definitions`, `student_requirements`, `calendar_events`, `audit_logs`, `backup_records`, `archive_documents`.
 - **Server-side:** Express with JSON body limit 50MB (data import). Routes prefixed `/api/v1/`.
 - **Import → Archive auto-publish:** a successful data-import automatically creates a PENDING `Data Import` archive document (SAS origin) via `importArchive.service.ts` (`publishImportBatchToArchive`, shared by the legacy `POST /documents/publish-import` route). Verification marks it VERIFIED; deleting it unlinks the batch. One-off `server/src/scripts/backfill-publish-imports.ts` backfills batches and legacy audit-log-only imports (e.g. Book1.xlsx) missing archive docs — run with `npx dotenv -e .env -- npx tsx server/src/scripts/backfill-publish-imports.ts`.
+- **Default org memberships:** students auto-join SSG (campus-wide) plus their course org (BSIT → PADC, BEEd → BEED, BSBA-OM → OM, BSBA-FM → FM, BSOA → BSOA) through `RuleEngineService`. Course changes during import remove old-only defaults. Backfill students missing rows with `server/src/scripts/backfill-default-org-memberships.ts`; it is a dry run unless `--apply` is passed (`--course`, `--json` supported).
 
 ## Environment
 

@@ -287,12 +287,24 @@ export async function buildFullReportWorkbook(
   }
   styleHeader(rosterSheet, 8);
 
+  const usedSheetNames = new Set(wb.worksheets.map((sheet) => sheet.name.toLowerCase()));
   const addSheet = (
     name: string,
     headers: string[],
     rows: (string | number)[][]
   ): void => {
-    const sheet = wb.addWorksheet(name);
+    // Excel sheet names are unique and capped at 31 characters. Import batches
+    // can share a filename (re-uploads are common), so suffix duplicates.
+    const baseName = name.slice(0, 31);
+    let sheetName = baseName;
+    let suffix = 2;
+    while (usedSheetNames.has(sheetName.toLowerCase())) {
+      const suffixText = ` (${suffix++})`;
+      sheetName = `${baseName.slice(0, 31 - suffixText.length)}${suffixText}`;
+    }
+    usedSheetNames.add(sheetName.toLowerCase());
+
+    const sheet = wb.addWorksheet(sheetName);
     sheet.addRow(headers);
     for (const row of rows) sheet.addRow(row);
     styleHeader(sheet, headers.length);

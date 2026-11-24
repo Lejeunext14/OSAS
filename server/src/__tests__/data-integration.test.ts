@@ -313,6 +313,65 @@ describe('Data Integration API', () => {
       });
     });
 
+    it('replaces stale course memberships when an import changes a student course', async () => {
+      const schoolId = '912399880';
+      const user = await prisma.user.create({
+        data: { loginId: schoolId, passwordHash: 'x', role: 'STUDENT' },
+      });
+      await prisma.profile.create({
+        data: {
+          userId: user.id,
+          schoolId,
+          firstName: 'Course',
+          lastName: 'Shifter',
+          course: 'BSIT',
+        },
+      });
+      const oldOrgs = await prisma.organization.findMany({
+        where: { orgCode: { in: ['SSG', 'PADC'] } },
+      });
+      await prisma.orgMembership.createMany({
+        data: oldOrgs.map((org) => ({
+          orgId: org.id,
+          userId: user.id,
+          role: 'MEMBER',
+          status: 'ACTIVE',
+        })),
+      });
+
+      try {
+        const res = await request(app)
+          .post('/api/v1/data-integration/execute-import')
+          .set('Authorization', `Bearer ${adminToken}`)
+          .send({
+            validRecords: [{
+              schoolId,
+              firstName: 'Course',
+              lastName: 'Shifter',
+              course: 'BEEd',
+              yearLevel: '2nd Year',
+              section: 'A',
+              department: 'General Academic',
+              campus: 'San Jose',
+            }],
+            fileName: 'course_shift.csv',
+          });
+
+        expect(res.status).toBe(200);
+        expect(res.body.updatedCount).toBe(1);
+
+        const memberships = await prisma.orgMembership.findMany({
+          where: { userId: user.id },
+          include: { organization: true },
+        });
+        expect(
+          memberships.map((m) => m.organization.orgCode.toUpperCase()).sort()
+        ).toEqual(['BEED', 'SSG']);
+      } finally {
+        await prisma.user.delete({ where: { id: user.id } });
+      }
+    });
+
     it('surfaces the import in GET /history', async () => {
       const res = await request(app)
         .get('/api/v1/data-integration/history')

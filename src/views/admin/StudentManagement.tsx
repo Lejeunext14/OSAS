@@ -53,6 +53,7 @@ type MappedStudent = {
 	clearedRequirements: number;
 	totalRequirements: number;
 	requirements: Array<{ id: string; code: string; name: string; category: string; status: string; remarks?: string | null; verifiedAt?: string | null }>;
+	memberships: Array<{ orgCode: string; orgName: string; role?: string; status?: string }>;
 	profile: {
 		firstName: string;
 		lastName: string;
@@ -179,6 +180,7 @@ const StudentManagement: React.FC = () => {
 			clearedRequirements: st.clearedRequirements || 0,
 			totalRequirements: st.totalRequirements || 0,
 			requirements: st.requirements || [],
+			memberships: st.memberships || [],
 			profile: {
 				firstName: st.name?.split(" ")[0] || "",
 				lastName: st.name?.split(" ").slice(1).join(" ") || "",
@@ -615,11 +617,21 @@ const StudentManagement: React.FC = () => {
 															• {student.profile.disciplinaryStanding}
 														</span>
 													)}
-													{student.profile.orgAffiliation && student.profile.orgAffiliation !== "None" && (
+													{student.memberships.length > 0 ? (
+														student.memberships.map((membership) => (
+															<span
+																key={`${membership.orgCode}-${membership.status || "ACTIVE"}`}
+																title={`${membership.orgName}${membership.role ? ` · ${membership.role}` : ""}${membership.status && membership.status !== "ACTIVE" ? ` · ${membership.status}` : ""}`}
+																className="inline-flex items-center px-2 py-0.5 rounded-md text-[9px] font-black uppercase tracking-wider bg-blue-50 dark:bg-blue-900/30 text-blue-700 dark:text-blue-300 border border-blue-200 dark:border-blue-800"
+															>
+																{membership.orgCode}
+															</span>
+														))
+													) : student.profile.orgAffiliation && student.profile.orgAffiliation !== "None" ? (
 														<span className="inline-flex items-center px-2 py-0.5 rounded-md text-[9px] font-black uppercase tracking-wider bg-blue-50 dark:bg-blue-900/30 text-blue-700 dark:text-blue-300 border border-blue-200 dark:border-blue-800">
 															{student.profile.orgAffiliation}
 														</span>
-													)}
+													) : null}
 												</div>
 											</div>
 										</div>

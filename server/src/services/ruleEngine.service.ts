@@ -164,7 +164,7 @@ export class RuleEngineService {
    * The default org mapping: course code -> orgCodes the student is auto-enrolled into.
    * SSG is campus-wide so every student gets it regardless of course.
    */
-  private static readonly DEFAULT_ORG_MEMBERSHIPS: Record<string, string[]> = {
+  static readonly DEFAULT_ORG_MEMBERSHIPS: Record<string, string[]> = {
     'BSIT':    ['SSG', 'PADC'],
     'BEEd':    ['SSG', 'BEED'],
     'BSBA-OM': ['SSG', 'OM'],
@@ -239,6 +239,68 @@ export class RuleEngineService {
     await db.orgMembership.deleteMany({
       where: { userId: studentId, orgId: { in: staleOrgs.map((o) => o.id) } },
     });
+  }
+
+  /**
+   * Batch variant of removeStaleOrgMemberships for spreadsheet imports.
+   * Deletes only (student, org) pairs that were defaults of the old course but
+   * are not defaults of the new course, preserving new/shared memberships.
+   * Returns the number of membership rows removed.
+   */
+  static async removeStaleOrgMembershipsBatch(
+    changes: Array<{ studentId: string; oldCourse?: string | null; newCourse: string }>,
+    db: Prisma.TransactionClient | typeof prisma = prisma
+  ): Promise<number> {
+    const staleOrgIdsByStudent = new Map<string, Set<string>>();
+    const staleCodes = new Set<string>();
+
+    for (const change of changes) {
+      if (!change.oldCourse || change.oldCourse === change.newCourse) continue;
+      const oldCodes = this.DEFAULT_ORG_MEMBERSHIPS[change.oldCourse] ?? [];
+      const newCodes = new Set(
+        (this.DEFAULT_ORG_MEMBERSHIPS[change.newCourse] ?? []).map((code) => code.toUpperCase())
+      );
+      const staleCodesForStudent = oldCodes
+        .map((code) => code.toUpperCase())
+        .filter((code) => !newCodes.has(code));
+      if (staleCodesForStudent.length === 0) continue;
+
+      const studentStaleCodes = staleOrgIdsByStudent.get(change.studentId) ?? new Set<string>();
+      for (const code of staleCodesForStudent) {
+        staleCodes.add(code);
+        studentStaleCodes.add(code);
+      }
+      staleOrgIdsByStudent.set(change.studentId, studentStaleCodes);
+    }
+
+    if (staleCodes.size === 0) return 0;
+
+    const allOrgs = await db.organization.findMany({ select: { id: true, orgCode: true } });
+    const orgIdByCode = new Map(
+      allOrgs
+        .filter((org) => staleCodes.has(org.orgCode.toUpperCase()))
+        .map((org) => [org.orgCode.toUpperCase(), org.id])
+    );
+
+    const pairs: Array<{ userId: string; orgId: string }> = [];
+    for (const [studentId, codes] of staleOrgIdsByStudent) {
+      for (const code of codes) {
+        const orgId = orgIdByCode.get(code);
+        if (orgId) pairs.push({ userId: studentId, orgId });
+      }
+    }
+    if (pairs.length === 0) return 0;
+
+    // Chunk the OR list: an import can change thousands of courses, and a
+    // single query with one predicate per (student, org) pair gets unwieldy.
+    let removed = 0;
+    for (let i = 0; i < pairs.length; i += 500) {
+      const result = await db.orgMembership.deleteMany({
+        where: { OR: pairs.slice(i, i + 500) },
+      });
+      removed += result.count;
+    }
+    return removed;
   }
 
   /**

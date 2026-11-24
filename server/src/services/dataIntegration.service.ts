@@ -640,6 +640,8 @@ export class DataIntegrationService {
           yearLevel: string;
           section: string;
         }> = [];
+        const courseChanges: Array<{ studentId: string; oldCourse: string | null; newCourse: string }> = [];
+        let staleMembershipsRemoved = 0;
 
         if (newRecords.length > 0) {
           // 1) Bulk insert users (one statement)
@@ -748,11 +750,14 @@ export class DataIntegrationService {
         if (knownRecords.length > 0) {
           const knownUsers = await tx.user.findMany({
             where: { loginId: { in: knownRecords.map((r) => r.schoolId) } },
-            select: { id: true, loginId: true, profile: { select: { id: true, firstName: true, lastName: true, aliasList: true } } },
+            select: { id: true, loginId: true, profile: { select: { id: true, firstName: true, lastName: true, aliasList: true, course: true } } },
           });
 
           for (const u of knownUsers) {
             const rec = knownRecords.find((r) => r.schoolId === u.loginId)!;
+            if (u.profile?.course && u.profile.course !== rec.course) {
+              courseChanges.push({ studentId: u.id, oldCourse: u.profile.course, newCourse: rec.course });
+            }
             if (activeTerm) {
               enrollmentRows.push({
                 studentId: u.id,
@@ -823,6 +828,14 @@ export class DataIntegrationService {
             await tx.profile.update({ where: { userId: u.id }, data });
             updated++;
           }
+
+          // A course change replaces the old course's default orgs. Remove the
+          // old-only defaults before syncing the new course's defaults so a
+          // student never keeps both (e.g. BSIT -> BEEd drops PADC, keeps SSG).
+          staleMembershipsRemoved = await RuleEngineService.removeStaleOrgMembershipsBatch(
+            courseChanges,
+            tx
+          );
 
           if (activeTerm) {
             await RuleEngineService.syncStudentRequirementsBatch(
@@ -910,6 +923,7 @@ export class DataIntegrationService {
               fileName: metadata.fileName,
               importedCount: created,
               updatedCount: updated,
+              staleMembershipsRemoved,
               term: termLabel,
             },
           },
