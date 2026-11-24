@@ -167,6 +167,17 @@ async function main() {
       },
     });
 
+    // Every seeded student is officially enrolled in the active term.
+    await prisma.enrollmentRecord.create({
+      data: {
+        studentId: user.id,
+        termId: activeTerm.id,
+        course: st.course,
+        yearLevel: st.yearLevel,
+        section: st.section,
+      },
+    });
+
     // Assign Requirements for student
     const adminReqCodes = [
       'req_valid_id',

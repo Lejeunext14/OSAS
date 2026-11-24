@@ -201,12 +201,14 @@ studentsRouter.get(
          }
          
          // Compute org affiliation
-         const orgAffiliationValue = st.memberships.length > 0 ? st.memberships[0].organization.orgCode : 'None';
-         
-         // Compute enrollment type
-         const enrollmentTypeValue = st.enrollments[0]?.enrollmentType || 'Not Enrolled';
+         const orgAffiliationValue = st.memberships.length > 0 ? st.memberships[0].organization.orgCode : 'None';           // Compute enrollment type. An explicit isEnrolled=false decision
+           // takes precedence over the stored enrollment category.
+           const enrollmentRecord = st.enrollments[0];
+           const enrollmentTypeValue = enrollmentRecord
+             ? (enrollmentRecord.isEnrolled ? enrollmentRecord.enrollmentType : 'Not Enrolled')
+             : 'Not Enrolled';
 
-         return {
+           return {
            id: st.id,
            loginId: st.loginId,
            studentId: st.profile?.schoolId || st.loginId,
@@ -240,6 +242,7 @@ studentsRouter.get(
            disciplinaryStanding: canSeeViolations ? disciplinaryStandingValue : undefined,
            orgAffiliation: orgAffiliationValue,
            enrollmentType: enrollmentTypeValue,
+           isEnrolled: targetTerm ? enrollmentRecord?.isEnrolled === true : null,
            memberships: st.memberships.map(m => ({
              orgCode: m.organization.orgCode,
              orgName: m.organization.orgName,
@@ -335,8 +338,15 @@ studentsRouter.get('/:id', authenticateToken, async (req: Request, res: Response
       return;
     }
 
+    const enrollmentRecord = targetTerm
+      ? await prisma.enrollmentRecord.findUnique({
+          where: { studentId_termId: { studentId: student.id, termId: targetTerm.id } },
+        })
+      : null;
+    const isEnrolledForTerm = targetTerm ? enrollmentRecord?.isEnrolled === true : true;
+
     // Status-scoped requirements (e.g. the yearbook claim for GRADUATED students)
-    if (targetTerm && student.profile?.status) {
+    if (isEnrolledForTerm && targetTerm && student.profile?.status) {
       try {
         const created = await RuleEngineService.syncStatusRequirements(
           student.id,
@@ -355,6 +365,11 @@ studentsRouter.get('/:id', authenticateToken, async (req: Request, res: Response
       }
     }
 
+    // A student may not view or submit clearance for a term they are not
+    // enrolled in. Admins and organizations still see the full record.
+    const visibleRequirements =
+      req.user?.role === UserRole.STUDENT && !isEnrolledForTerm ? [] : student.requirements;
+
     const {
       totalRequirements,
       clearedRequirements,
@@ -363,7 +378,7 @@ studentsRouter.get('/:id', authenticateToken, async (req: Request, res: Response
       statusNote,
       isFullyCleared,
       recommendedForSigning,
-    } = RuleEngineService.summarizeClearance(student.requirements);
+    } = RuleEngineService.summarizeClearance(visibleRequirements);
 
     res.json({
       id: student.id,
@@ -389,7 +404,14 @@ studentsRouter.get('/:id', authenticateToken, async (req: Request, res: Response
       recommendedForSigning,
       totalRequirements,
       clearedRequirements,
-      requirements: student.requirements.map((r) => ({
+      enrollment: targetTerm
+        ? {
+            termId: targetTerm.id,
+            isEnrolled: isEnrolledForTerm,
+            enrollmentType: enrollmentRecord?.enrollmentType ?? null,
+          }
+        : null,
+      requirements: visibleRequirements.map((r) => ({
         id: r.id,
         code: r.requirement.code,
         name: r.requirement.name,
@@ -1163,6 +1185,23 @@ studentsRouter.post(
       if (req.user?.role === UserRole.STUDENT && existing.studentId !== req.user.userId) {
         res.status(403).json({ error: 'Forbidden' });
         return;
+      }
+
+      // Clearance submissions belong to a specific term. Students who are not
+      // officially enrolled for that term cannot submit proof for it.
+      if (req.user?.role === UserRole.STUDENT) {
+        const enrollment = await prisma.enrollmentRecord.findUnique({
+          where: {
+            studentId_termId: { studentId: existing.studentId, termId: existing.termId },
+          },
+          select: { isEnrolled: true },
+        });
+        if (!enrollment?.isEnrolled) {
+          res.status(403).json({
+            error: 'You are not enrolled for this semester. Contact SAS before submitting clearance requirements.',
+          });
+          return;
+        }
       }
 
       const stored = await storeRequirementDocument(existing.studentId, file.originalname, file.buffer, file.mimetype);

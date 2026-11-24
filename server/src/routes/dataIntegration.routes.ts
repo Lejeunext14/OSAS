@@ -163,10 +163,22 @@ dataIntegrationRouter.post(
   requireRoles(UserRole.ADMIN),
   async (req: Request, res: Response) => {
     try {
-      const { validRecords, fileName, resolutions } = req.body;
+      const { validRecords, fileName, resolutions, termId } = req.body;
 
       if (!Array.isArray(validRecords) || validRecords.length === 0) {
         res.status(400).json({ error: 'validRecords array is required' });
+        return;
+      }
+
+      const targetTermId = typeof termId === 'string' ? termId.trim() : '';
+      if (!targetTermId) {
+        res.status(400).json({ error: 'Select the academic term to import students into.' });
+        return;
+      }
+
+      const term = await prisma.academicTerm.findUnique({ where: { id: targetTermId } });
+      if (!term) {
+        res.status(400).json({ error: 'The selected academic term was not found.' });
         return;
       }
 
@@ -175,6 +187,7 @@ dataIntegrationRouter.post(
         {
           fileName: fileName || 'batch_import.csv',
           actorId: req.user?.userId,
+          term: { id: term.id, academicYear: term.academicYear, term: term.term },
         },
         Array.isArray(resolutions) ? resolutions : []
       );

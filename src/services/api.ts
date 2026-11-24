@@ -88,6 +88,7 @@ export interface StudentListItem {
    disciplinaryStanding?: string;
    orgAffiliation?: string;
    enrollmentType?: string;
+   isEnrolled?: boolean | null;
    memberships?: Array<{
      orgCode: string;
      orgName: string;
@@ -120,6 +121,11 @@ export interface StudentDetailResponse {
   campus?: string;
   status?: string;
   isActive?: boolean;
+  enrollment?: {
+    termId: string;
+    isEnrolled: boolean;
+    enrollmentType: string | null;
+  } | null;
   bio?: string;
   academicHistory?: Array<{
     academicYear: string;
@@ -1281,7 +1287,7 @@ class ApiClient {
       return this.requestMultipart<DataIntegrationValidationResponse>('/data-integration/validate', formData);
     },
 
-    executeImport: async (data: { validRecords: Array<Record<string, string>>; fileName?: string; resolutions?: NameResolution[] }): Promise<ImportExecutionResult> => {
+    executeImport: async (data: { validRecords: Array<Record<string, string>>; fileName?: string; resolutions?: NameResolution[]; termId: string }): Promise<ImportExecutionResult> => {
       const response = await fetch(`${API_BASE_URL}/data-integration/execute-import`, {
         method: 'POST',
         headers: this.getHeaders(),
@@ -1313,6 +1319,17 @@ class ApiClient {
   terms = {
     getAll: async (): Promise<AcademicTermRecord[]> => {
       return this.request<AcademicTermRecord[]>('/terms');
+    },
+
+    updateEnrollment: async (
+      termId: string,
+      studentId: string,
+      data: { isEnrolled: boolean; reason: string }
+    ): Promise<{ enrollmentId: string; isEnrolled: boolean; termId: string; termLabel: string }> => {
+      return this.request(`/terms/${termId}/enrollments/${studentId}`, {
+        method: 'PATCH',
+        body: JSON.stringify(data),
+      });
     },
 
     activate: async (id: string): Promise<AcademicTermRecord> => {

@@ -16,7 +16,7 @@ import {
 	AlertCircle,
 	Upload,
 } from "lucide-react";
-import { api, DataImportError, type DataIntegrationValidationResponse, type DataIntegrationHistoryItem, type NameResolutionAction } from "../../services/api";
+import { api, DataImportError, type AcademicTermRecord, type DataIntegrationValidationResponse, type DataIntegrationHistoryItem, type NameResolutionAction } from "../../services/api";
 import { useToast } from "../../context/ToastContext";
 import CustomModal from "../../components/shared/CustomModal";
 import GoogleSheetsModal from "../../components/admin/GoogleSheetsModal";
@@ -25,6 +25,8 @@ const DataIntegration: React.FC = () => {
   const toast = useToast();
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const [selectedFileName, setSelectedFileName] = useState<string>("");
+  const [terms, setTerms] = useState<AcademicTermRecord[]>([]);
+  const [targetTermId, setTargetTermId] = useState<string>("");
   const [isImporting, setIsImporting] = useState<boolean>(false);
   const [validationResult, setValidationResult] = useState<DataIntegrationValidationResponse | null>(null);
   const [showValidationModal, setShowValidationModal] = useState<boolean>(false);
@@ -65,10 +67,31 @@ const DataIntegration: React.FC = () => {
 		loadHistory();
 	}, []);
 
+	useEffect(() => {
+		api.terms.getAll()
+			.then((list) => {
+				setTerms(list);
+				const active = list.find((term) => term.isActive);
+				setTargetTermId(active?.id ?? list[0]?.id ?? "");
+			})
+			.catch((err) => {
+				setErrorMessage(err instanceof Error ? err.message : "Could not load academic terms");
+			});
+	}, []);
+
+	const formatTerm = (term: AcademicTermRecord) =>
+		`${term.academicYear} ${term.term.replace('_SEMESTER', '').replace('FIRST', '1st Sem').replace('SECOND', '2nd Sem').replace('SUMMER', 'Summer')}`;
+
+	const requireTargetTerm = () => {
+		if (targetTermId) return true;
+		setErrorMessage("Select the academic term to import students into before choosing a file.");
+		return false;
+	};
+
 	const handleFileSelect = async (e: React.ChangeEvent<HTMLInputElement>) => {
 		const file = e.target.files?.[0];
 		e.target.value = "";
-		if (!file) return;
+		if (!file || !requireTargetTerm()) return;
 
 		setSelectedFileName(file.name);
 		clearFeedback();
@@ -83,6 +106,7 @@ const DataIntegration: React.FC = () => {
 	};
 
 	const handleSheetsRowsFetched = async (rawRows: Record<string, string>[], fileName: string) => {
+		if (!requireTargetTerm()) return;
 		setSelectedFileName(fileName);
 		clearFeedback();
 		try {
@@ -96,6 +120,7 @@ const DataIntegration: React.FC = () => {
 
 const handleExecuteImport = async () => {
   if (!validationResult) return;
+  if (!requireTargetTerm()) return;
   setIsImporting(true);
   clearFeedback();
 
@@ -175,6 +200,7 @@ const handleExecuteImport = async () => {
       validRecords,
       fileName: selectedFileName || 'imported_students.csv',
       resolutions,
+      termId: targetTermId,
     });
 
     setShowValidationModal(false);
@@ -276,6 +302,38 @@ const handleExecuteImport = async () => {
 					Import and consolidate data from external sources
 				</p>
 			</div>
+
+			<Card className="border-none shadow-sm bg-white dark:bg-gray-900 p-2">
+				<div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between p-4 text-left">
+					<div className="space-y-2">
+						<label htmlFor="import-term" className="text-[10px] font-black uppercase tracking-widest text-gray-400 dark:text-gray-500">
+							Import students into
+						</label>
+						<p className="text-xs font-medium text-gray-500 dark:text-gray-400">
+							Choose the semester first. Imported students are enrolled in this term.
+						</p>
+					</div>
+					<select
+						id="import-term"
+						value={targetTermId}
+						onChange={(e) => setTargetTermId(e.target.value)}
+						className="h-12 min-w-64 rounded-2xl border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800 px-4 text-xs font-black uppercase tracking-widest text-gray-700 dark:text-gray-200 focus:outline-none focus:ring-2 focus:ring-primary-900/10"
+					>
+						{terms.length === 0 ? (
+							<option value="">No academic terms available</option>
+						) : terms.map((term) => (
+							<option key={term.id} value={term.id}>
+								{formatTerm(term)}{term.isActive ? ' (Active)' : ''}
+							</option>
+						))}
+					</select>
+				</div>
+				{terms.length === 0 ? (
+					<Alert color="warning" className="mx-4 mb-4 rounded-2xl">
+						<span className="text-xs font-bold">Create an academic term in Settings before importing students.</span>
+					</Alert>
+				) : null}
+			</Card>
 
 			{/* Hidden File Input */}
 			<input
@@ -518,7 +576,7 @@ const handleExecuteImport = async () => {
 				onClose={() => setShowValidationModal(false)}
 				maxWidth="max-w-5xl"
 				title="Spreadsheet Pre-Flight Validation"
-				subtitle={`Pre-import scan for ${selectedFileName}`}
+				subtitle={`${terms.find((term) => term.id === targetTermId) ? formatTerm(terms.find((term) => term.id === targetTermId)!) : 'Selected term'} · Pre-import scan for ${selectedFileName}`}
 				icon={Upload}
 			>
 				{validationResult && (

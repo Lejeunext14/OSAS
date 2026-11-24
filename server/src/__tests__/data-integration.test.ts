@@ -28,6 +28,7 @@ const edgeCsv = [
 
 let adminToken = '';
 let studentToken = '';
+let activeTermId = '';
 
 async function loginAs(loginId: string, password: string): Promise<string> {
   const res = await request(app)
@@ -53,6 +54,8 @@ describe('Data Integration API', () => {
   beforeAll(async () => {
     adminToken = await loginAs(ADMIN_ID, ADMIN_PASS);
     studentToken = await loginAs(SEED_STUDENT_ID, SEED_STUDENT_PASS);
+    const activeTerm = await prisma.academicTerm.findFirst({ where: { isActive: true } });
+    activeTermId = activeTerm!.id;
   });
 
   describe('auth guards', () => {
@@ -195,6 +198,28 @@ describe('Data Integration API', () => {
   describe('POST /execute-import + /history', () => {
     const bsitAdminCodes = 10;
 
+    it('requires an explicit academic term', async () => {
+      const res = await request(app)
+        .post('/api/v1/data-integration/execute-import')
+        .set('Authorization', `Bearer ${adminToken}`)
+        .send({
+          validRecords: [{
+            schoolId: '912345099',
+            firstName: 'No',
+            lastName: 'Term',
+            course: 'BSIT',
+            yearLevel: '1st Year',
+            section: 'A',
+            department: 'General Academic',
+            campus: 'San Jose',
+          }],
+          fileName: 'missing_term.csv',
+        });
+
+      expect(res.status).toBe(400);
+      expect(res.body.error).toMatch(/academic term/i);
+    });
+
     it('imports students atomically with users, profiles, and requirement rows', async () => {
       const records = [
         { schoolId: '912345001', firstName: 'Zara', lastName: 'E2E', course: 'BSIT', yearLevel: '2nd Year', section: 'A', department: 'General Academic', campus: 'San Jose' },
@@ -204,7 +229,7 @@ describe('Data Integration API', () => {
       const res = await request(app)
         .post('/api/v1/data-integration/execute-import')
         .set('Authorization', `Bearer ${adminToken}`)
-        .send({ validRecords: records, fileName: IMPORT_LOG_FILE });
+        .send({ validRecords: records, fileName: IMPORT_LOG_FILE, termId: activeTermId });
 
       expect(res.status).toBe(200);
       expect(res.body.importedCount).toBe(2);
@@ -276,7 +301,7 @@ describe('Data Integration API', () => {
       const res = await request(app)
         .post('/api/v1/data-integration/execute-import')
         .set('Authorization', `Bearer ${adminToken}`)
-        .send({ validRecords: records, fileName: 'layer_update.csv' });
+        .send({ validRecords: records, fileName: 'layer_update.csv', termId: activeTermId });
 
       expect(res.status).toBe(200);
       expect(res.body.importedCount).toBe(1);
@@ -355,6 +380,7 @@ describe('Data Integration API', () => {
               campus: 'San Jose',
             }],
             fileName: 'course_shift.csv',
+            termId: activeTermId,
           });
 
         expect(res.status).toBe(200);
@@ -461,11 +487,14 @@ describe('Data Integration API', () => {
       for (const id of IMPORTED_IDS) {
         expect(body.students.some((s) => s.schoolId === id)).toBe(true);
       }
-      // roster agrees with summary (seeded student has requirements)
-      expect(body.roster.length).toBeGreaterThanOrEqual(1);
-      const seedRow = body.roster.find((r) => r.schoolId === '903111222');
-      expect(seedRow).toBeTruthy();
-      expect(seedRow!.totalReqs).toBeGreaterThan(0);
+      // The active term now has official enrollment rows from this suite, so
+      // the student list is enrollment-backed rather than requirement-backed.
+      expect(body.roster.length).toBeGreaterThanOrEqual(IMPORTED_IDS.length);
+      for (const id of IMPORTED_IDS) {
+        const enrolledRow = body.roster.find((r) => r.schoolId === id);
+        expect(enrolledRow).toBeTruthy();
+        expect(enrolledRow!.totalReqs).toBeGreaterThan(0);
+      }
       // imports ledger includes the batch from this suite
       expect(body.imports.some((b) => b.fileName === IMPORT_LOG_FILE)).toBe(true);
       expect(Array.isArray(body.memberships)).toBe(true);
@@ -491,7 +520,7 @@ describe('Data Integration API', () => {
       const res = await request(app)
         .post('/api/v1/data-integration/execute-import')
         .set('Authorization', `Bearer ${adminToken}`)
-        .send({ validRecords: records, fileName: 'revalidation_reject.csv' });
+        .send({ validRecords: records, fileName: 'revalidation_reject.csv', termId: activeTermId });
 
       expect(res.status).toBe(400);
       expect(res.body.invalidCount).toBe(5);
@@ -529,6 +558,7 @@ describe('Data Integration API', () => {
           .send({
             validRecords: [{ schoolId: collidingSchoolId, firstName: 'New', lastName: 'Collider', course: 'BSIT', yearLevel: '1st Year', section: 'A', department: 'General Academic', campus: 'San Jose' }],
             fileName: 'mid_tx_rollback.csv',
+            termId: activeTermId,
           });
 
         expect(res.status).toBe(500);
@@ -612,6 +642,7 @@ describe('Data Integration API', () => {
           validRecords: [row(UPDATE_SID, 'Juan', 'Cruz')],
           fileName: 'resolution_update.csv',
           resolutions: [{ schoolId: UPDATE_SID, action: 'UPDATE_PROFILE_NAME' }],
+          termId: activeTermId,
         });
 
       expect(res.status).toBe(200);
@@ -642,6 +673,7 @@ describe('Data Integration API', () => {
           validRecords: [row(ALIAS_SID, 'Maria', 'San')],
           fileName: 'resolution_alias.csv',
           resolutions: [{ schoolId: ALIAS_SID, action: 'KEEP_BOTH_AS_ALIAS' }],
+          termId: activeTermId,
         });
 
       expect(res.status).toBe(200);
@@ -673,6 +705,7 @@ describe('Data Integration API', () => {
           ],
           fileName: 'resolution_flag.csv',
           resolutions: [{ schoolId: FLAG_SID, action: 'FLAG_FOR_SAS_REVIEW', incomingName: 'Pedro Rayes' }],
+          termId: activeTermId,
         });
 
       expect(res.status).toBe(200);
@@ -706,6 +739,7 @@ describe('Data Integration API', () => {
         .send({
           validRecords: [row(UNRESOLVED_SID, 'Nina', 'Pico')],
           fileName: 'resolution_unresolved.csv',
+          termId: activeTermId,
         });
 
       expect(res.status).toBe(400);
@@ -729,6 +763,7 @@ describe('Data Integration API', () => {
           validRecords: [row(REALIAS_SID, 'Rina', 'Torre')],
           fileName: 'resolution_realias.csv',
           resolutions: [{ schoolId: REALIAS_SID, action: 'KEEP_BOTH_AS_ALIAS' }],
+          termId: activeTermId,
         });
       expect(firstRes.status).toBe(200);
       expect(firstRes.body.updatedCount).toBe(1);
@@ -743,6 +778,7 @@ describe('Data Integration API', () => {
         .send({
           validRecords: [row(REALIAS_SID, 'Rina', 'Torre')],
           fileName: 'resolution_realias.csv',
+          termId: activeTermId,
         });
 
       expect(secondRes.status).toBe(200);

@@ -558,7 +558,11 @@ export class DataIntegrationService {
    */
   static async executeBatchImport(
     validRecords: unknown[],
-    metadata: { fileName: string; actorId?: string },
+    metadata: {
+      fileName: string;
+      actorId?: string;
+      term: { id: string; academicYear: string; term: string };
+    },
     resolutions: NameResolution[] = []
   ): Promise<{ importedCount: number; updatedCount: number; flaggedCount: number; message: string }> {
     const check = await this.revalidateRecords(validRecords);
@@ -628,8 +632,8 @@ export class DataIntegrationService {
       action: knownRecords.includes(r) ? 'UPDATED' : 'CREATED',
     }));
 
-    const activeTerm = await prisma.academicTerm.findFirst({ where: { isActive: true } });
-    const termLabel = activeTerm ? `${activeTerm.academicYear} ${activeTerm.term}` : 'N/A';
+    const term = metadata.term;
+    const termLabel = `${term.academicYear} ${term.term}`;
 
     const result = await prisma.$transaction(
       async (tx) => {
@@ -677,11 +681,11 @@ export class DataIntegrationService {
                 aliasList: [],
                 academicHistory: [
                   {
-                    academicYear: activeTerm?.academicYear ?? '2025-2026',
+                    academicYear: term.academicYear,
                     semester:
-                      activeTerm?.term === 'FIRST_SEMESTER'
+                      term.term === 'FIRST_SEMESTER'
                         ? '1st Semester'
-                        : activeTerm?.term === 'SECOND_SEMESTER'
+                        : term.term === 'SECOND_SEMESTER'
                           ? '2nd Semester'
                           : 'Summer',
                     yearLevel: rec.yearLevel,
@@ -692,9 +696,9 @@ export class DataIntegrationService {
                 ],
               };
             }),
-          });          if (activeTerm) {
+          });          {
             // One enrollment row per student per imported term. This is the
-            // authoritative term roster used by dashboards and analytics.
+            // authoritative student list used by dashboards and analytics.
             enrollmentRows.push(
               ...users.map((u) => {
                 const rec = newRecords.find((r) => r.schoolId === u.loginId)!;
@@ -709,24 +713,22 @@ export class DataIntegrationService {
           }
 
           // 4) Synchronize requirement rules and default org memberships for new students
-          if (activeTerm) {
-            await RuleEngineService.syncStudentRequirementsBatch(
-              users.map((u) => {
-                const rec = newRecords.find((r) => r.schoolId === u.loginId)!;
-                return { studentId: u.id, course: rec.course };
-              }),
-              activeTerm.id,
-              tx
-            );
-            await RuleEngineService.syncDefaultOrgMembershipsBatch(
-              users.map((u) => {
-                const rec = newRecords.find((r) => r.schoolId === u.loginId)!;
-                return { studentId: u.id, course: rec.course };
-              }),
-              activeTerm.id,
-              tx
-            );
-          }
+          await RuleEngineService.syncStudentRequirementsBatch(
+            users.map((u) => {
+              const rec = newRecords.find((r) => r.schoolId === u.loginId)!;
+              return { studentId: u.id, course: rec.course };
+            }),
+            term.id,
+            tx
+          );
+          await RuleEngineService.syncDefaultOrgMembershipsBatch(
+            users.map((u) => {
+              const rec = newRecords.find((r) => r.schoolId === u.loginId)!;
+              return { studentId: u.id, course: rec.course };
+            }),
+            term.id,
+            tx
+          );
 
           created = users.length;
         }
@@ -753,19 +755,30 @@ export class DataIntegrationService {
             select: { id: true, loginId: true, profile: { select: { id: true, firstName: true, lastName: true, aliasList: true, course: true } } },
           });
 
+          // Re-importing a file must not silently re-enroll a student SAS has
+          // explicitly marked not enrolled for this term.
+          const excludedEnrollments = await tx.enrollmentRecord.findMany({
+            where: {
+              termId: term.id,
+              isEnrolled: false,
+              studentId: { in: knownUsers.map((u) => u.id) },
+            },
+            select: { studentId: true },
+          });
+          const excludedStudentIds = new Set(excludedEnrollments.map((row) => row.studentId));
+          const enrolledKnownUsers = knownUsers.filter((u) => !excludedStudentIds.has(u.id));
+
           for (const u of knownUsers) {
             const rec = knownRecords.find((r) => r.schoolId === u.loginId)!;
-            if (u.profile?.course && u.profile.course !== rec.course) {
+            if (!excludedStudentIds.has(u.id) && u.profile?.course && u.profile.course !== rec.course) {
               courseChanges.push({ studentId: u.id, oldCourse: u.profile.course, newCourse: rec.course });
             }
-            if (activeTerm) {
-              enrollmentRows.push({
-                studentId: u.id,
-                course: rec.course,
-                yearLevel: rec.yearLevel,
-                section: rec.section,
-              });
-            }
+            enrollmentRows.push({
+              studentId: u.id,
+              course: rec.course,
+              yearLevel: rec.yearLevel,
+              section: rec.section,
+            });
             const existing = await tx.profile.findUnique({
               where: { userId: u.id },
               select: { academicHistory: true, firstName: true, lastName: true, aliasList: true },
@@ -774,11 +787,11 @@ export class DataIntegrationService {
               ? (existing?.academicHistory as Array<Record<string, unknown>>)
               : [];
             const snapshot = {
-              academicYear: activeTerm?.academicYear ?? '2025-2026',
+              academicYear: term.academicYear,
               semester:
-                activeTerm?.term === 'FIRST_SEMESTER'
+                term.term === 'FIRST_SEMESTER'
                   ? '1st Semester'
-                  : activeTerm?.term === 'SECOND_SEMESTER'
+                  : term.term === 'SECOND_SEMESTER'
                     ? '2nd Semester'
                     : 'Summer',
               yearLevel: rec.yearLevel,
@@ -837,36 +850,34 @@ export class DataIntegrationService {
             tx
           );
 
-          if (activeTerm) {
-            await RuleEngineService.syncStudentRequirementsBatch(
-              knownUsers.map((u) => {
-                const rec = knownRecords.find((r) => r.schoolId === u.loginId)!;
-                return { studentId: u.id, course: rec.course };
-              }),
-              activeTerm.id,
-              tx
-            );
-            await RuleEngineService.syncDefaultOrgMembershipsBatch(
-              knownUsers.map((u) => {
-                const rec = knownRecords.find((r) => r.schoolId === u.loginId)!;
-                return { studentId: u.id, course: rec.course };
-              }),
-              activeTerm.id,
-              tx
-            );
-          }
+          await RuleEngineService.syncStudentRequirementsBatch(
+            enrolledKnownUsers.map((u) => {
+              const rec = knownRecords.find((r) => r.schoolId === u.loginId)!;
+              return { studentId: u.id, course: rec.course };
+            }),
+            term.id,
+            tx
+          );
+          await RuleEngineService.syncDefaultOrgMembershipsBatch(
+            enrolledKnownUsers.map((u) => {
+              const rec = knownRecords.find((r) => r.schoolId === u.loginId)!;
+              return { studentId: u.id, course: rec.course };
+            }),
+            term.id,
+            tx
+          );
         }
 
         // 5a) Upsert this term's enrollment rows after profiles/requirements have
-        // been written. Existing rows keep their enrollment type and units; the
-        // roster fields follow the imported file.
-        if (activeTerm && enrollmentRows.length > 0) {
+        // been written. Existing rows keep their enrollment decision, type, and
+        // units; only the student-list fields follow the imported file.
+        if (enrollmentRows.length > 0) {
           for (const row of enrollmentRows) {
             await tx.enrollmentRecord.upsert({
-              where: { studentId_termId: { studentId: row.studentId, termId: activeTerm.id } },
+              where: { studentId_termId: { studentId: row.studentId, termId: term.id } },
               create: {
                 studentId: row.studentId,
-                termId: activeTerm.id,
+                termId: term.id,
                 course: row.course,
                 yearLevel: row.yearLevel,
                 section: row.section,
@@ -875,7 +886,6 @@ export class DataIntegrationService {
                 course: row.course,
                 yearLevel: row.yearLevel,
                 section: row.section,
-                isEnrolled: true,
               },
             });
           }
@@ -924,6 +934,7 @@ export class DataIntegrationService {
               importedCount: created,
               updatedCount: updated,
               staleMembershipsRemoved,
+              termId: term.id,
               term: termLabel,
             },
           },

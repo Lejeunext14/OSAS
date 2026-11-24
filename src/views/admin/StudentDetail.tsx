@@ -19,7 +19,8 @@ import {
     CalendarCheck,
     Building2,
     Download,
-    Mail
+    Mail,
+    AlertCircle
 } from "lucide-react";
 import { api, type ViolationRecord, type StudentAttendanceRecord, type StudentDetailResponse } from "../../services/api";
 import { Card, Badge, TextInput, Select } from "flowbite-react";
@@ -121,6 +122,12 @@ const StudentDetail: React.FC = () => {
     const [activeSemester, setActiveSemester] = useState<string>("");
     const [termsList, setTermsList] = useState<Array<{ id: string; academicYear: string; term: string; isActive: boolean }>>([]);
     const [selectedTermId, setSelectedTermId] = useState<string>("");
+    const [enrollmentState, setEnrollmentState] = useState<StudentDetailResponse['enrollment']>(null);
+    const [refreshKey, setRefreshKey] = useState(0);
+    const [showEnrollmentModal, setShowEnrollmentModal] = useState(false);
+    const [enrollmentAction, setEnrollmentAction] = useState(true);
+    const [enrollmentReason, setEnrollmentReason] = useState("");
+    const [savingEnrollment, setSavingEnrollment] = useState(false);
     // Canonical clearance values from the API; used for every displayed metric.
     const [clearance, setClearance] = useState<{
         progress: number;
@@ -210,6 +217,7 @@ const StudentDetail: React.FC = () => {
                 );
 
                 setViolations(liveData.violations ?? []);
+                setEnrollmentState(liveData.enrollment ?? null);
                 setGoodMoral(liveData.goodMoralEvaluation ?? null);
                 setClearance({
                     progress: liveData.progress ?? 0,
@@ -227,7 +235,39 @@ const StudentDetail: React.FC = () => {
         };
 
         loadStudentData();
-    }, [id, selectedTermId]);
+    }, [id, selectedTermId, refreshKey]);
+
+    const openEnrollmentModal = (nextEnrolled: boolean) => {
+        setEnrollmentAction(nextEnrolled);
+        setEnrollmentReason("");
+        setShowEnrollmentModal(true);
+    };
+
+    const handleSaveEnrollment = async () => {
+        if (!selectedTermId || !student?.id) return;
+        const reason = enrollmentReason.trim();
+        if (!reason) {
+            toast.error("Reason Required", "Explain why this enrollment decision is being made.");
+            return;
+        }
+        setSavingEnrollment(true);
+        try {
+            await api.terms.updateEnrollment(selectedTermId, student.id, {
+                isEnrolled: enrollmentAction,
+                reason,
+            });
+            toast.success(
+                enrollmentAction ? "Student Enrolled" : "Enrollment Removed",
+                enrollmentAction ? "The student can now see this semester's clearance requirements." : "The student is excluded from this semester's clearance lists."
+            );
+            setShowEnrollmentModal(false);
+            setRefreshKey((key) => key + 1);
+        } catch (err) {
+            toast.error("Enrollment Update Failed", err instanceof Error ? err.message : "Could not update enrollment");
+        } finally {
+            setSavingEnrollment(false);
+        }
+    };
 
 
     const handleInputChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
@@ -577,6 +617,49 @@ const StudentDetail: React.FC = () => {
                         </button>
                     </div>
                 )}
+
+                {/* Semester Enrollment Banner */}
+                {selectedTermId && enrollmentState ? (
+                    <div className={`p-6 md:p-8 rounded-4xl border flex flex-col md:flex-row items-start md:items-center justify-between gap-6 shadow-sm ${
+                        enrollmentState.isEnrolled
+                            ? 'bg-green-50/80 dark:bg-green-950/20 border-green-200 dark:border-green-900/40'
+                            : 'bg-amber-50/90 dark:bg-amber-950/30 border-amber-300 dark:border-amber-800/60'
+                    }`}>
+                        <div className="flex items-start gap-4">
+                            <div className={`p-3.5 rounded-2xl shrink-0 mt-0.5 ${
+                                enrollmentState.isEnrolled
+                                    ? 'bg-green-100 dark:bg-green-900/50 text-green-600 dark:text-green-400'
+                                    : 'bg-amber-100 dark:bg-amber-900/50 text-amber-600 dark:text-amber-400'
+                            }`}>
+                                {enrollmentState.isEnrolled ? <CheckCircle2 size={26} /> : <AlertCircle size={26} />}
+                            </div>
+                            <div className="space-y-1 text-left">
+                                <p className="text-[10px] font-black uppercase tracking-[0.2em] text-gray-500 dark:text-gray-400">
+                                    Semester Enrollment
+                                </p>
+                                <h4 className="text-xl font-black uppercase tracking-tight text-gray-900 dark:text-gray-100">
+                                    {enrollmentState.isEnrolled ? 'Enrolled for this semester' : 'Not enrolled for this semester'}
+                                </h4>
+                                <p className="text-xs font-medium text-gray-600 dark:text-gray-400 leading-relaxed max-w-2xl">
+                                    {enrollmentState.isEnrolled
+                                        ? 'This student receives the selected term\'s clearance requirements and appears in official counts.'
+                                        : 'This student is excluded from the selected term\'s clearance list and official counts. Re-importing the file will not re-enroll them automatically.'}
+                                </p>
+                            </div>
+                        </div>
+                        <button
+                            type="button"
+                            onClick={() => openEnrollmentModal(!enrollmentState.isEnrolled)}
+                            className={`shrink-0 w-full md:w-auto px-7 py-4 rounded-2xl text-white text-xs font-black uppercase tracking-widest shadow-xl transition-all cursor-pointer ${
+                                enrollmentState.isEnrolled
+                                    ? 'bg-amber-600 hover:bg-amber-700 shadow-amber-600/20'
+                                    : 'bg-green-600 hover:bg-green-700 shadow-green-600/20'
+                            }`}
+                        >
+                            {enrollmentState.isEnrolled ? 'Mark Not Enrolled' : 'Enroll for This Semester'}
+                        </button>
+                    </div>
+                ) : null}
 
                 {/* Good Moral Eligibility Banner */}
                 {goodMoral ? (() => {
@@ -998,6 +1081,60 @@ const StudentDetail: React.FC = () => {
                     </div>
                     );
                 })() : null}
+            </CustomModal>
+
+            {/* Enrollment Decision Modal */}
+            <CustomModal
+                show={showEnrollmentModal}
+                onClose={() => setShowEnrollmentModal(false)}
+                title={enrollmentAction ? 'Enroll Student' : 'Mark Student Not Enrolled'}
+                subtitle={enrollmentAction ? 'Add this student to the selected semester' : 'Exclude this student from the selected semester'}
+                icon={enrollmentAction ? User : ShieldAlert}
+                maxWidth="max-w-lg"
+            >
+                <div className="space-y-6 text-left">
+                    <div className={`p-5 rounded-2xl border text-xs font-medium leading-relaxed ${
+                        enrollmentAction
+                            ? 'bg-green-50 dark:bg-green-950/20 border-green-200 dark:border-green-900/40 text-green-800 dark:text-green-300'
+                            : 'bg-amber-50 dark:bg-amber-950/20 border-amber-200 dark:border-amber-900/40 text-amber-800 dark:text-amber-300'
+                    }`}>
+                        {enrollmentAction
+                            ? 'Clearance requirements and default organization memberships will be created for this semester. The student will be notified.'
+                            : 'Existing records are kept, but the student will be removed from this semester\'s clearance list and official counts. The student will be notified.'}
+                    </div>
+                    <div className="space-y-2">
+                        <label htmlFor="enrollment-reason" className="text-[10px] font-black uppercase tracking-widest text-gray-500 dark:text-gray-400">
+                            Reason <span className="text-red-500">*</span>
+                        </label>
+                        <TextInput
+                            id="enrollment-reason"
+                            value={enrollmentReason}
+                            onChange={(e) => setEnrollmentReason(e.target.value)}
+                            placeholder={enrollmentAction ? 'e.g. Late enrollment approved by SAS' : 'e.g. Did not enroll on time'}
+                            maxLength={500}
+                        />
+                    </div>
+                    <div className="flex justify-end gap-3 pt-4 border-t border-gray-100 dark:border-gray-800">
+                        <button
+                            type="button"
+                            onClick={() => setShowEnrollmentModal(false)}
+                            disabled={savingEnrollment}
+                            className="px-5 py-2.5 rounded-2xl text-xs font-bold uppercase tracking-wider text-gray-500 hover:bg-gray-100 dark:hover:bg-gray-800 transition disabled:opacity-50"
+                        >
+                            Cancel
+                        </button>
+                        <button
+                            type="button"
+                            onClick={handleSaveEnrollment}
+                            disabled={savingEnrollment || !enrollmentReason.trim()}
+                            className={`px-6 py-2.5 rounded-2xl text-xs font-bold uppercase tracking-wider text-white transition disabled:opacity-50 ${
+                                enrollmentAction ? 'bg-green-600 hover:bg-green-700' : 'bg-amber-600 hover:bg-amber-700'
+                            }`}
+                        >
+                            {savingEnrollment ? 'Saving...' : enrollmentAction ? 'Enroll Student' : 'Mark Not Enrolled'}
+                        </button>
+                    </div>
+                </div>
             </CustomModal>
 
             {/* Physically Verify Student ID Modal */}
