@@ -168,6 +168,7 @@ export interface StudentRegistrationData {
   schoolId: string;
   firstName: string;
   lastName: string;
+  email: string;
   course: string;
   department?: string;
   yearLevel?: string;

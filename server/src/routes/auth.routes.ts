@@ -1,7 +1,7 @@
 import { Router, Request, Response } from 'express';
 import { createHash, randomInt, randomUUID } from 'node:crypto';
 import jwt from 'jsonwebtoken';
-import { UserRole, StudentStatus } from '@prisma/client';
+import { Prisma, UserRole, StudentStatus } from '@prisma/client';
 import { prisma } from '../lib/prisma.js';
 import { authenticateToken } from '../middleware/auth.middleware.js';
 import { RuleEngineService, KNOWN_COURSES } from '../services/ruleEngine.service.js';
@@ -21,6 +21,65 @@ function hashResetCode(userId: string, code: string): string {
 
 function normalizeEmail(raw: unknown): string {
   return String(raw ?? '').trim().toLowerCase();
+}
+
+// Registration inputs are length-capped before any parsing so a malicious
+// client cannot force expensive regex/processing on a huge string. These caps
+// mirror the maxLength attributes on the registration form.
+const REGISTRATION_LIMITS = {
+  schoolId: 32,
+  name: 100,
+  email: 254,
+  password: 128,
+  course: 32,
+  birthdate: 10,
+  department: 100,
+  yearLevel: 32,
+  section: 16,
+  campus: 64,
+} as const;
+
+const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+const NAME_PATTERN = /^[\p{L}\p{M}][\p{L}\p{M} .'-]*$/u;
+const SCHOOL_ID_PATTERN = /^[A-Za-z0-9][A-Za-z0-9._-]*$/;
+
+function asTrimmedString(raw: unknown): string {
+  return typeof raw === 'string' ? raw.trim() : '';
+}
+
+function isValidEmail(email: string): boolean {
+  if (email.length === 0 || email.length > REGISTRATION_LIMITS.email) return false;
+  if (!EMAIL_PATTERN.test(email)) return false;
+
+  // Avoid regex backtracking on the domain; validate labels explicitly.
+  const [localPart, domain] = email.split('@');
+  if (!localPart || localPart.length > 64 || localPart.startsWith('.') || localPart.endsWith('.')) {
+    return false;
+  }
+  if (localPart.includes('..') || domain.length > 253) return false;
+
+  const labels = domain.split('.');
+  return labels.length >= 2 && labels.every((label) =>
+    label.length > 0 &&
+    label.length <= 63 &&
+    !label.startsWith('-') &&
+    !label.endsWith('-') &&
+    /^[A-Za-z0-9-]+$/.test(label)
+  );
+}
+
+function parseBirthdate(raw: unknown): string | null {
+  const value = asTrimmedString(raw);
+  if (value.length === 0 || value.length > REGISTRATION_LIMITS.birthdate) return null;
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return null;
+
+  const parsed = new Date(`${value}T00:00:00.000Z`);
+  if (Number.isNaN(parsed.getTime()) || parsed.toISOString().slice(0, 10) !== value) return null;
+
+  const today = new Date();
+  today.setUTCHours(0, 0, 0, 0);
+  if (parsed > today || parsed.getUTCFullYear() < 1900) return null;
+  return value;
 }
 
 // POST /api/v1/auth/login
@@ -488,28 +547,78 @@ authRouter.post('/reset-password', async (req: Request, res: Response) => {
 // POST /api/v1/auth/register-student (Public self-registration for students)
 authRouter.post('/register-student', async (req: Request, res: Response) => {
   try {
-    const {
-      schoolId,
-      firstName,
-      lastName,
-      course,
-      department,
-      yearLevel,
-      section,
-      campus,
-      birthdate,
-      password,
-    } = req.body;
+    const body = req.body ?? {};
+    const trimmedSchoolId = asTrimmedString(body.schoolId);
+    const trimmedFirstName = asTrimmedString(body.firstName);
+    const trimmedLastName = asTrimmedString(body.lastName);
+    const trimmedEmail = normalizeEmail(body.email);
+    const trimmedCourse = asTrimmedString(body.course);
+    const trimmedDepartment = asTrimmedString(body.department) || 'General Academic';
+    const trimmedYearLevel = asTrimmedString(body.yearLevel) || '1st Year';
+    const trimmedSection = asTrimmedString(body.section) || 'A';
+    const trimmedCampus = asTrimmedString(body.campus) || 'Mamburao';
+    const trimmedPassword = typeof body.password === 'string' ? body.password : '';
+    const birthdateValue = parseBirthdate(body.birthdate);
 
-    const trimmedSchoolId = String(schoolId || '').trim();
-    const trimmedFirstName = String(firstName || '').trim();
-    const trimmedLastName = String(lastName || '').trim();
-    const trimmedCourse = String(course || '').trim();
-    const trimmedPassword = String(password || '');
-
-    if (!trimmedSchoolId || !trimmedFirstName || !trimmedLastName || !trimmedCourse) {
+    if (!trimmedSchoolId || !trimmedFirstName || !trimmedLastName || !trimmedEmail || !trimmedCourse) {
       res.status(400).json({
-        error: 'Student ID, first name, last name, and academic program are required.',
+        error: 'Student ID, first name, last name, email, and academic program are required.',
+      });
+      return;
+    }
+
+    if (trimmedSchoolId.length > REGISTRATION_LIMITS.schoolId) {
+      res.status(400).json({
+        error: `Student ID must be at most ${REGISTRATION_LIMITS.schoolId} characters.`,
+      });
+      return;
+    }
+    if (
+      trimmedFirstName.length > REGISTRATION_LIMITS.name ||
+      trimmedLastName.length > REGISTRATION_LIMITS.name
+    ) {
+      res.status(400).json({
+        error: `First and last names must be at most ${REGISTRATION_LIMITS.name} characters.`,
+      });
+      return;
+    }
+    if (trimmedEmail.length > REGISTRATION_LIMITS.email) {
+      res.status(400).json({ error: 'Email address is too long.' });
+      return;
+    }
+    if (trimmedCourse.length > REGISTRATION_LIMITS.course) {
+      res.status(400).json({ error: 'Academic program code is too long.' });
+      return;
+    }
+    if (
+      trimmedDepartment.length > REGISTRATION_LIMITS.department ||
+      trimmedYearLevel.length > REGISTRATION_LIMITS.yearLevel ||
+      trimmedSection.length > REGISTRATION_LIMITS.section ||
+      trimmedCampus.length > REGISTRATION_LIMITS.campus
+    ) {
+      res.status(400).json({ error: 'One or more academic placement fields are too long.' });
+      return;
+    }
+
+    if (!SCHOOL_ID_PATTERN.test(trimmedSchoolId)) {
+      res.status(400).json({
+        error: 'Student ID may contain only letters, numbers, dots, hyphens, and underscores.',
+      });
+      return;
+    }
+    if (!NAME_PATTERN.test(trimmedFirstName) || !NAME_PATTERN.test(trimmedLastName)) {
+      res.status(400).json({
+        error: 'Names may contain only letters, spaces, periods, apostrophes, and hyphens.',
+      });
+      return;
+    }
+    if (!isValidEmail(trimmedEmail)) {
+      res.status(400).json({ error: 'Enter a valid email address.' });
+      return;
+    }
+    if (!birthdateValue) {
+      res.status(400).json({
+        error: 'Enter a valid birthdate between 1900 and today. It must match your physical Student ID.',
       });
       return;
     }
@@ -520,17 +629,27 @@ authRouter.post('/register-student', async (req: Request, res: Response) => {
       });
       return;
     }
-
-    if (!RuleEngineService.isKnownCourse(trimmedCourse)) {
+    if (trimmedPassword.length > REGISTRATION_LIMITS.password) {
       res.status(400).json({
-        error: `Invalid course '${trimmedCourse}'. Known courses: ${KNOWN_COURSES.join(', ')}`,
+        error: `Password must be at most ${REGISTRATION_LIMITS.password} characters long.`,
       });
       return;
     }
 
-    const existingUser = await prisma.user.findUnique({
-      where: { loginId: trimmedSchoolId },
-    });
+    if (!RuleEngineService.isKnownCourse(trimmedCourse)) {
+      res.status(400).json({
+        error: `Invalid course '${trimmedCourse.slice(0, 32)}'. Known courses: ${KNOWN_COURSES.join(', ')}`,
+      });
+      return;
+    }
+
+    const [existingUser, existingEmail] = await Promise.all([
+      prisma.user.findUnique({ where: { loginId: trimmedSchoolId } }),
+      prisma.profile.findFirst({
+        where: { email: { equals: trimmedEmail, mode: 'insensitive' } },
+        select: { id: true },
+      }),
+    ]);
 
     if (existingUser) {
       res.status(409).json({
@@ -538,9 +657,16 @@ authRouter.post('/register-student', async (req: Request, res: Response) => {
       });
       return;
     }
+    if (existingEmail) {
+      res.status(409).json({
+        error: 'That email address is already linked to an account. Use a different email or contact SAS.',
+      });
+      return;
+    }
 
-    // Build bio with birthdate note for physical verification
-    const bioDetails = birthdate ? `Birthdate: ${String(birthdate).trim()}` : null;
+    // Birthdate is kept in the profile bio for physical ID verification because
+    // the Profile model does not have a dedicated birthdate column yet.
+    const bioDetails = `Birthdate: ${birthdateValue}`;
 
     // Create user in inactive/pending state awaiting physical ID verification
     const user = await prisma.user.create({
@@ -554,20 +680,21 @@ authRouter.post('/register-student', async (req: Request, res: Response) => {
             schoolId: trimmedSchoolId,
             firstName: trimmedFirstName,
             lastName: trimmedLastName,
+            email: trimmedEmail,
             course: trimmedCourse,
-            department: department || 'General Academic',
-            yearLevel: yearLevel || '1st Year',
-            section: section || 'A',
-            campus: campus || 'Mamburao',
+            department: trimmedDepartment,
+            yearLevel: trimmedYearLevel,
+            section: trimmedSection,
+            campus: trimmedCampus,
             bio: bioDetails,
             status: StudentStatus.ACTIVE,
             academicHistory: [
               {
                 academicYear: '2025-2026',
                 semester: '1st Semester',
-                yearLevel: yearLevel || '1st Year',
-                section: section || 'A',
-                department: department || 'General Academic',
+                yearLevel: trimmedYearLevel,
+                section: trimmedSection,
+                department: trimmedDepartment,
               },
             ],
           },
@@ -606,6 +733,12 @@ authRouter.post('/register-student', async (req: Request, res: Response) => {
       status: 'Pending',
     });
   } catch (error) {
+    if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {
+      res.status(409).json({
+        error: 'A student with this ID or email address is already registered. If you forgot your password, please contact SAS.',
+      });
+      return;
+    }
     console.error('Student registration error:', error);
     res.status(500).json({ error: 'Failed to process student registration.' });
   }

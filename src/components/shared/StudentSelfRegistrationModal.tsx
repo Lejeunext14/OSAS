@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import { Label, TextInput, Select } from "flowbite-react";
-import { UserPlus, ShieldAlert, CheckCircle2, IdCard, Calendar, GraduationCap, MapPin, KeyRound, AlertCircle } from "lucide-react";
+import { UserPlus, ShieldAlert, CheckCircle2, IdCard, Calendar, GraduationCap, MapPin, KeyRound, AlertCircle, Mail } from "lucide-react";
 import { COURSE_OPTIONS } from "../../constants/courses";
 import CustomModal from "./CustomModal";
 import { api } from "../../services/api";
@@ -9,6 +9,49 @@ interface StudentSelfRegistrationModalProps {
 	show: boolean;
 	onClose: () => void;
 	onSuccess?: (studentId: string) => void;
+}
+
+const REGISTRATION_LIMITS = {
+	schoolId: 32,
+	name: 100,
+	email: 254,
+	password: 128,
+} as const;
+
+const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+const NAME_PATTERN = /^[\p{L}\p{M}][\p{L}\p{M} .'-]*$/u;
+const SCHOOL_ID_PATTERN = /^[A-Za-z0-9][A-Za-z0-9._-]*$/;
+
+function isValidEmail(email: string): boolean {
+	if (email.length === 0 || email.length > REGISTRATION_LIMITS.email) return false;
+	if (!EMAIL_PATTERN.test(email)) return false;
+
+	const [localPart, domain] = email.split("@");
+	if (!localPart || localPart.length > 64 || localPart.startsWith(".") || localPart.endsWith(".")) {
+		return false;
+	}
+	if (localPart.includes("..") || domain.length > 253) return false;
+
+	const labels = domain.split(".");
+	return labels.length >= 2 && labels.every((label) =>
+		label.length > 0 &&
+		label.length <= 63 &&
+		!label.startsWith("-") &&
+		!label.endsWith("-") &&
+		/^[A-Za-z0-9-]+$/.test(label)
+	);
+}
+
+function parseBirthdate(value: string): string | null {
+	if (value.length !== 10 || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return null;
+
+	const parsed = new Date(`${value}T00:00:00.000Z`);
+	if (Number.isNaN(parsed.getTime()) || parsed.toISOString().slice(0, 10) !== value) return null;
+
+	const today = new Date();
+	today.setUTCHours(0, 0, 0, 0);
+	if (parsed > today || parsed.getUTCFullYear() < 1900) return null;
+	return value;
 }
 
 export const StudentSelfRegistrationModal: React.FC<StudentSelfRegistrationModalProps> = ({
@@ -24,6 +67,7 @@ export const StudentSelfRegistrationModal: React.FC<StudentSelfRegistrationModal
 		schoolId: "",
 		firstName: "",
 		lastName: "",
+		email: "",
 		birthdate: "",
 		course: "BSIT",
 		yearLevel: "1st Year",
@@ -44,6 +88,7 @@ export const StudentSelfRegistrationModal: React.FC<StudentSelfRegistrationModal
 			schoolId: "",
 			firstName: "",
 			lastName: "",
+			email: "",
 			birthdate: "",
 			course: "BSIT",
 			yearLevel: "1st Year",
@@ -66,19 +111,46 @@ export const StudentSelfRegistrationModal: React.FC<StudentSelfRegistrationModal
 		const schoolId = formData.schoolId.trim();
 		const firstName = formData.firstName.trim();
 		const lastName = formData.lastName.trim();
+		const email = formData.email.trim().toLowerCase();
 
-		if (!schoolId || !firstName || !lastName) {
-			setError("Student ID number, First Name, and Last Name are required.");
+		if (!schoolId || !firstName || !lastName || !email) {
+			setError("Student ID number, First Name, Last Name, and email are required.");
 			return;
 		}
 
-		if (!formData.birthdate) {
-			setError("Birthdate is required for physical ID verification.");
+		if (schoolId.length > REGISTRATION_LIMITS.schoolId) {
+			setError(`Student ID must be at most ${REGISTRATION_LIMITS.schoolId} characters.`);
+			return;
+		}
+		if (firstName.length > REGISTRATION_LIMITS.name || lastName.length > REGISTRATION_LIMITS.name) {
+			setError(`First and last names must be at most ${REGISTRATION_LIMITS.name} characters.`);
+			return;
+		}
+		if (!SCHOOL_ID_PATTERN.test(schoolId)) {
+			setError("Student ID may contain only letters, numbers, dots, hyphens, and underscores.");
+			return;
+		}
+		if (!NAME_PATTERN.test(firstName) || !NAME_PATTERN.test(lastName)) {
+			setError("Names may contain only letters, spaces, periods, apostrophes, and hyphens.");
+			return;
+		}
+		if (!isValidEmail(email)) {
+			setError("Enter a valid email address, e.g. juan.delacruz@omsu.edu.ph.");
+			return;
+		}
+
+		const birthdate = parseBirthdate(formData.birthdate);
+		if (!birthdate) {
+			setError("Enter a valid birthdate between 1900 and today. It must match your physical Student ID.");
 			return;
 		}
 
 		if (!formData.password || formData.password.length < 6) {
 			setError("Password must be at least 6 characters long.");
+			return;
+		}
+		if (formData.password.length > REGISTRATION_LIMITS.password) {
+			setError(`Password must be at most ${REGISTRATION_LIMITS.password} characters long.`);
 			return;
 		}
 
@@ -93,7 +165,8 @@ export const StudentSelfRegistrationModal: React.FC<StudentSelfRegistrationModal
 				schoolId,
 				firstName,
 				lastName,
-				birthdate: formData.birthdate,
+				email,
+				birthdate,
 				course: formData.course,
 				yearLevel: formData.yearLevel,
 				section: formData.section,
@@ -194,6 +267,8 @@ export const StudentSelfRegistrationModal: React.FC<StudentSelfRegistrationModal
 									placeholder="e.g. 2024-00123"
 									value={formData.schoolId}
 									onChange={(e) => handleChange("schoolId", e.target.value)}
+									maxLength={REGISTRATION_LIMITS.schoolId}
+									autoComplete="username"
 									required
 								/>
 							</div>
@@ -206,6 +281,8 @@ export const StudentSelfRegistrationModal: React.FC<StudentSelfRegistrationModal
 									placeholder="e.g. Juan"
 									value={formData.firstName}
 									onChange={(e) => handleChange("firstName", e.target.value)}
+									maxLength={REGISTRATION_LIMITS.name}
+									autoComplete="given-name"
 									required
 								/>
 							</div>
@@ -218,6 +295,8 @@ export const StudentSelfRegistrationModal: React.FC<StudentSelfRegistrationModal
 									placeholder="e.g. Dela Cruz"
 									value={formData.lastName}
 									onChange={(e) => handleChange("lastName", e.target.value)}
+									maxLength={REGISTRATION_LIMITS.name}
+									autoComplete="family-name"
 									required
 								/>
 							</div>
@@ -232,6 +311,9 @@ export const StudentSelfRegistrationModal: React.FC<StudentSelfRegistrationModal
 									type="date"
 									value={formData.birthdate}
 									onChange={(e) => handleChange("birthdate", e.target.value)}
+									min="1900-01-01"
+									max={new Date().toISOString().slice(0, 10)}
+									autoComplete="bday"
 									required
 								/>
 								<span className="text-[10px] text-gray-400">Must match your physical student ID</span>
@@ -312,6 +394,26 @@ export const StudentSelfRegistrationModal: React.FC<StudentSelfRegistrationModal
 							<KeyRound size={14} /> Account Credentials
 						</h5>
 
+						<div className="space-y-1">
+							<Label className="text-xs font-bold uppercase tracking-wider text-gray-700 dark:text-gray-300 flex items-center gap-1.5">
+								<Mail size={12} /> Email Address <span className="text-red-500">*</span>
+							</Label>
+							<TextInput
+								type="email"
+								placeholder="e.g. juan.delacruz@omsu.edu.ph"
+								value={formData.email}
+								onChange={(e) => handleChange("email", e.target.value)}
+								maxLength={REGISTRATION_LIMITS.email}
+								autoComplete="email"
+								autoCapitalize="none"
+								spellCheck={false}
+								required
+							/>
+							<span className="text-[10px] text-gray-400">
+								Used for password reset codes and official account notices.
+							</span>
+						</div>
+
 						<div className="grid grid-cols-1 md:grid-cols-2 gap-4">
 							<div className="space-y-1">
 								<Label className="text-xs font-bold uppercase tracking-wider text-gray-700 dark:text-gray-300">
@@ -322,6 +424,9 @@ export const StudentSelfRegistrationModal: React.FC<StudentSelfRegistrationModal
 									placeholder="Minimum 6 characters"
 									value={formData.password}
 									onChange={(e) => handleChange("password", e.target.value)}
+									minLength={6}
+									maxLength={REGISTRATION_LIMITS.password}
+									autoComplete="new-password"
 									required
 								/>
 							</div>
@@ -335,6 +440,9 @@ export const StudentSelfRegistrationModal: React.FC<StudentSelfRegistrationModal
 									placeholder="Repeat password"
 									value={formData.confirmPassword}
 									onChange={(e) => handleChange("confirmPassword", e.target.value)}
+									minLength={6}
+									maxLength={REGISTRATION_LIMITS.password}
+									autoComplete="new-password"
 									required
 								/>
 							</div>

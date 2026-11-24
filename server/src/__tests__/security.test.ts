@@ -5,6 +5,8 @@ import { prisma } from '../lib/prisma.js';
 
 let adminToken = '';
 let studentToken = '';
+const registrationSuffix = `${Date.now()}-${Math.floor(Math.random() * 10_000)}`;
+const createdRegistrationIds: string[] = [];
 
 async function loginAs(loginId: string, password: string): Promise<string> {
   const res = await request(app).post('/api/v1/auth/login').send({ loginId, password });
@@ -24,6 +26,12 @@ beforeAll(async () => {
 
 afterAll(async () => {
   await prisma.cspViolation.deleteMany({ where: { blockedUri: { contains: 'probe.example' } } });
+  if (createdRegistrationIds.length > 0) {
+    await prisma.auditLog.deleteMany({
+      where: { targetEntity: 'User', targetId: { in: createdRegistrationIds } },
+    });
+    await prisma.user.deleteMany({ where: { id: { in: createdRegistrationIds } } });
+  }
   await prisma.$disconnect();
 });
 
@@ -108,5 +116,72 @@ describe('CSP report collector', () => {
       .send({ hello: 'world' });
 
     expect(res.status).toBe(204);
+  });
+});
+
+describe('Student self-registration validation', () => {
+  const payload = (overrides: Record<string, unknown> = {}) => ({
+    schoolId: `REG-${registrationSuffix}`,
+    firstName: 'Maria',
+    lastName: "O'Neil",
+    email: `self.registration.${registrationSuffix}@omsc.edu.ph`,
+    birthdate: '2004-05-10',
+    course: 'BSIT',
+    yearLevel: '1st Year',
+    section: 'A',
+    campus: 'Mamburao',
+    password: 'password123',
+    ...overrides,
+  });
+
+  it('rejects malformed email, future birthdate, and oversized fields', async () => {
+    const cases = [
+      { email: 'not-an-email' },
+      { birthdate: '2999-01-01' },
+      { firstName: 'A'.repeat(101) },
+      { password: 'p'.repeat(129) },
+    ];
+
+    for (const overrides of cases) {
+      const res = await request(app)
+        .post('/api/v1/auth/register-student')
+        .send(payload(overrides));
+      expect(res.status).toBe(400);
+    }
+  });
+
+  it('registers with a normalized email bound to the profile', async () => {
+    const email = `Self.Registration.${registrationSuffix}@OMSC.edu.ph`;
+    const res = await request(app)
+      .post('/api/v1/auth/register-student')
+      .send(payload({ email }));
+
+    expect(res.status).toBe(201);
+
+    const stored = await prisma.user.findUnique({
+      where: { loginId: `REG-${registrationSuffix}` },
+      include: { profile: true },
+    });
+    expect(stored).not.toBeNull();
+    createdRegistrationIds.push(stored!.id);
+    expect(stored!.isActive).toBe(false);
+    expect(stored!.profile?.email).toBe(email.toLowerCase());
+    expect(stored!.profile?.bio).toContain('Birthdate: 2004-05-10');
+  });
+
+  it('rejects an email already linked to another account', async () => {
+    const email = `duplicate.${registrationSuffix}@omsc.edu.ph`;
+    const first = await request(app)
+      .post('/api/v1/auth/register-student')
+      .send(payload({ schoolId: `REG-A-${registrationSuffix}`, email }));
+    expect(first.status).toBe(201);
+
+    const stored = await prisma.user.findUnique({ where: { loginId: `REG-A-${registrationSuffix}` } });
+    createdRegistrationIds.push(stored!.id);
+
+    const second = await request(app)
+      .post('/api/v1/auth/register-student')
+      .send(payload({ schoolId: `REG-B-${registrationSuffix}`, email }));
+    expect(second.status).toBe(409);
   });
 });
