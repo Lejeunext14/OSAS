@@ -74,7 +74,7 @@ const OrgDashboard: React.FC = () => {
 				icon: Users,
 				color: "text-primary-900",
 				bg: "bg-primary-50",
-                trend: `${termLabel} roster`
+                trend: `Students in ${termLabel}`
 			},
 			{
 				label: "Cleared Members",

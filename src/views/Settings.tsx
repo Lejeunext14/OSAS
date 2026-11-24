@@ -1338,7 +1338,7 @@ const OrgSettingsTab: React.FC = () => {
     <div className="space-y-8 animate-in slide-in-from-right-4 duration-500 text-left">
       <div className="space-y-1">
         <h3 className="text-2xl font-black text-gray-900 dark:text-gray-100 uppercase tracking-tight">Organization</h3>
-        <p className="text-sm font-bold text-gray-400 dark:text-gray-500 uppercase tracking-widest">Organization profile and roster</p>
+        <p className="text-sm font-bold text-gray-400 dark:text-gray-500 uppercase tracking-widest">Organization profile and member list</p>
       </div>
 
       {!orgCode ? (

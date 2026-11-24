@@ -240,7 +240,7 @@ const StaffManagementPanel: React.FC = () => {
 								<tr>
 									<td colSpan={6} className="text-center py-10 text-gray-400">
 										<RefreshCw size={24} className="animate-spin mx-auto mb-2 text-primary-900" />
-										Loading SAS staff roster...
+										Loading SAS staff list...
 									</td>
 								</tr>
 							) : staff && staff.length > 0 ? (

@@ -33,10 +33,10 @@ const Analytics: React.FC = () => {
 	const [refreshKey, setRefreshKey] = useState(0);
 
 	const activeTerm = termsList.find((t) => t.isActive) ?? null;
-	const rosterLabel = data?.rosterSource === 'ENROLLMENT'
-		? 'Enrollment roster'
+	const studentListLabel = data?.rosterSource === 'ENROLLMENT'
+		? 'Official enrollment list'
 		: data?.rosterSource === 'REQUIREMENTS'
-			? 'Requirement-based roster'
+			? 'Based on clearance records'
 			: 'All student records';
 
 	useEffect(() => {
@@ -101,7 +101,7 @@ const Analytics: React.FC = () => {
 							) : null}
 							{data ? (
 								<span className="px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-widest bg-gray-100 dark:bg-gray-800 text-gray-500 dark:text-gray-400">
-									{rosterLabel}
+									{studentListLabel}
 								</span>
 							) : null}
 						</div>
@@ -681,7 +681,7 @@ const OrganizationAnalyticsTab: React.FC<{
 				<div className="py-16 text-center rounded-3xl bg-gray-50/50 dark:bg-gray-800/30 border border-gray-100 dark:border-gray-800">
 					<Users size={40} className="mx-auto text-gray-300 dark:text-gray-600 mb-3" />
 					<p className="text-xs font-bold text-gray-400 uppercase tracking-widest">
-						No students in any organization's scope for this term's roster.
+						No students in any organization's scope for this term.
 					</p>
 				</div>
 			) : (
