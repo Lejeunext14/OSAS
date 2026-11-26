@@ -121,6 +121,7 @@ const DatabaseBackup: React.FC = () => {
             toast.success("Backup Created", "A new snapshot has been stored");
         } catch (err) {
             setBackupError(err instanceof Error ? err.message : "Backup failed");
+            await refreshRecords();
         } finally {
             setIsBackingUp(false);
         }
@@ -233,7 +234,10 @@ const DatabaseBackup: React.FC = () => {
                 <div className="grid grid-cols-1 md:grid-cols-3 divide-y md:divide-y-0 md:divide-x divide-gray-50 dark:divide-gray-800">
                     {/* Backup Now */}
                     <button 
-                        onClick={() => setShowBackupModal(true)}
+                        onClick={() => {
+                            setBackupError(null);
+                            setShowBackupModal(true);
+                        }}
                         className="p-10 text-left hover:bg-gray-50/50 dark:hover:bg-primary-900/5 transition-all group"
                     >
                         <div className="p-4 rounded-2xl bg-primary-50 dark:bg-primary-900/20 text-primary-900 dark:text-primary-400 w-fit mb-6 group-hover:scale-110 transition-transform shadow-sm">

@@ -1,6 +1,7 @@
 import { execFile } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { promises as fs } from 'node:fs';
+import * as os from 'node:os';
 import * as fspath from 'node:path';
 import { prisma } from '../lib/prisma.js';
 import { BackupStatus, BackupType } from '@prisma/client';
@@ -28,8 +29,14 @@ function dbUrl(): string {
   }
 }
 
+function isServerlessEnv(): boolean {
+  return Boolean(process.env.VERCEL || process.env.AWS_LAMBDA_FUNCTION_NAME);
+}
+
 function backupDir(): string {
-  return process.env.BACKUP_DIR || fspath.resolve(process.cwd(), '.backups');
+  if (process.env.BACKUP_DIR) return process.env.BACKUP_DIR;
+  if (isServerlessEnv()) return fspath.join(os.tmpdir(), 'osas-backups');
+  return fspath.resolve(process.cwd(), '.backups');
 }
 
 function run(cmd: string, args: string[]): Promise<{ stdout: string; stderr: string }> {
@@ -105,31 +112,131 @@ export async function listBackups(): Promise<BackupResult> {
   return { ok: true, status: 200, data: toJson(records) };
 }
 
+async function exportLogicalSnapshot(): Promise<Buffer> {
+  const [
+    users,
+    notifications,
+    passwordResetRequests,
+    profiles,
+    organizations,
+    orgMemberships,
+    academicTerms,
+    requirementDefinitions,
+    studentRequirements,
+    calendarEvents,
+    auditLogs,
+    cspViolations,
+    backupRecords,
+    backupSchedules,
+    archiveDocuments,
+    importBatches,
+    studentViolations,
+    eventAttendances,
+    enrollmentRecords,
+    studentGuidelines,
+  ] = await Promise.all([
+    prisma.user.findMany(),
+    prisma.notification.findMany(),
+    prisma.passwordResetRequest.findMany(),
+    prisma.profile.findMany(),
+    prisma.organization.findMany(),
+    prisma.orgMembership.findMany(),
+    prisma.academicTerm.findMany(),
+    prisma.requirementDefinition.findMany(),
+    prisma.studentRequirement.findMany(),
+    prisma.calendarEvent.findMany(),
+    prisma.auditLog.findMany(),
+    prisma.cspViolation.findMany(),
+    prisma.backupRecord.findMany(),
+    prisma.backupSchedule.findMany(),
+    prisma.archiveDocument.findMany(),
+    prisma.importBatch.findMany(),
+    prisma.studentViolation.findMany(),
+    prisma.eventAttendance.findMany(),
+    prisma.enrollmentRecord.findMany(),
+    prisma.studentGuideline.findMany(),
+  ]);
+
+  const payload = {
+    format: 'osas-json-v1',
+    createdAt: new Date().toISOString(),
+    tables: {
+      users,
+      notifications,
+      passwordResetRequests,
+      profiles,
+      organizations,
+      orgMemberships,
+      academicTerms,
+      requirementDefinitions,
+      studentRequirements,
+      calendarEvents,
+      auditLogs,
+      cspViolations,
+      backupRecords,
+      backupSchedules,
+      archiveDocuments,
+      importBatches,
+      studentViolations,
+      eventAttendances,
+      enrollmentRecords,
+      studentGuidelines,
+    },
+  };
+
+  const json = JSON.stringify(payload, (_k, v) => (typeof v === 'bigint' ? v.toString() : v));
+  return Buffer.from(json, 'utf8');
+}
+
 export async function createBackup(type: BackupType = BackupType.MANUAL): Promise<BackupResult> {
   const dir = backupDir();
-  await fs.mkdir(dir, { recursive: true });
-
-  const url = dbUrl();
-  if (!url) {
-    return { ok: false, status: 500, error: 'DATABASE_URL_UNPOOLED is not configured' };
-  }
-
   const timestamp = new Date()
     .toISOString()
     .replace(/[:.]/g, '-')
     .slice(0, 19);
   const prefix = type === BackupType.AUTO ? 'omsc-backup-auto' : 'omsc-backup';
-  const filename = `${prefix}-${timestamp}.dump`;
-  const filePath = fspath.join(dir, filename);
+
+  let filename = `${prefix}-${timestamp}.dump`;
+  let filePath = fspath.join(dir, filename);
 
   try {
-    await run(PG_DUMP, ['--format=custom', `--file=${filePath}`, `--dbname=${url}`]);
-    const data = await fs.readFile(filePath);
+    await fs.mkdir(dir, { recursive: true });
+
+    let data: Buffer;
+    let contentType = 'application/octet-stream';
+    const url = dbUrl();
+    const forceLogical = isServerlessEnv() || !url;
+
+    if (forceLogical) {
+      filename = `${prefix}-${timestamp}.json`;
+      filePath = fspath.join(dir, filename);
+      data = await exportLogicalSnapshot();
+      await fs.writeFile(filePath, data);
+      contentType = 'application/json';
+    } else {
+      try {
+        await run(PG_DUMP, ['--format=custom', `--file=${filePath}`, `--dbname=${url}`]);
+        data = await fs.readFile(filePath);
+      } catch (dumpErr) {
+        const dumpMsg = dumpErr instanceof Error ? dumpErr.message : String(dumpErr);
+        if (!dumpMsg.includes('ENOENT')) {
+          throw dumpErr;
+        }
+        // Fallback when pg_dump binary is absent in the runtime environment.
+        await fs.rm(filePath, { force: true });
+        filename = `${prefix}-${timestamp}.json`;
+        filePath = fspath.join(dir, filename);
+        data = await exportLogicalSnapshot();
+        await fs.writeFile(filePath, data);
+        contentType = 'application/json';
+      }
+    }
+
     const checksum = sha256(data);
 
     const storage = await resolveStorage();
     if (storage) {
-      await storage.upload(storageKey(filename), data, 'application/octet-stream');
+      await storage.upload(storageKey(filename), data, contentType);
     }
 
     const record = await prisma.backupRecord.create({
@@ -148,7 +255,7 @@ export async function createBackup(type: BackupType = BackupType.MANUAL): Promis
       data: { id: record.id, filename, checksum, fileSize: Number(record.fileSize), type: record.type, status: record.status, createdAt: record.createdAt },
     };
   } catch (error) {
-    await fs.rm(filePath, { force: true });
+    await fs.rm(filePath, { force: true }).catch(() => undefined);
     try {
       await prisma.backupRecord.create({
         data: {
@@ -464,6 +571,14 @@ export async function restoreBackup(id: string, dryRun: boolean): Promise<Backup
     return { ok: false, status: 400, error: 'Restore is disabled in test mode' };
   }
 
+  if (record.filename.endsWith('.json')) {
+    return {
+      ok: false,
+      status: 400,
+      error: 'Logical JSON snapshots cannot be restored directly via pg_restore; use a .dump archive or restore via database CLI',
+    };
+  }
+
   const url = dbUrl();
   if (!url) {
     return { ok: false, status: 500, error: 'DATABASE_URL_UNPOOLED is not configured' };
@@ -474,7 +589,11 @@ export async function restoreBackup(id: string, dryRun: boolean): Promise<Backup
     const { stderr } = await run(PG_RESTORE, args);
     return { ok: true, status: 200, message: 'Database restored from backup', data: { filename: record.filename, stderr: stderr.trim() } };
   } catch (error) {
-    console.error('Restore failed:', error instanceof Error ? error.message : error);
+    const message = error instanceof Error ? error.message : String(error);
+    console.error('Restore failed:', message);
+    if (message.includes('ENOENT')) {
+      return { ok: false, status: 503, error: 'pg_restore binary is not available in this environment' };
+    }
     return { ok: false, status: 500, error: 'Restore failed' };
   }
 }
