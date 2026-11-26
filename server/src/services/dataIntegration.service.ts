@@ -1,5 +1,5 @@
 import { prisma } from '../lib/prisma.js';
-import { UserRole, StudentStatus, Prisma } from '@prisma/client';
+import { UserRole, StudentStatus, Prisma, EnrollmentApprovalStatus } from '@prisma/client';
 import { RuleEngineService } from './ruleEngine.service.js';
 import { publishImportBatchToArchive } from './importArchive.service.js';
 import ExcelJS from 'exceljs';
@@ -697,8 +697,9 @@ export class DataIntegrationService {
               };
             }),
           });          {
-            // One enrollment row per student per imported term. This is the
-            // authoritative student list used by dashboards and analytics.
+            // One enrollment row per student per imported term. It starts as
+            // PENDING_ID_VALIDATION; SAS must validate the physical ID before
+            // the student becomes officially enrolled for the term.
             enrollmentRows.push(
               ...users.map((u) => {
                 const rec = newRecords.find((r) => r.schoolId === u.loginId)!;
@@ -712,24 +713,9 @@ export class DataIntegrationService {
             );
           }
 
-          // 4) Synchronize requirement rules and default org memberships for new students
-          await RuleEngineService.syncStudentRequirementsBatch(
-            users.map((u) => {
-              const rec = newRecords.find((r) => r.schoolId === u.loginId)!;
-              return { studentId: u.id, course: rec.course };
-            }),
-            term.id,
-            tx
-          );
-          await RuleEngineService.syncDefaultOrgMembershipsBatch(
-            users.map((u) => {
-              const rec = newRecords.find((r) => r.schoolId === u.loginId)!;
-              return { studentId: u.id, course: rec.course };
-            }),
-            term.id,
-            tx
-          );
-
+          // New students start PENDING_ID_VALIDATION. Requirements and default
+          // organizations are created only when SAS validates their physical ID
+          // for this term.
           created = users.length;
         }
 
@@ -755,18 +741,28 @@ export class DataIntegrationService {
             select: { id: true, loginId: true, profile: { select: { id: true, firstName: true, lastName: true, aliasList: true, course: true } } },
           });
 
-          // Re-importing a file must not silently re-enroll a student SAS has
-          // explicitly marked not enrolled for this term.
-          const excludedEnrollments = await tx.enrollmentRecord.findMany({
+          // Re-importing a file must not silently approve a pending student or
+          // re-enroll a student SAS explicitly marked not enrolled for this term.
+          const existingEnrollments = await tx.enrollmentRecord.findMany({
             where: {
               termId: term.id,
-              isEnrolled: false,
               studentId: { in: knownUsers.map((u) => u.id) },
             },
-            select: { studentId: true },
+            select: { studentId: true, approvalStatus: true },
           });
-          const excludedStudentIds = new Set(excludedEnrollments.map((row) => row.studentId));
-          const enrolledKnownUsers = knownUsers.filter((u) => !excludedStudentIds.has(u.id));
+          const excludedStudentIds = new Set(
+            existingEnrollments
+              .filter((row) => row.approvalStatus === EnrollmentApprovalStatus.NOT_ENROLLED)
+              .map((row) => row.studentId)
+          );
+          const approvedStudentIds = new Set(
+            existingEnrollments
+              .filter((row) => row.approvalStatus === EnrollmentApprovalStatus.APPROVED)
+              .map((row) => row.studentId)
+          );
+          const approvedKnownUsers = knownUsers.filter(
+            (u) => approvedStudentIds.has(u.id) && !excludedStudentIds.has(u.id)
+          );
 
           for (const u of knownUsers) {
             const rec = knownRecords.find((r) => r.schoolId === u.loginId)!;
@@ -851,7 +847,7 @@ export class DataIntegrationService {
           );
 
           await RuleEngineService.syncStudentRequirementsBatch(
-            enrolledKnownUsers.map((u) => {
+            approvedKnownUsers.map((u) => {
               const rec = knownRecords.find((r) => r.schoolId === u.loginId)!;
               return { studentId: u.id, course: rec.course };
             }),
@@ -859,7 +855,7 @@ export class DataIntegrationService {
             tx
           );
           await RuleEngineService.syncDefaultOrgMembershipsBatch(
-            enrolledKnownUsers.map((u) => {
+            approvedKnownUsers.map((u) => {
               const rec = knownRecords.find((r) => r.schoolId === u.loginId)!;
               return { studentId: u.id, course: rec.course };
             }),
@@ -881,6 +877,9 @@ export class DataIntegrationService {
                 course: row.course,
                 yearLevel: row.yearLevel,
                 section: row.section,
+                isEnrolled: false,
+                approvalStatus: EnrollmentApprovalStatus.PENDING_ID_VALIDATION,
+                statusReason: 'Pending physical ID validation at the SAS office.',
                 source: 'IMPORT',
                 decidedById: metadata.actorId ?? null,
                 decidedAt: new Date(),

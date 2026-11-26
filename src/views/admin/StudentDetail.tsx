@@ -128,6 +128,7 @@ const StudentDetail: React.FC = () => {
     const [enrollmentAction, setEnrollmentAction] = useState(true);
     const [enrollmentReason, setEnrollmentReason] = useState("");
     const [savingEnrollment, setSavingEnrollment] = useState(false);
+    const [validatingSemesterId, setValidatingSemesterId] = useState(false);
     // Canonical clearance values from the API; used for every displayed metric.
     const [clearance, setClearance] = useState<{
         progress: number;
@@ -243,6 +244,26 @@ const StudentDetail: React.FC = () => {
         setShowEnrollmentModal(true);
     };
 
+    const handleValidateSemesterId = async () => {
+        if (!selectedTermId || !student?.id) return;
+        setValidatingSemesterId(true);
+        try {
+            await api.terms.validateSemesterId(selectedTermId, student.id);
+            toast.success(
+                "Semester ID Validated",
+                "The student is now approved for this semester. Clearance requirements are ready."
+            );
+            setRefreshKey((key) => key + 1);
+        } catch (err) {
+            toast.error(
+                "Validation Failed",
+                err instanceof Error ? err.message : "Could not validate the student ID for this semester."
+            );
+        } finally {
+            setValidatingSemesterId(false);
+        }
+    };
+
     const handleSaveEnrollment = async () => {
         if (!selectedTermId || !student?.id) return;
         const reason = enrollmentReason.trim();
@@ -257,8 +278,8 @@ const StudentDetail: React.FC = () => {
                 reason,
             });
             toast.success(
-                enrollmentAction ? "Student Enrolled" : "Enrollment Removed",
-                enrollmentAction ? "The student can now see this semester's clearance requirements." : "The student is excluded from this semester's clearance lists."
+                enrollmentAction ? "Student Enrolled & ID Validated" : "Enrollment Removed",
+                enrollmentAction ? "The student is approved for this semester and can now see its clearance requirements." : "The student is excluded from this semester's clearance lists."
             );
             setShowEnrollmentModal(false);
             setRefreshKey((key) => key + 1);
@@ -304,6 +325,10 @@ const StudentDetail: React.FC = () => {
     };
 
     const overallClearance = clearance?.isFullyCleared ? 'CLEARED' : 'PENDING';
+    const semesterApprovalStatus = enrollmentState?.approvalStatus ?? null;
+    const isSemesterApproved = semesterApprovalStatus === 'APPROVED';
+    const isSemesterIdPending = semesterApprovalStatus === 'PENDING_ID_VALIDATION';
+    const hasSemesterRecord = semesterApprovalStatus !== null;
     const isFullyCleared = clearance?.isFullyCleared ?? false;
     const clearedCount = clearance?.cleared ?? 0;
     const totalCount = clearance?.total ?? 0;
@@ -621,36 +646,51 @@ const StudentDetail: React.FC = () => {
                 {/* Semester Enrollment Banner */}
                 {selectedTermId && enrollmentState ? (
                     <div className={`p-6 md:p-8 rounded-4xl border flex flex-col md:flex-row items-start md:items-center justify-between gap-6 shadow-sm ${
-                        enrollmentState.isEnrolled
+                        isSemesterApproved
                             ? 'bg-green-50/80 dark:bg-green-950/20 border-green-200 dark:border-green-900/40'
                             : 'bg-amber-50/90 dark:bg-amber-950/30 border-amber-300 dark:border-amber-800/60'
                     }`}>
                         <div className="flex items-start gap-4">
                             <div className={`p-3.5 rounded-2xl shrink-0 mt-0.5 ${
-                                enrollmentState.isEnrolled
+                                isSemesterApproved
                                     ? 'bg-green-100 dark:bg-green-900/50 text-green-600 dark:text-green-400'
                                     : 'bg-amber-100 dark:bg-amber-900/50 text-amber-600 dark:text-amber-400'
                             }`}>
-                                {enrollmentState.isEnrolled ? <CheckCircle2 size={26} /> : <AlertCircle size={26} />}
+                                {isSemesterApproved ? <CheckCircle2 size={26} /> : isSemesterIdPending ? <IdCard size={26} /> : <AlertCircle size={26} />}
                             </div>
                             <div className="space-y-1 text-left">
                                 <p className="text-[10px] font-black uppercase tracking-[0.2em] text-gray-500 dark:text-gray-400">
                                     Semester Enrollment
                                 </p>
                                 <h4 className="text-xl font-black uppercase tracking-tight text-gray-900 dark:text-gray-100">
-                                    {enrollmentState.isEnrolled ? 'Enrolled for this semester' : 'Not enrolled for this semester'}
+                                    {isSemesterApproved
+                                        ? 'Approved for this semester'
+                                        : isSemesterIdPending
+                                            ? 'Pending ID validation'
+                                            : hasSemesterRecord
+                                                ? 'Not enrolled for this semester'
+                                                : 'No semester enrollment record'}
                                 </h4>
                                 <p className="text-xs font-medium text-gray-600 dark:text-gray-400 leading-relaxed max-w-2xl">
-                                    {enrollmentState.isEnrolled
-                                        ? 'This student receives the selected term\'s clearance requirements and appears in official counts.'
-                                        : 'This student is excluded from the selected term\'s clearance list and official counts. Re-importing the file will not re-enroll them automatically.'}
+                                    {isSemesterApproved
+                                        ? 'This student\'s physical ID was validated for the selected term. They receive clearance requirements and appear in official counts.'
+                                        : isSemesterIdPending
+                                            ? 'This student is on the semester list but is not officially approved yet. Validate their physical student ID at the SAS office to create clearance requirements and include them in official counts.'
+                                            : hasSemesterRecord
+                                                ? 'This student is excluded from the selected term\'s clearance list and official counts. Re-importing the file will not re-enroll them automatically.'
+                                                : 'Import the official enrollment list or enroll this student for the selected term first.'}
                                 </p>
-                                {enrollmentState.statusReason ? (
+                                {isSemesterApproved && enrollmentState.idValidatedAt ? (
+                                    <p className="text-[10px] font-bold text-gray-500 dark:text-gray-400 uppercase tracking-widest">
+                                        ID validated {new Date(enrollmentState.idValidatedAt).toLocaleDateString('en-PH', { year: 'numeric', month: 'long', day: 'numeric' })}
+                                    </p>
+                                ) : null}
+                                {!isSemesterApproved && enrollmentState.statusReason ? (
                                     <p className="text-xs font-bold text-gray-700 dark:text-gray-300">
                                         Reason: {enrollmentState.statusReason}
                                     </p>
                                 ) : null}
-                                {enrollmentState.decidedAt ? (
+                                {!isSemesterIdPending && enrollmentState.decidedAt ? (
                                     <p className="text-[10px] font-bold text-gray-400 dark:text-gray-500 uppercase tracking-widest">
                                         Decision recorded {new Date(enrollmentState.decidedAt).toLocaleDateString('en-PH', { year: 'numeric', month: 'long', day: 'numeric' })}
                                     </p>
@@ -659,14 +699,29 @@ const StudentDetail: React.FC = () => {
                         </div>
                         <button
                             type="button"
-                            onClick={() => openEnrollmentModal(!enrollmentState.isEnrolled)}
-                            className={`shrink-0 w-full md:w-auto px-7 py-4 rounded-2xl text-white text-xs font-black uppercase tracking-widest shadow-xl transition-all cursor-pointer ${
-                                enrollmentState.isEnrolled
+                            onClick={() => {
+                                if (isSemesterApproved) {
+                                    openEnrollmentModal(false);
+                                } else if (isSemesterIdPending) {
+                                    void handleValidateSemesterId();
+                                } else {
+                                    openEnrollmentModal(true);
+                                }
+                            }}
+                            disabled={validatingSemesterId}
+                            className={`shrink-0 w-full md:w-auto px-7 py-4 rounded-2xl text-white text-xs font-black uppercase tracking-widest shadow-xl transition-all cursor-pointer disabled:opacity-50 ${
+                                isSemesterApproved
                                     ? 'bg-amber-600 hover:bg-amber-700 shadow-amber-600/20'
                                     : 'bg-green-600 hover:bg-green-700 shadow-green-600/20'
                             }`}
                         >
-                            {enrollmentState.isEnrolled ? 'Mark Not Enrolled' : 'Enroll for This Semester'}
+                            {validatingSemesterId
+                                ? 'Validating ID...'
+                                : isSemesterApproved
+                                    ? 'Mark Not Enrolled'
+                                    : isSemesterIdPending
+                                        ? 'Validate ID for This Semester'
+                                        : 'Enroll for This Semester'}
                         </button>
                     </div>
                 ) : null}
@@ -1109,7 +1164,7 @@ const StudentDetail: React.FC = () => {
                             : 'bg-amber-50 dark:bg-amber-950/20 border-amber-200 dark:border-amber-900/40 text-amber-800 dark:text-amber-300'
                     }`}>
                         {enrollmentAction
-                            ? 'Clearance requirements and default organization memberships will be created for this semester. The student will be notified.'
+                            ? 'This records the semester ID validation, approves the student for this semester, and creates their clearance requirements and default organization memberships. The student will be notified.'
                             : 'Existing records are kept, but the student will be removed from this semester\'s clearance list and official counts. The student will be notified.'}
                     </div>
                     <div className="space-y-2">

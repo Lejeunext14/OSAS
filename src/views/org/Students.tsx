@@ -8,6 +8,8 @@ import AddOrgMemberModal from "../../components/org/AddOrgMemberModal";
 import BulkRequirementChecklistModal from "../../components/org/BulkRequirementChecklistModal";
 import RequirementBreakdownModal from "../../components/shared/RequirementBreakdownModal";
 
+const STAGES = ["Complete", "Missing Requirements", "For Review"] as const;
+
 const complianceClass: Record<string, string> = {
 	"Complete": "bg-green-50 text-green-700 ring-green-600/20 dark:bg-green-900/20 dark:text-green-400 dark:ring-green-500/20",
 	"Missing Requirements": "bg-red-50 text-red-700 ring-red-600/20 dark:bg-red-900/20 dark:text-red-400 dark:ring-red-500/20",
@@ -26,11 +28,7 @@ const Students: React.FC = () => {
 	const navigate = useNavigate();
 	const { user: currentUser } = useAuth();
 	const [searchTerm, setSearchTerm] = useState("");
-	const [selectedStages, setSelectedStages] = useState<string[]>([
-		"Complete",
-		"Missing Requirements",
-		"For Review",
-	]);
+	const [selectedStages, setSelectedStages] = useState<string[]>([...STAGES]);
 	const [showAddModal, setShowAddModal] = useState(false);
 	const [showBulkModal, setShowBulkModal] = useState(false);
 	const [breakdownStudent, setBreakdownStudent] = useState<StudentListItem | null>(null);
@@ -121,10 +119,10 @@ const Students: React.FC = () => {
 	}, [members, searchTerm, selectedStages]);
 
 	const toggleStage = (stage: string) => {
+		// The stages are mutually exclusive. Start with all visible; clicking one
+		// isolates it, and clicking the isolated stage again restores all.
 		setSelectedStages((current) =>
-			current.includes(stage)
-				? current.filter((selected) => selected !== stage)
-				: [...current, stage],
+			current.length === 1 && current[0] === stage ? [...STAGES] : [stage]
 		);
 	};
 
@@ -231,10 +229,11 @@ const Students: React.FC = () => {
 						</div>
 
 						<div className="flex gap-2">
-							{["Complete", "Missing Requirements", "For Review"].map((stage) => (
+							{STAGES.map((stage) => (
 								<button
 									key={stage}
 									onClick={() => toggleStage(stage)}
+									aria-pressed={selectedStages.includes(stage)}
 									className={`px-4 py-2 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all duration-200 border ${
 										selectedStages.includes(stage)
 											? "bg-primary-900 dark:bg-primary-400 text-white dark:text-black border-primary-900 dark:border-primary-400 shadow-md shadow-primary-900/10"

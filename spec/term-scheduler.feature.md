@@ -111,15 +111,19 @@ When the server starts
 Then the active term remains "2025-2026" FIRST_SEMESTER
 ```
 
-### Scenario: startup advances and provisions student requirements
+### Scenario: startup advances and provisions requirements only for enrolled students
 
 ```gherkin
 Given active term "2025-2026" FIRST_SEMESTER has ended
 And successor "2025-2026" SECOND_SEMESTER exists but has no student requirements
 And student 903111222 has an ACTIVE profile
+  and an EnrollmentRecord for the successor with isEnrolled = true
+And student 903111333 has an ACTIVE profile
+  but no EnrollmentRecord for the successor
 When the server starts (auto-advance runs)
 Then a PENDING StudentRequirement row exists for student 903111222
   for every requirementDefinition in the new active term
+And no StudentRequirement row exists for student 903111333
 ```
 
 ### Scenario: admin can activate any existing term (existing behavior preserved)
@@ -170,5 +174,5 @@ Each Gherkin `Scenario` maps to a vitest suite in `server/src/__tests__/term-sch
 | generate full year | `generateFullYear creates all 3 terms, idempotent` + `POST /terms/generate-year (admin, creates 3)` |
 | startup advances ended term | `autoAdvanceActiveTerm advances when active term ended` |
 | startup does not advance ongoing | `autoAdvanceActiveTerm leaves ongoing term active` |
-| startup provisions requirements | `autoAdvanceActiveTerm provisions student requirements on advance` |
+| startup provisions requirements only for enrolled students | `autoAdvanceActiveTerm provisions requirements only for students officially enrolled in the successor term` |
 | existing activation preserved | `PATCH /terms/:id/activate still works` |

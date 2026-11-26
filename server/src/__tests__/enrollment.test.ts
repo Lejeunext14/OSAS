@@ -78,7 +78,7 @@ afterAll(async () => {
   await prisma.auditLog.deleteMany({
     where: {
       OR: [
-        { action: { in: ['ENROLLMENT_LATE_ADDED', 'ENROLLMENT_MARKED_NOT_ENROLLED'] } },
+        { action: { in: ['ENROLLMENT_LATE_ADDED', 'ENROLLMENT_MARKED_NOT_ENROLLED', 'SEMESTER_ID_BULK_VALIDATED', 'SEMESTER_CARRY_OVER'] } },
         { action: 'DATA_IMPORT_BATCH', payloadDelta: { path: ['fileName'], equals: 'enrollment_reenroll.csv' } },
       ],
     },
@@ -237,5 +237,289 @@ describe('Semester enrollment workflow', () => {
       where: { studentId_termId: { studentId: testStudentId, termId: testTermId } },
     });
     expect(enrollment?.isEnrolled).toBe(false);
+  });
+
+  it('lists pending semester IDs and bulk-validates them', async () => {
+    const loginId = 'ENROLL-BULK-001';
+    await prisma.user.deleteMany({ where: { loginId } });
+    const student = await prisma.user.create({
+      data: {
+        loginId,
+        passwordHash: 'password123',
+        role: 'STUDENT',
+        isActive: true,
+        profile: {
+          create: {
+            schoolId: loginId,
+            firstName: 'Bulk',
+            lastName: 'Validator',
+            course: 'BSIT',
+            department: 'General Academic',
+            yearLevel: '1st Year',
+            section: 'A',
+            campus: 'San Jose',
+            status: 'ACTIVE',
+          },
+        },
+      },
+    });
+
+    try {
+      await prisma.enrollmentRecord.create({
+        data: {
+          studentId: student.id,
+          termId: testTermId,
+          course: 'BSIT',
+          yearLevel: '1st Year',
+          section: 'A',
+          isEnrolled: false,
+          approvalStatus: 'PENDING_ID_VALIDATION',
+          source: 'IMPORT',
+        },
+      });
+
+      const pending = await request(app)
+        .get(`/api/v1/terms/${testTermId}/enrollments/pending-id`)
+        .set('Authorization', `Bearer ${adminToken}`);
+      expect(pending.status).toBe(200);
+      expect(pending.body.students.some((row: { studentId: string }) => row.studentId === student.id)).toBe(true);
+
+      const summary = await request(app)
+        .get(`/api/v1/reports/summary?termId=${testTermId}`)
+        .set('Authorization', `Bearer ${adminToken}`);
+      expect(summary.status).toBe(200);
+      expect(summary.body.pendingIdValidationCount).toBe(1);
+      // A pending ID is not an officially enrolled student yet.
+      expect(summary.body.totalStudents).toBe(0);
+
+      const bulk = await request(app)
+        .post(`/api/v1/terms/${testTermId}/enrollments/validate-id`)
+        .set('Authorization', `Bearer ${adminToken}`)
+        .send({ studentIds: [student.id] });
+      expect(bulk.status).toBe(200);
+      expect(bulk.body.approvedCount).toBe(1);
+
+      const enrollment = await prisma.enrollmentRecord.findUnique({
+        where: { studentId_termId: { studentId: student.id, termId: testTermId } },
+      });
+      expect(enrollment?.approvalStatus).toBe('APPROVED');
+      expect(enrollment?.isEnrolled).toBe(true);
+      expect(enrollment?.idValidatedAt).not.toBeNull();
+      expect(await prisma.studentRequirement.count({
+        where: { studentId: student.id, termId: testTermId },
+      })).toBeGreaterThan(0);
+
+      const after = await request(app)
+        .get(`/api/v1/reports/summary?termId=${testTermId}`)
+        .set('Authorization', `Bearer ${adminToken}`);
+      expect(after.body.pendingIdValidationCount).toBe(0);
+      expect(after.body.totalStudents).toBe(1);
+    } finally {
+      await prisma.user.delete({ where: { id: student.id } });
+    }
+  });
+
+  it('excludes unverified accounts from official student totals', async () => {
+    const loginId = 'ENROLL-INACTIVE-001';
+    await prisma.user.deleteMany({ where: { loginId } });
+
+    const unverified = await prisma.user.create({
+      data: {
+        loginId,
+        passwordHash: 'password123',
+        role: 'STUDENT',
+        isActive: false,
+        profile: {
+          create: {
+            schoolId: loginId,
+            firstName: 'Unverified',
+            lastName: 'Account',
+            course: 'BSIT',
+            department: 'General Academic',
+            yearLevel: '1st Year',
+            section: 'A',
+            campus: 'Mamburao',
+            status: 'ACTIVE',
+          },
+        },
+      },
+    });
+
+    try {
+      await prisma.enrollmentRecord.create({
+        data: {
+          studentId: unverified.id,
+          termId: testTermId,
+          course: 'BSIT',
+          yearLevel: '1st Year',
+          section: 'A',
+          isEnrolled: true,
+          approvalStatus: 'APPROVED',
+          source: 'IMPORT',
+        },
+      });
+
+      const summary = await request(app)
+        .get(`/api/v1/reports/summary?termId=${testTermId}`)
+        .set('Authorization', `Bearer ${adminToken}`);
+      expect(summary.status).toBe(200);
+      expect(summary.body.totalStudents).toBe(0);
+    } finally {
+      await prisma.user.delete({ where: { id: unverified.id } });
+    }
+  });
+
+  it('excludes alumni from the not-enrolled management list', async () => {
+    const activeLogin = 'ENROLL-NOREC-001';
+    const alumniLogin = 'ENROLL-ALUM-001';
+    await prisma.user.deleteMany({ where: { loginId: { in: [activeLogin, alumniLogin] } } });
+
+    const [activeStudent, alumni] = await Promise.all([
+      prisma.user.create({
+        data: {
+          loginId: activeLogin,
+          passwordHash: 'password123',
+          role: 'STUDENT',
+          isActive: true,
+          profile: {
+            create: {
+              schoolId: activeLogin,
+              firstName: 'No',
+              lastName: 'Record',
+              course: 'BSIT',
+              department: 'General Academic',
+              yearLevel: '1st Year',
+              section: 'A',
+              campus: 'Mamburao',
+              status: 'ACTIVE',
+            },
+          },
+        },
+      }),
+      prisma.user.create({
+        data: {
+          loginId: alumniLogin,
+          passwordHash: 'password123',
+          role: 'STUDENT',
+          isActive: true,
+          profile: {
+            create: {
+              schoolId: alumniLogin,
+              firstName: 'Earlier',
+              lastName: 'Graduate',
+              course: 'BSIT',
+              department: 'General Academic',
+              yearLevel: '4th Year',
+              section: 'A',
+              campus: 'Mamburao',
+              status: 'GRADUATED',
+            },
+          },
+        },
+      }),
+    ]);
+
+    try {
+      const list = await request(app)
+        .get(`/api/v1/students?termId=${testTermId}&includeNotEnrolled=true`)
+        .set('Authorization', `Bearer ${adminToken}`);
+      expect(list.status).toBe(200);
+      const ids = list.body.map((row: { id: string }) => row.id);
+      expect(ids).toContain(activeStudent.id);
+      expect(ids).not.toContain(alumni.id);
+    } finally {
+      await prisma.user.deleteMany({
+        where: { loginId: { in: [activeLogin, alumniLogin] } },
+      });
+    }
+  });
+
+  it('carries over last semester students as pending, then validates them', async () => {
+    const loginId = 'ENROLL-CARRY-001';
+    await prisma.user.deleteMany({ where: { loginId } });
+    await prisma.academicTerm.deleteMany({
+      where: { academicYear: TEST_YEAR, term: 'SECOND_SEMESTER' },
+    });
+
+    const previousTerm = await prisma.academicTerm.create({
+      data: {
+        academicYear: TEST_YEAR,
+        term: 'SECOND_SEMESTER',
+        startDate: new Date('2098-01-05'),
+        endDate: new Date('2098-04-30'),
+      },
+    });
+
+    const student = await prisma.user.create({
+      data: {
+        loginId,
+        passwordHash: 'password123',
+        role: 'STUDENT',
+        isActive: true,
+        profile: {
+          create: {
+            schoolId: loginId,
+            firstName: 'Carry',
+            lastName: 'Over',
+            course: 'BSIT',
+            department: 'General Academic',
+            yearLevel: '1st Year',
+            section: 'A',
+            campus: 'Mamburao',
+            status: 'ACTIVE',
+          },
+        },
+      },
+    });
+
+    try {
+      await prisma.enrollmentRecord.create({
+        data: {
+          studentId: student.id,
+          termId: previousTerm.id,
+          course: 'BSIT',
+          yearLevel: '1st Year',
+          section: 'A',
+          isEnrolled: true,
+          approvalStatus: 'APPROVED',
+          source: 'IMPORT',
+        },
+      });
+
+      const carry = await request(app)
+        .post(`/api/v1/terms/${testTermId}/enrollments/carry-over`)
+        .set('Authorization', `Bearer ${adminToken}`);
+      expect(carry.status).toBe(200);
+      expect(carry.body.previousTermId).toBe(previousTerm.id);
+      expect(carry.body.createdCount).toBe(1);
+
+      const pendingRecord = await prisma.enrollmentRecord.findUnique({
+        where: { studentId_termId: { studentId: student.id, termId: testTermId } },
+      });
+      expect(pendingRecord?.approvalStatus).toBe('PENDING_ID_VALIDATION');
+      expect(pendingRecord?.isEnrolled).toBe(false);
+      expect(pendingRecord?.source).toBe('SEMESTER_CARRY_OVER');
+      expect(await prisma.studentRequirement.count({
+        where: { studentId: student.id, termId: testTermId },
+      })).toBe(0);
+
+      const pending = await request(app)
+        .get(`/api/v1/terms/${testTermId}/enrollments/pending-id`)
+        .set('Authorization', `Bearer ${adminToken}`);
+      expect(pending.status).toBe(200);
+      expect(pending.body.students.some((row: { studentId: string }) => row.studentId === student.id)).toBe(true);
+
+      const validation = await request(app)
+        .post(`/api/v1/terms/${testTermId}/enrollments/${student.id}/validate-id`)
+        .set('Authorization', `Bearer ${adminToken}`);
+      expect(validation.status).toBe(200);
+      expect(validation.body.approvalStatus).toBe('APPROVED');
+      expect(await prisma.studentRequirement.count({
+        where: { studentId: student.id, termId: testTermId },
+      })).toBeGreaterThan(0);
+    } finally {
+      await prisma.user.delete({ where: { id: student.id } });
+      await prisma.academicTerm.delete({ where: { id: previousTerm.id } });
+    }
   });
 });

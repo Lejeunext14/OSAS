@@ -212,25 +212,52 @@ describe('Term scheduler — autoAdvanceActiveTerm', () => {
     }
   });
 
-  it('provisions student requirements for active students on advance', async () => {
+  it('provisions requirements only for students officially enrolled in the successor term', async () => {
     const { next } = await setupIsolatedActivePair();
     try {
-      // grab an ACTIVE student
-      const student = await prisma.user.findFirst({
-        where: { role: 'STUDENT', isActive: true, profile: { status: 'ACTIVE' } },
+      const students = await prisma.user.findMany({
+        where: {
+          role: 'STUDENT',
+          isActive: true,
+          profile: { status: 'ACTIVE', course: { not: null } },
+        },
+        include: { profile: true },
+        orderBy: { loginId: 'asc' },
+        take: 2,
       });
-      expect(student).not.toBeNull();
+      expect(students.length).toBeGreaterThanOrEqual(2);
+      const [enrolled, notEnrolled] = students;
+
+      await prisma.enrollmentRecord.create({
+        data: {
+          studentId: enrolled.id,
+          termId: next.id,
+          course: enrolled.profile!.course!,
+          yearLevel: enrolled.profile?.yearLevel || '1st Year',
+          section: enrolled.profile?.section || 'A',
+          isEnrolled: true,
+          approvalStatus: 'APPROVED',
+          idValidatedAt: new Date(),
+          source: 'LATE_ENROLLMENT',
+        },
+      });
 
       const result = await autoAdvanceActiveTerm();
       expect(result.advanced).toBe(true);
 
-      const rows = await prisma.studentRequirement.findMany({
-        where: { studentId: student!.id, termId: next.id },
+      const enrolledRows = await prisma.studentRequirement.findMany({
+        where: { studentId: enrolled.id, termId: next.id },
       });
-      expect(rows.length).toBeGreaterThan(0);
-      expect(rows.every((r) => r.status === ReqStatus.PENDING)).toBe(true);
+      expect(enrolledRows.length).toBeGreaterThan(0);
+      expect(enrolledRows.every((r) => r.status === ReqStatus.PENDING)).toBe(true);
+
+      const notEnrolledRows = await prisma.studentRequirement.findMany({
+        where: { studentId: notEnrolled.id, termId: next.id },
+      });
+      expect(notEnrolledRows).toHaveLength(0);
     } finally {
       await prisma.studentRequirement.deleteMany({ where: { termId: next.id } });
+      await prisma.enrollmentRecord.deleteMany({ where: { termId: next.id } });
       await prisma.academicTerm.deleteMany({ where: { academicYear: '1999-2000' } });
       await deactivateAllAndRestoreOriginal();
     }

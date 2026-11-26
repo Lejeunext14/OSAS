@@ -75,7 +75,7 @@ afterAll(async () => {
   await prisma.auditLog.deleteMany({
     where: {
       action: {
-        in: ['STUDENT_MANUAL_ENROLLMENT', 'STUDENT_PROFILE_UPDATE', 'REQUIREMENT_STATUS_UPDATE', 'REQUIREMENTS_BULK_VERIFY', 'BULK_CLEARANCE_SIGN_OFF', 'MEMBER_ADD', 'REQUIREMENT_DELETE'],
+        in: ['STUDENT_MANUAL_ENROLLMENT', 'SEMESTER_ID_VALIDATED', 'STUDENT_PROFILE_UPDATE', 'REQUIREMENT_STATUS_UPDATE', 'REQUIREMENTS_BULK_VERIFY', 'BULK_CLEARANCE_SIGN_OFF', 'MEMBER_ADD', 'REQUIREMENT_DELETE'],
       },
       OR: [
         { payloadDelta: { path: ['schoolId'], equals: ENROLLED_ID } },
@@ -446,10 +446,29 @@ describe('Students API', () => {
     const user = await prisma.user.findUnique({ where: { loginId: ENROLLED_ID } });
     expect(user?.role).toBe('STUDENT');
     expect(user?.passwordHash).toBe('Enrollee#2026');
+    // Manual enrollment creates a pending semester record. Requirements and
+    // default organizations wait for the physical ID validation step.
+    const enrollment = await prisma.enrollmentRecord.findFirst({
+      where: { studentId: user!.id, term: { isActive: true } },
+    });
+    expect(enrollment).toBeTruthy();
+    expect(enrollment?.isEnrolled).toBe(false);
+    expect(enrollment?.approvalStatus).toBe('PENDING_ID_VALIDATION');
+    expect(enrollment?.source).toBe('MANUAL');
+    expect(await prisma.studentRequirement.count({ where: { studentId: user!.id } })).toBe(0);
+    expect(await prisma.orgMembership.count({ where: { userId: user!.id } })).toBe(0);
+
+    const term = await prisma.academicTerm.findFirst({ where: { isActive: true } });
+    const validated = await request(app)
+      .post(`/api/v1/terms/${term!.id}/enrollments/${user!.id}/validate-id`)
+      .set('Authorization', `Bearer ${adminToken}`);
+    expect(validated.status).toBe(200);
+    expect(validated.body.approvalStatus).toBe('APPROVED');
+
     const reqCount = await prisma.studentRequirement.count({ where: { studentId: user!.id } });
     expect(reqCount).toBe(12); // 10 admin + req_padc + req_it_club
 
-    // Auto-enrolled into SSG and PADC (default orgs for BSIT)
+    // Validated students are added to SSG and PADC (default orgs for BSIT)
     const memberships = await prisma.orgMembership.findMany({
       where: { userId: user!.id },
       include: { organization: { select: { orgCode: true } } },

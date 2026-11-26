@@ -185,7 +185,8 @@ const StudentDashboard: React.FC = () => {
 
     // Clearance is requirements-only and server-derived — no mock payments gate it.
     const overallClearance = clearance?.isFullyCleared ? 'CLEARED' : 'PENDING';
-    const isNotEnrolled = !!selectedTermId && enrollment?.isEnrolled === false;
+    const isIdValidationPending = !!selectedTermId && enrollment?.approvalStatus === 'PENDING_ID_VALIDATION';
+    const isNotEnrolled = !!selectedTermId && enrollment?.isEnrolled === false && !isIdValidationPending;
     const clearedReqsCount = clearance?.cleared ?? 0;
     const totalReqsCount = clearance?.total ?? 0;
     const progressPct = clearance?.progress ?? 0;
@@ -232,6 +233,27 @@ const StudentDashboard: React.FC = () => {
                 </Alert>
             )}
 
+            {isIdValidationPending ? (
+                <div className="rounded-4xl border border-amber-300 dark:border-amber-800/60 bg-amber-50 dark:bg-amber-950/30 p-8 md:p-10 text-left shadow-sm">
+                    <div className="flex flex-col md:flex-row items-start md:items-center gap-5">
+                        <div className="p-4 rounded-2xl bg-amber-100 dark:bg-amber-900/50 text-amber-600 dark:text-amber-400 shrink-0">
+                            <IdCard size={28} />
+                        </div>
+                        <div className="space-y-1">
+                            <p className="text-[10px] font-black uppercase tracking-[0.2em] text-amber-600 dark:text-amber-400">
+                                Semester ID Validation
+                            </p>
+                            <h3 className="text-2xl font-black uppercase tracking-tight text-amber-950 dark:text-amber-100">
+                                ID validation required for this semester
+                            </h3>
+                            <p className="text-sm font-medium text-amber-800 dark:text-amber-300 leading-relaxed">
+                                Visit the SAS office and present your physical student ID for validation for {activeTermLabel}. Your clearance requirements will appear after SAS approves you for this semester.
+                            </p>
+                        </div>
+                    </div>
+                </div>
+            ) : null}
+
             {isNotEnrolled ? (
                 <div className="rounded-4xl border border-amber-300 dark:border-amber-800/60 bg-amber-50 dark:bg-amber-950/30 p-8 md:p-10 text-left shadow-sm">
                     <div className="flex flex-col md:flex-row items-start md:items-center gap-5">
@@ -275,8 +297,12 @@ const StudentDashboard: React.FC = () => {
                                 {profile?.firstName} <br/> {profile?.lastName}
                             </h2>
                             <div className="flex flex-wrap items-center justify-center md:justify-start gap-3 pt-4">
-                                <Badge color={isNotEnrolled ? 'warning' : overallClearance === 'CLEARED' ? 'success' : 'warning'} className="rounded-full px-5 py-2 text-[11px] font-black uppercase tracking-widest border border-current">
-                                    {isNotEnrolled ? 'Not Enrolled' : `Overall: ${overallClearance === 'CLEARED' ? 'For Signing of Clearance' : 'Pending Obligations'}`}
+                                <Badge color={isNotEnrolled || isIdValidationPending ? 'warning' : overallClearance === 'CLEARED' ? 'success' : 'warning'} className="rounded-full px-5 py-2 text-[11px] font-black uppercase tracking-widest border border-current">
+                                    {isIdValidationPending
+                                        ? 'Pending ID Validation'
+                                        : isNotEnrolled
+                                            ? 'Not Enrolled'
+                                            : `Overall: ${overallClearance === 'CLEARED' ? 'For Signing of Clearance' : 'Pending Obligations'}`}
                                 </Badge>
                                 <span className="h-1 w-1 rounded-full bg-gray-300 dark:bg-gray-600" />
                                 <span className="text-sm font-bold text-gray-400 dark:text-gray-500 uppercase tracking-widest">

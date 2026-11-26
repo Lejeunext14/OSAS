@@ -1,6 +1,6 @@
 import { prisma } from '../lib/prisma.js';
 import { RuleEngineService } from './ruleEngine.service.js';
-import { SemesterTerm } from '@prisma/client';
+import { EnrollmentApprovalStatus, SemesterTerm, UserRole } from '@prisma/client';
 
 /**
  * Philippine OMS academic calendar (typical ranges). Configurable per term
@@ -111,25 +111,33 @@ export async function autoAdvanceActiveTerm(): Promise<AdvanceResult> {
     }),
   ]);
 
-  const activeStudents = await prisma.user.findMany({
-    where: { role: 'STUDENT', isActive: true, profile: { status: 'ACTIVE' } },
-    select: { id: true, profile: { select: { course: true } } },
+  // Only officially enrolled students receive the new term's requirement
+  // matrix. An active account is not the same as enrollment; students without
+  // an enrollment decision must wait for an import or an admin late-enroll.
+  const enrollments = await prisma.enrollmentRecord.findMany({
+    where: {
+      termId: successor.id,
+      isEnrolled: true,
+      approvalStatus: EnrollmentApprovalStatus.APPROVED,
+      student: { isActive: true, role: UserRole.STUDENT },
+    },
+    select: { studentId: true, course: true },
   });
-  const rows = activeStudents
-    .map((s) => ({
-      studentId: s.id,
-      course: s.profile?.course || '',
-    }))
-    .filter((s) => s.course);
+  const rows = enrollments
+    .map((e) => ({ studentId: e.studentId, course: e.course || '' }))
+    .filter((e) => e.course);
   if (rows.length > 0) {
     await RuleEngineService.syncStudentRequirementsBatch(rows, successor.id);
   }
 
-  // Provision org custom requirements for existing memberships in the new term
-  const memberships = await prisma.orgMembership.findMany({
-    where: { status: 'ACTIVE' },
-    select: { userId: true, orgId: true },
-  });
+  // Provision org custom requirements for enrolled students only.
+  const enrolledStudentIds = rows.map((row) => row.studentId);
+  const memberships = enrolledStudentIds.length === 0
+    ? []
+    : await prisma.orgMembership.findMany({
+        where: { status: 'ACTIVE', userId: { in: enrolledStudentIds } },
+        select: { userId: true, orgId: true },
+      });
   if (memberships.length > 0) {
     const orgIds = Array.from(new Set(memberships.map((m) => m.orgId)));
     const orgCustomDefs = await prisma.requirementDefinition.findMany({

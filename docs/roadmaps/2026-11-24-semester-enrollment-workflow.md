@@ -103,11 +103,23 @@ An active account means the student can sign in. It does **not** mean the studen
 
 Term activation must not generate requirements for every active student.
 
+### 2a. Semester ID validation (added 2026-11-26)
+
+Semester ID validation is separate from one-time account activation. For every new term:
+
+1. The official enrollment import creates an `EnrollmentRecord` with `approvalStatus = PENDING_ID_VALIDATION` and `isEnrolled = false`.
+2. The student visits the SAS office and presents their physical student ID.
+3. SAS validates the ID for that specific term. Only then does the record become `APPROVED`, `isEnrolled = true`, and receive clearance requirements and default organization memberships.
+4. Pending and not-enrolled students are excluded from official counts, clearance lists, and requirement submissions.
+
+This is implemented as `POST /api/v1/terms/:id/enrollments/:studentId/validate-id`. Manually added students also start pending; SAS can validate them from the same Student Detail banner.
+
 ### 3. Student portal
 
 The student dashboard should show an explicit state for the selected term:
 
-- **Enrolled** — show clearance requirements and allow submissions.
+- **Enrolled / approved** — show clearance requirements and allow submissions.
+- **Pending semester ID validation** — instruct the student to present their physical ID at the SAS office.
 - **Not enrolled** — explain why and instruct the student to contact SAS.
 - **Pending review** — show that enrollment is being processed.
 - **On leave / dropped / graduated** — show the status and read-only information.
@@ -144,14 +156,23 @@ Define separately whether PENDING requirements should be removed or retained as 
 Add nullable fields to `EnrollmentRecord` so existing rows remain valid:
 
 ```prisma
+enum EnrollmentApprovalStatus {
+  PENDING_ID_VALIDATION
+  APPROVED
+  NOT_ENROLLED
+}
+
 model EnrollmentRecord {
   // existing fields
   isEnrolled      Boolean   @default(true)
-  statusReason    String?   // "Not eligible", "Did not enroll on time", "On leave", ...
+  approvalStatus  EnrollmentApprovalStatus @default(APPROVED)
+  idValidatedAt   DateTime?
+  idValidatedById String?
+  statusReason    String?   // "Pending physical ID validation", "Did not enroll on time", "On leave", ...
   eligibilityNote String?
   decidedById     String?
   decidedAt       DateTime?
-  source          String?   // "IMPORT", "MANUAL", "LATE_ENROLLMENT", "BACKFILL"
+  source          String?   // "IMPORT", "MANUAL", "LATE_ENROLLMENT", "ID_VALIDATION", "BACKFILL"
 }
 ```
 
@@ -313,7 +334,6 @@ Add the explicit enrollment states listed in the target flow.
 1. Split official and provisional reporting.
 2. Add enrollment trend and exception metrics.
 3. Add notifications for students with incomplete or rejected enrollment.
-4. Add bulk operations for term rollover.
 5. Reconcile historical terms and remove misleading fallback counts.
 
 ---
@@ -400,8 +420,21 @@ This slice fixes the correctness problem without requiring the full eligibility 
 - Data import now requires a selected `termId` and rejects missing or unknown terms.
 - The Data Integration screen requires an academic term before a file can be imported.
 - Term activation generates requirements only for `EnrollmentRecord` rows with `isEnrolled = true`.
-- Organization custom requirements during activation are limited to enrolled students.
+- Startup auto-advance uses the same enrollment gate: it provisions the new term's requirements only for students with an `EnrollmentRecord` for that term. Active accounts without an enrollment decision are skipped.
+- Organization custom requirements during activation and auto-advance are limited to enrolled students.
 - Data imports no longer silently re-enroll a student previously marked not enrolled.
+- Data imports create `PENDING_ID_VALIDATION` enrollment records and no requirements. A re-import preserves the existing pending, approved, or not-enrolled decision.
+- `POST /terms/:id/enrollments/:studentId/validate-id` records the semester ID validation, approves the student, creates requirements and default organization memberships, writes an audit entry, and notifies the student.
+- `GET /terms/:id/enrollments/pending-id` lists students waiting for semester ID validation.
+- `POST /terms/:id/enrollments/validate-id` bulk-validates up to 100 selected students, with per-student notifications and one audit entry.
+- Admin Overview shows a pending semester ID validation queue with the current count and direct links to each student.
+- Reports summary includes a separate `Pending ID Validation` count; pending students remain excluded from official totals.
+- Student Management has a `Validate Semester IDs` bulk action for the selected students and term.
+- Student Management has a `Carry Over Last Semester` action. It copies the previous term's approved students into the selected term as `PENDING_ID_VALIDATION`, leaving approval and requirement creation to the SAS ID-validation step.
+- Manual enrollment (`POST /students`) creates a `PENDING_ID_VALIDATION` record for the active term inside the same transaction as the account and audit entry. Its academic-history snapshot uses the active term instead of a hardcoded 2025–2026 1st Semester.
+- The admin Student Detail banner distinguishes approved, pending ID validation, not enrolled, and no record. It can validate the ID or late-enroll/approve directly.
+- The student dashboard shows a distinct “ID validation required for this semester” state and keeps clearance unavailable until approval.
+- Student Management can filter by `Pending ID Validation`.
 - `PATCH /terms/:id/enrollments/:studentId` supports late enrollment and not-enrolled decisions with a required reason and audit log.
 - `EnrollmentRecord` now stores `statusReason`, `source`, `decidedById`, and `decidedAt`.
 - The student profile has an enrollment banner, decision reason/date, and admin actions to enroll or mark not enrolled.

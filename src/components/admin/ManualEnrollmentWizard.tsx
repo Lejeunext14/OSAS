@@ -68,7 +68,7 @@ const ManualEnrollmentWizard: React.FC<ManualEnrollmentWizardProps> = ({ show, o
 				password: formData.password,
 			});
 			handleClose();
-			toast.success("Student Enrolled", `${formData.firstName} ${formData.lastName} (${formData.studentId}) — login is ${formData.studentId} / ${formData.password}`);
+			toast.success("Student Added — Pending ID Validation", `${formData.firstName} ${formData.lastName} (${formData.studentId}) must validate their physical ID for this semester. Login is ${formData.studentId} / ${formData.password}`);
 			if (onComplete) onComplete();
 		} catch (err) {
 			setError(err instanceof Error ? err.message : "Could not enroll the student.");

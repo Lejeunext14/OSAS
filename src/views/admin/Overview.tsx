@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from "react";
 import { Card, Button } from "flowbite-react";
 import { useNavigate } from "react-router-dom";
-import { AlertTriangle, Building2, CheckCircle2, ChevronRight, Clock3, FileText, Users, Download, CalendarDays, UploadCloud, Trash2, Plus, Loader2, GraduationCap } from "lucide-react";
+import { AlertTriangle, Building2, CheckCircle2, ChevronRight, Clock3, FileText, Users, Download, CalendarDays, UploadCloud, Trash2, Plus, Loader2, GraduationCap, IdCard } from "lucide-react";
 import { api, type AcademicTermRecord, type ReportsSummaryResponse, type StudentGuidelineItem } from "../../services/api";
 import CustomModal from "../../components/shared/CustomModal";
 import ManualEnrollmentWizard from "../../components/admin/ManualEnrollmentWizard";
@@ -25,6 +25,7 @@ const AdminOverview: React.FC = () => {
 	const [selectedTermId, setSelectedTermId] = useState<string>('');
 	const [reportLoading, setReportLoading] = useState(true);
 	const [reportError, setReportError] = useState<string | null>(null);
+	const [pendingIdQueue, setPendingIdQueue] = useState<Awaited<ReturnType<typeof api.terms.getPendingIdValidations>> | null>(null);
 	const [isExporting, setIsExporting] = useState(false);
 	const [exportError, setExportError] = useState<string | null>(null);
 
@@ -130,6 +131,21 @@ const AdminOverview: React.FC = () => {
 	}, []);
 
 	useEffect(() => {
+		const queueTermId = selectedTermId && selectedTermId !== 'ALL'
+			? selectedTermId
+			: termsList.find((t) => t.isActive)?.id;
+		let cancelled = false;
+		if (!queueTermId) {
+			Promise.resolve().then(() => { if (!cancelled) setPendingIdQueue(null); });
+			return () => { cancelled = true; };
+		}
+		api.terms.getPendingIdValidations(queueTermId)
+			.then((queue) => { if (!cancelled) setPendingIdQueue(queue); })
+			.catch(() => { if (!cancelled) setPendingIdQueue(null); });
+		return () => { cancelled = true; };
+	}, [selectedTermId, termsList]);
+
+	useEffect(() => {
 		let cancelled = false;
 		const loadReport = async () => {
 			setReportLoading(true);
@@ -212,7 +228,11 @@ const AdminOverview: React.FC = () => {
 			icon: Users, 
 			color: "text-blue-600",
 			bg: "bg-blue-50",
-			trend: liveReport ? scopeLabel : statTrend,
+			trend: liveReport
+				? selectedTermId === 'ALL'
+					? `All student records · ${scopeLabel}`
+					: `Currently enrolled and validated · ${scopeLabel}`
+				: statTrend,
 			target: "/admin/students"
 		},
 		{ 
@@ -478,8 +498,55 @@ const AdminOverview: React.FC = () => {
 						</div>
 					</div>
 
-					{/* Activity Feed */}
-					<Card className="border-none shadow-sm p-8 bg-white dark:bg-gray-900 self-start">
+					<div className="space-y-10 self-start">
+						{/* Semester ID validation queue */}
+						<Card className="border-none shadow-sm p-8 bg-white dark:bg-gray-900">
+							<div className="flex items-start justify-between gap-4 mb-8 text-left">
+								<div>
+									<p className="text-[10px] font-black text-gray-400 dark:text-gray-500 uppercase tracking-[0.2em]">Semester ID Validation</p>
+									<h2 className="text-2xl font-black text-gray-900 dark:text-gray-100 uppercase tracking-tight mt-1">Pending queue</h2>
+								</div>
+								<span className="inline-flex items-center gap-2 rounded-full bg-amber-50 dark:bg-amber-900/20 px-4 py-2 text-sm font-black text-amber-700 dark:text-amber-300">
+									<IdCard size={16} />
+									{pendingIdQueue?.count ?? 0}
+								</span>
+							</div>
+
+							{pendingIdQueue && pendingIdQueue.students.length > 0 ? (
+								<div className="space-y-3 text-left">
+									{pendingIdQueue.students.slice(0, 5).map((student) => (
+										<button
+											key={student.enrollmentId}
+											type="button"
+											onClick={() => navigate(`/admin/students/${student.studentId}`)}
+											className="flex w-full items-center justify-between gap-3 rounded-2xl border border-gray-100 dark:border-gray-800 px-4 py-3 text-left hover:border-amber-200 dark:hover:border-amber-900/50 hover:bg-amber-50/40 dark:hover:bg-amber-900/10 transition-colors"
+										>
+											<div className="min-w-0">
+												<p className="truncate text-sm font-black text-gray-900 dark:text-gray-100 uppercase tracking-tight">{student.name || student.schoolId}</p>
+												<p className="mt-0.5 truncate text-[10px] font-bold text-gray-400 dark:text-gray-500 uppercase tracking-widest">
+													{student.schoolId} · {student.course} · {student.yearLevel}
+												</p>
+											</div>
+											<ChevronRight size={16} className="shrink-0 text-gray-300 dark:text-gray-600" />
+										</button>
+									))}
+									<button
+										type="button"
+										onClick={() => navigate('/admin/students')}
+										className="w-full pt-3 text-left text-[10px] font-black text-amber-700 dark:text-amber-400 uppercase tracking-widest hover:underline"
+									>
+										View all {pendingIdQueue.count} pending &rarr;
+									</button>
+								</div>
+							) : (
+								<p className="text-xs font-bold text-gray-400 dark:text-gray-500 uppercase tracking-widest text-left py-4">
+									{pendingIdQueue ? 'No students are waiting for semester ID validation.' : 'Select a semester to load the queue.'}
+								</p>
+							)}
+						</Card>
+
+						{/* Activity Feed */}
+						<Card className="border-none shadow-sm p-8 bg-white dark:bg-gray-900">
 						<div className="flex items-center justify-between mb-10 text-left">
 							<h2 className="text-2xl font-black text-gray-900 dark:text-gray-100 uppercase tracking-tight">Recent</h2>
 							<button 
@@ -516,6 +583,7 @@ const AdminOverview: React.FC = () => {
 							))}
 						</div>
 					</Card>
+						</div>
 				</div>
 			</div>
 

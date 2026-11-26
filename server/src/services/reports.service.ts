@@ -1,5 +1,5 @@
 import { prisma } from '../lib/prisma.js';
-import { UserRole, ReqStatus } from '@prisma/client';
+import { UserRole, ReqStatus, EnrollmentApprovalStatus } from '@prisma/client';
 import ExcelJS from 'exceljs';
 import { resolveTermRoster, type TermRosterSource } from './termRoster.service.js';
 
@@ -31,6 +31,7 @@ export interface ComplianceSummary {
   inProgressCount: number;
   needsAttentionCount: number;
   graduatedCount: number;
+  pendingIdValidationCount: number;
   departmentStats: Record<string, { total: number; cleared: number }>;
   activeTerm: string;
   /** The term the counts are scoped to; null for all-terms or no active term. */
@@ -71,6 +72,9 @@ export async function computeComplianceSummary(options: ComplianceSummaryOptions
   const students = await prisma.user.findMany({
     where: {
       role: UserRole.STUDENT,
+      // Newly self-registered accounts stay inactive until SAS verifies their
+      // physical ID, so they must not appear in official student totals.
+      isActive: true,
       ...(termRoster ? { id: { in: termRoster.studentIds } } : {}),
     },
     include: {
@@ -82,6 +86,15 @@ export async function computeComplianceSummary(options: ComplianceSummaryOptions
     orderBy: [{ profile: { lastName: 'asc' } }, { loginId: 'asc' }],
   });
   const totalStudents = students.length;
+  const pendingIdValidationCount = term
+    ? await prisma.enrollmentRecord.count({
+        where: { termId: term.id, approvalStatus: EnrollmentApprovalStatus.PENDING_ID_VALIDATION },
+      })
+    : options.allTerms
+      ? await prisma.enrollmentRecord.count({
+          where: { approvalStatus: EnrollmentApprovalStatus.PENDING_ID_VALIDATION },
+        })
+      : 0;
 
   let completedCount = 0;
   let inProgressCount = 0;
@@ -132,6 +145,7 @@ export async function computeComplianceSummary(options: ComplianceSummaryOptions
     inProgressCount,
     needsAttentionCount,
     graduatedCount,
+    pendingIdValidationCount,
     departmentStats,
     activeTerm: activeTerm ? `${activeTerm.academicYear} ${activeTerm.term}` : 'No Active Term',
     term: term
@@ -184,6 +198,7 @@ export async function buildSasWorkbook(summary: ComplianceSummary): Promise<Buff
   summarySheet.addRow(['Cleared', summary.completedCount]);
   summarySheet.addRow(['Partially Cleared', summary.inProgressCount]);
   summarySheet.addRow(['Not Cleared', summary.needsAttentionCount]);
+  summarySheet.addRow(['Pending Semester ID Validation', summary.pendingIdValidationCount]);
   summarySheet.addRow([
     'Clearance Rate',
     summary.totalStudents > 0 ? `${Math.round((summary.completedCount / summary.totalStudents) * 100)}%` : 'N/A',
@@ -585,6 +600,7 @@ export async function computeClearanceAnalytics(options: ClearanceAnalyticsOptio
   const students = await prisma.user.findMany({
     where: {
       role: UserRole.STUDENT,
+      isActive: true,
       ...(termRoster ? { id: { in: termRoster.studentIds } } : {}),
     },
     include: {

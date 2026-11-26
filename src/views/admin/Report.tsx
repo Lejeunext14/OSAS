@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { Card, Select, Badge } from "flowbite-react";
-import { Download, FileBarChart, FileText, Search, Filter, ExternalLink, FileInput, Database, ChevronLeft, Loader2, Archive, Upload, Trash2, AlertTriangle } from "lucide-react";
+import { Download, FileBarChart, FileText, Search, Filter, ExternalLink, FileInput, Database, ChevronLeft, Loader2, Archive, Upload, Trash2, AlertTriangle, IdCard } from "lucide-react";
 import CustomModal from "../../components/shared/CustomModal";
 import ReportViewerModal from "../../components/admin/ReportViewerModal";
 import GrandTable, { type GrandTableColumn } from "../../components/admin/report/GrandTable";
@@ -225,12 +225,13 @@ const OrganizationArchiveSection: React.FC<{
 			{ label: "Total Students", icon: FileText, color: "text-primary-900", bg: "bg-primary-50" },
 			{ label: "Fully Cleared", icon: Download, color: "text-green-600", bg: "bg-green-50" },
 			{ label: "Not Cleared", icon: FileBarChart, color: "text-amber-600", bg: "bg-amber-50" },
+			{ label: "Pending ID Validation", icon: IdCard, color: "text-blue-600", bg: "bg-blue-50" },
 		];
 		const values = summary
-			? [String(summary.totalStudents), String(summary.completedCount), String(summary.needsAttentionCount)]
+			? [String(summary.totalStudents), String(summary.completedCount), String(summary.needsAttentionCount), String(summary.pendingIdValidationCount ?? 0)]
 			: summaryLoading
-				? ["…", "…", "…"]
-				: ["—", "—", "—"];
+				? ["…", "…", "…", "…"]
+				: ["—", "—", "—", "—"];
 		return base.map((card, i) => ({ ...card, val: values[i] }));
 	}, [summary, summaryLoading]);
 
@@ -240,7 +241,7 @@ const OrganizationArchiveSection: React.FC<{
 				<p className="text-xs font-bold text-red-600 dark:text-red-400 mb-6">{summaryError}</p>
 			) : null}
 			{/* Summary Grid */}
-			<div className="grid grid-cols-1 gap-6 md:grid-cols-3">
+			<div className="grid grid-cols-1 gap-6 md:grid-cols-2 xl:grid-cols-4">
 				{statCards.map((stat) => (
 					<Card key={stat.label} className="border-none shadow-sm group hover:shadow-md transition-all p-4 bg-white dark:bg-gray-900 cursor-pointer">
 						<div className="flex items-center justify-between">

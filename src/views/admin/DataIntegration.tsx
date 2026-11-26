@@ -15,6 +15,7 @@ import {
 	ShieldAlert,
 	AlertCircle,
 	Upload,
+	Trash2,
 } from "lucide-react";
 import { api, DataImportError, type AcademicTermRecord, type DataIntegrationValidationResponse, type DataIntegrationHistoryItem, type NameResolutionAction } from "../../services/api";
 import { useToast } from "../../context/ToastContext";
@@ -42,6 +43,11 @@ const DataIntegration: React.FC = () => {
   // Per-student decision for rows whose imported name differs from the DB record.
   // Defaults to FLAG_FOR_SAS_REVIEW (safest: it never mutates a profile).
   const [nameResolutions, setNameResolutions] = useState<Record<string, NameResolutionAction>>({});
+  // Deletion modal state for Import History items (two-step confirmation)
+  const [historyToDelete, setHistoryToDelete] = useState<DataIntegrationHistoryItem | null>(null);
+  const [deleteStep, setDeleteStep] = useState<1 | 2>(1);
+  const [deleteConfirmationText, setDeleteConfirmationText] = useState("");
+  const [isDeletingHistory, setIsDeletingHistory] = useState(false);
 
   const clearFeedback = () => {
     setErrorMessage(null);
@@ -81,6 +87,43 @@ const DataIntegration: React.FC = () => {
 
 	const formatTerm = (term: AcademicTermRecord) =>
 		`${term.academicYear} ${term.term.replace('_SEMESTER', '').replace('FIRST', '1st Sem').replace('SECOND', '2nd Sem').replace('SUMMER', 'Summer')}`;
+
+	const openDeleteModal = (item: DataIntegrationHistoryItem) => {
+		setHistoryToDelete(item);
+		setDeleteStep(1);
+		setDeleteConfirmationText("");
+	};
+
+	const closeDeleteModal = () => {
+		setHistoryToDelete(null);
+		setDeleteStep(1);
+		setDeleteConfirmationText("");
+		setIsDeletingHistory(false);
+	};
+
+	const handleDeleteConfirm = async () => {
+		if (!historyToDelete) return;
+		if (deleteStep === 1) {
+			setDeleteStep(2);
+			return;
+		}
+
+		if (deleteConfirmationText.trim() !== "DELETE") {
+			toast.error('You must type "DELETE" to confirm.');
+			return;
+		}
+
+		setIsDeletingHistory(true);
+		try {
+			await api.dataIntegration.deleteHistory(historyToDelete.id);
+			toast.success(`Import history record for "${historyToDelete.fileName}" was removed.`);
+			closeDeleteModal();
+			loadHistory();
+		} catch (err) {
+			toast.error(err instanceof Error ? err.message : "Failed to delete import history record");
+			setIsDeletingHistory(false);
+		}
+	};
 
 	const requireTargetTerm = () => {
 		if (targetTermId) return true;
@@ -469,12 +512,15 @@ const handleExecuteImport = async () => {
 									<th className="px-10 py-6 text-[10px] font-black uppercase tracking-widest text-gray-400">
 										Status
 									</th>
+									<th className="px-10 py-6 text-[10px] font-black uppercase tracking-widest text-gray-400 text-right">
+										Actions
+									</th>
 								</tr>
 							</thead>
 							<tbody className="divide-y divide-gray-50 dark:divide-gray-800 bg-white dark:bg-gray-900">
 								{historyError ? (
 									<tr>
-										<td colSpan={5} className="px-10 py-12">
+										<td colSpan={6} className="px-10 py-12">
 											<div className="flex items-center gap-3 justify-center text-red-600 dark:text-red-400">
 												<AlertCircle size={20} />
 												<p className="text-sm font-bold">{historyError}</p>
@@ -483,13 +529,13 @@ const handleExecuteImport = async () => {
 									</tr>
 								) : historyLoading ? (
 									<tr>
-										<td colSpan={5} className="px-10 py-12 text-center">
+										<td colSpan={6} className="px-10 py-12 text-center">
 											<p className="text-sm font-bold text-gray-400 dark:text-gray-500 uppercase tracking-widest">Loading Import History...</p>
 										</td>
 									</tr>
 								) : !liveHistory || liveHistory.length === 0 ? (
 									<tr>
-										<td colSpan={5} className="px-10 py-24 text-center">
+										<td colSpan={6} className="px-10 py-24 text-center">
 											<div className="flex flex-col items-center gap-4">
 												<div className="p-6 rounded-full bg-gray-50 dark:bg-gray-800 text-gray-300 dark:text-gray-600">
 													<History size={40} />
@@ -519,10 +565,21 @@ const handleExecuteImport = async () => {
 										<td className="px-10 py-6">
 											<Badge
 												color="success"
-												className="uppercase text-[10px] font-black tracking-widest rounded-full px-3"
+												className="uppercase text-[10px] font-black tracking-widest rounded-full px-3 inline-block"
 											>
 												Success
 											</Badge>
+										</td>
+										<td className="px-10 py-6 text-right whitespace-nowrap">
+											<button
+												type="button"
+												onClick={() => openDeleteModal(row)}
+												className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold text-red-600 hover:text-red-700 hover:bg-red-50 dark:hover:bg-red-950/40 transition-colors"
+												title={`Delete record for ${row.fileName}`}
+											>
+												<Trash2 size={14} />
+												<span>Delete</span>
+											</button>
 										</td>
 									</tr>
 								))}
@@ -870,6 +927,89 @@ const handleExecuteImport = async () => {
 				onClose={() => setShowSheetsModal(false)}
 				onRowsFetched={handleSheetsRowsFetched}
 			/>
+
+			{/* Delete Import History Confirmation Modal */}
+			<CustomModal
+				show={!!historyToDelete}
+				onClose={closeDeleteModal}
+				title={deleteStep === 1 ? "Delete Import Record?" : "Final Confirmation"}
+				subtitle={deleteStep === 1 ? "Step 1 of 2: Confirm Intent" : "Step 2 of 2: Type to Verify"}
+				icon={Trash2}
+				iconColor="text-red-600 dark:text-red-400"
+				maxWidth="max-w-md"
+			>
+				{historyToDelete && (
+					<div className="space-y-6 text-left">
+						{deleteStep === 1 ? (
+							<>
+								<div className="p-4 rounded-2xl bg-red-50 dark:bg-red-950/30 border border-red-100 dark:border-red-900/50">
+									<p className="text-sm font-semibold text-red-900 dark:text-red-200">
+										Are you sure you want to remove this import history record?
+									</p>
+									<div className="mt-3 space-y-1.5 text-xs text-red-800/90 dark:text-red-300">
+										<p><span className="font-bold">Source File:</span> {historyToDelete.fileName}</p>
+										<p><span className="font-bold">Academic Term:</span> {historyToDelete.term}</p>
+										<p><span className="font-bold">Import Date:</span> {new Date(historyToDelete.date).toLocaleDateString()}</p>
+										<p><span className="font-bold">Imported / Updated:</span> {historyToDelete.importedCount} / {historyToDelete.updatedCount || 0}</p>
+									</div>
+								</div>
+								<p className="text-xs text-gray-500 dark:text-gray-400 leading-relaxed">
+									This will delete the import history entry from the audit records and remove any corresponding unlinked batch snapshots.
+								</p>
+								<div className="flex justify-end gap-3 pt-4 border-t border-gray-100 dark:border-gray-800">
+									<Button color="gray" onClick={closeDeleteModal}>
+										Cancel
+									</Button>
+									<Button
+										color="failure"
+										onClick={handleDeleteConfirm}
+										className="font-bold"
+									>
+										Confirm
+									</Button>
+								</div>
+							</>
+						) : (
+							<>
+								<div className="p-4 rounded-2xl bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-900/50">
+									<p className="text-xs font-bold text-amber-900 dark:text-amber-200 uppercase tracking-wider mb-2">
+										Permanent Action Required
+									</p>
+									<p className="text-xs text-amber-800 dark:text-amber-300 leading-relaxed">
+										To prevent accidental deletion of <span className="font-bold font-mono">"{historyToDelete.fileName}"</span>, please type <span className="font-black text-red-600 dark:text-red-400 uppercase font-mono">DELETE</span> below to proceed.
+									</p>
+								</div>
+								<div>
+									<label className="block text-[10px] font-black uppercase tracking-widest text-gray-500 dark:text-gray-400 mb-2">
+										Verification Input
+									</label>
+									<input
+										type="text"
+										value={deleteConfirmationText}
+										onChange={(e) => setDeleteConfirmationText(e.target.value)}
+										placeholder='Type "DELETE" here'
+										autoFocus
+										className="w-full px-4 py-3 rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 text-sm font-bold text-gray-900 dark:text-gray-100 placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-red-500 uppercase tracking-widest"
+									/>
+								</div>
+								<div className="flex justify-end gap-3 pt-4 border-t border-gray-100 dark:border-gray-800">
+									<Button color="gray" onClick={closeDeleteModal} disabled={isDeletingHistory}>
+										Cancel
+									</Button>
+									<Button
+										color="failure"
+										disabled={deleteConfirmationText.trim() !== "DELETE" || isDeletingHistory}
+										onClick={handleDeleteConfirm}
+										className="font-bold"
+									>
+										{isDeletingHistory ? "Deleting..." : "Permanently Delete"}
+									</Button>
+								</div>
+							</>
+						)}
+					</div>
+				)}
+			</CustomModal>
 		</div>
 	);
 };

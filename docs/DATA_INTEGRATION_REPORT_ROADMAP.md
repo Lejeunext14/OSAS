@@ -87,7 +87,46 @@ suggestMapping()       name-discrepancy         + DATA_IMPORT_BATCH audit
   2. Add an "Import History" sheet to the workbook (`GET /data-integration/history` data). — outstanding
   3. Add `/reports/export` variant that accepts a `reportType` query for the org-checklist export path, or document that org exports remain at `buildOrgChecklistWorkbook`. — outstanding
 
-## 4. Verification Checklist
+## 4. SAS Organization Action-Plan Lane (aligned 2026-11-26)
+
+### What the SAS file is
+
+SAS supplied **OMSU Form SOA-05-A, “Monitoring Tool for Student’s Clubs and Organization Action Plan,” Rev. 01**. It is an **organization** form, not a student record:
+
+- Name of Organization
+- Campus
+- Semester, A.Y.
+- A six-column table: Objectives, Activities, Timeline, Key Person/s Involved, Actual Accomplishment, Variance
+- Prepared by / Noted by / Verified by signatories
+
+The supplied `.docx` is a blank template with one generic sample row. It contains no student numbers, names, programs, year levels, or sections.
+
+### Distribution and submission flow
+
+1. **SAS/Admin publishes the fillable Excel template.**
+   - File: `templates/OMSU-SOA-05-A-Organization-Action-Plan-Template.xlsx`
+   - Regenerate with: `npx tsx scripts/generate-org-action-plan-template.ts`
+   - Publish through **Admin Overview → Student Handbook → Upload Handbook**, category **Org Template**.
+2. **Organizations download it.**
+   - **Organization → Uploads → Official Organization Templates** already lists items whose category contains `Org Template`.
+3. **Organizations fill it in Excel.**
+   - The workbook has the letterhead, organization fields, the six action-plan columns, one example row, blank rows, and the signatory block.
+   - It also has an **Instructions** sheet. It has no student records.
+4. **Organizations submit the completed file.**
+   - **Organization → Uploads → Upload Document** stores it in `archive_documents` under that organization as `PENDING`.
+   - SAS verifies it from the archive/report surface.
+
+### Explicit boundaries
+
+- This lane does **not** create `ImportBatch`, `User`, `Profile`, `EnrollmentRecord`, student requirements, or organization memberships.
+- The template must not be uploaded through Data Integration student import. The importer requires Student Number, First Name, Last Name, and Academic Program, which this form does not contain.
+- A filled action plan is an organization submission, not an enrollment list. It cannot enroll students or replace the official term enrollment file.
+
+### Later structured support
+
+If SAS wants action-plan rows queryable, add a dedicated model (for example `OrganizationActionPlan` + `OrganizationActionPlanItem`) and parse only filled workbooks. Do not reuse the student import tables.
+
+## 5. Verification Checklist
 
 - [ ] `npm run lint` clean after FE changes.
 - [ ] `npx tsc -b` (FE) and `npx tsc -p server/tsconfig.json --noEmit` (server) clean.
@@ -95,6 +134,6 @@ suggestMapping()       name-discrepancy         + DATA_IMPORT_BATCH audit
 - [ ] Manual: upload `students.csv` on Data Integration → import → open Report page → roster shows the new students with correct progress/status.
 - [ ] Manual: exported XLSX contains Summary / Department / Student List sheets matching the on-page roster.
 
-## 5. Out of Scope (for now)
+## 6. Out of Scope (for now)
 - Fuzzy name matching *inside* `execute-import` (name discrepancy is currently a validation *flag* only — see `hasNameDiscrepancy` in `dataIntegration.service.ts:29`); an interactive discrepancy-resolution UI is tracked in `docs/PANEL_RECOMMENDATIONS_ROADMAP.md` (C4).
 - PDF clearance-slip integration into the Report page (exists at `GET /students/:id/clearance-slip`; wiring it into the roster is optional follow-up).

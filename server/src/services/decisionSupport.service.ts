@@ -100,7 +100,7 @@ export async function computeDecisionSupport(): Promise<DecisionSupportData> {
   // Good Moral: re-run the rule engine across every student
   // ---------------------------------------------------------------------------
   const students = await prisma.user.findMany({
-    where: { role: UserRole.STUDENT },
+    where: { role: UserRole.STUDENT, isActive: true },
     select: { id: true },
   });
 

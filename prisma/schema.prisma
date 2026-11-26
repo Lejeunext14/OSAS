@@ -115,6 +115,14 @@ enum EnrollmentType {
   SHIFTER
 }
 
+// A student is not officially enrolled for a term until SAS validates their
+// physical ID for that term. Imported rows start PENDING_ID_VALIDATION.
+enum EnrollmentApprovalStatus {
+  PENDING_ID_VALIDATION
+  APPROVED
+  NOT_ENROLLED
+}
+
 enum NotificationType {
   REQUIREMENT
   VIOLATION
@@ -146,6 +154,7 @@ model User {
   encodedViolations StudentViolation[] @relation("EncoderViolations")
   attendances  EventAttendance[]
   enrollments  EnrollmentRecord[]
+  idValidatedEnrollments EnrollmentRecord[] @relation("EnrollmentIdValidators")
   auditLogs    AuditLog[]
   archiveUploaded ArchiveDocument[] @relation("ArchiveUploaders")
   archiveVerified ArchiveDocument[] @relation("ArchiveVerifiers")
@@ -503,11 +512,17 @@ model EnrollmentRecord {
   yearLevel      String         // 1st Year, etc.
   section        String         // A, B, C
   enrollmentType EnrollmentType @default(REGULAR)
+  // Existing rows keep the legacy behavior; import/manual paths explicitly set
+  // PENDING_ID_VALIDATION and isEnrolled=false.
   isEnrolled     Boolean        @default(true)
+  approvalStatus EnrollmentApprovalStatus @default(APPROVED)
   statusReason   String?
-  source         String         @default("UNKNOWN") // IMPORT, LATE_ENROLLMENT, ADMIN_EXCLUSION, BACKFILL
+  source         String         @default("UNKNOWN") // IMPORT, LATE_ENROLLMENT, ADMIN_EXCLUSION, ID_VALIDATION, BACKFILL
   decidedById    String?
   decidedAt      DateTime?
+  idValidatedAt  DateTime?
+  idValidatedById String?
+  idValidatedBy  User?          @relation("EnrollmentIdValidators", fields: [idValidatedById], references: [id], onDelete: SetNull)
   unitsEnrolled  Int            @default(0)
   
   createdAt      DateTime       @default(now())

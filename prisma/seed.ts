@@ -175,6 +175,9 @@ async function main() {
         course: st.course,
         yearLevel: st.yearLevel,
         section: st.section,
+        isEnrolled: true,
+        approvalStatus: 'APPROVED',
+        idValidatedAt: new Date(),
         source: 'BACKFILL',
       },
     });

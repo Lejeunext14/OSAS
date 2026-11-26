@@ -2,7 +2,7 @@ import { Router, Request, Response } from 'express';
 import multer from 'multer';
 import { prisma } from '../lib/prisma.js';
 import { authenticateToken, requireRoles } from '../middleware/auth.middleware.js';
-import { UserRole, ReqStatus, StudentStatus, NotificationType, Prisma } from '@prisma/client';
+import { UserRole, ReqStatus, StudentStatus, NotificationType, Prisma, EnrollmentApprovalStatus } from '@prisma/client';
 import { RuleEngineService, KNOWN_COURSES } from '../services/ruleEngine.service.js';
 import { backfillOrgRequirementAssignments, resolveOrganizationRequirementDef } from '../services/orgClearance.service.js';
 import { requirementAppliesToStudent } from '../services/requirementApplicability.service.js';
@@ -91,11 +91,23 @@ studentsRouter.get(
     // An explicitly requested term scopes the official student list itself, not
     // just the requirement rows attached to each student. Admin management can
     // opt into seeing not-enrolled and no-record students so they remain
-    // reachable for correction.
+    // reachable for correction. That opt-in still has to respect the term:
+    // alumni with no record for the selected term must not leak into the list.
     const includeNotEnrolled = String(req.query.includeNotEnrolled) === 'true';
-    if (requestedTermId && String(requestedTermId) !== 'all' && targetTerm && !includeNotEnrolled) {
+    if (requestedTermId && String(requestedTermId) !== 'all' && targetTerm) {
       const roster = await resolveTermRoster(targetTerm.id);
-      whereClause.id = { in: roster.studentIds };
+      if (includeNotEnrolled) {
+        whereClause.AND = [
+          {
+            OR: [
+              { id: { in: roster.studentIds } },
+              { profile: { status: { not: StudentStatus.GRADUATED } } },
+            ],
+          },
+        ];
+      } else {
+        whereClause.id = { in: roster.studentIds };
+      }
     }
 
     const students = await prisma.user.findMany({
@@ -219,7 +231,11 @@ studentsRouter.get(
            // takes precedence over the stored enrollment category.
            const enrollmentRecord = st.enrollments[0];
            const enrollmentTypeValue = enrollmentRecord
-             ? (enrollmentRecord.isEnrolled ? enrollmentRecord.enrollmentType : 'Not Enrolled')
+             ? (enrollmentRecord.approvalStatus === 'APPROVED'
+               ? enrollmentRecord.enrollmentType
+               : enrollmentRecord.approvalStatus === 'PENDING_ID_VALIDATION'
+                 ? 'Pending ID Validation'
+                 : 'Not Enrolled')
              : 'Not Enrolled';
 
            return {
@@ -256,12 +272,18 @@ studentsRouter.get(
            disciplinaryStanding: canSeeViolations ? disciplinaryStandingValue : undefined,
            orgAffiliation: orgAffiliationValue,
            enrollmentType: enrollmentTypeValue,
-           isEnrolled: targetTerm ? enrollmentRecord?.isEnrolled === true : null,
+           isEnrolled: targetTerm ? enrollmentRecord?.approvalStatus === 'APPROVED' : null,
            enrollmentStatus: targetTerm
              ? enrollmentRecord
-               ? (enrollmentRecord.isEnrolled ? 'ENROLLED' : 'NOT_ENROLLED')
+               ? (enrollmentRecord.approvalStatus === 'APPROVED'
+                 ? 'ENROLLED'
+                 : enrollmentRecord.approvalStatus === 'PENDING_ID_VALIDATION'
+                   ? 'PENDING_ID_VALIDATION'
+                   : 'NOT_ENROLLED')
                : 'NO_RECORD'
              : null,
+           approvalStatus: enrollmentRecord?.approvalStatus ?? null,
+           idValidatedAt: enrollmentRecord?.idValidatedAt?.toISOString() ?? null,
            enrollmentReason: enrollmentRecord?.statusReason ?? null,
            memberships: st.memberships.map(m => ({
              orgCode: m.organization.orgCode,
@@ -363,7 +385,9 @@ studentsRouter.get('/:id', authenticateToken, async (req: Request, res: Response
           where: { studentId_termId: { studentId: student.id, termId: targetTerm.id } },
         })
       : null;
-    const isEnrolledForTerm = targetTerm ? enrollmentRecord?.isEnrolled === true : true;
+    const isEnrolledForTerm = targetTerm
+      ? enrollmentRecord?.approvalStatus === EnrollmentApprovalStatus.APPROVED
+      : true;
 
     // Status-scoped requirements (e.g. the yearbook claim for GRADUATED students)
     if (isEnrolledForTerm && targetTerm && student.profile?.status) {
@@ -429,9 +453,11 @@ studentsRouter.get('/:id', authenticateToken, async (req: Request, res: Response
             termId: targetTerm.id,
             isEnrolled: isEnrolledForTerm,
             enrollmentType: enrollmentRecord?.enrollmentType ?? null,
+            approvalStatus: enrollmentRecord?.approvalStatus ?? null,
             statusReason: enrollmentRecord?.statusReason ?? null,
             source: enrollmentRecord?.source ?? null,
             decidedAt: enrollmentRecord?.decidedAt?.toISOString() ?? null,
+            idValidatedAt: enrollmentRecord?.idValidatedAt?.toISOString() ?? null,
           }
         : null,
       requirements: visibleRequirements.map((r) => ({
@@ -787,55 +813,102 @@ studentsRouter.post(
         return;
       }
 
-      const user = await prisma.user.create({
-        data: {
-          loginId: schoolId,
-          passwordHash: password || 'password123',
-          role: UserRole.STUDENT,
-          profile: {
-            create: {
-              schoolId,
-              firstName,
-              lastName,
-              course,
-              department: department || 'General Academic',
-              yearLevel: yearLevel || '1st Year',
-              section: section || 'A',
-              campus: campus || 'San Jose',
-              bio,
-              status: StudentStatus.ACTIVE,
-              academicHistory: [
-                {
-                  academicYear: '2025-2026',
-                  semester: '1st Semester',
-                  yearLevel: yearLevel || '1st Year',
-                  section: section || 'A',
-                  department: department || 'General Academic',
-                },
-              ],
+      const activeTerm = await prisma.academicTerm.findFirst({ where: { isActive: true } });
+      const semesterLabel = activeTerm
+        ? activeTerm.term === 'FIRST_SEMESTER'
+          ? '1st Semester'
+          : activeTerm.term === 'SECOND_SEMESTER'
+            ? '2nd Semester'
+            : 'Summer'
+        : '1st Semester';
+      const resolvedDepartment = department || 'General Academic';
+      const resolvedYearLevel = yearLevel || '1st Year';
+      const resolvedSection = section || 'A';
+
+      // Create the account, term enrollment, requirements, memberships, and
+      // audit entry together. Manual enrollment must produce an official
+      // EnrollmentRecord for the active term, not just requirement rows.
+      const user = await prisma.$transaction(async (tx) => {
+        const created = await tx.user.create({
+          data: {
+            loginId: schoolId,
+            passwordHash: password || 'password123',
+            role: UserRole.STUDENT,
+            profile: {
+              create: {
+                schoolId,
+                firstName,
+                lastName,
+                course,
+                department: resolvedDepartment,
+                yearLevel: resolvedYearLevel,
+                section: resolvedSection,
+                campus: campus || 'San Jose',
+                bio,
+                status: StudentStatus.ACTIVE,
+                academicHistory: [
+                  {
+                    academicYear: activeTerm?.academicYear || '2025-2026',
+                    semester: semesterLabel,
+                    yearLevel: resolvedYearLevel,
+                    section: resolvedSection,
+                    department: resolvedDepartment,
+                    course,
+                  },
+                ],
+              },
             },
           },
-        },
-        include: { profile: true },
+          include: { profile: true },
+        });
+
+        if (activeTerm) {
+          await tx.enrollmentRecord.create({
+            data: {
+              studentId: created.id,
+              termId: activeTerm.id,
+              course,
+              yearLevel: resolvedYearLevel,
+              section: resolvedSection,
+              isEnrolled: false,
+              approvalStatus: EnrollmentApprovalStatus.PENDING_ID_VALIDATION,
+              statusReason: 'Pending physical ID validation at the SAS office.',
+              source: 'MANUAL',
+              decidedById: req.user?.userId ?? null,
+              decidedAt: new Date(),
+            },
+          });
+          // Requirements and default org memberships are created only after
+          // SAS validates the student's physical ID for the term.
+        }
+
+        await tx.auditLog.create({
+          data: {
+            actorId: req.user?.userId,
+            action: 'STUDENT_MANUAL_ENROLLMENT',
+            targetEntity: 'User',
+            targetId: created.id,
+            payloadDelta: {
+              schoolId,
+              course,
+              termId: activeTerm?.id ?? null,
+              enrolledBy: req.user?.loginId,
+            },
+          },
+        });
+
+        return created;
       });
 
-      // Synchronize required requirements and default org memberships for active term
-      const activeTerm = await prisma.academicTerm.findFirst({ where: { isActive: true } });
       if (activeTerm) {
-        await RuleEngineService.syncStudentRequirements(user.id, course, activeTerm.id);
-        await RuleEngineService.syncDefaultOrgMemberships(user.id, course, activeTerm.id);
+        await createNotification({
+          userId: user.id,
+          type: NotificationType.ACCOUNT,
+          title: 'Semester ID Validation Required',
+          message: `Visit the SAS office to validate your physical student ID for ${activeTerm.academicYear} ${activeTerm.term}. Your clearance requirements will be available after validation.`,
+          link: '/student',
+        });
       }
-
-      // Append Audit Log
-      await prisma.auditLog.create({
-        data: {
-          actorId: req.user?.userId,
-          action: 'STUDENT_MANUAL_ENROLLMENT',
-          targetEntity: 'User',
-          targetId: user.id,
-          payloadDelta: { schoolId, course, enrolledBy: req.user?.loginId },
-        },
-      });
 
       res.status(201).json(user);
     } catch (error) {

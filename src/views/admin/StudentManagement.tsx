@@ -1,8 +1,9 @@
 import React, { useMemo, useState, useEffect } from "react";
-import { Search, Filter, Users, AlertTriangle, Trash2, ShieldCheck, GraduationCap } from "lucide-react";
+import { Search, Filter, Users, AlertTriangle, Trash2, ShieldCheck, GraduationCap, IdCard, ArrowRightLeft } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { api, type StudentListItem } from "../../services/api";
 import ManualEnrollmentWizard from "../../components/admin/ManualEnrollmentWizard";
+import CarryOverSemesterModal from "../../components/admin/CarryOverSemesterModal";
 import RequirementBreakdownModal from "../../components/shared/RequirementBreakdownModal";
 import VerifyStudentIdModal from "../../components/shared/VerifyStudentIdModal";
 import { Edit } from "lucide-react";
@@ -67,7 +68,7 @@ type MappedStudent = {
 		goodMoralStatus: string;
 		disciplinaryStanding: string;
 		orgAffiliation: string;		enrollmentType: string;
-		enrollmentStatus: 'ENROLLED' | 'NOT_ENROLLED' | 'NO_RECORD' | null;
+		enrollmentStatus: 'ENROLLED' | 'PENDING_ID_VALIDATION' | 'NOT_ENROLLED' | 'NO_RECORD' | null;
 		enrollmentReason: string | null;
 		};
 };
@@ -79,6 +80,9 @@ const StudentManagement: React.FC = () => {
 	const [selectedStatuses, setSelectedStatuses] = useState<string[]>(STATUS_FILTERS);
 	const [selectedStudentIds, setSelectedStudentIds] = useState<string[]>([]);
 	const [bulkGraduating, setBulkGraduating] = useState(false);
+	const [bulkValidatingIds, setBulkValidatingIds] = useState(false);
+	const [carryingOver, setCarryingOver] = useState(false);
+	const [showCarryOverModal, setShowCarryOverModal] = useState(false);
 	const [filters, setFilters] = useState({
 		year: "All Years",
 		section: "All Sections",
@@ -89,7 +93,6 @@ const StudentManagement: React.FC = () => {
 		enrollmentType: "All",
 		enrollmentStatus: "All"
 	});
-	const [showNotEnrolled, setShowNotEnrolled] = useState(false);
 	const [showAddModal, setShowAddModal] = useState(false);
 	const [breakdownStudent, setBreakdownStudent] = useState<MappedStudent | null>(null);
 	const [verifyingStudent, setVerifyingStudent] = useState<MappedStudent | null>(null);
@@ -101,7 +104,10 @@ const StudentManagement: React.FC = () => {
 	const [loading, setLoading] = useState(true);
 	const [loadError, setLoadError] = useState<string | null>(null);
 
-	const fetchStudents = async (termId?: string, includeNotEnrolled = showNotEnrolled) => {
+	const fetchStudents = async (
+		termId?: string,
+		includeNotEnrolled = filters.enrollmentStatus !== "All"
+	) => {
 		setLoading(true);
 		setLoadError(null);
 		try {
@@ -138,6 +144,11 @@ const StudentManagement: React.FC = () => {
 			.catch(() => { /* non-blocking */ });
 		// eslint-disable-next-line react-hooks/exhaustive-deps
 	}, []);
+
+	const selectedTermLabel = useMemo(() => {
+		const term = termsList.find((t) => t.id === selectedTermId);
+		return term ? `${term.academicYear} ${term.term.replace(/_/g, ' ')}` : 'the selected semester';
+	}, [termsList, selectedTermId]);
 
 	const students = useMemo(() => {
 		const normalizedSearch = searchTerm.toLowerCase();
@@ -179,6 +190,7 @@ const StudentManagement: React.FC = () => {
 			const matchesEnrollmentStatus =
 				filters.enrollmentStatus === "All" ||
 				(filters.enrollmentStatus === "Enrolled" && st.enrollmentStatus === "ENROLLED") ||
+				(filters.enrollmentStatus === "Pending ID Validation" && st.enrollmentStatus === "PENDING_ID_VALIDATION") ||
 				(filters.enrollmentStatus === "Not Enrolled" && st.enrollmentStatus === "NOT_ENROLLED") ||
 				(filters.enrollmentStatus === "No Record" && st.enrollmentStatus === "NO_RECORD");
 
@@ -225,15 +237,11 @@ const StudentManagement: React.FC = () => {
 	const handleFilterChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
 		const { name, value } = e.target;
 		setFilters(prev => ({ ...prev, [name]: value }));
-		if (name === 'enrollmentStatus' && value !== 'All' && !showNotEnrolled) {
-			setShowNotEnrolled(true);
-			fetchStudents(selectedTermId, true);
+		if (name === 'enrollmentStatus') {
+			// Non-default enrollment filters need students without an official
+			// roster record; the default view stays limited to the enrolled roster.
+			fetchStudents(selectedTermId, value !== 'All');
 		}
-	};
-
-	const handleToggleNotEnrolled = (checked: boolean) => {
-		setShowNotEnrolled(checked);
-		fetchStudents(selectedTermId, checked);
 	};
 
 	const toggleSelected = (id: string) => {
@@ -247,6 +255,67 @@ const StudentManagement: React.FC = () => {
 
 	const toggleSelectAllVisible = () => {
 		setSelectedStudentIds(allVisibleSelected ? [] : students.map((student) => student.id));
+	};
+
+	const handleBulkValidateIds = async () => {
+		if (selectedStudentIds.length === 0 || !selectedTermId) return;
+		const confirmed = window.confirm(
+			`Validate the physical student IDs for ${selectedStudentIds.length} selected student(s)?\n\nThis approves them for the selected semester and creates their clearance requirements.`,
+		);
+		if (!confirmed) return;
+		setBulkValidatingIds(true);
+		try {
+			const result = await api.terms.bulkValidateSemesterIds(selectedTermId, selectedStudentIds);
+			toast.success(
+				"Semester IDs Validated",
+				`${result.approvedCount} approved · ${result.alreadyApprovedCount} already approved · ${result.missingCount + result.skippedCount} skipped`
+			);
+			setSelectedStudentIds([]);
+			await fetchStudents(selectedTermId, filters.enrollmentStatus !== "All");
+		} catch (err) {
+			toast.error(
+				"Bulk Validation Failed",
+				err instanceof Error ? err.message : "Could not validate the selected semester IDs."
+			);
+		} finally {
+			setBulkValidatingIds(false);
+		}
+	};
+
+	const handleOpenCarryOverModal = async () => {
+		if (!selectedTermId) return;
+		try {
+			const terms = await api.terms.getAll();
+			setTermsList(terms);
+		} catch {
+			// Keep the current term labels if the refresh fails.
+		}
+		setShowCarryOverModal(true);
+	};
+
+	const handleCarryOverPreviousSemester = async () => {
+		if (!selectedTermId) return;
+		setCarryingOver(true);
+		try {
+			const result = await api.terms.carryOverPreviousSemester(selectedTermId);
+			toast.success(
+				"Students Carried Over",
+				`${result.createdCount} added as pending ID validation · ${result.skippedExistingCount + result.skippedNoCourseCount} skipped`
+			);
+			setShowCarryOverModal(false);
+			setFilters((prev) => ({ ...prev, enrollmentStatus: "Pending ID Validation" }));
+			await Promise.all([
+				fetchStudents(selectedTermId, true),
+				api.terms.getAll().then(setTermsList).catch(() => {}),
+			]);
+		} catch (err) {
+			toast.error(
+				"Carry Over Failed",
+				err instanceof Error ? err.message : "Could not carry over students from the previous semester."
+			);
+		} finally {
+			setCarryingOver(false);
+		}
 	};
 
 	const handleBulkGraduate = async () => {
@@ -334,6 +403,15 @@ const StudentManagement: React.FC = () => {
 								))}
 							</select>
 						)}
+						<button
+							type="button"
+							onClick={handleOpenCarryOverModal}
+							disabled={carryingOver || !selectedTermId}
+							className="h-12 px-5 rounded-2xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 text-[10px] font-black uppercase tracking-widest text-gray-600 dark:text-gray-300 hover:border-primary-300 dark:hover:border-primary-700 transition disabled:opacity-50 inline-flex items-center gap-2"
+						>
+							<ArrowRightLeft className="h-4 w-4" />
+							{carryingOver ? "Carrying Over..." : "Carry Over Last Semester"}
+						</button>
 						<button
 							type="button"
 							onClick={() => setShowAddModal(true)}
@@ -530,23 +608,13 @@ const StudentManagement: React.FC = () => {
 							>
 								<option value="All">All Statuses</option>
 								<option value="Enrolled">Enrolled</option>
+								<option value="Pending ID Validation">Pending ID Validation</option>
 								<option value="Not Enrolled">Not Enrolled</option>
 								<option value="No Record">No Record</option>
 							</select>
 						</div>
 					</div>
 
-					<label className="flex items-center gap-3 pt-2 cursor-pointer select-none">
-						<input
-							type="checkbox"
-							checked={showNotEnrolled}
-							onChange={(e) => handleToggleNotEnrolled(e.target.checked)}
-							className="w-4 h-4 rounded border-gray-300 dark:border-gray-600 text-primary-900 focus:ring-primary-900/30 dark:bg-gray-800 cursor-pointer"
-						/>
-						<span className="text-[10px] font-bold text-gray-500 dark:text-gray-400 uppercase tracking-widest">
-							Include students with no enrollment or marked not enrolled
-						</span>
-					</label>
 				</div>
 			</Card>
 
@@ -568,8 +636,17 @@ const StudentManagement: React.FC = () => {
 							</button>
 							<button
 								type="button"
+								onClick={handleBulkValidateIds}
+								disabled={bulkValidatingIds || bulkGraduating || !selectedTermId}
+								className="inline-flex items-center gap-2 px-6 py-2.5 rounded-2xl bg-blue-600 hover:bg-blue-700 text-white text-[10px] font-black uppercase tracking-widest shadow-md transition disabled:opacity-50"
+							>
+								<IdCard className="h-4 w-4" />
+								{bulkValidatingIds ? "Validating..." : "Validate Semester IDs"}
+							</button>
+							<button
+								type="button"
 								onClick={handleBulkGraduate}
-								disabled={bulkGraduating}
+								disabled={bulkGraduating || bulkValidatingIds}
 								className="inline-flex items-center gap-2 px-6 py-2.5 rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white text-[10px] font-black uppercase tracking-widest shadow-md transition disabled:opacity-50"
 							>
 								<GraduationCap className="h-4 w-4" />
@@ -652,7 +729,14 @@ const StudentManagement: React.FC = () => {
 													{student.profile.firstName} {student.profile.lastName}
 												</p>
 												<div className="flex flex-wrap items-center gap-2 pt-0.5">
-													{student.profile.enrollmentStatus === 'NOT_ENROLLED' ? (
+													{student.profile.enrollmentStatus === 'PENDING_ID_VALIDATION' ? (
+												<span
+													title={student.profile.enrollmentReason || undefined}
+													className="inline-flex items-center px-2 py-0.5 rounded-md text-[9px] font-black uppercase tracking-wider bg-blue-50 dark:bg-blue-900/30 text-blue-700 dark:text-blue-300 border border-blue-200 dark:border-blue-800"
+												>
+													Pending ID Validation
+												</span>
+											) : student.profile.enrollmentStatus === 'NOT_ENROLLED' ? (
 														<span
 															title={student.profile.enrollmentReason || undefined}
 															className="inline-flex items-center px-2 py-0.5 rounded-md text-[9px] font-black uppercase tracking-wider bg-amber-50 dark:bg-amber-900/30 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-800"
@@ -810,6 +894,15 @@ const StudentManagement: React.FC = () => {
 					}}
 				/>
 			)}
+
+			{/* Carry Over Last Semester Confirmation Modal */}
+			<CarryOverSemesterModal
+				show={showCarryOverModal}
+				onClose={() => setShowCarryOverModal(false)}
+				onConfirm={handleCarryOverPreviousSemester}
+				termLabel={selectedTermLabel}
+				isLoading={carryingOver}
+			/>
 
 			{/* Physically Verify Student ID Modal */}
 			{verifyingStudent && (

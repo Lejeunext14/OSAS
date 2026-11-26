@@ -89,6 +89,9 @@ async function main() {
         course: student.profile?.course ?? 'Unassigned',
         yearLevel: student.profile?.yearLevel ?? 'Unspecified',
         section: student.profile?.section ?? 'N/A',
+        isEnrolled: true,
+        approvalStatus: 'APPROVED' as const,
+        idValidatedAt: new Date(),
         source: 'BACKFILL',
       }));
 

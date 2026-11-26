@@ -247,6 +247,33 @@ describe('Data Integration API', () => {
       expect(beed?.profile?.schoolId).toBe('912345002');
 
       // student_requirements.studentId holds the User UUID, not the loginId.
+      // An import creates a pending semester record, so no requirements yet.
+      for (const user of [bsit, beed]) {
+        const count = await prisma.studentRequirement.count({ where: { studentId: user!.id } });
+        expect(count).toBe(0);
+      }
+
+      const activeTerm = await prisma.academicTerm.findFirst({ where: { isActive: true } });
+      expect(activeTerm).toBeTruthy();
+      for (const user of [bsit, beed]) {
+        const enrollment = await prisma.enrollmentRecord.findUnique({
+          where: { studentId_termId: { studentId: user!.id, termId: activeTerm!.id } },
+        });
+        expect(enrollment?.course).toBe(user!.profile?.course);
+        expect(enrollment?.yearLevel).toBe(user!.profile?.yearLevel);
+        expect(enrollment?.isEnrolled).toBe(false);
+        expect(enrollment?.approvalStatus).toBe('PENDING_ID_VALIDATION');
+      }
+
+      // SAS validates each physical ID; only then are requirements created.
+      for (const user of [bsit, beed]) {
+        const validated = await request(app)
+          .post(`/api/v1/terms/${activeTermId}/enrollments/${user!.id}/validate-id`)
+          .set('Authorization', `Bearer ${adminToken}`);
+        expect(validated.status).toBe(200);
+        expect(validated.body.approvalStatus).toBe('APPROVED');
+      }
+
       // BSIT: 10 admin + req_padc + req_it_club = 12; BEEd: + req_ymo + req_edu_club = 12
       for (const user of [bsit, beed]) {
         const count = await prisma.studentRequirement.count({ where: { studentId: user!.id } });
@@ -258,18 +285,6 @@ describe('Data Integration API', () => {
       const beedCodes = await requirementCodesFor(beed!.id);
       expect(beedCodes).toContain('req_ymo');
       expect(beedCodes).toContain('req_edu_club');
-
-      // Import also writes one EnrollmentRecord per student for the term.
-      const activeTerm = await prisma.academicTerm.findFirst({ where: { isActive: true } });
-      expect(activeTerm).toBeTruthy();
-      for (const user of [bsit, beed]) {
-        const enrollment = await prisma.enrollmentRecord.findUnique({
-          where: { studentId_termId: { studentId: user!.id, termId: activeTerm!.id } },
-        });
-        expect(enrollment?.course).toBe(user!.profile?.course);
-        expect(enrollment?.yearLevel).toBe(user!.profile?.yearLevel);
-        expect(enrollment?.isEnrolled).toBe(true);
-      }
 
       // Audit log / history
       const log = await prisma.auditLog.findFirst({
@@ -385,6 +400,13 @@ describe('Data Integration API', () => {
 
         expect(res.status).toBe(200);
         expect(res.body.updatedCount).toBe(1);
+
+        // The new term starts pending; validate the ID to trigger the new
+        // course's default memberships.
+        const validated = await request(app)
+          .post(`/api/v1/terms/${activeTermId}/enrollments/${user.id}/validate-id`)
+          .set('Authorization', `Bearer ${adminToken}`);
+        expect(validated.status).toBe(200);
 
         const memberships = await prisma.orgMembership.findMany({
           where: { userId: user.id },

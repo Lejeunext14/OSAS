@@ -1,10 +1,10 @@
 import { Router, Request, Response } from 'express';
 import { prisma } from '../lib/prisma.js';
 import { authenticateToken, requireRoles } from '../middleware/auth.middleware.js';
-import { UserRole, SemesterTerm, NotificationType } from '@prisma/client';
+import { UserRole, SemesterTerm, NotificationType, EnrollmentApprovalStatus } from '@prisma/client';
 import { computeTermDates, generateFullYear } from '../services/termScheduler.service.js';
 import { RuleEngineService } from '../services/ruleEngine.service.js';
-import { createNotification } from '../services/notification.service.js';
+import { createNotification, createNotifications } from '../services/notification.service.js';
 
 export const termsRouter = Router();
 
@@ -184,6 +184,7 @@ termsRouter.patch(
         where: {
           termId: newActiveTerm.id,
           isEnrolled: true,
+          approvalStatus: EnrollmentApprovalStatus.APPROVED,
           student: { isActive: true, role: UserRole.STUDENT },
         },
         select: { studentId: true, course: true },
@@ -315,12 +316,19 @@ termsRouter.patch(
           where: { studentId_termId: { studentId: student.id, termId: term.id } },
         });
 
+        const now = new Date();
         const decision = {
           isEnrolled,
+          approvalStatus: isEnrolled
+            ? EnrollmentApprovalStatus.APPROVED
+            : EnrollmentApprovalStatus.NOT_ENROLLED,
           statusReason: reason,
           source: isEnrolled ? 'LATE_ENROLLMENT' : 'ADMIN_EXCLUSION',
           decidedById: req.user?.userId ?? null,
-          decidedAt: new Date(),
+          decidedAt: now,
+          ...(isEnrolled
+            ? { idValidatedAt: now, idValidatedById: req.user?.userId ?? null }
+            : { idValidatedAt: null, idValidatedById: null }),
         };
         const saved = existing
           ? await tx.enrollmentRecord.update({
@@ -344,7 +352,7 @@ termsRouter.patch(
         }
 
         return saved;
-      });
+      }, { timeout: 30_000 });
 
       const termLabel = `${term.academicYear} ${term.term}`;
       await prisma.auditLog.create({
@@ -383,6 +391,455 @@ termsRouter.patch(
     } catch (error) {
       console.error('Enrollment decision error:', error);
       res.status(500).json({ error: 'Failed to update enrollment.' });
+    }
+  }
+);
+
+// POST /api/v1/terms/:id/enrollments/carry-over - Copy last semester's approved
+// students into this term as PENDING_ID_VALIDATION. This gives SAS a queue to
+// validate without approving anyone or creating requirements prematurely.
+termsRouter.post(
+  '/:id/enrollments/carry-over',
+  authenticateToken,
+  requireRoles(UserRole.ADMIN, UserRole.SUPERADMIN),
+  async (req: Request, res: Response) => {
+    try {
+      const termId = String(req.params.id);
+      const term = await prisma.academicTerm.findUnique({ where: { id: termId } });
+      if (!term) {
+        res.status(404).json({ error: 'Academic term not found.' });
+        return;
+      }
+
+      // Use the most recent earlier term that actually has approved students,
+      // not merely the nearest calendar term, which may be empty.
+      const previousTerm = await prisma.academicTerm.findFirst({
+        where: {
+          startDate: { lt: term.startDate },
+          enrollments: {
+            some: {
+              isEnrolled: true,
+              approvalStatus: EnrollmentApprovalStatus.APPROVED,
+              student: { isActive: true, role: UserRole.STUDENT },
+            },
+          },
+        },
+        orderBy: { startDate: 'desc' },
+      });
+      if (!previousTerm) {
+        res.status(400).json({ error: 'No earlier academic term with approved students was found.' });
+        return;
+      }
+
+      const previousTermLabel = `${previousTerm.academicYear} ${previousTerm.term}`;
+      const termLabel = `${term.academicYear} ${term.term}`;
+      const now = new Date();
+
+      const result = await prisma.$transaction(async (tx) => {
+        const priorRecords = await tx.enrollmentRecord.findMany({
+          where: {
+            termId: previousTerm.id,
+            isEnrolled: true,
+            approvalStatus: EnrollmentApprovalStatus.APPROVED,
+            student: { isActive: true, role: UserRole.STUDENT },
+          },
+          select: {
+            studentId: true,
+            course: true,
+            yearLevel: true,
+            section: true,
+          },
+        });
+
+        const currentRecords = priorRecords.length === 0
+          ? []
+          : await tx.enrollmentRecord.findMany({
+              where: {
+                termId: term.id,
+                studentId: { in: priorRecords.map((row) => row.studentId) },
+              },
+              select: { studentId: true },
+            });
+        const alreadyRecorded = new Set(currentRecords.map((row) => row.studentId));
+
+        const rows = priorRecords
+          .filter((row) => row.course && !alreadyRecorded.has(row.studentId))
+          .map((row) => ({
+            studentId: row.studentId,
+            termId: term.id,
+            course: row.course,
+            yearLevel: row.yearLevel || '1st Year',
+            section: row.section || 'A',
+            isEnrolled: false,
+            approvalStatus: EnrollmentApprovalStatus.PENDING_ID_VALIDATION,
+            statusReason: 'Carried over from the previous semester. Physical ID validation is required.',
+            source: 'SEMESTER_CARRY_OVER',
+            decidedById: req.user?.userId ?? null,
+            decidedAt: now,
+          }));
+
+        const created = rows.length > 0
+          ? await tx.enrollmentRecord.createMany({ data: rows, skipDuplicates: true })
+          : { count: 0 };
+
+        return {
+          createdCount: created.count,
+          skippedExistingCount: priorRecords.filter((row) => alreadyRecorded.has(row.studentId)).length,
+          skippedNoCourseCount: priorRecords.filter(
+            (row) => !row.course && !alreadyRecorded.has(row.studentId)
+          ).length,
+        };
+      }, { timeout: 30_000 });
+
+      if (result.createdCount > 0) {
+        await prisma.auditLog.create({
+          data: {
+            actorId: req.user?.userId,
+            action: 'SEMESTER_CARRY_OVER',
+            targetEntity: 'EnrollmentRecord',
+            payloadDelta: {
+              termId: term.id,
+              term: termLabel,
+              previousTermId: previousTerm.id,
+              previousTerm: previousTermLabel,
+              createdCount: result.createdCount,
+              skippedExistingCount: result.skippedExistingCount,
+              skippedNoCourseCount: result.skippedNoCourseCount,
+            },
+          },
+        });
+      }
+
+      res.json({
+        termId: term.id,
+        termLabel,
+        previousTermId: previousTerm.id,
+        previousTermLabel,
+        ...result,
+      });
+    } catch (error) {
+      console.error('Semester carry-over error:', error);
+      res.status(500).json({ error: 'Failed to carry over students from the previous semester.' });
+    }
+  }
+);
+
+// GET /api/v1/terms/:id/enrollments/pending-id - Students awaiting semester ID validation
+termsRouter.get(
+  '/:id/enrollments/pending-id',
+  authenticateToken,
+  requireRoles(UserRole.ADMIN),
+  async (req: Request, res: Response) => {
+    try {
+      const termId = String(req.params.id);
+      const term = await prisma.academicTerm.findUnique({ where: { id: termId } });
+      if (!term) {
+        res.status(404).json({ error: 'Academic term not found.' });
+        return;
+      }
+
+      const rows = await prisma.enrollmentRecord.findMany({
+        where: {
+          termId: term.id,
+          approvalStatus: EnrollmentApprovalStatus.PENDING_ID_VALIDATION,
+          student: { role: UserRole.STUDENT },
+        },
+        select: {
+          id: true,
+          studentId: true,
+          course: true,
+          yearLevel: true,
+          section: true,
+          statusReason: true,
+          createdAt: true,
+          student: {
+            select: {
+              loginId: true,
+              profile: {
+                select: { schoolId: true, firstName: true, lastName: true, campus: true },
+              },
+            },
+          },
+        },
+        orderBy: [
+          { student: { profile: { lastName: 'asc' } } },
+          { student: { profile: { firstName: 'asc' } } },
+          { createdAt: 'asc' },
+        ],
+      });
+
+      res.json({
+        termId: term.id,
+        termLabel: `${term.academicYear} ${term.term}`,
+        count: rows.length,
+        students: rows.map((row) => ({
+          enrollmentId: row.id,
+          studentId: row.studentId,
+          schoolId: row.student.profile?.schoolId || row.student.loginId,
+          name: `${row.student.profile?.firstName || ''} ${row.student.profile?.lastName || ''}`.trim(),
+          campus: row.student.profile?.campus || null,
+          course: row.course,
+          yearLevel: row.yearLevel,
+          section: row.section,
+          reason: row.statusReason,
+          createdAt: row.createdAt.toISOString(),
+        })),
+      });
+    } catch (error) {
+      console.error('Pending semester ID validation fetch error:', error);
+      res.status(500).json({ error: 'Failed to retrieve pending semester ID validations.' });
+    }
+  }
+);
+
+// POST /api/v1/terms/:id/enrollments/validate-id - Bulk semester ID validation
+termsRouter.post(
+  '/:id/enrollments/validate-id',
+  authenticateToken,
+  requireRoles(UserRole.ADMIN),
+  async (req: Request, res: Response) => {
+    try {
+      const termId = String(req.params.id);
+      const rawIds = (req.body as { studentIds?: unknown }).studentIds;
+      if (!Array.isArray(rawIds) || rawIds.length === 0) {
+        res.status(400).json({ error: 'studentIds must be a non-empty array.' });
+        return;
+      }
+      if (rawIds.length > 100) {
+        res.status(400).json({ error: 'Validate at most 100 students at a time.' });
+        return;
+      }
+      const studentIds = Array.from(new Set(rawIds.map(String).filter(Boolean)));
+      if (studentIds.length === 0) {
+        res.status(400).json({ error: 'No valid student IDs were provided.' });
+        return;
+      }
+
+      const term = await prisma.academicTerm.findUnique({ where: { id: termId } });
+      if (!term) {
+        res.status(404).json({ error: 'Academic term not found.' });
+        return;
+      }
+
+      const termLabel = `${term.academicYear} ${term.term}`;
+      const now = new Date();
+      const approvedStudentIds: string[] = [];
+      const alreadyApprovedIds: string[] = [];
+      const missingIds: string[] = [];
+      const skippedIds: string[] = [];
+
+      await prisma.$transaction(async (tx) => {
+        const enrollments = await tx.enrollmentRecord.findMany({
+          where: { termId: term.id, studentId: { in: studentIds } },
+          select: { id: true, studentId: true, course: true, approvalStatus: true },
+        });
+        const byStudent = new Map(enrollments.map((row) => [row.studentId, row]));
+
+        for (const studentId of studentIds) {
+          const enrollment = byStudent.get(studentId);
+          if (!enrollment) {
+            missingIds.push(studentId);
+            continue;
+          }
+          if (enrollment.approvalStatus === EnrollmentApprovalStatus.APPROVED) {
+            alreadyApprovedIds.push(studentId);
+            continue;
+          }
+          if (enrollment.approvalStatus !== EnrollmentApprovalStatus.PENDING_ID_VALIDATION) {
+            skippedIds.push(studentId);
+            continue;
+          }
+
+          await tx.enrollmentRecord.update({
+            where: { id: enrollment.id },
+            data: {
+              isEnrolled: true,
+              approvalStatus: EnrollmentApprovalStatus.APPROVED,
+              statusReason: null,
+              source: 'ID_VALIDATION',
+              decidedById: req.user?.userId ?? null,
+              decidedAt: now,
+              idValidatedAt: now,
+              idValidatedById: req.user?.userId ?? null,
+            },
+          });
+          await RuleEngineService.syncStudentRequirements(
+            studentId,
+            enrollment.course,
+            term.id,
+            tx
+          );
+          await RuleEngineService.syncDefaultOrgMemberships(studentId, enrollment.course, term.id, tx);
+          approvedStudentIds.push(studentId);
+        }
+      }, { timeout: 60_000 });
+
+      if (approvedStudentIds.length > 0) {
+        await prisma.auditLog.create({
+          data: {
+            actorId: req.user?.userId,
+            action: 'SEMESTER_ID_BULK_VALIDATED',
+            targetEntity: 'EnrollmentRecord',
+            payloadDelta: {
+              termId: term.id,
+              term: termLabel,
+              approvedCount: approvedStudentIds.length,
+              studentIds: approvedStudentIds,
+              validatedBy: req.user?.loginId || 'SAS Admin',
+            },
+          },
+        });
+
+        await createNotifications(
+          approvedStudentIds.map((studentId) => ({
+            userId: studentId,
+            type: NotificationType.ACCOUNT,
+            title: 'Semester ID Validated',
+            message: `Your physical student ID was validated for ${termLabel}. You are now approved for this semester and your clearance requirements are ready.`,
+            link: '/student',
+          }))
+        );
+      }
+
+      res.json({
+        termId: term.id,
+        termLabel,
+        approvedCount: approvedStudentIds.length,
+        alreadyApprovedCount: alreadyApprovedIds.length,
+        missingCount: missingIds.length,
+        skippedCount: skippedIds.length,
+        approvedStudentIds,
+        alreadyApprovedIds,
+        missingIds,
+        skippedIds,
+      });
+    } catch (error) {
+      console.error('Bulk semester ID validation error:', error);
+      res.status(500).json({ error: 'Failed to validate the selected student IDs.' });
+    }
+  }
+);
+
+// POST /api/v1/terms/:id/enrollments/:studentId/validate-id
+// SAS physically validates the student's ID for this term. This is the
+// semester approval step; it is separate from one-time account activation.
+termsRouter.post(
+  '/:id/enrollments/:studentId/validate-id',
+  authenticateToken,
+  requireRoles(UserRole.ADMIN, UserRole.SUPERADMIN),
+  async (req: Request, res: Response) => {
+    try {
+      const termId = String(req.params.id);
+      const studentId = String(req.params.studentId);
+
+      const [term, student, enrollment] = await Promise.all([
+        prisma.academicTerm.findUnique({ where: { id: termId } }),
+        prisma.user.findFirst({
+          where: { id: studentId, role: UserRole.STUDENT },
+          include: { profile: true },
+        }),
+        prisma.enrollmentRecord.findUnique({
+          where: { studentId_termId: { studentId, termId } },
+        }),
+      ]);
+
+      if (!term) {
+        res.status(404).json({ error: 'Academic term not found.' });
+        return;
+      }
+      if (!student) {
+        res.status(404).json({ error: 'Student record not found.' });
+        return;
+      }
+      if (!enrollment) {
+        res.status(404).json({
+          error: 'This student has no enrollment record for the selected semester. Import or late-enroll the student first.',
+        });
+        return;
+      }
+
+      const termLabel = `${term.academicYear} ${term.term}`;
+      if (enrollment.approvalStatus === EnrollmentApprovalStatus.APPROVED) {
+        res.json({
+          alreadyApproved: true,
+          enrollmentId: enrollment.id,
+          approvalStatus: enrollment.approvalStatus,
+          isEnrolled: enrollment.isEnrolled,
+          idValidatedAt: enrollment.idValidatedAt,
+          termId: term.id,
+          termLabel,
+        });
+        return;
+      }
+
+      const now = new Date();
+      const updated = await prisma.$transaction(async (tx) => {
+        const saved = await tx.enrollmentRecord.update({
+          where: { id: enrollment.id },
+          data: {
+            isEnrolled: true,
+            approvalStatus: EnrollmentApprovalStatus.APPROVED,
+            statusReason: null,
+            source: 'ID_VALIDATION',
+            decidedById: req.user?.userId ?? null,
+            decidedAt: now,
+            idValidatedAt: now,
+            idValidatedById: req.user?.userId ?? null,
+          },
+        });
+
+        await RuleEngineService.syncStudentRequirements(
+          student.id,
+          enrollment.course,
+          term.id,
+          tx
+        );
+        await RuleEngineService.syncDefaultOrgMemberships(
+          student.id,
+          enrollment.course,
+          term.id,
+          tx
+        );
+
+        return saved;
+      }, { timeout: 30_000 });
+
+      await prisma.auditLog.create({
+        data: {
+          actorId: req.user?.userId,
+          action: 'SEMESTER_ID_VALIDATED',
+          targetEntity: 'EnrollmentRecord',
+          targetId: updated.id,
+          payloadDelta: {
+            studentId: student.id,
+            schoolId: student.profile?.schoolId || student.loginId,
+            studentName: `${student.profile?.firstName || ''} ${student.profile?.lastName || ''}`.trim(),
+            termId: term.id,
+            term: termLabel,
+            validatedBy: req.user?.loginId || 'SAS Admin',
+          },
+        },
+      });
+
+      await createNotification({
+        userId: student.id,
+        type: NotificationType.ACCOUNT,
+        title: 'Semester ID Validated',
+        message: `Your physical student ID was validated for ${termLabel}. You are now approved for this semester and your clearance requirements are ready.`,
+        link: '/student',
+      });
+
+      res.json({
+        enrollmentId: updated.id,
+        approvalStatus: updated.approvalStatus,
+        isEnrolled: updated.isEnrolled,
+        idValidatedAt: updated.idValidatedAt,
+        termId: term.id,
+        termLabel,
+      });
+    } catch (error) {
+      console.error('Semester ID validation error:', error);
+      res.status(500).json({ error: 'Failed to validate the student ID for this semester.' });
     }
   }
 );

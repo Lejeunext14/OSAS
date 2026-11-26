@@ -89,7 +89,9 @@ export interface StudentListItem {
    orgAffiliation?: string;
    enrollmentType?: string;
    isEnrolled?: boolean | null;
-   enrollmentStatus?: 'ENROLLED' | 'NOT_ENROLLED' | 'NO_RECORD' | null;
+   enrollmentStatus?: 'ENROLLED' | 'PENDING_ID_VALIDATION' | 'NOT_ENROLLED' | 'NO_RECORD' | null;
+   approvalStatus?: 'PENDING_ID_VALIDATION' | 'APPROVED' | 'NOT_ENROLLED' | null;
+   idValidatedAt?: string | null;
    enrollmentReason?: string | null;
    memberships?: Array<{
      orgCode: string;
@@ -127,9 +129,11 @@ export interface StudentDetailResponse {
     termId: string;
     isEnrolled: boolean;
     enrollmentType: string | null;
+    approvalStatus: 'PENDING_ID_VALIDATION' | 'APPROVED' | 'NOT_ENROLLED' | null;
     statusReason: string | null;
     source: string | null;
     decidedAt: string | null;
+    idValidatedAt: string | null;
   } | null;
   bio?: string;
   academicHistory?: Array<{
@@ -420,6 +424,7 @@ export interface ReportsSummaryResponse {
   inProgressCount: number;
   needsAttentionCount: number;
   graduatedCount: number;
+  pendingIdValidationCount: number;
   departmentStats: Record<string, { total: number; cleared: number }>;
   activeTerm: string;
   term: { id: string; academicYear: string; term: string; isActive: boolean } | null;
@@ -897,6 +902,8 @@ class ApiClient {
     const url = `${API_BASE_URL}${endpoint}`;
     const response = await fetch(url, {
       ...options,
+      // Always read live server state instead of a browser-cached API response.
+      cache: options.cache ?? 'no-store',
       headers: {
         ...this.getHeaders(),
         ...options.headers,
@@ -1318,6 +1325,12 @@ class ApiClient {
     getHistory: async (): Promise<DataIntegrationHistoryItem[]> => {
       return this.request<DataIntegrationHistoryItem[]>('/data-integration/history');
     },
+
+    deleteHistory: async (id: string): Promise<{ message: string; id: string }> => {
+      return this.request<{ message: string; id: string }>(`/data-integration/history/${id}`, {
+        method: 'DELETE',
+      });
+    },
   };
 
   // Academic Terms & Settings
@@ -1334,6 +1347,78 @@ class ApiClient {
       return this.request(`/terms/${termId}/enrollments/${studentId}`, {
         method: 'PATCH',
         body: JSON.stringify(data),
+      });
+    },
+
+    carryOverPreviousSemester: async (termId: string): Promise<{
+      termId: string;
+      termLabel: string;
+      previousTermId: string;
+      previousTermLabel: string;
+      createdCount: number;
+      skippedExistingCount: number;
+      skippedNoCourseCount: number;
+    }> => {
+      return this.request(`/terms/${termId}/enrollments/carry-over`, {
+        method: 'POST',
+      });
+    },
+
+    getPendingIdValidations: async (termId: string): Promise<{
+      termId: string;
+      termLabel: string;
+      count: number;
+      students: Array<{
+        enrollmentId: string;
+        studentId: string;
+        schoolId: string;
+        name: string;
+        campus: string | null;
+        course: string;
+        yearLevel: string;
+        section: string;
+        reason: string | null;
+        createdAt: string;
+      }>;
+    }> => {
+      return this.request(`/terms/${termId}/enrollments/pending-id`);
+    },
+
+    bulkValidateSemesterIds: async (
+      termId: string,
+      studentIds: string[]
+    ): Promise<{
+      termId: string;
+      termLabel: string;
+      approvedCount: number;
+      alreadyApprovedCount: number;
+      missingCount: number;
+      skippedCount: number;
+      approvedStudentIds: string[];
+      alreadyApprovedIds: string[];
+      missingIds: string[];
+      skippedIds: string[];
+    }> => {
+      return this.request(`/terms/${termId}/enrollments/validate-id`, {
+        method: 'POST',
+        body: JSON.stringify({ studentIds }),
+      });
+    },
+
+    validateSemesterId: async (
+      termId: string,
+      studentId: string
+    ): Promise<{
+      enrollmentId: string;
+      approvalStatus: 'APPROVED';
+      isEnrolled: boolean;
+      idValidatedAt: string | null;
+      termId: string;
+      termLabel: string;
+      alreadyApproved?: boolean;
+    }> => {
+      return this.request(`/terms/${termId}/enrollments/${studentId}/validate-id`, {
+        method: 'POST',
       });
     },
 

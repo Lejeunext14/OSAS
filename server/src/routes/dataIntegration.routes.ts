@@ -251,3 +251,56 @@ dataIntegrationRouter.get(
     }
   }
 );
+
+// DELETE /api/v1/data-integration/history/:id - Admin deletes an import history record
+dataIntegrationRouter.delete(
+  '/history/:id',
+  authenticateToken,
+  requireRoles(UserRole.ADMIN, UserRole.SUPERADMIN),
+  async (req: Request, res: Response) => {
+    try {
+      const id = String(req.params.id);
+      const auditLog = await prisma.auditLog.findUnique({
+        where: { id },
+      });
+
+      if (!auditLog || auditLog.action !== 'DATA_IMPORT_BATCH') {
+        res.status(404).json({ error: 'Import history record not found' });
+        return;
+      }
+
+      const delta = (auditLog.payloadDelta as Record<string, unknown>) || {};
+      const fileName = String(delta.fileName || 'Spreadsheet Import');
+
+      // Delete the audit log entry
+      await prisma.auditLog.delete({ where: { id } });
+
+      // Clean up any corresponding import batches or archive documents with matching fileName if unlinked
+      if (fileName && fileName !== 'Spreadsheet Import') {
+        await prisma.importBatch.deleteMany({
+          where: { fileName },
+        });
+      }
+
+      // Record an audit log for the deletion
+      await prisma.auditLog.create({
+        data: {
+          actorId: req.user?.userId,
+          action: 'DATA_IMPORT_HISTORY_DELETE',
+          targetEntity: 'AuditLog',
+          targetId: id,
+          payloadDelta: {
+            deletedLogId: id,
+            fileName,
+            term: typeof delta.term === 'string' ? delta.term : String(delta.term ?? ''),
+          },
+        },
+      });
+
+      res.json({ message: 'Import history record deleted successfully', id });
+    } catch (error) {
+      console.error('Delete import history error:', error);
+      res.status(500).json({ error: 'Failed to delete import history record' });
+    }
+  }
+);
