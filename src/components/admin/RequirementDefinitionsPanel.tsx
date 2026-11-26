@@ -134,7 +134,7 @@ const RequirementDefinitionsPanel: React.FC<RequirementDefinitionsPanelProps> = 
 					{showAccountLink ? (
 						<Link
 							to="/settings"
-							className="inline-flex items-center gap-2 rounded-2xl bg-gray-50 dark:bg-gray-800 px-5 py-3.5 text-[10px] font-black uppercase tracking-widest text-gray-500 dark:text-gray-400 hover:text-primary-900 dark:hover:text-primary-400 hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors"
+							className="inline-flex items-center gap-2 rounded-lg bg-gray-50 dark:bg-gray-800 px-5 py-3.5 text-[10px] font-black uppercase tracking-widest text-gray-500 dark:text-gray-400 hover:text-primary-900 dark:hover:text-primary-400 hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors"
 						>
 							<UserCircle2 size={16} />
 							Account Preferences
@@ -143,7 +143,7 @@ const RequirementDefinitionsPanel: React.FC<RequirementDefinitionsPanelProps> = 
 					<button
 						type="button"
 						onClick={() => { setEditing(null); setShowModal(true); }}
-						className="inline-flex items-center justify-center gap-3 rounded-2xl bg-primary-900 dark:bg-primary-800 px-8 py-4 text-xs font-black uppercase tracking-widest text-white transition hover:bg-black dark:hover:bg-primary-700 shadow-lg shadow-primary-900/20"
+						className="inline-flex items-center justify-center gap-3 rounded-lg bg-primary-900 dark:bg-primary-800 px-8 py-4 text-xs font-black uppercase tracking-widest text-white transition hover:bg-black dark:hover:bg-primary-700 shadow-lg shadow-primary-900/20"
 					>
 						<Plus className="h-5 w-5" />
 						Add Requirement
@@ -176,19 +176,19 @@ const RequirementDefinitionsPanel: React.FC<RequirementDefinitionsPanelProps> = 
 						<table className="w-full text-left">
 							<thead>
 								<tr className="border-b border-gray-50 dark:border-gray-800">
-									<th className="px-10 py-5 text-[10px] font-black uppercase tracking-widest text-gray-400">Name</th>
-									<th className="px-4 py-5 text-[10px] font-black uppercase tracking-widest text-gray-400">Category</th>
-									<th className="px-4 py-5 text-[10px] font-black uppercase tracking-widest text-gray-400">Scope</th>
-									<th className="px-4 py-5 text-[10px] font-black uppercase tracking-widest text-gray-400">Target Course</th>
-									<th className="px-4 py-5 text-[10px] font-black uppercase tracking-widest text-gray-400">Target Status</th>
-									<th className="px-4 py-5 text-[10px] font-black uppercase tracking-widest text-gray-400">Mandatory</th>
-									<th className="px-10 py-5 text-[10px] font-black uppercase tracking-widest text-gray-400 text-right">Actions</th>
+									<th className="px-4 py-3.5 text-[10px] font-black uppercase tracking-widest text-gray-400">Name</th>
+									<th className="px-4 py-3.5 text-[10px] font-black uppercase tracking-widest text-gray-400">Category</th>
+									<th className="px-4 py-3.5 text-[10px] font-black uppercase tracking-widest text-gray-400">Scope</th>
+									<th className="px-4 py-3.5 text-[10px] font-black uppercase tracking-widest text-gray-400">Target Course</th>
+									<th className="px-4 py-3.5 text-[10px] font-black uppercase tracking-widest text-gray-400">Target Status</th>
+									<th className="px-4 py-3.5 text-[10px] font-black uppercase tracking-widest text-gray-400">Mandatory</th>
+									<th className="px-4 py-3.5 text-[10px] font-black uppercase tracking-widest text-gray-400 text-right">Actions</th>
 								</tr>
 							</thead>
 							<tbody className="divide-y divide-gray-50 dark:divide-gray-800">
 								{paginatedItems.map((req) => (
 									<tr key={req.id} className="group hover:bg-gray-50/50 dark:hover:bg-gray-800/30 transition-colors">
-										<td className="px-10 py-6">
+										<td className="px-4 py-3">
 											<div className="flex items-center gap-3">
 												{req.orgId ? (
 													<span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-purple-50 dark:bg-purple-900/20 text-[9px] font-black uppercase text-purple-600 dark:text-purple-400 tracking-widest border border-purple-100 dark:border-purple-900/30">
@@ -211,23 +211,23 @@ const RequirementDefinitionsPanel: React.FC<RequirementDefinitionsPanelProps> = 
 												</p>
 											)}
 										</td>
-										<td className="px-4 py-6">
+										<td className="px-4 py-3">
 											<CategoryBadge category={req.category} />
 										</td>
-										<td className="px-4 py-6 text-xs font-bold text-gray-500 dark:text-gray-400">
+										<td className="px-4 py-3 text-xs font-bold text-gray-500 dark:text-gray-400">
 											{req.orgName ?? "All Students"}
 										</td>
-										<td className="px-4 py-6 text-xs font-bold text-gray-500 dark:text-gray-400">
+										<td className="px-4 py-3 text-xs font-bold text-gray-500 dark:text-gray-400">
 											{req.targetCourse ?? "All"}
 										</td>
-										<td className="px-4 py-6 text-xs font-bold text-gray-500 dark:text-gray-400">
+										<td className="px-4 py-3 text-xs font-bold text-gray-500 dark:text-gray-400">
 											{req.targetStatus ? (
 												<span className="inline-flex items-center rounded-lg bg-amber-50 dark:bg-amber-900/20 px-2.5 py-1 text-[9px] font-black uppercase tracking-widest text-amber-600 dark:text-amber-400 border border-amber-100 dark:border-amber-900/30">
 													{req.targetStatus}
 												</span>
 											) : "All"}
 										</td>
-										<td className="px-4 py-6">
+										<td className="px-4 py-3">
 											{req.isMandatory ? (
 												<span className="text-[9px] font-black uppercase tracking-widest text-green-600 dark:text-green-400">
 													Mandatory
@@ -238,11 +238,11 @@ const RequirementDefinitionsPanel: React.FC<RequirementDefinitionsPanelProps> = 
 												</span>
 											)}
 										</td>
-										<td className="px-10 py-6">
+										<td className="px-4 py-3">
 											<div className="flex justify-end gap-2">
 												<button
 													onClick={() => { setEditing(req); setShowModal(true); }}
-													className="flex items-center gap-2 px-4 py-2 rounded-xl bg-white dark:bg-gray-900 border border-gray-100 dark:border-gray-700 text-[10px] font-black uppercase tracking-widest text-gray-400 dark:text-gray-500 hover:text-primary-900 dark:hover:text-primary-400 hover:border-primary-200 transition-all"
+													className="flex items-center gap-2 px-4 py-2 rounded-lg bg-white dark:bg-gray-900 border border-gray-100 dark:border-gray-700 text-[10px] font-black uppercase tracking-widest text-gray-400 dark:text-gray-500 hover:text-primary-900 dark:hover:text-primary-400 hover:border-primary-200 transition-all"
 												>
 													<PencilLine size={13} />
 													Edit
@@ -250,7 +250,7 @@ const RequirementDefinitionsPanel: React.FC<RequirementDefinitionsPanelProps> = 
 												<button
 													onClick={() => handleDelete(req)}
 													disabled={deleting === req.id}
-													className="flex items-center gap-2 px-4 py-2 rounded-xl bg-white dark:bg-gray-900 border border-gray-100 dark:border-gray-700 text-[10px] font-black uppercase tracking-widest text-red-400 dark:text-red-500 hover:text-red-600 hover:border-red-100 dark:hover:border-red-900/30 transition-all disabled:opacity-50"
+													className="flex items-center gap-2 px-4 py-2 rounded-lg bg-white dark:bg-gray-900 border border-gray-100 dark:border-gray-700 text-[10px] font-black uppercase tracking-widest text-red-400 dark:text-red-500 hover:text-red-600 hover:border-red-100 dark:hover:border-red-900/30 transition-all disabled:opacity-50"
 												>
 													<Trash2 size={13} />
 													{deleting === req.id ? "Deleting..." : "Delete"}

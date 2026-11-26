@@ -66,7 +66,7 @@ const AddRequirementModal: React.FC<AddRequirementModalProps> = ({ show, onClose
               required
               value={form.name}
               onChange={(e) => setForm({ ...form, name: e.target.value })}
-              className="[&>div>input]:rounded-2xl [&>div>input]:border-gray-100 [&>div>input]:bg-gray-50/50 [&>div>input]:p-4 [&>div>input]:text-sm [&>div>input]:font-bold dark:[&>div>input]:bg-gray-800/50 dark:[&>div>input]:border-gray-700 dark:[&>div>input]:text-gray-100"
+              className="[&>div>input]:rounded-lg [&>div>input]:border-gray-100 [&>div>input]:bg-gray-50/50 [&>div>input]:p-4 [&>div>input]:text-sm [&>div>input]:font-bold dark:[&>div>input]:bg-gray-800/50 dark:[&>div>input]:border-gray-700 dark:[&>div>input]:text-gray-100"
             />
           </div>
 
@@ -76,7 +76,7 @@ const AddRequirementModal: React.FC<AddRequirementModalProps> = ({ show, onClose
               required
               value={form.type}
               onChange={(e) => setForm({ ...form, type: e.target.value })}
-              className="[&>div>select]:rounded-2xl [&>div>select]:border-none [&>div>select]:bg-gray-50 [&>div>select]:p-4 [&>div>select]:text-sm [&>div>select]:font-bold dark:[&>div>select]:bg-gray-800 dark:[&>div>select]:text-gray-100"
+              className="[&>div>select]:rounded-lg [&>div>select]:border-none [&>div>select]:bg-gray-50 [&>div>select]:p-4 [&>div>select]:text-sm [&>div>select]:font-bold dark:[&>div>select]:bg-gray-800 dark:[&>div>select]:text-gray-100"
             >
               {TYPE_OPTIONS.map((t) => (
                 <option key={t}>{t}</option>
@@ -90,7 +90,7 @@ const AddRequirementModal: React.FC<AddRequirementModalProps> = ({ show, onClose
               placeholder="Provide context for students..."
               value={form.notes}
               onChange={(e) => setForm({ ...form, notes: e.target.value })}
-              className="[&>div>input]:rounded-2xl [&>div>input]:border-gray-100 [&>div>input]:bg-gray-50/50 [&>div>input]:p-4 [&>div>input]:text-sm [&>div>input]:font-bold dark:[&>div>input]:bg-gray-800/50 dark:[&>div>input]:border-gray-700 dark:[&>div>input]:text-gray-100"
+              className="[&>div>input]:rounded-lg [&>div>input]:border-gray-100 [&>div>input]:bg-gray-50/50 [&>div>input]:p-4 [&>div>input]:text-sm [&>div>input]:font-bold dark:[&>div>input]:bg-gray-800/50 dark:[&>div>input]:border-gray-700 dark:[&>div>input]:text-gray-100"
             />
           </div>
         </div>
@@ -99,14 +99,14 @@ const AddRequirementModal: React.FC<AddRequirementModalProps> = ({ show, onClose
           <Button
             color="gray"
             onClick={onClose}
-            className="flex-1 rounded-2xl border-none bg-gray-500 dark:bg-gray-800 uppercase text-[10px] font-black tracking-widest h-12"
+            className="flex-1 rounded-lg border-none bg-gray-500 dark:bg-gray-800 uppercase text-[10px] font-black tracking-widest h-12"
           >
             Cancel
           </Button>
           <Button
             type="submit"
             disabled={saving}
-            className="flex-1 bg-primary-900 hover:bg-black rounded-2xl uppercase text-[10px] font-black tracking-widest h-12 shadow-lg shadow-primary-900/20"
+            className="flex-1 bg-primary-900 hover:bg-black rounded-lg uppercase text-[10px] font-black tracking-widest h-12 shadow-lg shadow-primary-900/20"
           >
             {saving ? "Saving..." : editRequirement ? "Update" : "Create"}
           </Button>

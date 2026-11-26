@@ -4,7 +4,6 @@ import { useNavigate } from "react-router-dom";
 import { AlertTriangle, Building2, CheckCircle2, ChevronRight, Clock3, FileText, Users, Download, CalendarDays, UploadCloud, Trash2, Plus, Loader2, GraduationCap, IdCard } from "lucide-react";
 import { api, type AcademicTermRecord, type ReportsSummaryResponse, type StudentGuidelineItem } from "../../services/api";
 import CustomModal from "../../components/shared/CustomModal";
-import ManualEnrollmentWizard from "../../components/admin/ManualEnrollmentWizard";
 import PieChart from "../../components/shared/PieChart";
 import { DASHBOARD_ACTIVITY } from "../../services/dataMocks";
 
@@ -13,9 +12,7 @@ const formatTermLabel = (t: { academicYear: string; term: string }) =>
 
 const AdminOverview: React.FC = () => {
 	const navigate = useNavigate();
-	const [showEnrollModal, setShowEnrollModal] = useState(false);
 	const [showExportModal, setShowExportModal] = useState(false);
-	const [showValidationModal, setShowValidationModal] = useState(false);
 	const [showRulebookModal, setShowRulebookModal] = useState(false);
 	const [selectedActivity, setSelectedActivity] = useState<typeof DASHBOARD_ACTIVITY[0] | null>(null);
 	const [liveReport, setLiveReport] = useState<ReportsSummaryResponse | null>(null);
@@ -267,7 +264,7 @@ const AdminOverview: React.FC = () => {
 		<div className="relative">
 			<div className="space-y-12 animate-in fade-in duration-500">
 				{reportError ? (
-					<div className="flex items-center gap-3 justify-center text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-900/20 rounded-2xl px-6 py-5">
+					<div className="flex items-center gap-3 justify-center text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-900/20 rounded-lg px-6 py-5">
 						<AlertTriangle size={20} />
 						<p className="text-sm font-bold">{reportError}</p>
 					</div>
@@ -290,7 +287,7 @@ const AdminOverview: React.FC = () => {
 							id="dashboard-term"
 							value={selectedTermId}
 							onChange={(e) => setSelectedTermId(e.target.value)}
-							className="h-12 rounded-2xl border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800 text-xs font-black uppercase tracking-widest text-gray-700 dark:text-gray-200 px-5 focus:ring-2 focus:ring-primary-900/10 cursor-pointer"
+							className="h-12 rounded-lg border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800 text-xs font-black uppercase tracking-widest text-gray-700 dark:text-gray-200 px-5 focus:ring-2 focus:ring-primary-900/10 cursor-pointer"
 						>
 							<option value="">
 								{activeTerm ? `Current term — ${formatTermLabel(activeTerm)}` : 'Current term (none active)'}
@@ -314,7 +311,7 @@ const AdminOverview: React.FC = () => {
 							<div className={`absolute top-0 right-0 -mr-4 -mt-4 w-32 h-32 rounded-full ${stat.bg} dark:bg-primary-900/10 opacity-50 group-hover:scale-110 transition-transform duration-500`} />
 							<div className="relative z-10 p-4">
 								<div className="flex items-center gap-4 mb-4 text-left">
-									<div className={`p-3 rounded-xl ${stat.bg} dark:bg-primary-900/20`}>
+									<div className={`p-3 rounded-lg ${stat.bg} dark:bg-primary-900/20`}>
 										<stat.icon className={`h-6 w-6 ${stat.color} dark:text-primary-400`} />
 									</div>
 									<p className="text-xs font-bold text-gray-400 dark:text-gray-500 uppercase tracking-widest leading-none">
@@ -347,7 +344,7 @@ const AdminOverview: React.FC = () => {
 							</div>
 
 							<div className="grid grid-cols-1 gap-8 sm:grid-cols-3 text-left">
-								<div className="p-8 rounded-2xl bg-gray-50/50 dark:bg-gray-800/50 border border-gray-100 dark:border-gray-700 group hover:border-green-100 dark:hover:border-green-900/30 hover:bg-green-50/30 dark:hover:bg-green-900/10 transition-all duration-300 cursor-pointer" onClick={() => navigate("/admin/students")}>
+								<div className="p-8 rounded-lg bg-gray-50/50 dark:bg-gray-800/50 border border-gray-100 dark:border-gray-700 group hover:border-green-100 dark:hover:border-green-900/30 hover:bg-green-50/30 dark:hover:bg-green-900/10 transition-all duration-300 cursor-pointer" onClick={() => navigate("/admin/students")}>
 									<div className="flex items-center justify-between mb-6">
 										<CheckCircle2 className="h-8 w-8 text-green-600 dark:text-green-500" />
 										<span className="text-[10px] font-black text-green-600 dark:text-green-500 uppercase tracking-widest bg-green-50 dark:bg-green-900/20 px-3 py-1 rounded-full">Good</span>
@@ -359,7 +356,7 @@ const AdminOverview: React.FC = () => {
 									</div>
 								</div>
 
-								<div className="p-8 rounded-2xl bg-gray-50/50 dark:bg-gray-800/50 border border-gray-100 dark:border-gray-700 group hover:border-amber-100 dark:hover:border-amber-900/30 hover:bg-amber-50/30 dark:hover:bg-amber-900/10 transition-all duration-300 cursor-pointer" onClick={() => navigate("/admin/students")}>
+								<div className="p-8 rounded-lg bg-gray-50/50 dark:bg-gray-800/50 border border-gray-100 dark:border-gray-700 group hover:border-amber-100 dark:hover:border-amber-900/30 hover:bg-amber-50/30 dark:hover:bg-amber-900/10 transition-all duration-300 cursor-pointer" onClick={() => navigate("/admin/students")}>
 									<div className="flex items-center justify-between mb-6">
 										<Clock3 className="h-8 w-8 text-amber-600 dark:text-amber-500" />
 										<span className="text-[10px] font-black text-amber-600 dark:text-amber-500 uppercase tracking-widest bg-amber-50 dark:bg-amber-900/20 px-3 py-1 rounded-full">In progress</span>
@@ -371,7 +368,7 @@ const AdminOverview: React.FC = () => {
 									</div>
 								</div>
 
-								<div className="p-8 rounded-2xl bg-gray-50/50 dark:bg-gray-800/50 border border-gray-100 dark:border-gray-700 group hover:border-red-100 dark:hover:border-red-900/30 hover:bg-red-50/30 dark:hover:bg-red-900/10 transition-all duration-300">
+								<div className="p-8 rounded-lg bg-gray-50/50 dark:bg-gray-800/50 border border-gray-100 dark:border-gray-700 group hover:border-red-100 dark:hover:border-red-900/30 hover:bg-red-50/30 dark:hover:bg-red-900/10 transition-all duration-300">
 									<div className="flex items-center justify-between mb-6">
 										<AlertTriangle className="h-8 w-8 text-red-600 dark:text-red-500" />
 										<span className="text-[10px] font-black text-red-600 dark:text-red-500 uppercase tracking-widest bg-red-50 dark:bg-red-900/20 px-3 py-1 rounded-full">Not cleared</span>
@@ -422,29 +419,11 @@ const AdminOverview: React.FC = () => {
 						{/* Quick Actions */}
 						<div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
 							<button 
-								className="flex items-center justify-between p-10 rounded-2xl bg-white dark:bg-gray-900 border border-gray-100 dark:border-gray-800 shadow-sm hover:border-primary-200 dark:hover:border-primary-800 hover:shadow-md transition-all duration-300 group text-left w-full"
-								onClick={() => setShowEnrollModal(true)}
-							>
-								<div className="flex items-center gap-6">
-									<div className="p-5 rounded-2xl bg-primary-50 dark:bg-primary-900/20 text-primary-900 dark:text-primary-400 group-hover:scale-110 transition-transform">
-										<Users size={32} />
-									</div>
-									<div>
-										<p className="text-lg font-black text-gray-900 dark:text-gray-100 uppercase tracking-tight">Add Student</p>
-										<p className="text-xs font-bold text-gray-400 dark:text-gray-500 uppercase tracking-widest mt-1">Create student record</p>
-									</div>
-								</div>
-								<div className="p-3 rounded-xl bg-gray-50 dark:bg-gray-800 group-hover:bg-primary-900 dark:group-hover:bg-primary-400 group-hover:text-white dark:group-hover:text-black transition-colors">
-									<ChevronRight size={20} />
-								</div>
-							</button>
-
-							<button 
-								className="flex items-center justify-between p-10 rounded-2xl bg-white dark:bg-gray-900 border border-gray-100 dark:border-gray-800 shadow-sm hover:border-blue-200 dark:hover:border-blue-800 hover:shadow-md transition-all duration-300 group text-left w-full"
+								className="flex items-center justify-between p-10 rounded-lg bg-white dark:bg-gray-900 border border-gray-100 dark:border-gray-800 shadow-sm hover:border-blue-200 dark:hover:border-blue-800 hover:shadow-md transition-all duration-300 group text-left w-full"
 								onClick={() => navigate("/admin/calendar")}
 							>
 								<div className="flex items-center gap-6">
-									<div className="p-5 rounded-2xl bg-blue-50 dark:bg-blue-900/20 text-blue-600 dark:text-blue-400 group-hover:scale-110 transition-transform">
+									<div className="p-5 rounded-lg bg-blue-50 dark:bg-blue-900/20 text-blue-600 dark:text-blue-400 group-hover:scale-110 transition-transform">
 										<CalendarDays size={32} />
 									</div>
 									<div>
@@ -452,38 +431,20 @@ const AdminOverview: React.FC = () => {
 										<p className="text-xs font-bold text-gray-400 dark:text-gray-500 uppercase tracking-widest mt-1">Event schedules</p>
 									</div>
 								</div>
-								<div className="p-3 rounded-xl bg-gray-50 dark:bg-gray-800 group-hover:bg-blue-600 dark:group-hover:bg-blue-400 group-hover:text-white dark:group-hover:text-black transition-colors">
+								<div className="p-3 rounded-lg bg-gray-50 dark:bg-gray-800 group-hover:bg-blue-600 dark:group-hover:bg-blue-400 group-hover:text-white dark:group-hover:text-black transition-colors">
 									<ChevronRight size={20} />
 								</div>
 							</button>
 
 							<button 
-								className="flex items-center justify-between p-10 rounded-2xl bg-white dark:bg-gray-900 border border-gray-100 dark:border-gray-800 shadow-sm hover:border-green-200 dark:hover:border-green-800 hover:shadow-md transition-all duration-300 group text-left w-full"
-								onClick={() => setShowValidationModal(true)}
-							>
-								<div className="flex items-center gap-6">
-									<div className="p-5 rounded-2xl bg-green-50 dark:bg-green-900/20 text-green-600 dark:text-green-400 group-hover:scale-110 transition-transform">
-										<CheckCircle2 size={32} />
-									</div>
-									<div>
-										<p className="text-lg font-black text-gray-900 dark:text-gray-100 uppercase tracking-tight">Validation</p>
-										<p className="text-xs font-bold text-gray-400 dark:text-gray-500 uppercase tracking-widest mt-1">SAS verification</p>
-									</div>
-								</div>
-								<div className="p-3 rounded-xl bg-gray-50 dark:bg-gray-800 group-hover:bg-green-600 dark:group-hover:bg-green-400 group-hover:text-white dark:group-hover:text-black transition-colors">
-									<ChevronRight size={20} />
-								</div>
-							</button>
-
-							<button 
-								className="flex items-center justify-between p-10 rounded-2xl bg-white dark:bg-gray-900 border border-gray-100 dark:border-gray-800 shadow-sm hover:border-amber-200 dark:hover:border-amber-800 hover:shadow-md transition-all duration-300 group text-left w-full"
+								className="flex items-center justify-between p-10 rounded-lg bg-white dark:bg-gray-900 border border-gray-100 dark:border-gray-800 shadow-sm hover:border-amber-200 dark:hover:border-amber-800 hover:shadow-md transition-all duration-300 group text-left w-full"
 								onClick={() => {
 									setShowRulebookModal(true);
 									loadGuidelines();
 								}}
 							>
 								<div className="flex items-center gap-6">
-									<div className="p-5 rounded-2xl bg-amber-50 dark:bg-amber-900/20 text-amber-600 dark:text-amber-400 group-hover:scale-110 transition-transform">
+									<div className="p-5 rounded-lg bg-amber-50 dark:bg-amber-900/20 text-amber-600 dark:text-amber-400 group-hover:scale-110 transition-transform">
 										<FileText size={32} />
 									</div>
 									<div>
@@ -491,7 +452,7 @@ const AdminOverview: React.FC = () => {
 										<p className="text-xs font-bold text-gray-400 dark:text-gray-500 uppercase tracking-widest mt-1">Student guidelines</p>
 									</div>
 								</div>
-								<div className="p-3 rounded-xl bg-gray-50 dark:bg-gray-800 group-hover:bg-amber-600 dark:group-hover:bg-amber-400 group-hover:text-white dark:group-hover:text-black transition-colors">
+								<div className="p-3 rounded-lg bg-gray-50 dark:bg-gray-800 group-hover:bg-amber-600 dark:group-hover:bg-amber-400 group-hover:text-white dark:group-hover:text-black transition-colors">
 									<ChevronRight size={20} />
 								</div>
 							</button>
@@ -519,7 +480,7 @@ const AdminOverview: React.FC = () => {
 											key={student.enrollmentId}
 											type="button"
 											onClick={() => navigate(`/admin/students/${student.studentId}`)}
-											className="flex w-full items-center justify-between gap-3 rounded-2xl border border-gray-100 dark:border-gray-800 px-4 py-3 text-left hover:border-amber-200 dark:hover:border-amber-900/50 hover:bg-amber-50/40 dark:hover:bg-amber-900/10 transition-colors"
+											className="flex w-full items-center justify-between gap-3 rounded-lg border border-gray-100 dark:border-gray-800 px-4 py-3 text-left hover:border-amber-200 dark:hover:border-amber-900/50 hover:bg-amber-50/40 dark:hover:bg-amber-900/10 transition-colors"
 										>
 											<div className="min-w-0">
 												<p className="truncate text-sm font-black text-gray-900 dark:text-gray-100 uppercase tracking-tight">{student.name || student.schoolId}</p>
@@ -587,15 +548,6 @@ const AdminOverview: React.FC = () => {
 				</div>
 			</div>
 
-			{/* Shared Enrollment Wizard */}
-			<ManualEnrollmentWizard 
-				show={showEnrollModal} 
-				onClose={() => setShowEnrollModal(false)}
-				onComplete={() => {
-					setShowEnrollModal(false);
-					navigate("/admin/students");
-				}}
-			/>
 
 			{/* Export Audit Modal - Uses Shared CustomModal */}
 			<CustomModal 
@@ -612,14 +564,14 @@ const AdminOverview: React.FC = () => {
 					</p>
 					<div className="grid grid-cols-2 gap-4">
 						<button 
-							className="p-6 rounded-2xl border border-gray-100 dark:border-gray-800 hover:border-primary-900 dark:hover:border-primary-400 transition-all group bg-white dark:bg-gray-800"
+							className="p-6 rounded-lg border border-gray-100 dark:border-gray-800 hover:border-primary-900 dark:hover:border-primary-400 transition-all group bg-white dark:bg-gray-800"
 							onClick={() => { setShowExportModal(false); alert("PDF Report generation started. Your download will begin shortly."); }}
 						>
 							<FileText className="h-8 w-8 mx-auto mb-3 text-gray-400 group-hover:text-primary-900 dark:group-hover:text-primary-400" />
 							<p className="text-[10px] font-black uppercase tracking-widest text-gray-600 dark:text-gray-300">PDF Report</p>
 						</button>
 						<button 
-							className="p-6 rounded-2xl border border-gray-100 dark:border-gray-800 hover:border-green-600 dark:hover:border-green-400 transition-all group bg-white dark:bg-gray-800"
+							className="p-6 rounded-lg border border-gray-100 dark:border-gray-800 hover:border-green-600 dark:hover:border-green-400 transition-all group bg-white dark:bg-gray-800"
 							onClick={handleSasExport}
 							disabled={isExporting}
 						>
@@ -647,7 +599,7 @@ const AdminOverview: React.FC = () => {
 					icon={Clock3}
 				>
 					<div className="space-y-6 text-left">
-						<div className="p-6 rounded-2xl bg-gray-50 dark:bg-gray-800 border border-gray-100 dark:border-gray-700">
+						<div className="p-6 rounded-lg bg-gray-50 dark:bg-gray-800 border border-gray-100 dark:border-gray-700">
 							<p className="text-sm font-black text-gray-900 dark:text-gray-100 uppercase tracking-tight">{selectedActivity.title}</p>
 							<p className="text-sm text-gray-500 dark:text-gray-400 mt-2 leading-relaxed">{selectedActivity.detail}</p>
 						</div>
@@ -656,7 +608,7 @@ const AdminOverview: React.FC = () => {
 						</div>
 						<Button 
 							color="dark" 
-							className="w-full bg-primary-900 hover:bg-black rounded-xl" 
+							className="w-full bg-primary-900 hover:bg-black rounded-lg" 
 							onClick={() => { navigate(selectedActivity.target); setSelectedActivity(null); }}
 						>
 							Go to Source &rarr;
@@ -664,45 +616,6 @@ const AdminOverview: React.FC = () => {
 					</div>
 				</CustomModal>
 			)}
-
-			{/* Student Affairs and Services status modal */}
-			<CustomModal 
-				show={showValidationModal} 
-				onClose={() => setShowValidationModal(false)} 
-				title="Student Affairs and Services"
-				subtitle="System Status"
-				icon={CheckCircle2}
-			>
-				<div className="space-y-8 text-left">
-					<div className="p-6 rounded-2xl bg-blue-50 dark:bg-blue-900/20 border border-blue-100 dark:border-blue-900/30">
-						<p className="text-sm font-bold text-blue-900 dark:text-blue-300 leading-relaxed">
-							The Student Affairs and Services system is currently synchronized with the central registrar database.
-							All automated checks are running optimally.
-						</p>
-					</div>
-					<div className="space-y-4">
-						<h4 className="text-[10px] font-black uppercase tracking-widest text-gray-400">System Checklist</h4>
-						{[
-							"Student Identity Verification",
-							"Academic Record Linkage",
-							"Financial Clear-through",
-							"Office Data Sync"
-						].map(item => (
-							<div key={item} className="flex items-center gap-3">
-								<div className="h-2 w-2 rounded-full bg-green-500" />
-								<span className="text-sm font-bold text-gray-700 dark:text-gray-300">{item}</span>
-							</div>
-						))}
-					</div>
-					<Button 
-						color="dark" 
-						className="w-full bg-primary-900 hover:bg-black rounded-xl uppercase text-[10px] font-black tracking-widest h-12"
-						onClick={() => setShowValidationModal(false)}
-					>
-						Close Portal
-					</Button>
-				</div>
-			</CustomModal>
 
 			{/* Student handbook & guidelines modal */}
 			<CustomModal 
@@ -730,7 +643,7 @@ const AdminOverview: React.FC = () => {
 						<Button
 							size="xs"
 							color="light"
-							className="rounded-xl uppercase text-[10px] font-black tracking-widest border-gray-200 dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-800"
+							className="rounded-lg uppercase text-[10px] font-black tracking-widest border-gray-200 dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-800"
 							onClick={() => {
 								setShowUploadForm(!showUploadForm);
 								setUploadError(null);
@@ -746,14 +659,14 @@ const AdminOverview: React.FC = () => {
 
 					{/* Upload form */}
 					{showUploadForm && (
-						<form onSubmit={handleUploadGuideline} className="p-5 rounded-2xl bg-amber-50/50 dark:bg-amber-950/20 border border-amber-200 dark:border-amber-900/50 space-y-4">
+						<form onSubmit={handleUploadGuideline} className="p-5 rounded-lg bg-amber-50/50 dark:bg-amber-950/20 border border-amber-200 dark:border-amber-900/50 space-y-4">
 							<div className="flex items-center gap-2 text-amber-800 dark:text-amber-400 text-xs font-black uppercase tracking-wider">
 								<UploadCloud size={16} />
 								Upload Student Handbook / Guideline
 							</div>
 
 							{uploadError && (
-								<div className="p-3 rounded-xl bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-900 text-red-600 dark:text-red-400 text-xs font-bold">
+								<div className="p-3 rounded-lg bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-900 text-red-600 dark:text-red-400 text-xs font-bold">
 									{uploadError}
 								</div>
 							)}
@@ -769,7 +682,7 @@ const AdminOverview: React.FC = () => {
 										placeholder="e.g. Student Code of Conduct 2025-2026"
 										value={uploadTitle}
 										onChange={(e) => setUploadTitle(e.target.value)}
-										className="w-full text-xs font-medium rounded-xl border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 focus:ring-primary-900 focus:border-primary-900"
+										className="w-full text-xs font-medium rounded-lg border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 focus:ring-primary-900 focus:border-primary-900"
 									/>
 								</div>
 								<div>
@@ -779,7 +692,7 @@ const AdminOverview: React.FC = () => {
 									<select
 										value={uploadCategory}
 										onChange={(e) => setUploadCategory(e.target.value)}
-										className="w-full text-xs font-medium rounded-xl border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 focus:ring-primary-900 focus:border-primary-900"
+										className="w-full text-xs font-medium rounded-lg border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 focus:ring-primary-900 focus:border-primary-900"
 									>
 										<option value="Handbook">Handbook</option>
 										<option value="Academic Integrity">Academic Integrity</option>
@@ -801,7 +714,7 @@ const AdminOverview: React.FC = () => {
 									placeholder="Brief summary or policy notes for students"
 									value={uploadDescription}
 									onChange={(e) => setUploadDescription(e.target.value)}
-									className="w-full text-xs font-medium rounded-xl border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 focus:ring-primary-900 focus:border-primary-900"
+									className="w-full text-xs font-medium rounded-lg border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 focus:ring-primary-900 focus:border-primary-900"
 								/>
 							</div>
 
@@ -814,7 +727,7 @@ const AdminOverview: React.FC = () => {
 									required
 									accept=".pdf,.doc,.docx,.xls,.xlsx"
 									onChange={(e) => setSelectedFile(e.target.files?.[0] ?? null)}
-									className="w-full text-xs text-gray-600 dark:text-gray-400 file:mr-3 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-[10px] file:font-black file:uppercase file:tracking-widest file:bg-primary-900 file:text-white hover:file:bg-black"
+									className="w-full text-xs text-gray-600 dark:text-gray-400 file:mr-3 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-[10px] file:font-black file:uppercase file:tracking-widest file:bg-primary-900 file:text-white hover:file:bg-black"
 								/>
 							</div>
 
@@ -823,7 +736,7 @@ const AdminOverview: React.FC = () => {
 									type="button"
 									size="xs"
 									color="light"
-									className="rounded-xl uppercase text-[10px] font-black tracking-widest"
+									className="rounded-lg uppercase text-[10px] font-black tracking-widest"
 									onClick={() => setShowUploadForm(false)}
 								>
 									Cancel
@@ -833,7 +746,7 @@ const AdminOverview: React.FC = () => {
 									size="xs"
 									color="dark"
 									disabled={isUploading}
-									className="rounded-xl uppercase text-[10px] font-black tracking-widest bg-primary-900 hover:bg-black"
+									className="rounded-lg uppercase text-[10px] font-black tracking-widest bg-primary-900 hover:bg-black"
 								>
 									{isUploading ? (
 										<span className="flex items-center gap-1.5">
@@ -854,7 +767,7 @@ const AdminOverview: React.FC = () => {
 								Loading guidelines...
 							</div>
 						) : guidelines.length === 0 ? (
-							<div className="py-10 text-center rounded-2xl border-2 border-dashed border-gray-200 dark:border-gray-700 p-8 space-y-2">
+							<div className="py-10 text-center rounded-lg border-2 border-dashed border-gray-200 dark:border-gray-700 p-8 space-y-2">
 								<FileText size={32} className="mx-auto text-gray-300 dark:text-gray-600" />
 								<p className="text-sm font-black text-gray-700 dark:text-gray-300 uppercase tracking-tight">No Handbooks Uploaded</p>
 								<p className="text-xs font-medium text-gray-400 max-w-sm mx-auto">
@@ -866,10 +779,10 @@ const AdminOverview: React.FC = () => {
 								{guidelines.map((doc) => (
 									<div
 										key={doc.id}
-										className="p-5 rounded-2xl bg-white dark:bg-gray-800 border border-gray-100 dark:border-gray-700 hover:border-primary-900 transition-all flex items-center justify-between group gap-4"
+										className="p-5 rounded-lg bg-white dark:bg-gray-800 border border-gray-100 dark:border-gray-700 hover:border-primary-900 transition-all flex items-center justify-between group gap-4"
 									>
 										<div className="flex items-center gap-4 min-w-0">
-											<div className="p-3 rounded-xl bg-gray-50 dark:bg-gray-700 text-gray-400 group-hover:text-primary-900 dark:group-hover:text-primary-400 transition-colors shrink-0">
+											<div className="p-3 rounded-lg bg-gray-50 dark:bg-gray-700 text-gray-400 group-hover:text-primary-900 dark:group-hover:text-primary-400 transition-colors shrink-0">
 												<FileText size={20} />
 											</div>
 											<div className="min-w-0">
@@ -900,7 +813,7 @@ const AdminOverview: React.FC = () => {
 												title="Download handbook"
 												disabled={downloadingId === doc.id}
 												onClick={() => handleDownloadGuideline(doc.id, doc.fileName)}
-												className="p-2.5 rounded-xl bg-gray-50 dark:bg-gray-700 text-gray-500 dark:text-gray-300 hover:bg-primary-900 hover:text-white dark:hover:bg-primary-600 transition-colors"
+												className="p-2.5 rounded-lg bg-gray-50 dark:bg-gray-700 text-gray-500 dark:text-gray-300 hover:bg-primary-900 hover:text-white dark:hover:bg-primary-600 transition-colors"
 											>
 												{downloadingId === doc.id ? (
 													<Loader2 size={16} className="animate-spin" />
@@ -913,7 +826,7 @@ const AdminOverview: React.FC = () => {
 												title="Delete handbook"
 												disabled={deletingId === doc.id}
 												onClick={() => handleDeleteGuideline(doc.id)}
-												className="p-2.5 rounded-xl bg-gray-50 dark:bg-gray-700 text-red-500 dark:text-red-400 hover:bg-red-600 hover:text-white transition-colors"
+												className="p-2.5 rounded-lg bg-gray-50 dark:bg-gray-700 text-red-500 dark:text-red-400 hover:bg-red-600 hover:text-white transition-colors"
 											>
 												{deletingId === doc.id ? (
 													<Loader2 size={16} className="animate-spin" />
@@ -930,7 +843,7 @@ const AdminOverview: React.FC = () => {
 
 					<Button 
 						color="dark" 
-						className="w-full bg-primary-900 hover:bg-black rounded-xl uppercase text-[10px] font-black tracking-widest h-12"
+						className="w-full bg-primary-900 hover:bg-black rounded-lg uppercase text-[10px] font-black tracking-widest h-12"
 						onClick={() => {
 							setShowRulebookModal(false);
 							setShowUploadForm(false);

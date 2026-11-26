@@ -61,7 +61,7 @@ const CspViolationsPanel: React.FC = () => {
           type="button"
           onClick={refresh}
           disabled={loading}
-          className="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-black uppercase tracking-widest bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-300 border-none shadow-sm disabled:opacity-40"
+          className="inline-flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-black uppercase tracking-widest bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-300 border-none shadow-sm disabled:opacity-40"
         >
           <RefreshCw className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} />
           Refresh
@@ -69,7 +69,7 @@ const CspViolationsPanel: React.FC = () => {
       </div>
 
       {error ? (
-        <div className="p-4 rounded-xl bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 text-xs font-bold text-red-600 dark:text-red-400">
+        <div className="p-4 rounded-lg bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 text-xs font-bold text-red-600 dark:text-red-400">
           {error}
         </div>
       ) : loading && items.length === 0 ? (

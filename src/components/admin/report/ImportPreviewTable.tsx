@@ -25,7 +25,7 @@ const COLUMNS: { key: keyof ImportBatchRow; label: string }[] = [
 const ImportPreviewTable: React.FC<{ rows: ImportBatchRow[] }> = ({ rows }) => {
 	const { page, setPage, totalPages, totalItems, pageSize, paginatedItems } = usePagination(rows);
 	return (
-		<div className="overflow-hidden rounded-2xl border border-gray-100 dark:border-gray-800">
+		<div className="overflow-hidden rounded-lg border border-gray-100 dark:border-gray-800">
 			<div className="overflow-x-auto max-h-[420px] overflow-y-auto">
 			<table className="w-full min-w-[720px] text-left">
 				<thead className="sticky top-0 z-10 bg-gray-50 dark:bg-gray-800/90 backdrop-blur">
@@ -51,7 +51,7 @@ const ImportPreviewTable: React.FC<{ rows: ImportBatchRow[] }> = ({ rows }) => {
 									col.key === "action" ? (
 										<td key={col.key} className="px-4 py-3">
 											<span
-												className={`inline-flex rounded-2xl px-4 py-1.5 text-[10px] font-black uppercase tracking-widest ring-1 ring-inset whitespace-nowrap ${actionStyle}`}
+												className={`inline-flex rounded-lg px-4 py-1.5 text-[10px] font-black uppercase tracking-widest ring-1 ring-inset whitespace-nowrap ${actionStyle}`}
 											>
 												{row.action}
 											</span>

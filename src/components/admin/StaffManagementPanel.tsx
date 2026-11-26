@@ -199,7 +199,7 @@ const StaffManagementPanel: React.FC = () => {
 						type="button"
 						onClick={fetchStaff}
 						disabled={loading}
-						className="p-2.5 rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 text-gray-600 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700/50 transition-colors shadow-xs"
+						className="p-2.5 rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 text-gray-600 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700/50 transition-colors shadow-xs"
 						title="Refresh directory"
 					>
 						<RefreshCw size={16} className={loading ? "animate-spin" : ""} />
@@ -207,7 +207,7 @@ const StaffManagementPanel: React.FC = () => {
 					<button
 						type="button"
 						onClick={() => setShowCreateModal(true)}
-						className="flex items-center gap-2 px-4 py-2.5 bg-primary-900 hover:bg-primary-800 text-white text-xs font-black uppercase tracking-wider rounded-xl transition-all shadow-md shadow-primary-900/20 active:scale-95"
+						className="flex items-center gap-2 px-4 py-2.5 bg-primary-900 hover:bg-primary-800 text-white text-xs font-black uppercase tracking-wider rounded-lg transition-all shadow-md shadow-primary-900/20 active:scale-95"
 					>
 						<Plus size={16} />
 						New Staff Account
@@ -217,7 +217,7 @@ const StaffManagementPanel: React.FC = () => {
 
 			{/* Error State */}
 			{error && (
-				<div className="p-4 rounded-xl bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-900/30 flex items-center gap-3 text-red-700 dark:text-red-400 text-xs font-medium">
+				<div className="p-4 rounded-lg bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-900/30 flex items-center gap-3 text-red-700 dark:text-red-400 text-xs font-medium">
 					<AlertCircle size={16} className="shrink-0" />
 					<p>{error}</p>
 				</div>
@@ -373,7 +373,7 @@ const StaffManagementPanel: React.FC = () => {
 			{/* Create Staff Modal */}
 			{showCreateModal && (
 				<div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-xs">
-					<div className="bg-white dark:bg-gray-900 rounded-2xl border border-gray-200 dark:border-gray-800 shadow-2xl w-full max-w-md overflow-hidden animate-in fade-in zoom-in-95 duration-150">
+					<div className="bg-white dark:bg-gray-900 rounded-lg border border-gray-200 dark:border-gray-800 shadow-2xl w-full max-w-md overflow-hidden animate-in fade-in zoom-in-95 duration-150">
 						<div className="px-6 py-4 border-b border-gray-100 dark:border-gray-800 flex items-center justify-between">
 							<h3 className="text-sm font-black text-gray-900 dark:text-gray-100 uppercase tracking-wider">
 								Add SAS Staff Account
@@ -399,7 +399,7 @@ const StaffManagementPanel: React.FC = () => {
 										value={formData.firstName}
 										onChange={(e) => setFormData({ ...formData, firstName: e.target.value })}
 										placeholder="e.g. Maria"
-										className="w-full px-3 py-2 text-xs rounded-xl border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800 text-gray-900 dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-primary-900"
+										className="w-full px-3 py-2 text-xs rounded-lg border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800 text-gray-900 dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-primary-900"
 									/>
 								</div>
 								<div>
@@ -412,7 +412,7 @@ const StaffManagementPanel: React.FC = () => {
 										value={formData.lastName}
 										onChange={(e) => setFormData({ ...formData, lastName: e.target.value })}
 										placeholder="e.g. Santos"
-										className="w-full px-3 py-2 text-xs rounded-xl border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800 text-gray-900 dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-primary-900"
+										className="w-full px-3 py-2 text-xs rounded-lg border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800 text-gray-900 dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-primary-900"
 									/>
 								</div>
 							</div>
@@ -427,7 +427,7 @@ const StaffManagementPanel: React.FC = () => {
 									value={formData.loginId}
 									onChange={(e) => setFormData({ ...formData, loginId: e.target.value })}
 									placeholder="e.g. SAS-MSANTOS or ADM101"
-									className="w-full px-3 py-2 text-xs rounded-xl border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800 text-gray-900 dark:text-gray-100 font-mono focus:outline-none focus:ring-2 focus:ring-primary-900"
+									className="w-full px-3 py-2 text-xs rounded-lg border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800 text-gray-900 dark:text-gray-100 font-mono focus:outline-none focus:ring-2 focus:ring-primary-900"
 								/>
 							</div>
 
@@ -441,7 +441,7 @@ const StaffManagementPanel: React.FC = () => {
 									value={formData.password}
 									onChange={(e) => setFormData({ ...formData, password: e.target.value })}
 									placeholder="••••••••"
-									className="w-full px-3 py-2 text-xs rounded-xl border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800 text-gray-900 dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-primary-900"
+									className="w-full px-3 py-2 text-xs rounded-lg border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800 text-gray-900 dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-primary-900"
 								/>
 							</div>
 
@@ -453,7 +453,7 @@ const StaffManagementPanel: React.FC = () => {
 									<select
 										value={formData.role}
 										onChange={(e) => setFormData({ ...formData, role: e.target.value as "Admin" | "SuperAdmin" })}
-										className="w-full px-3 py-2 text-xs rounded-xl border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800 text-gray-900 dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-primary-900"
+										className="w-full px-3 py-2 text-xs rounded-lg border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800 text-gray-900 dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-primary-900"
 									>
 										<option value="Admin">Admin</option>
 										<option value="SuperAdmin">SuperAdmin</option>
@@ -468,7 +468,7 @@ const StaffManagementPanel: React.FC = () => {
 										value={formData.department}
 										onChange={(e) => setFormData({ ...formData, department: e.target.value })}
 										placeholder="e.g. Student Life"
-										className="w-full px-3 py-2 text-xs rounded-xl border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800 text-gray-900 dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-primary-900"
+										className="w-full px-3 py-2 text-xs rounded-lg border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800 text-gray-900 dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-primary-900"
 									/>
 								</div>
 							</div>
@@ -482,7 +482,7 @@ const StaffManagementPanel: React.FC = () => {
 									value={formData.bio}
 									onChange={(e) => setFormData({ ...formData, bio: e.target.value })}
 									placeholder="e.g. Clearance Officer"
-									className="w-full px-3 py-2 text-xs rounded-xl border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800 text-gray-900 dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-primary-900"
+									className="w-full px-3 py-2 text-xs rounded-lg border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800 text-gray-900 dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-primary-900"
 								/>
 							</div>
 
@@ -490,14 +490,14 @@ const StaffManagementPanel: React.FC = () => {
 								<button
 									type="button"
 									onClick={() => setShowCreateModal(false)}
-									className="px-4 py-2 text-xs font-bold text-gray-500 hover:text-gray-700 dark:hover:text-gray-300 rounded-xl"
+									className="px-4 py-2 text-xs font-bold text-gray-500 hover:text-gray-700 dark:hover:text-gray-300 rounded-lg"
 								>
 									Cancel
 								</button>
 								<button
 									type="submit"
 									disabled={saving}
-									className="px-5 py-2 bg-primary-900 hover:bg-primary-800 text-white text-xs font-black uppercase tracking-wider rounded-xl transition-all shadow-md active:scale-95 disabled:opacity-50"
+									className="px-5 py-2 bg-primary-900 hover:bg-primary-800 text-white text-xs font-black uppercase tracking-wider rounded-lg transition-all shadow-md active:scale-95 disabled:opacity-50"
 								>
 									{saving ? "Creating..." : "Create Account"}
 								</button>
@@ -510,7 +510,7 @@ const StaffManagementPanel: React.FC = () => {
 			{/* Edit Staff Modal */}
 			{editingStaff && (
 				<div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-xs">
-					<div className="bg-white dark:bg-gray-900 rounded-2xl border border-gray-200 dark:border-gray-800 shadow-2xl w-full max-w-md overflow-hidden animate-in fade-in zoom-in-95 duration-150">
+					<div className="bg-white dark:bg-gray-900 rounded-lg border border-gray-200 dark:border-gray-800 shadow-2xl w-full max-w-md overflow-hidden animate-in fade-in zoom-in-95 duration-150">
 						<div className="px-6 py-4 border-b border-gray-100 dark:border-gray-800 flex items-center justify-between">
 							<h3 className="text-sm font-black text-gray-900 dark:text-gray-100 uppercase tracking-wider">
 								Edit Staff Profile: {editingStaff.loginId}
@@ -534,7 +534,7 @@ const StaffManagementPanel: React.FC = () => {
 										type="text"
 										value={editData.firstName}
 										onChange={(e) => setEditData({ ...editData, firstName: e.target.value })}
-										className="w-full px-3 py-2 text-xs rounded-xl border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800 text-gray-900 dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-primary-900"
+										className="w-full px-3 py-2 text-xs rounded-lg border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800 text-gray-900 dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-primary-900"
 									/>
 								</div>
 								<div>
@@ -545,7 +545,7 @@ const StaffManagementPanel: React.FC = () => {
 										type="text"
 										value={editData.lastName}
 										onChange={(e) => setEditData({ ...editData, lastName: e.target.value })}
-										className="w-full px-3 py-2 text-xs rounded-xl border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800 text-gray-900 dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-primary-900"
+										className="w-full px-3 py-2 text-xs rounded-lg border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800 text-gray-900 dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-primary-900"
 									/>
 								</div>
 							</div>
@@ -558,7 +558,7 @@ const StaffManagementPanel: React.FC = () => {
 									<select
 										value={editData.role}
 										onChange={(e) => setEditData({ ...editData, role: e.target.value as "Admin" | "SuperAdmin" })}
-										className="w-full px-3 py-2 text-xs rounded-xl border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800 text-gray-900 dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-primary-900"
+										className="w-full px-3 py-2 text-xs rounded-lg border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800 text-gray-900 dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-primary-900"
 									>
 										<option value="Admin">Admin</option>
 										<option value="SuperAdmin">SuperAdmin</option>
@@ -572,7 +572,7 @@ const StaffManagementPanel: React.FC = () => {
 										type="text"
 										value={editData.department}
 										onChange={(e) => setEditData({ ...editData, department: e.target.value })}
-										className="w-full px-3 py-2 text-xs rounded-xl border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800 text-gray-900 dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-primary-900"
+										className="w-full px-3 py-2 text-xs rounded-lg border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800 text-gray-900 dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-primary-900"
 									/>
 								</div>
 							</div>
@@ -585,7 +585,7 @@ const StaffManagementPanel: React.FC = () => {
 									type="text"
 									value={editData.bio}
 									onChange={(e) => setEditData({ ...editData, bio: e.target.value })}
-									className="w-full px-3 py-2 text-xs rounded-xl border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800 text-gray-900 dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-primary-900"
+									className="w-full px-3 py-2 text-xs rounded-lg border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800 text-gray-900 dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-primary-900"
 								/>
 							</div>
 
@@ -593,14 +593,14 @@ const StaffManagementPanel: React.FC = () => {
 								<button
 									type="button"
 									onClick={() => setEditingStaff(null)}
-									className="px-4 py-2 text-xs font-bold text-gray-500 hover:text-gray-700 dark:hover:text-gray-300 rounded-xl"
+									className="px-4 py-2 text-xs font-bold text-gray-500 hover:text-gray-700 dark:hover:text-gray-300 rounded-lg"
 								>
 									Cancel
 								</button>
 								<button
 									type="submit"
 									disabled={saving}
-									className="px-5 py-2 bg-primary-900 hover:bg-primary-800 text-white text-xs font-black uppercase tracking-wider rounded-xl transition-all shadow-md active:scale-95 disabled:opacity-50"
+									className="px-5 py-2 bg-primary-900 hover:bg-primary-800 text-white text-xs font-black uppercase tracking-wider rounded-lg transition-all shadow-md active:scale-95 disabled:opacity-50"
 								>
 									{saving ? "Saving..." : "Save Changes"}
 								</button>
@@ -613,7 +613,7 @@ const StaffManagementPanel: React.FC = () => {
 			{/* Reset Password Modal */}
 			{resettingStaff && (
 				<div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-xs">
-					<div className="bg-white dark:bg-gray-900 rounded-2xl border border-gray-200 dark:border-gray-800 shadow-2xl w-full max-w-sm overflow-hidden animate-in fade-in zoom-in-95 duration-150">
+					<div className="bg-white dark:bg-gray-900 rounded-lg border border-gray-200 dark:border-gray-800 shadow-2xl w-full max-w-sm overflow-hidden animate-in fade-in zoom-in-95 duration-150">
 						<div className="px-6 py-4 border-b border-gray-100 dark:border-gray-800 flex items-center justify-between">
 							<h3 className="text-sm font-black text-gray-900 dark:text-gray-100 uppercase tracking-wider flex items-center gap-2">
 								<Lock size={16} className="text-amber-500" />
@@ -647,7 +647,7 @@ const StaffManagementPanel: React.FC = () => {
 									value={newPassword}
 									onChange={(e) => setNewPassword(e.target.value)}
 									placeholder="Min 6 characters"
-									className="w-full px-3 py-2 text-xs rounded-xl border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800 text-gray-900 dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-primary-900"
+									className="w-full px-3 py-2 text-xs rounded-lg border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800 text-gray-900 dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-primary-900"
 								/>
 							</div>
 
@@ -655,14 +655,14 @@ const StaffManagementPanel: React.FC = () => {
 								<button
 									type="button"
 									onClick={() => setResettingStaff(null)}
-									className="px-4 py-2 text-xs font-bold text-gray-500 hover:text-gray-700 dark:hover:text-gray-300 rounded-xl"
+									className="px-4 py-2 text-xs font-bold text-gray-500 hover:text-gray-700 dark:hover:text-gray-300 rounded-lg"
 								>
 									Cancel
 								</button>
 								<button
 									type="submit"
 									disabled={saving}
-									className="px-5 py-2 bg-amber-600 hover:bg-amber-700 text-white text-xs font-black uppercase tracking-wider rounded-xl transition-all shadow-md active:scale-95 disabled:opacity-50"
+									className="px-5 py-2 bg-amber-600 hover:bg-amber-700 text-white text-xs font-black uppercase tracking-wider rounded-lg transition-all shadow-md active:scale-95 disabled:opacity-50"
 								>
 									{saving ? "Resetting..." : "Confirm Reset"}
 								</button>

@@ -61,8 +61,8 @@ const OrgProfileEditor: React.FC<OrgProfileEditorProps> = ({ org, onClose, onSav
 		}
 	};
 
-	const inputClass = "[&>div>input]:rounded-2xl [&>div>input]:border-gray-100 [&>div>input]:bg-gray-50/50 [&>div>input]:p-4 [&>div>input]:text-sm [&>div>input]:font-bold dark:[&>div>input]:bg-gray-800/50 dark:[&>div>input]:border-gray-700 dark:[&>div>input]:text-gray-100 dark:[&>div>input]:placeholder-gray-500";
-	const selectClass = "[&>div>select]:rounded-2xl [&>div>select]:border-gray-100 [&>div>select]:bg-gray-50/50 [&>div>select]:p-4 [&>div>select]:text-sm [&>div>select]:font-bold dark:[&>div>select]:bg-gray-800/50 dark:[&>div>select]:border-gray-700 dark:[&>div>select]:text-gray-100";
+	const inputClass = "[&>div>input]:rounded-lg [&>div>input]:border-gray-100 [&>div>input]:bg-gray-50/50 [&>div>input]:p-4 [&>div>input]:text-sm [&>div>input]:font-bold dark:[&>div>input]:bg-gray-800/50 dark:[&>div>input]:border-gray-700 dark:[&>div>input]:text-gray-100 dark:[&>div>input]:placeholder-gray-500";
+	const selectClass = "[&>div>select]:rounded-lg [&>div>select]:border-gray-100 [&>div>select]:bg-gray-50/50 [&>div>select]:p-4 [&>div>select]:text-sm [&>div>select]:font-bold dark:[&>div>select]:bg-gray-800/50 dark:[&>div>select]:border-gray-700 dark:[&>div>select]:text-gray-100";
 	const labelClass = "text-[10px] font-black uppercase tracking-widest text-gray-400 dark:text-gray-500 ml-1";
 
 	return (
@@ -133,7 +133,7 @@ const OrgProfileEditor: React.FC<OrgProfileEditorProps> = ({ org, onClose, onSav
 				</div>
 
 				{error ? (
-					<div className="flex items-center gap-3 text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-900/20 rounded-2xl px-5 py-4">
+					<div className="flex items-center gap-3 text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-900/20 rounded-lg px-5 py-4">
 						<AlertTriangle size={18} />
 						<p className="text-xs font-bold">{error}</p>
 					</div>
@@ -148,7 +148,7 @@ const OrgProfileEditor: React.FC<OrgProfileEditorProps> = ({ org, onClose, onSav
 								onClose();
 								onDelete(org);
 							}}
-							className="rounded-2xl border-none uppercase text-[10px] font-black tracking-widest bg-red-600 hover:bg-red-700 text-white"
+							className="rounded-lg border-none uppercase text-[10px] font-black tracking-widest bg-red-600 hover:bg-red-700 text-white"
 						>
 							<Trash2 className="h-4 w-4 mr-2" />
 							Remove
@@ -157,12 +157,12 @@ const OrgProfileEditor: React.FC<OrgProfileEditorProps> = ({ org, onClose, onSav
 					<Button 
 						color="gray" 
 						onClick={onClose} 
-						className="flex-1 rounded-2xl border-none bg-gray-500 dark:bg-gray-800 uppercase text-[10px] font-black tracking-widest transition-all hover:bg-gray-100 dark:hover:bg-gray-700"
+						className="flex-1 rounded-lg border-none bg-gray-500 dark:bg-gray-800 uppercase text-[10px] font-black tracking-widest transition-all hover:bg-gray-100 dark:hover:bg-gray-700"
 					>
 						Cancel
 					</Button>
 					<Button 
-						className="flex-1 bg-primary-900 hover:bg-black rounded-2xl uppercase text-[10px] font-black tracking-widest shadow-lg shadow-primary-900/20 transition-all active:scale-95"
+						className="flex-1 bg-primary-900 hover:bg-black rounded-lg uppercase text-[10px] font-black tracking-widest shadow-lg shadow-primary-900/20 transition-all active:scale-95"
 						onClick={handleSave}
 						disabled={saving}
 					>

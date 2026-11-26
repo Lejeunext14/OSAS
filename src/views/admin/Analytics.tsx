@@ -120,7 +120,7 @@ const Analytics: React.FC = () => {
 								value={selectedTermId}
 								onChange={(e) => setSelectedTermId(e.target.value)}
 								aria-label="Analytics semester scope"
-								className="h-12 rounded-2xl border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800 text-xs font-black uppercase tracking-widest text-gray-700 dark:text-gray-200 px-5 focus:ring-2 focus:ring-primary-900/10 cursor-pointer"
+								className="h-12 rounded-lg border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800 text-xs font-black uppercase tracking-widest text-gray-700 dark:text-gray-200 px-5 focus:ring-2 focus:ring-primary-900/10 cursor-pointer"
 							>
 								<option value="">
 									{activeTerm ? `Current term — ${formatTermLabel(activeTerm)}` : 'Current term (none active)'}
@@ -133,7 +133,7 @@ const Analytics: React.FC = () => {
 						)}
 						<Link
 							to="/admin"
-							className="inline-flex items-center justify-center gap-2 rounded-2xl bg-white dark:bg-gray-800 border border-gray-100 dark:border-gray-700 px-6 py-3.5 text-xs font-black uppercase tracking-widest text-gray-600 dark:text-gray-300 transition hover:text-primary-900 dark:hover:text-primary-400 hover:border-primary-900/20"
+							className="inline-flex items-center justify-center gap-2 rounded-lg bg-white dark:bg-gray-800 border border-gray-100 dark:border-gray-700 px-6 py-3.5 text-xs font-black uppercase tracking-widest text-gray-600 dark:text-gray-300 transition hover:text-primary-900 dark:hover:text-primary-400 hover:border-primary-900/20"
 						>
 							<ArrowLeft size={16} />
 							<span>Overview</span>
@@ -142,7 +142,7 @@ const Analytics: React.FC = () => {
 							type="button"
 							onClick={loadData}
 							disabled={loading}
-							className="inline-flex items-center justify-center gap-2 rounded-2xl bg-primary-900 hover:bg-black dark:hover:bg-primary-800 px-6 py-3.5 text-xs font-black uppercase tracking-widest text-white shadow-xl shadow-primary-900/20 transition-all duration-200 cursor-pointer disabled:opacity-50"
+							className="inline-flex items-center justify-center gap-2 rounded-lg bg-primary-900 hover:bg-black dark:hover:bg-primary-800 px-6 py-3.5 text-xs font-black uppercase tracking-widest text-white shadow-xl shadow-primary-900/20 transition-all duration-200 cursor-pointer disabled:opacity-50"
 						>
 							<RefreshCw className={`h-4 w-4 ${loading ? "animate-spin" : ""}`} />
 							<span>Refresh Telemetry</span>
@@ -152,7 +152,7 @@ const Analytics: React.FC = () => {
 			</Card>
 
 			{error ? (
-				<div className="flex items-center gap-3 justify-center text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-900/20 rounded-2xl px-6 py-5 border border-red-100 dark:border-red-900/30">
+				<div className="flex items-center gap-3 justify-center text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-900/20 rounded-lg px-6 py-5 border border-red-100 dark:border-red-900/30">
 					<AlertTriangle size={20} />
 					<p className="text-sm font-bold uppercase tracking-wide">{error}</p>
 				</div>
@@ -168,7 +168,7 @@ const Analytics: React.FC = () => {
 							key={t.id}
 							type="button"
 							onClick={() => setTab(t.id)}
-							className={`flex items-center gap-2.5 px-5 py-3 rounded-2xl text-xs font-black uppercase tracking-widest transition-all duration-200 whitespace-nowrap cursor-pointer ${
+							className={`flex items-center gap-2.5 px-5 py-3 rounded-lg text-xs font-black uppercase tracking-widest transition-all duration-200 whitespace-nowrap cursor-pointer ${
 								isActive
 									? "bg-primary-900 text-white shadow-lg shadow-primary-900/20 scale-[1.02]"
 									: "text-gray-500 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-100 hover:bg-gray-100 dark:hover:bg-gray-800"
@@ -185,7 +185,7 @@ const Analytics: React.FC = () => {
 			{tab === "overview" && (
 				<div className="space-y-10 text-left">
 					{/* 1. In Simple Terms Hero Card */}
-					<div className="p-8 rounded-3xl bg-gradient-to-br from-primary-900 via-primary-950 to-gray-900 text-white shadow-xl relative overflow-hidden border border-primary-800/50">
+					<div className="p-8 rounded-xl bg-gradient-to-br from-primary-900 via-primary-950 to-gray-900 text-white shadow-xl relative overflow-hidden border border-primary-800/50">
 						<div className="absolute top-0 right-0 p-8 opacity-10 pointer-events-none text-white">
 							<Sparkles size={140} />
 						</div>
@@ -212,8 +212,8 @@ const Analytics: React.FC = () => {
 
 							{/* Highlights in Simple Terms */}
 							<div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-2 border-t border-white/10">
-								<div className="flex items-start gap-3 p-3.5 rounded-2xl bg-white/5 border border-white/5">
-									<div className="p-2 rounded-xl bg-green-500/20 text-green-300 shrink-0 mt-0.5">
+								<div className="flex items-start gap-3 p-3.5 rounded-lg bg-white/5 border border-white/5">
+									<div className="p-2 rounded-lg bg-green-500/20 text-green-300 shrink-0 mt-0.5">
 										<Building2 size={16} />
 									</div>
 									<div className="space-y-0.5">
@@ -224,8 +224,8 @@ const Analytics: React.FC = () => {
 									</div>
 								</div>
 
-								<div className="flex items-start gap-3 p-3.5 rounded-2xl bg-white/5 border border-white/5">
-									<div className="p-2 rounded-xl bg-blue-500/20 text-blue-300 shrink-0 mt-0.5">
+								<div className="flex items-start gap-3 p-3.5 rounded-lg bg-white/5 border border-white/5">
+									<div className="p-2 rounded-lg bg-blue-500/20 text-blue-300 shrink-0 mt-0.5">
 										<GraduationCap size={16} />
 									</div>
 									<div className="space-y-0.5">
@@ -245,7 +245,7 @@ const Analytics: React.FC = () => {
 						<Card className="border-none shadow-sm p-6 bg-white dark:bg-gray-900 text-left">
 							<div className="flex items-center justify-between mb-4">
 								<div className="flex items-center gap-2.5">
-									<div className="p-2 rounded-xl bg-primary-50 dark:bg-primary-900/20 text-primary-900 dark:text-primary-400">
+									<div className="p-2 rounded-lg bg-primary-50 dark:bg-primary-900/20 text-primary-900 dark:text-primary-400">
 										<Building2 size={18} />
 									</div>
 									<div>
@@ -274,7 +274,7 @@ const Analytics: React.FC = () => {
 							) : (
 								<div className="space-y-4">
 									{(data?.byDepartment ?? []).slice(0, 4).map((d) => (
-										<div key={d.department} className="space-y-1.5 p-3 rounded-2xl bg-gray-50/60 dark:bg-gray-800/40 border border-gray-100 dark:border-gray-800">
+										<div key={d.department} className="space-y-1.5 p-3 rounded-lg bg-gray-50/60 dark:bg-gray-800/40 border border-gray-100 dark:border-gray-800">
 											<div className="flex items-center justify-between text-xs">
 												<span className="font-bold text-gray-800 dark:text-gray-200 truncate pr-2">
 													{d.department}
@@ -303,7 +303,7 @@ const Analytics: React.FC = () => {
 						<Card className="border-none shadow-sm p-6 bg-white dark:bg-gray-900 text-left">
 							<div className="flex items-center justify-between mb-4">
 								<div className="flex items-center gap-2.5">
-									<div className="p-2 rounded-xl bg-blue-50 dark:bg-blue-900/20 text-blue-600 dark:text-blue-400">
+									<div className="p-2 rounded-lg bg-blue-50 dark:bg-blue-900/20 text-blue-600 dark:text-blue-400">
 										<GraduationCap size={18} />
 									</div>
 									<div>
@@ -332,7 +332,7 @@ const Analytics: React.FC = () => {
 							) : (
 								<div className="space-y-4">
 									{(data?.byYearLevel ?? []).map((y) => (
-										<div key={y.yearLevel} className="space-y-1.5 p-3 rounded-2xl bg-gray-50/60 dark:bg-gray-800/40 border border-gray-100 dark:border-gray-800">
+										<div key={y.yearLevel} className="space-y-1.5 p-3 rounded-lg bg-gray-50/60 dark:bg-gray-800/40 border border-gray-100 dark:border-gray-800">
 											<div className="flex items-center justify-between text-xs">
 												<span className="font-bold text-gray-800 dark:text-gray-200">
 													{y.yearLevel}
@@ -359,7 +359,7 @@ const Analytics: React.FC = () => {
 					</div>
 					{/* 4. Operations Insights Grid */}
 					<div className="grid grid-cols-1 sm:grid-cols-3 gap-6">
-						<div className="p-8 rounded-3xl bg-white dark:bg-gray-900 border border-gray-100 dark:border-gray-800 shadow-sm text-left">
+						<div className="p-8 rounded-xl bg-white dark:bg-gray-900 border border-gray-100 dark:border-gray-800 shadow-sm text-left">
 							<div className="flex items-center justify-between mb-4">
 								<CheckCircle2 className="h-7 w-7 text-green-600" />
 								<span className="text-[10px] font-black text-green-600 bg-green-50 dark:bg-green-900/20 px-3 py-1 rounded-full uppercase tracking-widest">
@@ -374,7 +374,7 @@ const Analytics: React.FC = () => {
 							</p>
 						</div>
 
-						<div className="p-8 rounded-3xl bg-white dark:bg-gray-900 border border-gray-100 dark:border-gray-800 shadow-sm text-left">
+						<div className="p-8 rounded-xl bg-white dark:bg-gray-900 border border-gray-100 dark:border-gray-800 shadow-sm text-left">
 							<div className="flex items-center justify-between mb-4">
 								<Clock3 className="h-7 w-7 text-amber-600" />
 								<span className="text-[10px] font-black text-amber-600 bg-amber-50 dark:bg-amber-900/20 px-3 py-1 rounded-full uppercase tracking-widest">
@@ -389,7 +389,7 @@ const Analytics: React.FC = () => {
 							</p>
 						</div>
 
-						<div className="p-8 rounded-3xl bg-white dark:bg-gray-900 border border-gray-100 dark:border-gray-800 shadow-sm text-left">
+						<div className="p-8 rounded-xl bg-white dark:bg-gray-900 border border-gray-100 dark:border-gray-800 shadow-sm text-left">
 							<div className="flex items-center justify-between mb-4">
 								<Zap className="h-7 w-7 text-blue-600" />
 								<span className="text-[10px] font-black text-blue-600 bg-blue-50 dark:bg-blue-900/20 px-3 py-1 rounded-full uppercase tracking-widest">
@@ -406,9 +406,9 @@ const Analytics: React.FC = () => {
 					</div>
 
 					{/* 5. In Simple Terms: Plain-Language Guide */}
-					<div className="p-6 rounded-3xl bg-gray-50/60 dark:bg-gray-800/40 border border-gray-100 dark:border-gray-800 space-y-4 text-left">
+					<div className="p-6 rounded-xl bg-gray-50/60 dark:bg-gray-800/40 border border-gray-100 dark:border-gray-800 space-y-4 text-left">
 						<div className="flex items-center gap-2.5">
-							<div className="p-2 rounded-xl bg-primary-50 dark:bg-primary-900/20 text-primary-900 dark:text-primary-400">
+							<div className="p-2 rounded-lg bg-primary-50 dark:bg-primary-900/20 text-primary-900 dark:text-primary-400">
 								<Info size={16} />
 							</div>
 							<h4 className="text-xs font-black uppercase tracking-widest text-gray-900 dark:text-gray-100">
@@ -416,19 +416,19 @@ const Analytics: React.FC = () => {
 							</h4>
 						</div>
 						<div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs">
-							<div className="p-4 rounded-2xl bg-white dark:bg-gray-900 border border-gray-100 dark:border-gray-800 space-y-1">
+							<div className="p-4 rounded-lg bg-white dark:bg-gray-900 border border-gray-100 dark:border-gray-800 space-y-1">
 								<p className="font-bold text-green-600 dark:text-green-400 uppercase tracking-wide text-[10px]">Fully Cleared</p>
 								<p className="text-gray-600 dark:text-gray-300 leading-relaxed">
 									Students who have 100% of their clearance signatures verified by all relevant offices, clubs, and deans.
 								</p>
 							</div>
-							<div className="p-4 rounded-2xl bg-white dark:bg-gray-900 border border-gray-100 dark:border-gray-800 space-y-1">
+							<div className="p-4 rounded-lg bg-white dark:bg-gray-900 border border-gray-100 dark:border-gray-800 space-y-1">
 								<p className="font-bold text-amber-600 dark:text-amber-400 uppercase tracking-wide text-[10px]">In Progress</p>
 								<p className="text-gray-600 dark:text-gray-300 leading-relaxed">
 									Students who have submitted some requirements and had them signed off, but still have remaining items pending review.
 								</p>
 							</div>
-							<div className="p-4 rounded-2xl bg-white dark:bg-gray-900 border border-gray-100 dark:border-gray-800 space-y-1">
+							<div className="p-4 rounded-lg bg-white dark:bg-gray-900 border border-gray-100 dark:border-gray-800 space-y-1">
 								<p className="font-bold text-red-600 dark:text-red-400 uppercase tracking-wide text-[10px]">Needs Follow-up</p>
 								<p className="text-gray-600 dark:text-gray-300 leading-relaxed">
 									Students who have not had any clearance items signed off yet for the active academic term.
@@ -472,7 +472,7 @@ const DepartmentAnalyticsTab: React.FC<{
 			<div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
 				<div className="space-y-1">
 					<div className="flex items-center gap-3">
-						<div className="p-2.5 rounded-xl bg-primary-50 dark:bg-primary-900/20 text-primary-900 dark:text-primary-400">
+						<div className="p-2.5 rounded-lg bg-primary-50 dark:bg-primary-900/20 text-primary-900 dark:text-primary-400">
 							<Building2 size={20} />
 						</div>
 						<h3 className="text-xl font-black text-gray-900 dark:text-gray-100 uppercase tracking-tight">
@@ -493,7 +493,7 @@ const DepartmentAnalyticsTab: React.FC<{
 			</div>
 
 			{error ? (
-				<div className="flex items-center gap-3 justify-center text-red-600 bg-red-50 dark:bg-red-900/20 rounded-2xl p-5">
+				<div className="flex items-center gap-3 justify-center text-red-600 bg-red-50 dark:bg-red-900/20 rounded-lg p-5">
 					<AlertTriangle size={18} />
 					<p className="text-xs font-bold">{error}</p>
 				</div>
@@ -503,7 +503,7 @@ const DepartmentAnalyticsTab: React.FC<{
 					<p className="text-xs font-bold uppercase tracking-widest">Loading department metrics…</p>
 				</div>
 			) : departments.length === 0 ? (
-				<div className="py-16 text-center rounded-3xl bg-gray-50/50 dark:bg-gray-800/30 border border-gray-100 dark:border-gray-800">
+				<div className="py-16 text-center rounded-xl bg-gray-50/50 dark:bg-gray-800/30 border border-gray-100 dark:border-gray-800">
 					<Building2 size={40} className="mx-auto text-gray-300 dark:text-gray-600 mb-3" />
 					<p className="text-xs font-bold text-gray-400 uppercase tracking-widest">
 						No department enrollment records found for the active term.
@@ -512,7 +512,7 @@ const DepartmentAnalyticsTab: React.FC<{
 			) : (
 				<div className="space-y-8">
 					{/* Department Quick Summary / Ranking Leaderboard */}
-					<div className="p-6 rounded-3xl bg-gray-50/60 dark:bg-gray-800/40 border border-gray-100 dark:border-gray-800 space-y-4">
+					<div className="p-6 rounded-xl bg-gray-50/60 dark:bg-gray-800/40 border border-gray-100 dark:border-gray-800 space-y-4">
 						<div className="flex items-center justify-between">
 							<h4 className="text-xs font-black uppercase tracking-widest text-gray-500 dark:text-gray-400">
 								Department Clearance Leaderboard (Highest to Lowest)
@@ -562,7 +562,7 @@ const DepartmentAnalyticsTab: React.FC<{
 						{departments.map((dept) => (
 							<div
 								key={dept.department}
-								className="p-6 rounded-3xl bg-white dark:bg-gray-900 border border-gray-100 dark:border-gray-800 shadow-sm space-y-5"
+								className="p-6 rounded-xl bg-white dark:bg-gray-900 border border-gray-100 dark:border-gray-800 shadow-sm space-y-5"
 							>
 								<div className="flex items-start justify-between gap-3">
 									<div className="space-y-1">
@@ -573,7 +573,7 @@ const DepartmentAnalyticsTab: React.FC<{
 											In simple terms: {dept.clearedStudents} out of {dept.totalStudents} students are 100% cleared
 										</p>
 									</div>
-									<span className={`px-3 py-1 rounded-xl text-xs font-black uppercase tracking-wider ${
+									<span className={`px-3 py-1 rounded-lg text-xs font-black uppercase tracking-wider ${
 										dept.percentage >= 80
 											? "bg-green-50 dark:bg-green-900/20 text-green-700 dark:text-green-400"
 											: dept.percentage >= 50
@@ -605,15 +605,15 @@ const DepartmentAnalyticsTab: React.FC<{
 
 								{/* Detailed Counters */}
 								<div className="grid grid-cols-3 gap-3 pt-2 text-center border-t border-gray-100 dark:border-gray-800">
-									<div className="p-3 rounded-2xl bg-gray-50/60 dark:bg-gray-800/40">
+									<div className="p-3 rounded-lg bg-gray-50/60 dark:bg-gray-800/40">
 										<p className="text-xl font-black text-gray-900 dark:text-gray-100">{dept.totalStudents}</p>
 										<p className="text-[9px] font-black text-gray-400 uppercase tracking-widest mt-0.5">Enrolled</p>
 									</div>
-									<div className="p-3 rounded-2xl bg-green-50/50 dark:bg-green-900/10">
+									<div className="p-3 rounded-lg bg-green-50/50 dark:bg-green-900/10">
 										<p className="text-xl font-black text-green-600 dark:text-green-400">{dept.clearedStudents}</p>
 										<p className="text-[9px] font-black text-green-600/80 uppercase tracking-widest mt-0.5">Cleared</p>
 									</div>
-									<div className="p-3 rounded-2xl bg-amber-50/50 dark:bg-amber-900/10">
+									<div className="p-3 rounded-lg bg-amber-50/50 dark:bg-amber-900/10">
 										<p className="text-xl font-black text-amber-600 dark:text-amber-400">{dept.inProgressStudents + dept.notClearedStudents}</p>
 										<p className="text-[9px] font-black text-amber-600/80 uppercase tracking-widest mt-0.5">Pending</p>
 									</div>
@@ -649,7 +649,7 @@ const OrganizationAnalyticsTab: React.FC<{
 			<div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
 				<div className="space-y-1">
 					<div className="flex items-center gap-3">
-						<div className="p-2.5 rounded-xl bg-purple-50 dark:bg-purple-900/20 text-purple-700 dark:text-purple-400">
+						<div className="p-2.5 rounded-lg bg-purple-50 dark:bg-purple-900/20 text-purple-700 dark:text-purple-400">
 							<Users size={20} />
 						</div>
 						<h3 className="text-xl font-black text-gray-900 dark:text-gray-100 uppercase tracking-tight">
@@ -670,7 +670,7 @@ const OrganizationAnalyticsTab: React.FC<{
 			</div>
 
 			{error ? (
-				<div className="flex items-center gap-3 justify-center text-red-600 bg-red-50 dark:bg-red-900/20 rounded-2xl p-5">
+				<div className="flex items-center gap-3 justify-center text-red-600 bg-red-50 dark:bg-red-900/20 rounded-lg p-5">
 					<AlertTriangle size={18} />
 					<p className="text-xs font-bold">{error}</p>
 				</div>
@@ -680,7 +680,7 @@ const OrganizationAnalyticsTab: React.FC<{
 					<p className="text-xs font-bold uppercase tracking-widest">Loading organization metrics…</p>
 				</div>
 			) : organizations.length === 0 ? (
-				<div className="py-16 text-center rounded-3xl bg-gray-50/50 dark:bg-gray-800/30 border border-gray-100 dark:border-gray-800">
+				<div className="py-16 text-center rounded-xl bg-gray-50/50 dark:bg-gray-800/30 border border-gray-100 dark:border-gray-800">
 					<Users size={40} className="mx-auto text-gray-300 dark:text-gray-600 mb-3" />
 					<p className="text-xs font-bold text-gray-400 uppercase tracking-widest">
 						No students in any organization's scope for this term.
@@ -689,22 +689,22 @@ const OrganizationAnalyticsTab: React.FC<{
 			) : (
 				<div className="space-y-6">
 					<div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-						<div className="p-5 rounded-2xl bg-gray-50/60 dark:bg-gray-800/40 border border-gray-100 dark:border-gray-800">
+						<div className="p-5 rounded-lg bg-gray-50/60 dark:bg-gray-800/40 border border-gray-100 dark:border-gray-800">
 							<p className="text-[10px] font-black uppercase tracking-widest text-gray-400">Organizations Compared</p>
 							<p className="text-2xl font-black text-gray-900 dark:text-gray-100 mt-1">{organizations.length}</p>
 						</div>
-						<div className="p-5 rounded-2xl bg-gray-50/60 dark:bg-gray-800/40 border border-gray-100 dark:border-gray-800">
+						<div className="p-5 rounded-lg bg-gray-50/60 dark:bg-gray-800/40 border border-gray-100 dark:border-gray-800">
 							<p className="text-[10px] font-black uppercase tracking-widest text-gray-400">Students in Scope</p>
 							<p className="text-2xl font-black text-gray-900 dark:text-gray-100 mt-1">{totalStudents}</p>
 						</div>
-						<div className="p-5 rounded-2xl bg-gray-50/60 dark:bg-gray-800/40 border border-gray-100 dark:border-gray-800">
+						<div className="p-5 rounded-lg bg-gray-50/60 dark:bg-gray-800/40 border border-gray-100 dark:border-gray-800">
 							<p className="text-[10px] font-black uppercase tracking-widest text-gray-400">Top Organization</p>
 							<p className="text-2xl font-black text-gray-900 dark:text-gray-100 mt-1 truncate">{organizations[0]?.orgCode ?? "—"}</p>
 							<p className="text-[10px] font-bold text-green-600 dark:text-green-400 mt-0.5">{organizations[0]?.clearanceRate ?? "—"} cleared</p>
 						</div>
 					</div>
 
-					<div className="p-6 rounded-3xl bg-gray-50/60 dark:bg-gray-800/40 border border-gray-100 dark:border-gray-800 space-y-4 overflow-x-auto">
+					<div className="p-6 rounded-xl bg-gray-50/60 dark:bg-gray-800/40 border border-gray-100 dark:border-gray-800 space-y-4 overflow-x-auto">
 						<div className="flex items-center justify-between">
 							<h4 className="text-xs font-black uppercase tracking-widest text-gray-500 dark:text-gray-400">
 								Completion Leaderboard (Highest to Lowest)
@@ -758,13 +758,13 @@ const OrganizationAnalyticsTab: React.FC<{
 
 					<div className="grid grid-cols-1 md:grid-cols-2 gap-6">
 						{organizations.map((org) => (
-							<div key={org.orgId} className="p-6 rounded-3xl bg-white dark:bg-gray-900 border border-gray-100 dark:border-gray-800 shadow-sm space-y-4">
+							<div key={org.orgId} className="p-6 rounded-xl bg-white dark:bg-gray-900 border border-gray-100 dark:border-gray-800 shadow-sm space-y-4">
 								<div className="flex items-start justify-between gap-3">
 									<div>
 										<p className="text-[10px] font-black uppercase tracking-widest text-gray-400">Rank {org.rank} · {org.orgCode}</p>
 										<h4 className="text-base font-black text-gray-900 dark:text-gray-100">{org.orgName}</h4>
 									</div>
-									<span className="px-3 py-1 rounded-xl text-xs font-black bg-primary-50 dark:bg-primary-900/20 text-primary-900 dark:text-primary-400">
+									<span className="px-3 py-1 rounded-lg text-xs font-black bg-primary-50 dark:bg-primary-900/20 text-primary-900 dark:text-primary-400">
 										{org.clearanceRate}
 									</span>
 								</div>
@@ -805,7 +805,7 @@ const YearLevelAnalyticsTab: React.FC<{
 			<div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
 				<div className="space-y-1">
 					<div className="flex items-center gap-3">
-						<div className="p-2.5 rounded-xl bg-blue-50 dark:bg-blue-900/20 text-blue-600 dark:text-blue-400">
+						<div className="p-2.5 rounded-lg bg-blue-50 dark:bg-blue-900/20 text-blue-600 dark:text-blue-400">
 							<GraduationCap size={20} />
 						</div>
 						<h3 className="text-xl font-black text-gray-900 dark:text-gray-100 uppercase tracking-tight">
@@ -826,7 +826,7 @@ const YearLevelAnalyticsTab: React.FC<{
 			</div>
 
 			{error ? (
-				<div className="flex items-center gap-3 justify-center text-red-600 bg-red-50 dark:bg-red-900/20 rounded-2xl p-5">
+				<div className="flex items-center gap-3 justify-center text-red-600 bg-red-50 dark:bg-red-900/20 rounded-lg p-5">
 					<AlertTriangle size={18} />
 					<p className="text-xs font-bold">{error}</p>
 				</div>
@@ -836,7 +836,7 @@ const YearLevelAnalyticsTab: React.FC<{
 					<p className="text-xs font-bold uppercase tracking-widest">Loading year level metrics…</p>
 				</div>
 			) : yearLevels.length === 0 ? (
-				<div className="py-16 text-center rounded-3xl bg-gray-50/50 dark:bg-gray-800/30 border border-gray-100 dark:border-gray-800">
+				<div className="py-16 text-center rounded-xl bg-gray-50/50 dark:bg-gray-800/30 border border-gray-100 dark:border-gray-800">
 					<GraduationCap size={40} className="mx-auto text-gray-300 dark:text-gray-600 mb-3" />
 					<p className="text-xs font-bold text-gray-400 uppercase tracking-widest">
 						No student year level records found for the active term.
@@ -849,7 +849,7 @@ const YearLevelAnalyticsTab: React.FC<{
 						{yearLevels.map((year) => (
 							<div
 								key={year.yearLevel}
-								className="p-6 rounded-3xl bg-gray-50/60 dark:bg-gray-800/40 border border-gray-100 dark:border-gray-800 space-y-5"
+								className="p-6 rounded-xl bg-gray-50/60 dark:bg-gray-800/40 border border-gray-100 dark:border-gray-800 space-y-5"
 							>
 								<div className="flex items-start justify-between">
 									<div className="space-y-0.5">
@@ -860,7 +860,7 @@ const YearLevelAnalyticsTab: React.FC<{
 											{year.yearLevel}
 										</h4>
 									</div>
-									<span className={`px-2.5 py-1 rounded-xl text-xs font-black uppercase tracking-wider ${
+									<span className={`px-2.5 py-1 rounded-lg text-xs font-black uppercase tracking-wider ${
 										year.percentage >= 80
 											? "bg-green-50 dark:bg-green-900/20 text-green-700 dark:text-green-400"
 											: year.percentage >= 50
@@ -890,11 +890,11 @@ const YearLevelAnalyticsTab: React.FC<{
 
 								{/* Quick Counters */}
 								<div className="grid grid-cols-2 gap-3 pt-2 text-center border-t border-gray-200/60 dark:border-gray-700/60">
-									<div className="p-2.5 rounded-xl bg-white dark:bg-gray-900 shadow-2xs">
+									<div className="p-2.5 rounded-lg bg-white dark:bg-gray-900 shadow-2xs">
 										<p className="text-lg font-black text-gray-900 dark:text-gray-100">{year.totalStudents}</p>
 										<p className="text-[9px] font-black text-gray-400 uppercase tracking-widest">Total Students</p>
 									</div>
-									<div className="p-2.5 rounded-xl bg-white dark:bg-gray-900 shadow-2xs">
+									<div className="p-2.5 rounded-lg bg-white dark:bg-gray-900 shadow-2xs">
 										<p className="text-lg font-black text-green-600 dark:text-green-400">{year.clearedStudents}</p>
 										<p className="text-[9px] font-black text-green-600/80 uppercase tracking-widest">Completed</p>
 									</div>
@@ -908,7 +908,7 @@ const YearLevelAnalyticsTab: React.FC<{
 					</div>
 
 					{/* Year Level Comparison Table */}
-					<div className="p-6 rounded-3xl bg-gray-50/60 dark:bg-gray-800/40 border border-gray-100 dark:border-gray-800 space-y-4">
+					<div className="p-6 rounded-xl bg-gray-50/60 dark:bg-gray-800/40 border border-gray-100 dark:border-gray-800 space-y-4">
 						<h4 className="text-xs font-black uppercase tracking-widest text-gray-500 dark:text-gray-400">
 							Clearance Comparison by Year Level
 						</h4>

@@ -363,7 +363,7 @@ const handleExecuteImport = async () => {
 						id="import-term"
 						value={targetTermId}
 						onChange={(e) => setTargetTermId(e.target.value)}
-						className="h-12 min-w-64 rounded-2xl border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800 px-4 text-xs font-black uppercase tracking-widest text-gray-700 dark:text-gray-200 focus:outline-none focus:ring-2 focus:ring-primary-900/10"
+						className="h-12 min-w-64 rounded-lg border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800 px-4 text-xs font-black uppercase tracking-widest text-gray-700 dark:text-gray-200 focus:outline-none focus:ring-2 focus:ring-primary-900/10"
 					>
 						{terms.length === 0 ? (
 							<option value="">No academic terms available</option>
@@ -375,7 +375,7 @@ const handleExecuteImport = async () => {
 					</select>
 				</div>
 				{terms.length === 0 ? (
-					<Alert color="warning" className="mx-4 mb-4 rounded-2xl">
+					<Alert color="warning" className="mx-4 mb-4 rounded-lg">
 						<span className="text-xs font-bold">Create an academic term in Settings before importing students.</span>
 					</Alert>
 				) : null}
@@ -395,7 +395,7 @@ const handleExecuteImport = async () => {
 					color="failure"
 					icon={AlertCircle}
 					onDismiss={clearFeedback}
-					className="rounded-2xl shadow-sm"
+					className="rounded-lg shadow-sm"
 				>
 					<p className="text-sm font-black uppercase tracking-widest text-left">{errorMessage}</p>
 					{importIssues && importIssues.length > 0 && (
@@ -415,7 +415,7 @@ const handleExecuteImport = async () => {
 					color="success"
 					icon={CheckCircle2}
 					onDismiss={clearFeedback}
-					className="rounded-2xl shadow-sm"
+					className="rounded-lg shadow-sm"
 				>
 					<p className="text-sm font-black uppercase tracking-widest text-left">{successMessage}</p>
 				</Alert>
@@ -437,7 +437,7 @@ const handleExecuteImport = async () => {
 					>
 						<div className="flex items-center gap-6 p-2">
 							<div
-								className={`p-4 rounded-2xl ${method.bg} dark:bg-primary-900/20 ${method.color} dark:text-primary-400 group-hover:scale-110 transition-transform`}
+								className={`p-4 rounded-lg ${method.bg} dark:bg-primary-900/20 ${method.color} dark:text-primary-400 group-hover:scale-110 transition-transform`}
 							>
 								<method.icon size={32} />
 							</div>
@@ -500,22 +500,22 @@ const handleExecuteImport = async () => {
 						<table className="min-w-full divide-y divide-gray-50 dark:divide-gray-800 text-left">
 							<thead>
 								<tr className="bg-gray-50/50 dark:bg-gray-800/50">
-									<th className="px-10 py-6 text-[10px] font-black uppercase tracking-widest text-gray-400">
+									<th className="px-4 py-3.5 text-[10px] font-black uppercase tracking-widest text-gray-400">
 										Source File
 									</th>
-									<th className="px-10 py-6 text-[10px] font-black uppercase tracking-widest text-gray-400">
+									<th className="px-4 py-3.5 text-[10px] font-black uppercase tracking-widest text-gray-400">
 										Academic Term
 									</th>
-									<th className="px-10 py-6 text-[10px] font-black uppercase tracking-widest text-gray-400">
+									<th className="px-4 py-3.5 text-[10px] font-black uppercase tracking-widest text-gray-400">
 										Import Date
 									</th>
-									<th className="px-10 py-6 text-[10px] font-black uppercase tracking-widest text-gray-400">
+									<th className="px-4 py-3.5 text-[10px] font-black uppercase tracking-widest text-gray-400">
 										Imported / Updated
 									</th>
-									<th className="px-10 py-6 text-[10px] font-black uppercase tracking-widest text-gray-400">
+									<th className="px-4 py-3.5 text-[10px] font-black uppercase tracking-widest text-gray-400">
 										Status
 									</th>
-									<th className="px-10 py-6 text-[10px] font-black uppercase tracking-widest text-gray-400 text-right">
+									<th className="px-4 py-3.5 text-[10px] font-black uppercase tracking-widest text-gray-400 text-right">
 										Actions
 									</th>
 								</tr>
@@ -553,19 +553,19 @@ const handleExecuteImport = async () => {
 										key={row.id}
 										className="group hover:bg-gray-50/50 dark:hover:bg-gray-800/20 transition-colors"
 									>
-										<td className="whitespace-nowrap px-10 py-6 font-bold text-gray-900 dark:text-white">
+										<td className="whitespace-nowrap px-4 py-3 font-bold text-gray-900 dark:text-white">
 											{row.fileName}
 										</td>
-										<td className="px-10 py-6 text-xs font-semibold text-gray-500">
+										<td className="px-4 py-3 text-xs font-semibold text-gray-500">
 											{row.term}
 										</td>
-										<td className="px-10 py-6 text-xs font-semibold text-gray-500">
+										<td className="px-4 py-3 text-xs font-semibold text-gray-500">
 											{new Date(row.date).toLocaleDateString()}
 										</td>
-										<td className="px-10 py-6 text-xs font-semibold text-gray-900 dark:text-white">
+										<td className="px-4 py-3 text-xs font-semibold text-gray-900 dark:text-white">
 											{row.importedCount}{row.updatedCount ? ` / ${row.updatedCount}` : ""}
 										</td>
-										<td className="px-10 py-6">
+										<td className="px-4 py-3">
 											<Badge
 												color="success"
 												className="uppercase text-[10px] font-black tracking-widest rounded-full px-3 inline-block"
@@ -573,11 +573,11 @@ const handleExecuteImport = async () => {
 												Success
 											</Badge>
 										</td>
-										<td className="px-10 py-6 text-right whitespace-nowrap">
+										<td className="px-4 py-3 text-right whitespace-nowrap">
 											<button
 												type="button"
 												onClick={() => openDeleteModal(row)}
-												className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold text-red-600 hover:text-red-700 hover:bg-red-50 dark:hover:bg-red-950/40 transition-colors"
+												className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold text-red-600 hover:text-red-700 hover:bg-red-50 dark:hover:bg-red-950/40 transition-colors"
 												title={`Delete record for ${row.fileName}`}
 											>
 												<Trash2 size={14} />
@@ -608,7 +608,7 @@ const handleExecuteImport = async () => {
 							className="border-none shadow-sm bg-white dark:bg-gray-900"
 						>
 							<div className="flex items-center gap-4 mb-4 text-left">
-								<div className="p-3 rounded-xl bg-gray-50 dark:bg-gray-800 text-primary-900 dark:text-primary-400">
+								<div className="p-3 rounded-lg bg-gray-50 dark:bg-gray-800 text-primary-900 dark:text-primary-400">
 									<type.icon size={20} />
 								</div>
 								<h3 className="text-sm font-black text-gray-900 dark:text-gray-100 uppercase tracking-tight">
@@ -644,19 +644,19 @@ const handleExecuteImport = async () => {
 					<div className="space-y-6 text-left">
 						{/* Summary Stats */}
 						<div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
-							<div className="p-4 rounded-2xl bg-gray-50 dark:bg-gray-800 border border-gray-100 dark:border-gray-700">
+							<div className="p-4 rounded-lg bg-gray-50 dark:bg-gray-800 border border-gray-100 dark:border-gray-700">
 								<p className="text-[10px] font-black uppercase tracking-widest text-gray-400">Total Rows</p>
 								<p className="text-2xl font-black text-gray-900 dark:text-white mt-1">{validationResult.totalRecords}</p>
 							</div>
-							<div className="p-4 rounded-2xl bg-green-50 dark:bg-green-900/20 border border-green-100 dark:border-green-800">
+							<div className="p-4 rounded-lg bg-green-50 dark:bg-green-900/20 border border-green-100 dark:border-green-800">
 								<p className="text-[10px] font-black uppercase tracking-widest text-green-700 dark:text-green-400">Valid Records</p>
 								<p className="text-2xl font-black text-green-700 dark:text-green-400 mt-1">{validationResult.validCount}</p>
 							</div>
-							<div className="p-4 rounded-2xl bg-amber-50 dark:bg-amber-900/20 border border-amber-100 dark:border-amber-800">
+							<div className="p-4 rounded-lg bg-amber-50 dark:bg-amber-900/20 border border-amber-100 dark:border-amber-800">
 								<p className="text-[10px] font-black uppercase tracking-widest text-amber-700 dark:text-amber-400">File Duplicates</p>
 								<p className="text-2xl font-black text-amber-700 dark:text-amber-400 mt-1">{validationResult.duplicateCount}</p>
 							</div>
-							<div className="p-4 rounded-2xl bg-blue-50 dark:bg-blue-900/20 border border-blue-100 dark:border-blue-800">
+							<div className="p-4 rounded-lg bg-blue-50 dark:bg-blue-900/20 border border-blue-100 dark:border-blue-800">
 								<p className="text-[10px] font-black uppercase tracking-widest text-blue-700 dark:text-blue-400">To Be Updated</p>
 								<p className="text-2xl font-black text-blue-700 dark:text-blue-400 mt-1">{validationResult.existingCount}</p>
 							</div>
@@ -664,7 +664,7 @@ const handleExecuteImport = async () => {
 
 						{/* Discrepancy Resolution */}
 						{(validationResult.duplicateCount > 0 || validationResult.existingCount > 0 || validationResult.validCount < validationResult.totalRecords) && (
-							<div className="mt-6 p-4 bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-xl">
+							<div className="mt-6 p-4 bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-lg">
 								<h3 className="text-lg font-bold text-red-800 dark:text-red-200 mb-2">
 									Discrepancy Resolution
 								</h3>
@@ -673,7 +673,7 @@ const handleExecuteImport = async () => {
 								</p>
 								<div className="space-y-4">
 									{/* Resolution Controls */}
-									<div className="bg-white dark:bg-gray-800 rounded-xl p-4 mb-4">
+									<div className="bg-white dark:bg-gray-800 rounded-lg p-4 mb-4">
 										<h4 className="text-sm font-bold text-gray-700 dark:text-gray-300 uppercase tracking-wider mb-2">
 											How to handle discrepancies
 										</h4>
@@ -791,7 +791,7 @@ const handleExecuteImport = async () => {
 
 										{/* Name Discrepancy Quick Actions */}
 										{validationResult.records.some((r) => r.hasNameDiscrepancy) && (
-											<div className="mt-3 p-4 bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-800 rounded-xl space-y-3">
+											<div className="mt-3 p-4 bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-800 rounded-lg space-y-3">
 												<h4 className="text-sm font-bold text-amber-800 dark:text-amber-200 uppercase tracking-wider">
 													Name Discrepancies — pick an action per student
 												</h4>
@@ -810,7 +810,7 @@ const handleExecuteImport = async () => {
 														return (
 															<div
 																key={r.schoolId}
-																className="bg-white dark:bg-gray-800 rounded-xl p-4 border border-amber-100 dark:border-amber-900/40 space-y-2.5"
+																className="bg-white dark:bg-gray-800 rounded-lg p-4 border border-amber-100 dark:border-amber-900/40 space-y-2.5"
 															>
 																<div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs">
 																	<span className="font-mono font-black text-gray-900 dark:text-white">{r.schoolId}</span>
@@ -835,7 +835,7 @@ const handleExecuteImport = async () => {
 																				type="button"
 																				title={a.hint}
 																				onClick={() => setNameResolutions((prev) => ({ ...prev, [r.schoolId]: a.value }))}
-																				className={`px-3 py-1.5 rounded-xl text-[10px] font-black uppercase tracking-widest border transition-all cursor-pointer ${
+																				className={`px-3 py-1.5 rounded-lg text-[10px] font-black uppercase tracking-widest border transition-all cursor-pointer ${
 																					active
 																						? "bg-amber-900 text-white border-amber-900 shadow-md"
 																						: "bg-white dark:bg-gray-900 text-gray-500 dark:text-gray-400 border-gray-200 dark:border-gray-700 hover:bg-amber-50 dark:hover:bg-amber-900/20"
@@ -861,7 +861,7 @@ const handleExecuteImport = async () => {
 						)}
 
 						{/* Validation Table Preview */}
-						<div className="max-h-72 overflow-y-auto border border-gray-100 dark:border-gray-800 rounded-2xl">
+						<div className="max-h-72 overflow-y-auto border border-gray-100 dark:border-gray-800 rounded-lg">
 							<table className="min-w-full divide-y divide-gray-100 dark:divide-gray-800 text-left">
 								<thead className="bg-gray-50/80 dark:bg-gray-800/80 sticky top-0">
 									<tr>
@@ -947,7 +947,7 @@ const handleExecuteImport = async () => {
 					<div className="space-y-6 text-left">
 						{deleteStep === 1 ? (
 							<>
-								<div className="p-4 rounded-2xl bg-red-50 dark:bg-red-950/30 border border-red-100 dark:border-red-900/50">
+								<div className="p-4 rounded-lg bg-red-50 dark:bg-red-950/30 border border-red-100 dark:border-red-900/50">
 									<p className="text-sm font-semibold text-red-900 dark:text-red-200">
 										Are you sure you want to remove this import history record?
 									</p>
@@ -976,7 +976,7 @@ const handleExecuteImport = async () => {
 							</>
 						) : (
 							<>
-								<div className="p-4 rounded-2xl bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-900/50">
+								<div className="p-4 rounded-lg bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-900/50">
 									<p className="text-xs font-bold text-amber-900 dark:text-amber-200 uppercase tracking-wider mb-2">
 										Permanent Action Required
 									</p>
@@ -994,7 +994,7 @@ const handleExecuteImport = async () => {
 										onChange={(e) => setDeleteConfirmationText(e.target.value)}
 										placeholder='Type "DELETE" here'
 										autoFocus
-										className="w-full px-4 py-3 rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 text-sm font-bold text-gray-900 dark:text-gray-100 placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-red-500 uppercase tracking-widest"
+										className="w-full px-4 py-3 rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 text-sm font-bold text-gray-900 dark:text-gray-100 placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-red-500 uppercase tracking-widest"
 									/>
 								</div>
 								<div className="flex justify-end gap-3 pt-4 border-t border-gray-100 dark:border-gray-800">

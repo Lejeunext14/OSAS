@@ -75,7 +75,7 @@ const AttendanceImportModal: React.FC<AttendanceImportModalProps> = ({ show, eve
       {step === 'pick' ? (
         <form onSubmit={handleSubmit} className="space-y-8 text-left">
           {/* Column format hint */}
-          <div className="rounded-2xl bg-gray-50 dark:bg-gray-800/60 border border-gray-100 dark:border-gray-700 px-6 py-5 space-y-2">
+          <div className="rounded-lg bg-gray-50 dark:bg-gray-800/60 border border-gray-100 dark:border-gray-700 px-6 py-5 space-y-2">
             <p className="text-[10px] font-black text-gray-400 dark:text-gray-500 uppercase tracking-widest">
               Expected columns
             </p>
@@ -116,7 +116,7 @@ const AttendanceImportModal: React.FC<AttendanceImportModalProps> = ({ show, eve
             />
             <div
               onClick={() => fileInputRef.current?.click()}
-              className={`relative cursor-pointer group transition-all duration-300 rounded-[2rem] p-10 text-center ${
+              className={`relative cursor-pointer group transition-all duration-300 rounded-xl p-10 text-center ${
                 file
                   ? 'border border-primary-900/20 bg-primary-50/30 dark:bg-primary-900/10'
                   : 'border-2 border-dashed border-gray-200 dark:border-gray-700 hover:border-primary-900/40 hover:bg-gray-50 dark:hover:bg-gray-800/50'
@@ -124,7 +124,7 @@ const AttendanceImportModal: React.FC<AttendanceImportModalProps> = ({ show, eve
             >
               {file ? (
                 <div className="space-y-4 animate-in zoom-in-95 duration-200">
-                  <div className="mx-auto w-14 h-14 rounded-2xl bg-white dark:bg-gray-900 flex items-center justify-center text-primary-900 dark:text-primary-400 shadow-xl shadow-primary-900/10">
+                  <div className="mx-auto w-14 h-14 rounded-lg bg-white dark:bg-gray-900 flex items-center justify-center text-primary-900 dark:text-primary-400 shadow-xl shadow-primary-900/10">
                     <CheckCircle2 size={28} />
                   </div>
                   <div>
@@ -149,7 +149,7 @@ const AttendanceImportModal: React.FC<AttendanceImportModalProps> = ({ show, eve
                 </div>
               ) : (
                 <div className="space-y-4">
-                  <div className="mx-auto w-14 h-14 rounded-2xl bg-gray-50 dark:bg-gray-800 flex items-center justify-center text-gray-400 group-hover:text-primary-900 dark:group-hover:text-primary-400 transition-colors">
+                  <div className="mx-auto w-14 h-14 rounded-lg bg-gray-50 dark:bg-gray-800 flex items-center justify-center text-gray-400 group-hover:text-primary-900 dark:group-hover:text-primary-400 transition-colors">
                     <Upload size={28} />
                   </div>
                   <div className="space-y-1">
@@ -166,7 +166,7 @@ const AttendanceImportModal: React.FC<AttendanceImportModalProps> = ({ show, eve
           </div>
 
           {formError ? (
-            <div className="flex items-center gap-3 text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-900/10 rounded-2xl px-5 py-4">
+            <div className="flex items-center gap-3 text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-900/10 rounded-lg px-5 py-4">
               <AlertTriangle size={16} />
               <p className="text-xs font-bold">{formError}</p>
             </div>
@@ -176,14 +176,14 @@ const AttendanceImportModal: React.FC<AttendanceImportModalProps> = ({ show, eve
             <button
               type="button"
               onClick={handleClose}
-              className="flex-1 h-12 rounded-2xl bg-gray-100 dark:bg-gray-800 text-[10px] font-black uppercase tracking-widest text-gray-500 dark:text-gray-400 hover:bg-gray-200 dark:hover:bg-gray-700 transition-colors"
+              className="flex-1 h-12 rounded-lg bg-gray-100 dark:bg-gray-800 text-[10px] font-black uppercase tracking-widest text-gray-500 dark:text-gray-400 hover:bg-gray-200 dark:hover:bg-gray-700 transition-colors"
             >
               Cancel
             </button>
             <button
               type="submit"
               disabled={!file || submitting}
-              className="flex-1 h-12 rounded-2xl bg-primary-900 hover:bg-black text-white text-[10px] font-black uppercase tracking-widest shadow-lg shadow-primary-900/20 transition-all disabled:opacity-50 disabled:cursor-not-allowed"
+              className="flex-1 h-12 rounded-lg bg-primary-900 hover:bg-black text-white text-[10px] font-black uppercase tracking-widest shadow-lg shadow-primary-900/20 transition-all disabled:opacity-50 disabled:cursor-not-allowed"
             >
               {submitting ? 'Importing...' : 'Import Attendance'}
             </button>
@@ -193,7 +193,7 @@ const AttendanceImportModal: React.FC<AttendanceImportModalProps> = ({ show, eve
         /* Result summary */
         <div className="space-y-8 text-left">
           <div className="grid grid-cols-2 gap-4">
-            <div className="rounded-2xl bg-green-50 dark:bg-green-900/20 border border-green-100 dark:border-green-900/30 px-6 py-5">
+            <div className="rounded-lg bg-green-50 dark:bg-green-900/20 border border-green-100 dark:border-green-900/30 px-6 py-5">
               <p className="text-[10px] font-black text-green-600 dark:text-green-400 uppercase tracking-widest mb-1">
                 Processed
               </p>
@@ -201,7 +201,7 @@ const AttendanceImportModal: React.FC<AttendanceImportModalProps> = ({ show, eve
                 {result?.processed ?? 0}
               </p>
             </div>
-            <div className="rounded-2xl bg-amber-50 dark:bg-amber-900/20 border border-amber-100 dark:border-amber-900/30 px-6 py-5">
+            <div className="rounded-lg bg-amber-50 dark:bg-amber-900/20 border border-amber-100 dark:border-amber-900/30 px-6 py-5">
               <p className="text-[10px] font-black text-amber-600 dark:text-amber-400 uppercase tracking-widest mb-1">
                 Skipped
               </p>
@@ -220,7 +220,7 @@ const AttendanceImportModal: React.FC<AttendanceImportModalProps> = ({ show, eve
                 {result.errors.map((e, i) => (
                   <div
                     key={i}
-                    className="flex items-start gap-3 px-4 py-3 rounded-xl bg-gray-50 dark:bg-gray-800 border border-gray-100 dark:border-gray-700"
+                    className="flex items-start gap-3 px-4 py-3 rounded-lg bg-gray-50 dark:bg-gray-800 border border-gray-100 dark:border-gray-700"
                   >
                     <AlertTriangle
                       size={14}
@@ -244,14 +244,14 @@ const AttendanceImportModal: React.FC<AttendanceImportModalProps> = ({ show, eve
             <button
               type="button"
               onClick={() => { reset(); }}
-              className="flex-1 h-12 rounded-2xl bg-gray-100 dark:bg-gray-800 text-[10px] font-black uppercase tracking-widest text-gray-500 dark:text-gray-400 hover:bg-gray-200 dark:hover:bg-gray-700 transition-colors"
+              className="flex-1 h-12 rounded-lg bg-gray-100 dark:bg-gray-800 text-[10px] font-black uppercase tracking-widest text-gray-500 dark:text-gray-400 hover:bg-gray-200 dark:hover:bg-gray-700 transition-colors"
             >
               Import Another
             </button>
             <button
               type="button"
               onClick={handleClose}
-              className="flex-1 h-12 rounded-2xl bg-primary-900 hover:bg-black text-white text-[10px] font-black uppercase tracking-widest shadow-lg shadow-primary-900/20 transition-all"
+              className="flex-1 h-12 rounded-lg bg-primary-900 hover:bg-black text-white text-[10px] font-black uppercase tracking-widest shadow-lg shadow-primary-900/20 transition-all"
             >
               Done
             </button>

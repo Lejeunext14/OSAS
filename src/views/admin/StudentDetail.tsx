@@ -489,7 +489,7 @@ const StudentDetail: React.FC = () => {
                 </p>
                 <button
                     onClick={() => navigate("/admin/students")}
-                    className="px-8 py-3 rounded-2xl bg-primary-900 hover:bg-black text-white text-[10px] font-black uppercase tracking-widest transition-colors"
+                    className="px-8 py-3 rounded-lg bg-primary-900 hover:bg-black text-white text-[10px] font-black uppercase tracking-widest transition-colors"
                 >
                     Back to Student Directory
                 </button>
@@ -526,7 +526,7 @@ const StudentDetail: React.FC = () => {
             <div className="flex items-center gap-4">
                 <button
                     onClick={() => navigate("/admin/students")}
-                    className="p-3 rounded-2xl bg-white dark:bg-gray-900 text-gray-500 hover:text-primary-900 dark:hover:text-primary-400 transition-colors shadow-sm border border-gray-100 dark:border-gray-800"
+                    className="p-3 rounded-lg bg-white dark:bg-gray-900 text-gray-500 hover:text-primary-900 dark:hover:text-primary-400 transition-colors shadow-sm border border-gray-100 dark:border-gray-800"
                 >
                     <ChevronLeft size={20} />
                 </button>
@@ -536,7 +536,7 @@ const StudentDetail: React.FC = () => {
                         <Select
                             value={selectedTermId}
                             onChange={(e) => setSelectedTermId(e.target.value)}
-                            className="w-56 [&>div>select]:rounded-2xl [&>div>select]:border-gray-100 [&>div>select]:bg-white dark:[&>div>select]:bg-gray-900 [&>div>select]:text-xs [&>div>select]:font-bold [&>div>select]:uppercase [&>div>select]:tracking-widest"
+                            className="w-56 [&>div>select]:rounded-lg [&>div>select]:border-gray-100 [&>div>select]:bg-white dark:[&>div>select]:bg-gray-900 [&>div>select]:text-xs [&>div>select]:font-bold [&>div>select]:uppercase [&>div>select]:tracking-widest"
                         >
                             {termsList.map((t) => (
                                 <option key={t.id} value={t.id}>
@@ -549,13 +549,13 @@ const StudentDetail: React.FC = () => {
                 </div>
 
             {/* Profile Hero Section */}
-            <div className="relative group overflow-hidden bg-white dark:bg-gray-900 rounded-4xladow-sm border border-gray-100 dark:border-gray-800 p-8 md:p-12">
+            <div className="relative group overflow-hidden bg-white dark:bg-gray-900 rounded-xl shadow-sm border border-gray-100 dark:border-gray-800 p-8 md:p-12">
                 <div className="absolute top-0 right-0 p-12 opacity-[0.03] dark:opacity-[0.05] pointer-events-none text-gray-900 dark:text-white">
                     <User size={180} />
                 </div>
                 
                 <div className="relative flex flex-col md:flex-row items-center md:items-start gap-8 md:gap-12">
-                    <div className="h-32 w-32 md:h-40 md:w-40 rounded-[2.5rem] bg-linear-to-br from-primary-600 to-primary-900 text-white flex items-center justify-center font-black text-4xl shadow-2xl shadow-primary-900/20 ring-8 ring-primary-50 dark:ring-primary-900/10">
+                    <div className="h-32 w-32 md:h-40 md:w-40 rounded-xl bg-linear-to-br from-primary-600 to-primary-900 text-white flex items-center justify-center font-black text-4xl shadow-2xl shadow-primary-900/20 ring-8 ring-primary-50 dark:ring-primary-900/10">
                         {formData.firstName?.[0]}{formData.lastName?.[0]}
                     </div>
                     
@@ -608,9 +608,9 @@ const StudentDetail: React.FC = () => {
             <div className="space-y-8">
                 {/* Physical ID Verification Banner for Pending Self-Registered Students */}
                 {formData.status === 'Pending' && (
-                    <div className="p-6 md:p-8 rounded-4xl bg-amber-50/90 dark:bg-amber-950/30 border border-amber-300 dark:border-amber-800/60 text-amber-900 dark:text-amber-200 flex flex-col md:flex-row items-start md:items-center justify-between gap-6 shadow-sm">
+                    <div className="p-6 md:p-8 rounded-xl bg-amber-50/90 dark:bg-amber-950/30 border border-amber-300 dark:border-amber-800/60 text-amber-900 dark:text-amber-200 flex flex-col md:flex-row items-start md:items-center justify-between gap-6 shadow-sm">
                         <div className="flex items-start gap-4">
-                            <div className="p-3.5 rounded-2xl bg-amber-100 dark:bg-amber-900/50 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5">
+                            <div className="p-3.5 rounded-lg bg-amber-100 dark:bg-amber-900/50 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5">
                                 <ShieldAlert size={28} />
                             </div>
                             <div className="space-y-1">
@@ -626,7 +626,7 @@ const StudentDetail: React.FC = () => {
                                     This student applied online and is awaiting in-person verification. Inspect their physical Student ID card, verify that their name spelling, student number, and birthdate match institutional records, then click <strong>Approve & Activate</strong>.
                                 </p>
                                 {student.profile.bio && student.profile.bio.includes("Birthdate:") && (
-                                    <div className="inline-block mt-2 px-3 py-1 rounded-xl bg-white dark:bg-gray-800 border border-amber-200 dark:border-amber-800 text-xs font-bold text-gray-800 dark:text-gray-200">
+                                    <div className="inline-block mt-2 px-3 py-1 rounded-lg bg-white dark:bg-gray-800 border border-amber-200 dark:border-amber-800 text-xs font-bold text-gray-800 dark:text-gray-200">
                                         {student.profile.bio}
                                     </div>
                                 )}
@@ -635,7 +635,7 @@ const StudentDetail: React.FC = () => {
                         <button
                             type="button"
                             onClick={() => setShowVerifyModal(true)}
-                            className="shrink-0 w-full md:w-auto px-8 py-4 rounded-2xl bg-green-600 hover:bg-green-700 text-white text-xs font-black uppercase tracking-widest shadow-xl shadow-green-600/25 transition-all flex items-center justify-center gap-2.5 cursor-pointer"
+                            className="shrink-0 w-full md:w-auto px-8 py-4 rounded-lg bg-green-600 hover:bg-green-700 text-white text-xs font-black uppercase tracking-widest shadow-xl shadow-green-600/25 transition-all flex items-center justify-center gap-2.5 cursor-pointer"
                         >
                             <ShieldCheck size={18} />
                             Approve & Activate Account
@@ -645,13 +645,13 @@ const StudentDetail: React.FC = () => {
 
                 {/* Semester Enrollment Banner */}
                 {selectedTermId && enrollmentState ? (
-                    <div className={`p-6 md:p-8 rounded-4xl border flex flex-col md:flex-row items-start md:items-center justify-between gap-6 shadow-sm ${
+                    <div className={`p-6 md:p-8 rounded-xl border flex flex-col md:flex-row items-start md:items-center justify-between gap-6 shadow-sm ${
                         isSemesterApproved
                             ? 'bg-green-50/80 dark:bg-green-950/20 border-green-200 dark:border-green-900/40'
                             : 'bg-amber-50/90 dark:bg-amber-950/30 border-amber-300 dark:border-amber-800/60'
                     }`}>
                         <div className="flex items-start gap-4">
-                            <div className={`p-3.5 rounded-2xl shrink-0 mt-0.5 ${
+                            <div className={`p-3.5 rounded-lg shrink-0 mt-0.5 ${
                                 isSemesterApproved
                                     ? 'bg-green-100 dark:bg-green-900/50 text-green-600 dark:text-green-400'
                                     : 'bg-amber-100 dark:bg-amber-900/50 text-amber-600 dark:text-amber-400'
@@ -709,7 +709,7 @@ const StudentDetail: React.FC = () => {
                                 }
                             }}
                             disabled={validatingSemesterId}
-                            className={`shrink-0 w-full md:w-auto px-7 py-4 rounded-2xl text-white text-xs font-black uppercase tracking-widest shadow-xl transition-all cursor-pointer disabled:opacity-50 ${
+                            className={`shrink-0 w-full md:w-auto px-7 py-4 rounded-lg text-white text-xs font-black uppercase tracking-widest shadow-xl transition-all cursor-pointer disabled:opacity-50 ${
                                 isSemesterApproved
                                     ? 'bg-amber-600 hover:bg-amber-700 shadow-amber-600/20'
                                     : 'bg-green-600 hover:bg-green-700 shadow-green-600/20'
@@ -730,9 +730,9 @@ const StudentDetail: React.FC = () => {
                 {goodMoral ? (() => {
                     const gm = GOOD_MORAL_STATUS[goodMoral.status] ?? GOOD_MORAL_STATUS.REQUIRES_INTERVIEW;
                     return (
-                        <div className={`rounded-4xl border ${gm.border} ${gm.bg} p-6 md:p-8 relative overflow-hidden`}>
+                        <div className={`rounded-xl border ${gm.border} ${gm.bg} p-6 md:p-8 relative overflow-hidden`}>
                             <div className="flex flex-col md:flex-row md:items-center gap-6">
-                                <div className="p-4 rounded-2xl bg-white/60 dark:bg-gray-900/40">
+                                <div className="p-4 rounded-lg bg-white/60 dark:bg-gray-900/40">
                                     <ShieldCheck className={gm.text} size={32} />
                                 </div>
                                 <div className="flex-1 text-left">
@@ -754,7 +754,7 @@ const StudentDetail: React.FC = () => {
                                 <button
                                     type="button"
                                     onClick={() => setShowEvalSummary(true)}
-                                    className="inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-2xl bg-gray-900 dark:bg-white text-white dark:text-gray-900 text-[10px] font-black uppercase tracking-widest hover:bg-black dark:hover:bg-gray-100 transition-colors shrink-0"
+                                    className="inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-lg bg-gray-900 dark:bg-white text-white dark:text-gray-900 text-[10px] font-black uppercase tracking-widest hover:bg-black dark:hover:bg-gray-100 transition-colors shrink-0"
                                 >
                                     <ScrollText size={16} />
                                     Generate Evaluation Summary
@@ -765,9 +765,9 @@ const StudentDetail: React.FC = () => {
                 })() : null}
 
                 {/* Information Section */}
-                <Card className="border-none shadow-sm bg-white dark:bg-gray-900 p-6 rounded-4xl">
+                <Card className="border-none shadow-sm bg-white dark:bg-gray-900 p-6 rounded-xl">
                     <div className="flex items-center gap-3 mb-8">
-                        <div className="p-2 rounded-xl bg-primary-50 dark:bg-primary-900/20 text-primary-900 dark:text-primary-400">
+                        <div className="p-2 rounded-lg bg-primary-50 dark:bg-primary-900/20 text-primary-900 dark:text-primary-400">
                             <IdCard size={20} />
                         </div>
                         <h3 className="text-lg font-black text-gray-900 dark:text-white uppercase tracking-tight">Official Information</h3>
@@ -822,9 +822,9 @@ const StudentDetail: React.FC = () => {
 
                 {/* Login Credentials / Reset Password (edit mode only) */}
                 {isEditing ? (
-                    <Card className="border-none shadow-sm bg-white dark:bg-gray-900 p-6 rounded-4xl">
+                    <Card className="border-none shadow-sm bg-white dark:bg-gray-900 p-6 rounded-xl">
                         <div className="flex items-center gap-3 mb-8">
-                            <div className="p-2 rounded-xl bg-primary-50 dark:bg-primary-900/20 text-primary-900 dark:text-primary-400">
+                            <div className="p-2 rounded-lg bg-primary-50 dark:bg-primary-900/20 text-primary-900 dark:text-primary-400">
                                 <ShieldAlert size={20} />
                             </div>
                             <div>
@@ -867,9 +867,9 @@ const StudentDetail: React.FC = () => {
                 ) : null}
 
                 {/* Academic Profile Section */}
-                {/* <Card className="border-none shadow-sm bg-white dark:bg-gray-900 p-6 rounded-4xl">
+                {/* <Card className="border-none shadow-sm bg-white dark:bg-gray-900 p-6 rounded-xl">
                     <div className="flex items-center gap-3 mb-6">
-                        <div className="p-2 rounded-xl bg-primary-50 dark:bg-primary-900/20 text-primary-900 dark:text-primary-400">
+                        <div className="p-2 rounded-lg bg-primary-50 dark:bg-primary-900/20 text-primary-900 dark:text-primary-400">
                             <AlertCircle size={20} />
                         </div>
                         <h3 className="text-lg font-black text-gray-900 dark:text-white uppercase tracking-tight">Academic Profile</h3>
@@ -880,10 +880,10 @@ const StudentDetail: React.FC = () => {
                 </Card> */}
 
                 {/* Requirements Checklist Section */}
-                <Card className="border-none shadow-sm bg-white dark:bg-gray-900 p-6 rounded-4xl">
+                <Card className="border-none shadow-sm bg-white dark:bg-gray-900 p-6 rounded-xl">
                     <div className="flex items-center justify-between mb-8">
                         <div className="flex items-center gap-3">
-                            <div className="p-2 rounded-xl bg-primary-50 dark:bg-primary-900/20 text-primary-900 dark:text-primary-400">
+                            <div className="p-2 rounded-lg bg-primary-50 dark:bg-primary-900/20 text-primary-900 dark:text-primary-400">
                                 <CheckCircle2 size={20} />
                             </div>
                             <h3 className="text-lg font-black text-gray-900 dark:text-white uppercase tracking-tight">Requirements Checklist</h3>
@@ -896,7 +896,7 @@ const StudentDetail: React.FC = () => {
                     </div>
 
                     {/* Automated Rule-Based Status Note */}
-                    <div className={`mb-6 p-4 rounded-2xl border flex items-start gap-3 ${
+                    <div className={`mb-6 p-4 rounded-lg border flex items-start gap-3 ${
                         isFullyCleared
                             ? 'bg-green-50/60 dark:bg-green-950/20 border-green-200 dark:border-green-900/30'
                             : 'bg-amber-50/60 dark:bg-amber-950/20 border-amber-200 dark:border-amber-900/30'
@@ -919,7 +919,7 @@ const StudentDetail: React.FC = () => {
 
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                         {requirements.map((req) => (
-                            <div key={req.id} className="flex items-center justify-between group p-4 rounded-2xl bg-gray-50/50 dark:bg-gray-800/50 border border-gray-100 dark:border-gray-800">
+                            <div key={req.id} className="flex items-center justify-between group p-4 rounded-lg bg-gray-50/50 dark:bg-gray-800/50 border border-gray-100 dark:border-gray-800">
                                 <div className="flex items-center gap-3 text-left">
                                     <div className={`p-1.5 rounded-lg ${req.status === 'Checked' ? 'text-green-500 bg-green-50 dark:bg-green-500/10' : 'text-gray-400 bg-white dark:bg-gray-900'}`}>
                                         {req.status === 'Checked' ? <CheckCircle2 size={16} /> : <Clock size={16} />}
@@ -944,9 +944,9 @@ const StudentDetail: React.FC = () => {
                 </Card>
 
                 {/* Disciplinary & Case History */}
-                <Card className="border-none shadow-sm bg-white dark:bg-gray-900 p-6 rounded-4xl">
+                <Card className="border-none shadow-sm bg-white dark:bg-gray-900 p-6 rounded-xl">
                     <div className="flex items-center gap-3 mb-8">
-                        <div className="p-2 rounded-xl bg-primary-50 dark:bg-primary-900/20 text-primary-900 dark:text-primary-400">
+                        <div className="p-2 rounded-lg bg-primary-50 dark:bg-primary-900/20 text-primary-900 dark:text-primary-400">
                             <ShieldAlert size={20} />
                         </div>
                         <div>
@@ -969,7 +969,7 @@ const StudentDetail: React.FC = () => {
                                 const sev = SEVERITY_BADGE[v.severity] ?? SEVERITY_BADGE.MINOR;
                                 const vStat = VIOLATION_STATUS_BADGE[v.status] ?? VIOLATION_STATUS_BADGE.UNDER_INVESTIGATION;
                                 return (
-                                    <div key={v.id} className="p-5 rounded-3xl bg-gray-50/50 dark:bg-gray-800/50 border border-gray-100 dark:border-gray-800 text-left">
+                                    <div key={v.id} className="p-5 rounded-xl bg-gray-50/50 dark:bg-gray-800/50 border border-gray-100 dark:border-gray-800 text-left">
                                         <div className="flex flex-wrap items-center gap-2">
                                             <span className={`px-2.5 py-1 rounded-lg text-[9px] font-black uppercase tracking-widest ${sev}`}>{v.severity}</span>
                                             <span className={`px-2.5 py-1 rounded-lg text-[9px] font-black uppercase tracking-widest ${vStat}`}>{v.status}</span>
@@ -1011,9 +1011,9 @@ const StudentDetail: React.FC = () => {
                 </Card>
 
                 {/* Organization Membership Chips */}
-                <Card className="border-none shadow-sm bg-white dark:bg-gray-900 p-6 rounded-4xl">
+                <Card className="border-none shadow-sm bg-white dark:bg-gray-900 p-6 rounded-xl">
                     <div className="flex items-center gap-3 mb-8">
-                        <div className="p-2 rounded-xl bg-primary-50 dark:bg-primary-900/20 text-primary-900 dark:text-primary-400">
+                        <div className="p-2 rounded-lg bg-primary-50 dark:bg-primary-900/20 text-primary-900 dark:text-primary-400">
                             <Users size={20} />
                         </div>
                         <div>
@@ -1030,7 +1030,7 @@ const StudentDetail: React.FC = () => {
                     ) : (
                         <div className="flex flex-wrap gap-3">
                             {organizations.map((org) => (
-                                <div key={org.id} className="inline-flex items-center gap-3 pl-3 pr-4 py-2.5 rounded-2xl bg-gray-50 dark:bg-gray-800/50 border border-gray-100 dark:border-gray-800">
+                                <div key={org.id} className="inline-flex items-center gap-3 pl-3 pr-4 py-2.5 rounded-lg bg-gray-50 dark:bg-gray-800/50 border border-gray-100 dark:border-gray-800">
                                     <BookOpen size={16} className="text-primary-900 dark:text-primary-400" />
                                     <div className="text-left">
                                         <p className="text-xs font-black text-gray-900 dark:text-white uppercase tracking-tight">{org.orgName}</p>
@@ -1044,9 +1044,9 @@ const StudentDetail: React.FC = () => {
                 </Card>
 
                 {/* Event Attendance Log */}
-                <Card className="border-none shadow-sm bg-white dark:bg-gray-900 p-6 rounded-4xl">
+                <Card className="border-none shadow-sm bg-white dark:bg-gray-900 p-6 rounded-xl">
                     <div className="flex items-center gap-3 mb-8">
-                        <div className="p-2 rounded-xl bg-primary-50 dark:bg-primary-900/20 text-primary-900 dark:text-primary-400">
+                        <div className="p-2 rounded-lg bg-primary-50 dark:bg-primary-900/20 text-primary-900 dark:text-primary-400">
                             <CalendarCheck size={20} />
                         </div>
                         <div>
@@ -1066,8 +1066,8 @@ const StudentDetail: React.FC = () => {
                             {attendance.map((a) => {
                                 const aStat = ATTENDANCE_BADGE[a.status] ?? ATTENDANCE_BADGE.PRESENT;
                                 return (
-                                    <div key={a.id} className="flex flex-col sm:flex-row sm:items-center gap-4 p-5 rounded-3xl bg-gray-50/50 dark:bg-gray-800/50 border border-gray-100 dark:border-gray-800 text-left">
-                                        <div className={`p-3 rounded-2xl bg-white dark:bg-gray-900 shadow-sm shrink-0 ${aStat.split(" ").find(c => c.startsWith("text-")) ?? ""}`}>
+                                    <div key={a.id} className="flex flex-col sm:flex-row sm:items-center gap-4 p-5 rounded-xl bg-gray-50/50 dark:bg-gray-800/50 border border-gray-100 dark:border-gray-800 text-left">
+                                        <div className={`p-3 rounded-lg bg-white dark:bg-gray-900 shadow-sm shrink-0 ${aStat.split(" ").find(c => c.startsWith("text-")) ?? ""}`}>
                                             <CalendarCheck size={20} />
                                         </div>
                                         <div className="flex-1 min-w-0">
@@ -1105,26 +1105,26 @@ const StudentDetail: React.FC = () => {
                     return (
                     <div className="space-y-6">
                         <div className="grid grid-cols-3 gap-4">
-                            <div className="p-5 rounded-3xl bg-gray-50 dark:bg-gray-800/50 border border-gray-100 dark:border-gray-800 text-center">
+                            <div className="p-5 rounded-xl bg-gray-50 dark:bg-gray-800/50 border border-gray-100 dark:border-gray-800 text-center">
                                 <p className="text-[9px] font-black text-gray-400 uppercase tracking-widest">Status</p>
                                 <p className={`mt-2 text-xs font-black uppercase tracking-tight ${gmStatus.text}`}>{gmStatus.label}</p>
                             </div>
-                            <div className="p-5 rounded-3xl bg-gray-50 dark:bg-gray-800/50 border border-gray-100 dark:border-gray-800 text-center">
+                            <div className="p-5 rounded-xl bg-gray-50 dark:bg-gray-800/50 border border-gray-100 dark:border-gray-800 text-center">
                                 <p className="text-[9px] font-black text-gray-400 uppercase tracking-widest">Active Violations</p>
                                 <p className="mt-2 text-2xl font-black text-gray-900 dark:text-white tracking-tighter">{goodMoral.activeViolationsCount}</p>
                             </div>
-                            <div className="p-5 rounded-3xl bg-gray-50 dark:bg-gray-800/50 border border-gray-100 dark:border-gray-800 text-center">
+                            <div className="p-5 rounded-xl bg-gray-50 dark:bg-gray-800/50 border border-gray-100 dark:border-gray-800 text-center">
                                 <p className="text-[9px] font-black text-gray-400 uppercase tracking-widest">Resolved</p>
                                 <p className="mt-2 text-2xl font-black text-gray-900 dark:text-white tracking-tighter">{goodMoral.resolvedViolationsCount}</p>
                             </div>
                         </div>
 
-                        <div className="p-5 rounded-3xl bg-gray-50 dark:bg-gray-800/50 border border-gray-100 dark:border-gray-800">
+                        <div className="p-5 rounded-xl bg-gray-50 dark:bg-gray-800/50 border border-gray-100 dark:border-gray-800">
                             <p className="text-[9px] font-black text-gray-400 uppercase tracking-widest mb-2">Recommended Action</p>
                             <p className="text-sm font-bold text-gray-900 dark:text-white leading-relaxed">{goodMoral.recommendedAction}</p>
                         </div>
 
-                        <div className="p-5 rounded-3xl bg-gray-50 dark:bg-gray-800/50 border border-gray-100 dark:border-gray-800">
+                        <div className="p-5 rounded-xl bg-gray-50 dark:bg-gray-800/50 border border-gray-100 dark:border-gray-800">
                             <p className="text-[9px] font-black text-gray-400 uppercase tracking-widest mb-3">Eligibility Flags</p>
                             {goodMoral.flags.length === 0 ? (
                                 <p className="text-sm font-bold text-green-600 dark:text-green-400">No flags raised. Student meets Good Moral criteria.</p>
@@ -1158,7 +1158,7 @@ const StudentDetail: React.FC = () => {
                 maxWidth="max-w-lg"
             >
                 <div className="space-y-6 text-left">
-                    <div className={`p-5 rounded-2xl border text-xs font-medium leading-relaxed ${
+                    <div className={`p-5 rounded-lg border text-xs font-medium leading-relaxed ${
                         enrollmentAction
                             ? 'bg-green-50 dark:bg-green-950/20 border-green-200 dark:border-green-900/40 text-green-800 dark:text-green-300'
                             : 'bg-amber-50 dark:bg-amber-950/20 border-amber-200 dark:border-amber-900/40 text-amber-800 dark:text-amber-300'
@@ -1184,7 +1184,7 @@ const StudentDetail: React.FC = () => {
                             type="button"
                             onClick={() => setShowEnrollmentModal(false)}
                             disabled={savingEnrollment}
-                            className="px-5 py-2.5 rounded-2xl text-xs font-bold uppercase tracking-wider text-gray-500 hover:bg-gray-100 dark:hover:bg-gray-800 transition disabled:opacity-50"
+                            className="px-5 py-2.5 rounded-lg text-xs font-bold uppercase tracking-wider text-gray-500 hover:bg-gray-100 dark:hover:bg-gray-800 transition disabled:opacity-50"
                         >
                             Cancel
                         </button>
@@ -1192,7 +1192,7 @@ const StudentDetail: React.FC = () => {
                             type="button"
                             onClick={handleSaveEnrollment}
                             disabled={savingEnrollment || !enrollmentReason.trim()}
-                            className={`px-6 py-2.5 rounded-2xl text-xs font-bold uppercase tracking-wider text-white transition disabled:opacity-50 ${
+                            className={`px-6 py-2.5 rounded-lg text-xs font-bold uppercase tracking-wider text-white transition disabled:opacity-50 ${
                                 enrollmentAction ? 'bg-green-600 hover:bg-green-700' : 'bg-amber-600 hover:bg-amber-700'
                             }`}
                         >
@@ -1232,14 +1232,14 @@ const StudentDetail: React.FC = () => {
                             <>
                                 <button
                                     onClick={handleCancel}
-                                    className="flex-1 md:flex-none inline-flex items-center justify-center gap-2 px-8 py-3.5 rounded-2xl bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 text-xs font-black uppercase tracking-widest text-gray-500 hover:text-gray-900 dark:hover:text-white transition-all"
+                                    className="flex-1 md:flex-none inline-flex items-center justify-center gap-2 px-8 py-3.5 rounded-lg bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 text-xs font-black uppercase tracking-widest text-gray-500 hover:text-gray-900 dark:hover:text-white transition-all"
                                 >
                                     <X size={18} />
                                     Discard
                                 </button>
                                 <button
                                     onClick={handleSave}
-                                    className="flex-1 md:flex-none inline-flex items-center justify-center gap-2 px-10 py-3.5 rounded-2xl bg-primary-900 text-white text-xs font-black uppercase tracking-widest shadow-xl shadow-primary-900/20 hover:bg-black transition-all"
+                                    className="flex-1 md:flex-none inline-flex items-center justify-center gap-2 px-10 py-3.5 rounded-lg bg-primary-900 text-white text-xs font-black uppercase tracking-widest shadow-xl shadow-primary-900/20 hover:bg-black transition-all"
                                 >
                                     <Save size={18} />
                                     Commit Changes
@@ -1250,7 +1250,7 @@ const StudentDetail: React.FC = () => {
                                 {formData.status === 'Pending' && (
                                     <button
                                         onClick={() => setShowVerifyModal(true)}
-                                        className="flex-1 md:flex-none inline-flex items-center justify-center gap-2.5 px-8 py-4 rounded-2xl bg-green-600 hover:bg-green-700 text-white text-xs font-black uppercase tracking-widest shadow-xl shadow-green-600/20 transition-all cursor-pointer"
+                                        className="flex-1 md:flex-none inline-flex items-center justify-center gap-2.5 px-8 py-4 rounded-lg bg-green-600 hover:bg-green-700 text-white text-xs font-black uppercase tracking-widest shadow-xl shadow-green-600/20 transition-all cursor-pointer"
                                     >
                                         <ShieldCheck size={18} />
                                         Approve Account
@@ -1259,14 +1259,14 @@ const StudentDetail: React.FC = () => {
                                 <button
                                     onClick={handleDownloadSlip}
                                     disabled={downloading}
-                                    className="flex-1 md:flex-none inline-flex items-center justify-center gap-3 px-8 py-4 rounded-2xl bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 text-xs font-black uppercase tracking-widest text-gray-500 hover:text-gray-900 dark:hover:text-white transition-all disabled:opacity-50 disabled:cursor-not-allowed"
+                                    className="flex-1 md:flex-none inline-flex items-center justify-center gap-3 px-8 py-4 rounded-lg bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 text-xs font-black uppercase tracking-widest text-gray-500 hover:text-gray-900 dark:hover:text-white transition-all disabled:opacity-50 disabled:cursor-not-allowed"
                                 >
                                     <Download size={18} />
                                     {downloading ? "Preparing…" : "Download Slip"}
                                 </button>
                                 <button
                                     onClick={() => setIsEditing(true)}
-                                    className="w-full md:w-auto inline-flex items-center justify-center gap-3 px-12 py-4 rounded-2xl bg-gray-900 dark:bg-white text-white dark:text-black text-xs font-black uppercase tracking-widest shadow-2xl transition-transform active:scale-95"
+                                    className="w-full md:w-auto inline-flex items-center justify-center gap-3 px-12 py-4 rounded-lg bg-gray-900 dark:bg-white text-white dark:text-black text-xs font-black uppercase tracking-widest shadow-2xl transition-transform active:scale-95"
                                 >
                                     <Edit3 size={18} />
                                     Update Records

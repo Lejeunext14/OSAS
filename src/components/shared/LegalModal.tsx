@@ -21,10 +21,10 @@ const LegalModal: React.FC<LegalModalProps> = ({ show, onClose, initialTab = "pr
         >
             <div className="space-y-8 text-left">
                 {/* Tabs */}
-                <div className="flex p-1 bg-gray-100 dark:bg-gray-800 rounded-2xl">
+                <div className="flex p-1 bg-gray-100 dark:bg-gray-800 rounded-lg">
                     <button
                         onClick={() => setActiveTab("privacy")}
-                        className={`flex-1 py-3 px-4 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all ${
+                        className={`flex-1 py-3 px-4 rounded-lg text-[10px] font-black uppercase tracking-widest transition-all ${
                             activeTab === "privacy"
                                 ? "bg-white dark:bg-gray-700 text-primary-900 dark:text-primary-400 shadow-sm"
                                 : "text-gray-400 hover:text-gray-600 dark:hover:text-gray-200"
@@ -34,7 +34,7 @@ const LegalModal: React.FC<LegalModalProps> = ({ show, onClose, initialTab = "pr
                     </button>
                     <button
                         onClick={() => setActiveTab("tos")}
-                        className={`flex-1 py-3 px-4 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all ${
+                        className={`flex-1 py-3 px-4 rounded-lg text-[10px] font-black uppercase tracking-widest transition-all ${
                             activeTab === "tos"
                                 ? "bg-white dark:bg-gray-700 text-primary-900 dark:text-primary-400 shadow-sm"
                                 : "text-gray-400 hover:text-gray-600 dark:hover:text-gray-200"
@@ -90,7 +90,7 @@ const LegalModal: React.FC<LegalModalProps> = ({ show, onClose, initialTab = "pr
                 <div className="pt-4">
                     <button
                         onClick={onClose}
-                        className="w-full py-4 rounded-2xl bg-primary-900 hover:bg-black text-white text-[10px] font-black uppercase tracking-widest shadow-lg transition-all"
+                        className="w-full py-4 rounded-lg bg-primary-900 hover:bg-black text-white text-[10px] font-black uppercase tracking-widest shadow-lg transition-all"
                     >
                         Accept & Close
                     </button>

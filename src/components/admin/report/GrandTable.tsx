@@ -117,14 +117,14 @@ function GrandTable<T>({ columns, rows, searchable = true, searchKeys, csvFileNa
 					<input
 						type="text"
 						placeholder="Search records..."
-						className="block w-full pl-14 pr-5 py-3.5 bg-gray-50 dark:bg-gray-800 border-none rounded-2xl text-sm font-medium text-gray-900 dark:text-gray-100 placeholder-gray-400 dark:placeholder-gray-500 focus:ring-2 focus:ring-primary-900/10 transition-all"
+						className="block w-full pl-14 pr-5 py-3.5 bg-gray-50 dark:bg-gray-800 border-none rounded-lg text-sm font-medium text-gray-900 dark:text-gray-100 placeholder-gray-400 dark:placeholder-gray-500 focus:ring-2 focus:ring-primary-900/10 transition-all"
 						value={search}
 						onChange={(e) => setSearch(e.target.value)}
 					/>
 				</div>
 				<button
 					onClick={handleExport}
-					className="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-2xl bg-gray-50 dark:bg-gray-800 border border-gray-100 dark:border-gray-700 text-[10px] font-black uppercase tracking-widest text-gray-600 dark:text-gray-400 hover:border-primary-900 dark:hover:border-primary-400 hover:text-primary-900 dark:hover:text-primary-400 transition-all"
+					className="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-lg bg-gray-50 dark:bg-gray-800 border border-gray-100 dark:border-gray-700 text-[10px] font-black uppercase tracking-widest text-gray-600 dark:text-gray-400 hover:border-primary-900 dark:hover:border-primary-400 hover:text-primary-900 dark:hover:text-primary-400 transition-all"
 				>
 					<Download className="h-4 w-4" />
 					Export CSV
@@ -158,7 +158,7 @@ function GrandTable<T>({ columns, rows, searchable = true, searchKeys, csvFileNa
 								</th>
 							))}
 							{renderActions ? (
-								<th className="px-10 py-5 text-[10px] font-black uppercase tracking-[0.2em] text-gray-400 dark:text-gray-500 whitespace-nowrap text-right">
+								<th className="px-4 py-3.5 text-[10px] font-black uppercase tracking-[0.2em] text-gray-400 dark:text-gray-500 whitespace-nowrap text-right">
 									Action
 								</th>
 							) : null}
@@ -169,7 +169,7 @@ function GrandTable<T>({ columns, rows, searchable = true, searchKeys, csvFileNa
 							<tr>
 								<td colSpan={columns.length + (renderActions ? 1 : 0)}>
 									<div className="py-16 flex flex-col items-center justify-center gap-4 text-center">
-										<div className="h-12 w-12 rounded-2xl bg-gray-50 dark:bg-gray-800 flex items-center justify-center text-gray-400 dark:text-gray-500">
+										<div className="h-12 w-12 rounded-lg bg-gray-50 dark:bg-gray-800 flex items-center justify-center text-gray-400 dark:text-gray-500">
 											<Inbox size={22} />
 										</div>
 										<p className="text-sm font-bold text-gray-400 dark:text-gray-500 uppercase tracking-widest">
@@ -182,7 +182,7 @@ function GrandTable<T>({ columns, rows, searchable = true, searchKeys, csvFileNa
 							paginatedRows.map((row, idx) => (
 								<tr key={idx} className="group hover:bg-primary-50/30 dark:hover:bg-primary-900/5 transition-colors">
 									{columns.map((col) => (
-										<td key={col.key} className="whitespace-nowrap px-10 py-5">
+										<td key={col.key} className="whitespace-nowrap px-4 py-3">
 											<div className="text-sm font-bold text-gray-700 dark:text-gray-300 tracking-tight">
 												{col.render
 													? col.render(row)
@@ -191,7 +191,7 @@ function GrandTable<T>({ columns, rows, searchable = true, searchKeys, csvFileNa
 										</td>
 									))}
 									{renderActions ? (
-										<td className="whitespace-nowrap px-10 py-5 text-right">
+										<td className="whitespace-nowrap px-4 py-3 text-right">
 											<div className="inline-flex items-center justify-end">{renderActions(row)}</div>
 										</td>
 									) : null}

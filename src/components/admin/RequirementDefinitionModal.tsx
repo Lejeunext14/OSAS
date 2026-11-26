@@ -85,9 +85,9 @@ const RequirementDefinitionModal: React.FC<RequirementDefinitionModalProps> = ({
   const labelClass =
     "text-[10px] font-black uppercase tracking-widest text-gray-400 dark:text-gray-500 ml-1";
   const inputClass =
-    "[&>div>input]:rounded-2xl [&>div>input]:border-gray-100 [&>div>input]:bg-gray-50/50 [&>div>input]:p-4 [&>div>input]:text-sm [&>div>input]:font-bold dark:[&>div>input]:bg-gray-800/50 dark:[&>div>input]:border-gray-700 dark:[&>div>input]:text-gray-100 dark:[&>div>input]:placeholder-gray-500";
+    "[&>div>input]:rounded-lg [&>div>input]:border-gray-100 [&>div>input]:bg-gray-50/50 [&>div>input]:p-4 [&>div>input]:text-sm [&>div>input]:font-bold dark:[&>div>input]:bg-gray-800/50 dark:[&>div>input]:border-gray-700 dark:[&>div>input]:text-gray-100 dark:[&>div>input]:placeholder-gray-500";
   const selectClass =
-    "w-full rounded-2xl border-none bg-gray-50/50 p-4 text-sm font-bold dark:bg-gray-800/50 dark:text-gray-100 focus:ring-2 focus:ring-primary-900/10 transition-all cursor-pointer";
+    "w-full rounded-lg border-none bg-gray-50/50 p-4 text-sm font-bold dark:bg-gray-800/50 dark:text-gray-100 focus:ring-2 focus:ring-primary-900/10 transition-all cursor-pointer";
 
   return (
     <CustomModal
@@ -169,7 +169,7 @@ const RequirementDefinitionModal: React.FC<RequirementDefinitionModalProps> = ({
           <button
             type="button"
             onClick={() => setForm({ ...form, isMandatory: !form.isMandatory })}
-            className="flex items-center justify-between w-full p-5 rounded-2xl bg-gray-50/50 dark:bg-gray-800/50 border border-gray-50 dark:border-gray-800 hover:border-primary-100 dark:hover:border-primary-800 transition-all"
+            className="flex items-center justify-between w-full p-5 rounded-lg bg-gray-50/50 dark:bg-gray-800/50 border border-gray-50 dark:border-gray-800 hover:border-primary-100 dark:hover:border-primary-800 transition-all"
           >
             <div className="text-left">
               <p className="text-xs font-black text-gray-900 dark:text-gray-100 uppercase tracking-tight">
@@ -197,14 +197,14 @@ const RequirementDefinitionModal: React.FC<RequirementDefinitionModalProps> = ({
           <Button
             color="gray"
             onClick={onClose}
-            className="flex-1 rounded-2xl border-none bg-gray-500 dark:bg-gray-800 uppercase text-[10px] font-black tracking-widest h-12"
+            className="flex-1 rounded-lg border-none bg-gray-500 dark:bg-gray-800 uppercase text-[10px] font-black tracking-widest h-12"
           >
             Cancel
           </Button>
           <Button
             type="submit"
             disabled={saving}
-            className="flex-1 bg-primary-900 hover:bg-black rounded-2xl uppercase text-[10px] font-black tracking-widest h-12 shadow-lg shadow-primary-900/20"
+            className="flex-1 bg-primary-900 hover:bg-black rounded-lg uppercase text-[10px] font-black tracking-widest h-12 shadow-lg shadow-primary-900/20"
           >
             {saving ? "Saving..." : editing ? "Save Changes" : "Create Requirement"}
           </Button>

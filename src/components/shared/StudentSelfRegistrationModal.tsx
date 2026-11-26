@@ -200,7 +200,7 @@ export const StudentSelfRegistrationModal: React.FC<StudentSelfRegistrationModal
 		>
 			{successData ? (
 				<div className="space-y-6 text-left py-2">
-					<div className="p-6 rounded-3xl bg-amber-50 dark:bg-amber-950/20 border border-amber-200 dark:border-amber-900/40 text-amber-900 dark:text-amber-200 space-y-3">
+					<div className="p-6 rounded-xl bg-amber-50 dark:bg-amber-950/20 border border-amber-200 dark:border-amber-900/40 text-amber-900 dark:text-amber-200 space-y-3">
 						<div className="flex items-center gap-2">
 							<AlertCircle className="text-amber-600 dark:text-amber-400 shrink-0" size={22} />
 							<h4 className="text-base font-black uppercase tracking-tight">
@@ -210,7 +210,7 @@ export const StudentSelfRegistrationModal: React.FC<StudentSelfRegistrationModal
 						<p className="text-xs font-medium leading-relaxed">
 							Thank you, <span className="font-bold">{successData.name}</span> ({successData.schoolId}). Your application has been encoded in the system.
 						</p>
-						<div className="p-4 rounded-2xl bg-white dark:bg-gray-800 border border-amber-200 dark:border-amber-800 text-xs space-y-2 text-gray-800 dark:text-gray-200">
+						<div className="p-4 rounded-lg bg-white dark:bg-gray-800 border border-amber-200 dark:border-amber-800 text-xs space-y-2 text-gray-800 dark:text-gray-200">
 							<p className="font-bold uppercase tracking-wider text-[10px] text-amber-700 dark:text-amber-400">
 								Physical Verification Instructions:
 							</p>
@@ -226,7 +226,7 @@ export const StudentSelfRegistrationModal: React.FC<StudentSelfRegistrationModal
 						<button
 							type="button"
 							onClick={handleClose}
-							className="px-6 py-3 rounded-2xl bg-primary-900 dark:bg-primary-500 text-white dark:text-gray-900 text-xs font-bold uppercase tracking-wider hover:opacity-95 transition"
+							className="px-6 py-3 rounded-lg bg-primary-900 dark:bg-primary-500 text-white dark:text-gray-900 text-xs font-bold uppercase tracking-wider hover:opacity-95 transition"
 						>
 							Back to Sign In
 						</button>
@@ -235,7 +235,7 @@ export const StudentSelfRegistrationModal: React.FC<StudentSelfRegistrationModal
 			) : (
 				<form onSubmit={handleSubmit} className="space-y-6 text-left">
 					{/* Important Advisory */}
-					<div className="p-4 rounded-2xl bg-blue-50 dark:bg-blue-950/20 border border-blue-200 dark:border-blue-900/40 text-blue-900 dark:text-blue-300 text-xs flex items-start gap-3">
+					<div className="p-4 rounded-lg bg-blue-50 dark:bg-blue-950/20 border border-blue-200 dark:border-blue-900/40 text-blue-900 dark:text-blue-300 text-xs flex items-start gap-3">
 						<ShieldAlert size={18} className="shrink-0 mt-0.5 text-blue-600 dark:text-blue-400" />
 						<div>
 							<p className="font-bold uppercase tracking-wider text-[10px]">Physical ID Verification Required</p>
@@ -246,7 +246,7 @@ export const StudentSelfRegistrationModal: React.FC<StudentSelfRegistrationModal
 					</div>
 
 					{error && (
-						<div className="p-4 rounded-2xl bg-red-50 dark:bg-red-950/20 border border-red-200 dark:border-red-900/40 text-red-700 dark:text-red-400 text-xs flex items-center gap-2">
+						<div className="p-4 rounded-lg bg-red-50 dark:bg-red-950/20 border border-red-200 dark:border-red-900/40 text-red-700 dark:text-red-400 text-xs flex items-center gap-2">
 							<AlertCircle size={16} className="shrink-0" />
 							<span>{error}</span>
 						</div>
@@ -455,14 +455,14 @@ export const StudentSelfRegistrationModal: React.FC<StudentSelfRegistrationModal
 							type="button"
 							onClick={handleClose}
 							disabled={isSubmitting}
-							className="px-5 py-2.5 rounded-2xl text-xs font-bold uppercase tracking-wider text-gray-600 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-800 transition"
+							className="px-5 py-2.5 rounded-lg text-xs font-bold uppercase tracking-wider text-gray-600 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-800 transition"
 						>
 							Cancel
 						</button>
 						<button
 							type="submit"
 							disabled={isSubmitting}
-							className="px-6 py-2.5 rounded-2xl text-xs font-bold uppercase tracking-wider bg-primary-900 dark:bg-primary-500 text-white dark:text-gray-900 hover:opacity-95 disabled:opacity-50 transition shadow-md"
+							className="px-6 py-2.5 rounded-lg text-xs font-bold uppercase tracking-wider bg-primary-900 dark:bg-primary-500 text-white dark:text-gray-900 hover:opacity-95 disabled:opacity-50 transition shadow-md"
 						>
 							{isSubmitting ? "Submitting Application..." : "Submit Registration"}
 						</button>

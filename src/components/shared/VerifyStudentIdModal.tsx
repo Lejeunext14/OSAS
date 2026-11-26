@@ -54,7 +54,7 @@ export const VerifyStudentIdModal: React.FC<VerifyStudentIdModalProps> = ({
 		>
 			<div className="space-y-6">
 				{/* Primary Confirmation Notice */}
-				<div className="p-4 rounded-2xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/60 text-left">
+				<div className="p-4 rounded-lg bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/60 text-left">
 					<div className="flex items-start gap-3">
 						<ShieldCheck className="w-6 h-6 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
 						<div className="space-y-1.5">
@@ -69,7 +69,7 @@ export const VerifyStudentIdModal: React.FC<VerifyStudentIdModalProps> = ({
 				</div>
 
 				{/* Declared Student Credentials Card */}
-				<div className="rounded-2xl border border-gray-100 dark:border-gray-800 bg-gray-50/50 dark:bg-gray-800/40 p-4 space-y-3 text-left">
+				<div className="rounded-lg border border-gray-100 dark:border-gray-800 bg-gray-50/50 dark:bg-gray-800/40 p-4 space-y-3 text-left">
 					<div className="text-[10px] font-bold uppercase tracking-wider text-gray-400 dark:text-gray-500">
 						Cross-Reference Credentials
 					</div>
@@ -147,7 +147,7 @@ export const VerifyStudentIdModal: React.FC<VerifyStudentIdModalProps> = ({
 						type="button"
 						onClick={onClose}
 						disabled={busy}
-						className="px-4 py-2.5 rounded-xl border border-gray-200 dark:border-gray-700 text-xs font-semibold text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors disabled:opacity-50"
+						className="px-4 py-2.5 rounded-lg border border-gray-200 dark:border-gray-700 text-xs font-semibold text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors disabled:opacity-50"
 					>
 						Cancel
 					</button>
@@ -155,7 +155,7 @@ export const VerifyStudentIdModal: React.FC<VerifyStudentIdModalProps> = ({
 						type="button"
 						onClick={handleConfirm}
 						disabled={busy}
-						className="px-5 py-2.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold shadow-md hover:shadow-lg transition-all flex items-center gap-2 disabled:opacity-50"
+						className="px-5 py-2.5 rounded-lg bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold shadow-md hover:shadow-lg transition-all flex items-center gap-2 disabled:opacity-50"
 					>
 						{busy ? (
 							<>

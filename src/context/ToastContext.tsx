@@ -103,10 +103,10 @@ export const ToastProvider: React.FC<{ children: React.ReactNode }> = ({ childre
 					return (
 						<div key={toast.id} role={toast.type === "error" ? "alert" : "status"}>
 							<Toast
-								className={`rounded-3xl shadow-2xl ${style.shadow} border ${style.border} motion-reduce:transition-none motion-reduce:animate-none`}
+								className={`rounded-xl shadow-2xl ${style.shadow} border ${style.border} motion-reduce:transition-none motion-reduce:animate-none`}
 							>
 								<div
-									className={`inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl ${style.iconBg} ${style.iconColor}`}
+									className={`inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-lg ${style.iconBg} ${style.iconColor}`}
 								>
 									<Icon className="h-6 w-6" />
 								</div>

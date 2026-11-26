@@ -221,7 +221,7 @@ const StudentDashboard: React.FC = () => {
                 <Alert
                     color="success"
                     rounded={false}
-                    className="rounded-4xl border-none shadow-2xl shadow-green-500/20 bg-green-50 dark:bg-green-900/20 py-8 px-10 animate-in slide-in-from-top-4 duration-700"
+                    className="rounded-xl border-none shadow-2xl shadow-green-500/20 bg-green-50 dark:bg-green-900/20 py-8 px-10 animate-in slide-in-from-top-4 duration-700"
                     icon={Bell}
                 >
                     <div className="text-left">
@@ -236,9 +236,9 @@ const StudentDashboard: React.FC = () => {
             )}
 
             {isIdValidationPending ? (
-                <div className="rounded-4xl border border-amber-300 dark:border-amber-800/60 bg-amber-50 dark:bg-amber-950/30 p-8 md:p-10 text-left shadow-sm">
+                <div className="rounded-xl border border-amber-300 dark:border-amber-800/60 bg-amber-50 dark:bg-amber-950/30 p-8 md:p-10 text-left shadow-sm">
                     <div className="flex flex-col md:flex-row items-start md:items-center gap-5">
-                        <div className="p-4 rounded-2xl bg-amber-100 dark:bg-amber-900/50 text-amber-600 dark:text-amber-400 shrink-0">
+                        <div className="p-4 rounded-lg bg-amber-100 dark:bg-amber-900/50 text-amber-600 dark:text-amber-400 shrink-0">
                             <IdCard size={28} />
                         </div>
                         <div className="space-y-1">
@@ -257,9 +257,9 @@ const StudentDashboard: React.FC = () => {
             ) : null}
 
             {isNotEnrolled ? (
-                <div className="rounded-4xl border border-amber-300 dark:border-amber-800/60 bg-amber-50 dark:bg-amber-950/30 p-8 md:p-10 text-left shadow-sm">
+                <div className="rounded-xl border border-amber-300 dark:border-amber-800/60 bg-amber-50 dark:bg-amber-950/30 p-8 md:p-10 text-left shadow-sm">
                     <div className="flex flex-col md:flex-row items-start md:items-center gap-5">
-                        <div className="p-4 rounded-2xl bg-amber-100 dark:bg-amber-900/50 text-amber-600 dark:text-amber-400 shrink-0">
+                        <div className="p-4 rounded-lg bg-amber-100 dark:bg-amber-900/50 text-amber-600 dark:text-amber-400 shrink-0">
                             <ShieldAlert size={28} />
                         </div>
                         <div className="space-y-1">
@@ -283,13 +283,13 @@ const StudentDashboard: React.FC = () => {
             ) : null}
 
             {/* Profile hero section */}
-            <div className="relative group overflow-hidden bg-white dark:bg-gray-900 rounded-4xl shadow-sm border border-gray-100 dark:border-gray-800 p-8 md:p-16">
+            <div className="relative group overflow-hidden bg-white dark:bg-gray-900 rounded-xl shadow-sm border border-gray-100 dark:border-gray-800 p-8 md:p-16">
                 <div className="absolute top-0 right-0 p-12 opacity-[0.03] dark:opacity-[0.05] pointer-events-none text-gray-900 dark:text-white">
                     <User size={240} />
                 </div>
 
                 <div className="relative flex flex-col md:flex-row items-center md:items-start gap-12 md:gap-16">
-                    <div className="h-40 w-40 md:h-48 md:w-48 rounded-[3rem] bg-linear-to-br from-primary-600 to-primary-900 text-white flex items-center justify-center font-black text-6xl shadow-2xl shadow-primary-900/30 ring-8 ring-primary-50 dark:ring-primary-900/10">
+                    <div className="h-40 w-40 md:h-48 md:w-48 rounded-xl bg-linear-to-br from-primary-600 to-primary-900 text-white flex items-center justify-center font-black text-6xl shadow-2xl shadow-primary-900/30 ring-8 ring-primary-50 dark:ring-primary-900/10">
                         {profile?.firstName?.[0]}{profile?.lastName?.[0]}
                     </div>
 
@@ -331,7 +331,7 @@ const StudentDashboard: React.FC = () => {
 
             <div className="grid grid-cols-1 xl:grid-cols-3 gap-10">
                 {error ? (
-                    <div className="xl:col-span-3 flex items-center gap-3 justify-center text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-900/20 rounded-2xl px-6 py-5">
+                    <div className="xl:col-span-3 flex items-center gap-3 justify-center text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-900/20 rounded-lg px-6 py-5">
                         <ShieldAlert size={20} />
                         <p className="text-sm font-bold">{error}</p>
                     </div>
@@ -339,9 +339,9 @@ const StudentDashboard: React.FC = () => {
 
                 <div className="xl:col-span-2 space-y-10">
                     {/* Official Information Grid */}
-                    <Card className="border-none shadow-sm bg-white dark:bg-gray-900 p-10 rounded-4xl">
+                    <Card className="border-none shadow-sm bg-white dark:bg-gray-900 p-10 rounded-xl">
                         <div className="flex items-center gap-4 mb-10 text-left">
-                            <div className="p-3 rounded-2xl bg-primary-50 dark:bg-primary-900/20 text-primary-900 dark:text-primary-400 font-black">
+                            <div className="p-3 rounded-lg bg-primary-50 dark:bg-primary-900/20 text-primary-900 dark:text-primary-400 font-black">
                                 <IdCard size={24} />
                             </div>
                             <h3 className="text-xl font-black text-gray-900 dark:text-white uppercase tracking-tight">Official Information</h3>
@@ -370,10 +370,10 @@ const StudentDashboard: React.FC = () => {
                     </Card>
 
                     {/* Requirements Checklist */}
-                    <Card className="border-none shadow-sm bg-white dark:bg-gray-900 p-10 rounded-4xl">
+                    <Card className="border-none shadow-sm bg-white dark:bg-gray-900 p-10 rounded-xl">
                         <div className="flex items-start justify-between mb-10 text-left gap-4">
                             <div className="flex items-center gap-4">
-                                <div className="p-3 rounded-2xl bg-primary-50 dark:bg-primary-900/20 text-primary-900 dark:text-primary-400">
+                                <div className="p-3 rounded-lg bg-primary-50 dark:bg-primary-900/20 text-primary-900 dark:text-primary-400">
                                     <CheckCircle2 size={24} />
                                 </div>
                                 <div>
@@ -388,7 +388,7 @@ const StudentDashboard: React.FC = () => {
                                     <select
                                         value={selectedTermId}
                                         onChange={(e) => { setSelectedTermId(e.target.value); }}
-                                        className="text-xs font-bold uppercase tracking-widest bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl px-3 py-2 text-gray-700 dark:text-gray-300 focus:outline-none focus:ring-2 focus:ring-primary-900/20"
+                                        className="text-xs font-bold uppercase tracking-widest bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg px-3 py-2 text-gray-700 dark:text-gray-300 focus:outline-none focus:ring-2 focus:ring-primary-900/20"
                                     >
                                         {termsList.map((t) => (
                                             <option key={t.id} value={t.id}>
@@ -407,7 +407,7 @@ const StudentDashboard: React.FC = () => {
 
                         {/* Automated Rule-Based Status Note */}
                         {!loading && totalReqsCount > 0 && (
-                            <div className={`mb-6 p-5 rounded-2xl border flex items-start gap-3.5 ${
+                            <div className={`mb-6 p-5 rounded-lg border flex items-start gap-3.5 ${
                                 isFullyCleared
                                     ? 'bg-green-50/70 dark:bg-green-950/20 border-green-200 dark:border-green-900/30'
                                     : 'bg-amber-50/70 dark:bg-amber-950/20 border-amber-200 dark:border-amber-900/30'
@@ -443,9 +443,9 @@ const StudentDashboard: React.FC = () => {
                                     <p className="text-sm font-bold text-gray-400 dark:text-gray-500 uppercase tracking-widest">No clearance requirements for this semester.</p>
                                 </div>
                             ) : requirements.map((req) => (
-                                <div key={req.id} className="flex items-center justify-between gap-4 p-5 rounded-3xl bg-gray-50/50 dark:bg-gray-800/50 border border-gray-100 dark:border-gray-800 transition-all hover:border-primary-900/20">
+                                <div key={req.id} className="flex items-center justify-between gap-4 p-5 rounded-xl bg-gray-50/50 dark:bg-gray-800/50 border border-gray-100 dark:border-gray-800 transition-all hover:border-primary-900/20">
                                     <div className="flex items-center gap-4 text-left min-w-0">
-                                        <div className={`h-10 w-10 rounded-xl flex items-center justify-center ${
+                                        <div className={`h-10 w-10 rounded-lg flex items-center justify-center ${
                                             req.status === 'Checked'
                                                 ? 'text-green-600 bg-green-50 dark:bg-green-500/10'
                                                 : 'text-amber-500 bg-amber-50 dark:bg-amber-500/10'
@@ -475,9 +475,9 @@ const StudentDashboard: React.FC = () => {
 
 
                     {/* Violation Records */}
-                    <Card className="border-none shadow-sm bg-white dark:bg-gray-900 p-10 rounded-4xl">
+                    <Card className="border-none shadow-sm bg-white dark:bg-gray-900 p-10 rounded-xl">
                         <div className="flex items-center gap-4 mb-8 text-left">
-                            <div className="p-3 rounded-2xl bg-red-50 dark:bg-red-900/20 text-red-600 dark:text-red-400">
+                            <div className="p-3 rounded-lg bg-red-50 dark:bg-red-900/20 text-red-600 dark:text-red-400">
                                 <ShieldAlert size={24} />
                             </div>
                             <h3 className="text-xl font-black text-gray-900 dark:text-white uppercase tracking-tight">Violation Records</h3>
@@ -486,7 +486,7 @@ const StudentDashboard: React.FC = () => {
                         {loading ? (
                             <p className="text-sm font-bold text-gray-400 dark:text-gray-500 uppercase tracking-widest text-center py-6">Loading...</p>
                         ) : violations.length === 0 ? (
-                            <div className="text-center py-10 rounded-2xl bg-gray-50 dark:bg-gray-800/50 border border-gray-100 dark:border-gray-800">
+                            <div className="text-center py-10 rounded-lg bg-gray-50 dark:bg-gray-800/50 border border-gray-100 dark:border-gray-800">
                                 <p className="text-sm font-bold text-gray-400 dark:text-gray-500 uppercase tracking-widest">No violation records on file.</p>
                             </div>
                         ) : (
@@ -503,23 +503,23 @@ const StudentDashboard: React.FC = () => {
                                     <tbody className="divide-y divide-gray-50 dark:divide-gray-800">
                                         {paginatedViolations.map((v) => (
                                             <tr key={v.id}>
-                                                <td className="py-5 pr-4">
+                                                <td className="py-3 pr-4">
                                                     <p className="text-sm font-black text-gray-900 dark:text-white uppercase tracking-tight">{v.offenseTitle}</p>
                                                     {v.caseNumber ? (
                                                         <p className="text-[10px] font-bold text-gray-400 uppercase tracking-widest mt-1">{v.caseNumber}</p>
                                                     ) : null}
                                                 </td>
-                                                <td className="py-5 pr-4">
+                                                <td className="py-3 pr-4">
                                                     <p className="text-xs font-bold text-gray-400 uppercase tracking-widest whitespace-nowrap">
                                                         {new Date(v.incidentDate).toLocaleDateString('en-PH', { year: 'numeric', month: 'short', day: 'numeric' })}
                                                     </p>
                                                 </td>
-                                                <td className="py-5 pr-4">
+                                                <td className="py-3 pr-4">
                                                     <span className={`inline-flex px-2.5 py-1 rounded-lg text-[9px] font-black uppercase tracking-widest ${VIOLATION_SEVERITY_BADGE[v.severity] ?? ''}`}>
                                                         {v.severity}
                                                     </span>
                                                 </td>
-                                                <td className="py-5 text-right">
+                                                <td className="py-3 text-right">
                                                     <span className={`inline-flex px-2.5 py-1 rounded-lg text-[9px] font-black uppercase tracking-widest ${VIOLATION_STATUS_BADGE[v.status] ?? ''}`}>
                                                         {violationStatusLabel(v.status)}
                                                     </span>
@@ -536,9 +536,9 @@ const StudentDashboard: React.FC = () => {
 
                 <div className="space-y-10">
                     {/* Organization Memberships */}
-                    <Card className="border-none shadow-sm bg-white dark:bg-gray-900 p-8 rounded-4xl">
+                    <Card className="border-none shadow-sm bg-white dark:bg-gray-900 p-8 rounded-xl">
                         <div className="flex items-center gap-4 mb-8 text-left">
-                            <div className="p-3 rounded-2xl bg-primary-50 dark:bg-primary-900/20 text-primary-900 dark:text-primary-400 font-black">
+                            <div className="p-3 rounded-lg bg-primary-50 dark:bg-primary-900/20 text-primary-900 dark:text-primary-400 font-black">
                                 <Users size={20} />
                             </div>
                             <h3 className="text-lg font-black text-gray-900 dark:text-white uppercase tracking-tight">Organization Memberships</h3>
@@ -550,8 +550,8 @@ const StudentDashboard: React.FC = () => {
                             ) : organizations.length === 0 ? (
                                 <p className="text-center py-8 text-sm font-bold text-gray-400 dark:text-gray-500 uppercase tracking-widest">No organization memberships on file.</p>
                             ) : organizations.map(org => (
-                                <div key={org.id} className="flex items-center gap-4 p-5 rounded-3xl bg-gray-50 dark:bg-gray-800/50 border border-gray-100 dark:border-gray-800 transition-all">
-                                    <div className="h-10 w-10 rounded-xl flex items-center justify-center bg-white dark:bg-gray-900 text-primary-900 dark:text-primary-400 shadow-sm border border-gray-100 dark:border-gray-800">
+                                <div key={org.id} className="flex items-center gap-4 p-5 rounded-xl bg-gray-50 dark:bg-gray-800/50 border border-gray-100 dark:border-gray-800 transition-all">
+                                    <div className="h-10 w-10 rounded-lg flex items-center justify-center bg-white dark:bg-gray-900 text-primary-900 dark:text-primary-400 shadow-sm border border-gray-100 dark:border-gray-800">
                                         <BookOpen size={18} />
                                     </div>
                                     <div className="text-left">
@@ -565,17 +565,17 @@ const StudentDashboard: React.FC = () => {
 
                     {/* Student Handbook — download official guidelines */}
                     <Card
-                        className="border-none shadow-sm bg-white dark:bg-gray-900 p-8 rounded-4xl text-left cursor-pointer group hover:shadow-md transition-all border border-transparent hover:border-primary-900/10"
+                        className="border-none shadow-sm bg-white dark:bg-gray-900 p-8 rounded-xl text-left cursor-pointer group hover:shadow-md transition-all border border-transparent hover:border-primary-900/10"
                         onClick={() => {
                             setShowRulebookModal(true);
                             loadGuidelines();
                         }}
                     >
                         <div className="flex items-center justify-between mb-4">
-                            <div className="p-3 rounded-2xl bg-amber-50 dark:bg-amber-900/20 text-amber-600 dark:text-amber-400">
+                            <div className="p-3 rounded-lg bg-amber-50 dark:bg-amber-900/20 text-amber-600 dark:text-amber-400">
                                 <FileText size={20} />
                             </div>
-                            <span className="text-[10px] font-black uppercase tracking-wider text-primary-600 dark:text-primary-400 bg-primary-50 dark:bg-primary-900/30 px-2.5 py-1 rounded-xl">
+                            <span className="text-[10px] font-black uppercase tracking-wider text-primary-600 dark:text-primary-400 bg-primary-50 dark:bg-primary-900/30 px-2.5 py-1 rounded-lg">
                                 Downloadable
                             </span>
                         </div>
@@ -586,7 +586,7 @@ const StudentDashboard: React.FC = () => {
                     </Card>
 
                     {/* System Integrity */}
-                    <Card className="border-none shadow-sm bg-primary-900 dark:bg-primary-950 p-8 rounded-4xl text-left relative overflow-hidden">
+                    <Card className="border-none shadow-sm bg-primary-900 dark:bg-primary-950 p-8 rounded-xl text-left relative overflow-hidden">
                         <div className="absolute top-0 right-0 p-8 opacity-10 text-white pointer-events-none">
                             <History size={80} />
                         </div>
@@ -616,7 +616,7 @@ const StudentDashboard: React.FC = () => {
                 icon={FileText}
             >
                 <div className="space-y-6 text-left">
-                    <div className="rounded-2xl bg-amber-50 dark:bg-amber-900/20 border border-amber-100 dark:border-amber-900/30 px-6 py-5">
+                    <div className="rounded-lg bg-amber-50 dark:bg-amber-900/20 border border-amber-100 dark:border-amber-900/30 px-6 py-5">
                         <p className="text-xs font-bold text-amber-700 dark:text-amber-400 leading-relaxed">
                             Official student handbooks, policies, and clearance manuals published by the Student Affairs and Services (SAS) Office. You may download these for your reference.
                         </p>
@@ -628,7 +628,7 @@ const StudentDashboard: React.FC = () => {
                                 Loading student handbooks...
                             </div>
                         ) : guidelines.length === 0 ? (
-                            <div className="py-10 text-center rounded-2xl border-2 border-dashed border-gray-200 dark:border-gray-700 p-8 space-y-2">
+                            <div className="py-10 text-center rounded-lg border-2 border-dashed border-gray-200 dark:border-gray-700 p-8 space-y-2">
                                 <FileText size={32} className="mx-auto text-gray-300 dark:text-gray-600" />
                                 <p className="text-sm font-black text-gray-700 dark:text-gray-300 uppercase tracking-tight">No Handbooks Available Yet</p>
                                 <p className="text-xs font-medium text-gray-400 max-w-sm mx-auto">
@@ -640,10 +640,10 @@ const StudentDashboard: React.FC = () => {
                                 {guidelines.map((doc) => (
                                     <div
                                         key={doc.id}
-                                        className="p-5 rounded-2xl bg-gray-50 dark:bg-gray-800 border border-gray-100 dark:border-gray-700 hover:border-primary-900/40 transition-all flex items-center justify-between group gap-4"
+                                        className="p-5 rounded-lg bg-gray-50 dark:bg-gray-800 border border-gray-100 dark:border-gray-700 hover:border-primary-900/40 transition-all flex items-center justify-between group gap-4"
                                     >
                                         <div className="flex items-center gap-4 min-w-0">
-                                            <div className="p-3 rounded-xl bg-white dark:bg-gray-900 text-gray-400 group-hover:text-primary-900 dark:group-hover:text-primary-400 transition-colors shrink-0 shadow-sm">
+                                            <div className="p-3 rounded-lg bg-white dark:bg-gray-900 text-gray-400 group-hover:text-primary-900 dark:group-hover:text-primary-400 transition-colors shrink-0 shadow-sm">
                                                 <FileText size={20} />
                                             </div>
                                             <div className="min-w-0">
@@ -673,7 +673,7 @@ const StudentDashboard: React.FC = () => {
                                             title="Download handbook"
                                             disabled={downloadingId === doc.id}
                                             onClick={() => handleDownloadGuideline(doc.id, doc.fileName)}
-                                            className="p-3 rounded-xl bg-white dark:bg-gray-900 text-gray-700 dark:text-gray-200 hover:bg-primary-900 hover:text-white dark:hover:bg-primary-600 transition-colors shadow-sm shrink-0 border border-gray-100 dark:border-gray-700"
+                                            className="p-3 rounded-lg bg-white dark:bg-gray-900 text-gray-700 dark:text-gray-200 hover:bg-primary-900 hover:text-white dark:hover:bg-primary-600 transition-colors shadow-sm shrink-0 border border-gray-100 dark:border-gray-700"
                                         >
                                             {downloadingId === doc.id ? (
                                                 <Loader2 size={18} className="animate-spin text-primary-600" />
@@ -692,8 +692,8 @@ const StudentDashboard: React.FC = () => {
             {/* Cleared toast */}
             {overallClearance === 'CLEARED' && (
                 <div className="fixed bottom-10 right-10 z-50">
-                    <Toast className="rounded-3xl shadow-2xl shadow-green-500/30 border border-green-100 dark:border-green-800">
-                        <div className="inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-green-100 text-green-500 dark:bg-green-800 dark:text-green-200">
+                    <Toast className="rounded-xl shadow-2xl shadow-green-500/30 border border-green-100 dark:border-green-800">
+                        <div className="inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-lg bg-green-100 text-green-500 dark:bg-green-800 dark:text-green-200">
                             <Check className="h-6 w-6" />
                         </div>
                         <div className="ml-4 text-left">

@@ -116,13 +116,13 @@ const OrgStudentDetail: React.FC = () => {
                 <div className="flex items-center gap-4">
                     <button
                         onClick={() => navigate("/org/students")}
-                        className="p-3 rounded-2xl bg-white dark:bg-gray-900 text-gray-500 hover:text-primary-900 dark:hover:text-primary-400 transition-colors shadow-sm border border-gray-100 dark:border-gray-800"
+                        className="p-3 rounded-lg bg-white dark:bg-gray-900 text-gray-500 hover:text-primary-900 dark:hover:text-primary-400 transition-colors shadow-sm border border-gray-100 dark:border-gray-800"
                     >
                         <ChevronLeft size={20} />
                     </button>
                     <h1 className="text-2xl font-black text-gray-900 dark:text-gray-100 uppercase tracking-tight">Member Profile</h1>
                 </div>
-                <div className="flex items-center gap-3 p-8 rounded-4xl bg-red-50 dark:bg-red-900/10 text-red-600 dark:text-red-400">
+                <div className="flex items-center gap-3 p-8 rounded-xl bg-red-50 dark:bg-red-900/10 text-red-600 dark:text-red-400">
                     <AlertTriangle size={20} />
                     <p className="text-sm font-bold">{error || "Member not found."}</p>
                 </div>
@@ -153,7 +153,7 @@ const OrgStudentDetail: React.FC = () => {
             <div className="flex items-center gap-4 flex-wrap">
                 <button
                     onClick={() => navigate("/org/students")}
-                    className="p-3 rounded-2xl bg-white dark:bg-gray-900 text-gray-500 hover:text-primary-900 dark:hover:text-primary-400 transition-colors shadow-sm border border-gray-100 dark:border-gray-800"
+                    className="p-3 rounded-lg bg-white dark:bg-gray-900 text-gray-500 hover:text-primary-900 dark:hover:text-primary-400 transition-colors shadow-sm border border-gray-100 dark:border-gray-800"
                 >
                     <ChevronLeft size={20} />
                 </button>
@@ -164,7 +164,7 @@ const OrgStudentDetail: React.FC = () => {
                         <select
                             value={selectedTermId}
                             onChange={(e) => setSelectedTermId(e.target.value)}
-                            className="text-xs font-bold uppercase tracking-widest bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-xl px-3 py-2 text-gray-700 dark:text-gray-300 focus:outline-none focus:ring-2 focus:ring-primary-900/20"
+                            className="text-xs font-bold uppercase tracking-widest bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-lg px-3 py-2 text-gray-700 dark:text-gray-300 focus:outline-none focus:ring-2 focus:ring-primary-900/20"
                         >
                             {termsList.map((t) => (
                                 <option key={t.id} value={t.id}>
@@ -187,7 +187,7 @@ const OrgStudentDetail: React.FC = () => {
                             }
                         }}
                         disabled={downloading}
-                        className="inline-flex items-center justify-center gap-2 px-6 py-3 rounded-2xl bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 text-xs font-black uppercase tracking-widest text-gray-500 hover:text-gray-900 dark:hover:text-white transition-all disabled:opacity-50 disabled:cursor-not-allowed"
+                        className="inline-flex items-center justify-center gap-2 px-6 py-3 rounded-lg bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 text-xs font-black uppercase tracking-widest text-gray-500 hover:text-gray-900 dark:hover:text-white transition-all disabled:opacity-50 disabled:cursor-not-allowed"
                     >
                         <Download size={16} />
                         {downloading ? "Preparing…" : "Download Slip"}
@@ -202,13 +202,13 @@ const OrgStudentDetail: React.FC = () => {
             </div>
 
             {/* Profile Hero Section */}
-            <div className="relative group overflow-hidden bg-white dark:bg-gray-900 rounded-4xl shadow-sm border border-gray-100 dark:border-gray-800 p-8 md:p-12">
+            <div className="relative group overflow-hidden bg-white dark:bg-gray-900 rounded-xl shadow-sm border border-gray-100 dark:border-gray-800 p-8 md:p-12">
                 <div className="absolute top-0 right-0 p-12 opacity-[0.03] dark:opacity-[0.05] pointer-events-none text-gray-900 dark:text-white">
                     <Users size={180} />
                 </div>
                 
                 <div className="relative flex flex-col md:flex-row items-center md:items-start gap-8 md:gap-12">
-                    <div className="h-32 w-32 md:h-40 md:w-40 rounded-[2.5rem] bg-linear-to-br from-primary-600 to-primary-900 text-white flex items-center justify-center font-black text-4xl shadow-2xl shadow-primary-900/20 ring-8 ring-primary-50 dark:ring-primary-900/10">
+                    <div className="h-32 w-32 md:h-40 md:w-40 rounded-xl bg-linear-to-br from-primary-600 to-primary-900 text-white flex items-center justify-center font-black text-4xl shadow-2xl shadow-primary-900/20 ring-8 ring-primary-50 dark:ring-primary-900/10">
                         {studentInfo.firstName[0]}{studentInfo.lastName[0]}
                     </div>
                     
@@ -244,9 +244,9 @@ const OrgStudentDetail: React.FC = () => {
 
             <div className="space-y-8">
                 {/* Academic Info Section */}
-                <Card className="border-none shadow-sm bg-white dark:bg-gray-900 p-6 rounded-4xl">
+                <Card className="border-none shadow-sm bg-white dark:bg-gray-900 p-6 rounded-xl">
                     <div className="flex items-center gap-3 mb-8 text-left">
-                        <div className="p-2 rounded-xl bg-primary-50 dark:bg-primary-900/20 text-primary-900 dark:text-primary-400">
+                        <div className="p-2 rounded-lg bg-primary-50 dark:bg-primary-900/20 text-primary-900 dark:text-primary-400">
                             <IdCard size={20} />
                         </div>
                         <h3 className="text-lg font-black text-gray-900 dark:text-white uppercase tracking-tight">Academic Information</h3>
@@ -275,10 +275,10 @@ const OrgStudentDetail: React.FC = () => {
                 </Card>
 
                 {/* Organization Requirements Section */}
-                <Card className="border-none shadow-sm bg-white dark:bg-gray-900 p-6 rounded-4xl">
+                <Card className="border-none shadow-sm bg-white dark:bg-gray-900 p-6 rounded-xl">
                     <div className="flex items-center justify-between mb-8">
                         <div className="flex items-center gap-3">
-                            <div className="p-2 rounded-xl bg-primary-50 dark:bg-primary-900/20 text-primary-900 dark:text-primary-400">
+                            <div className="p-2 rounded-lg bg-primary-50 dark:bg-primary-900/20 text-primary-900 dark:text-primary-400">
                                 <CheckCircle2 size={20} />
                             </div>
                             <h3 className="text-lg font-black text-gray-900 dark:text-white uppercase tracking-tight">Organization Requirements</h3>
@@ -288,9 +288,9 @@ const OrgStudentDetail: React.FC = () => {
                     {orgReqs.length > 0 ? (
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                             {orgReqs.map((req) => (
-                                <div key={req.id} className="flex items-center justify-between group p-5 rounded-3xl bg-gray-50/50 dark:bg-gray-800/50 border border-gray-100 dark:border-gray-800 transition-all">
+                                <div key={req.id} className="flex items-center justify-between group p-5 rounded-xl bg-gray-50/50 dark:bg-gray-800/50 border border-gray-100 dark:border-gray-800 transition-all">
                                     <div className="flex items-center gap-4 text-left">
-                                        <div className={`h-10 w-10 rounded-xl flex items-center justify-center transition-all ${
+                                        <div className={`h-10 w-10 rounded-lg flex items-center justify-center transition-all ${
                                             req.status === 'CLEARED'
                                                 ? 'text-green-600 bg-green-50 dark:bg-green-500/10'
                                                 : 'text-amber-500 bg-amber-50 dark:bg-amber-500/10'
@@ -315,7 +315,7 @@ const OrgStudentDetail: React.FC = () => {
                             ))}
                         </div>
                     ) : (
-                        <div className="flex items-center gap-3 p-5 rounded-3xl bg-gray-50/50 dark:bg-gray-800/50 border border-gray-100 dark:border-gray-800">
+                        <div className="flex items-center gap-3 p-5 rounded-xl bg-gray-50/50 dark:bg-gray-800/50 border border-gray-100 dark:border-gray-800">
                             <Clock size={18} className="text-amber-500" />
                             <p className="text-sm font-bold text-gray-600 dark:text-gray-400">
                                 No {orgName} clearance record for this student yet.
@@ -325,10 +325,10 @@ const OrgStudentDetail: React.FC = () => {
                 </Card>
 
                 {/* Violation Records Section */}
-                <Card className="border-none shadow-sm bg-white dark:bg-gray-900 p-6 rounded-4xl">
+                <Card className="border-none shadow-sm bg-white dark:bg-gray-900 p-6 rounded-xl">
                     <div className="flex items-center justify-between mb-8">
                         <div className="flex items-center gap-3 text-left">
-                            <div className="p-2 rounded-xl bg-red-50 dark:bg-red-900/20 text-red-600 dark:text-red-400">
+                            <div className="p-2 rounded-lg bg-red-50 dark:bg-red-900/20 text-red-600 dark:text-red-400">
                                 <ShieldAlert size={20} />
                             </div>
                             <h3 className="text-lg font-black text-gray-900 dark:text-white uppercase tracking-tight">Organization Violations</h3>
@@ -336,7 +336,7 @@ const OrgStudentDetail: React.FC = () => {
                         <button
                             type="button"
                             onClick={() => setShowLogViolation(true)}
-                            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-2xl bg-red-600 hover:bg-red-700 dark:bg-red-700 dark:hover:bg-red-600 text-white text-[10px] font-black uppercase tracking-widest shadow-lg shadow-red-600/20 transition-all active:scale-95"
+                            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-red-600 hover:bg-red-700 dark:bg-red-700 dark:hover:bg-red-600 text-white text-[10px] font-black uppercase tracking-widest shadow-lg shadow-red-600/20 transition-all active:scale-95"
                         >
                             <Plus size={14} />
                             Log Violation
@@ -372,14 +372,14 @@ const OrgStudentDetail: React.FC = () => {
                                 return (
                                     <div
                                         key={v.id}
-                                        className="flex flex-col sm:flex-row sm:items-start justify-between gap-4 p-5 rounded-3xl bg-gray-50/50 dark:bg-gray-800/50 border border-gray-100 dark:border-gray-800"
+                                        className="flex flex-col sm:flex-row sm:items-start justify-between gap-4 p-5 rounded-xl bg-gray-50/50 dark:bg-gray-800/50 border border-gray-100 dark:border-gray-800"
                                     >
                                         <div className="flex-1 space-y-2 text-left">
                                             <div className="flex flex-wrap items-center gap-2">
-                                                <span className={`inline-flex rounded-xl px-3 py-1 text-[9px] font-black uppercase tracking-widest ring-1 ring-inset ${severityStyles[v.severity] || ""}`}>
+                                                <span className={`inline-flex rounded-lg px-3 py-1 text-[9px] font-black uppercase tracking-widest ring-1 ring-inset ${severityStyles[v.severity] || ""}`}>
                                                     {v.severity}
                                                 </span>
-                                                <span className={`inline-flex rounded-xl px-3 py-1 text-[9px] font-black uppercase tracking-widest ring-1 ring-inset ${statusStyles[v.status] || ""}`}>
+                                                <span className={`inline-flex rounded-lg px-3 py-1 text-[9px] font-black uppercase tracking-widest ring-1 ring-inset ${statusStyles[v.status] || ""}`}>
                                                     {v.status.replace(/_/g, " ")}
                                                 </span>
                                             </div>
@@ -420,7 +420,7 @@ const OrgStudentDetail: React.FC = () => {
                     <div className="flex gap-4 w-full md:w-auto">
                         <button
                             onClick={() => navigate("/org/students")}
-                            className="w-full md:w-auto inline-flex items-center justify-center gap-3 px-12 py-4 rounded-2xl bg-gray-900 dark:bg-white text-white dark:text-black text-xs font-black uppercase tracking-widest shadow-2xl transition-transform active:scale-95"
+                            className="w-full md:w-auto inline-flex items-center justify-center gap-3 px-12 py-4 rounded-lg bg-gray-900 dark:bg-white text-white dark:text-black text-xs font-black uppercase tracking-widest shadow-2xl transition-transform active:scale-95"
                         >
                             <ChevronLeft size={18} />
                             Back to Directory

@@ -180,13 +180,13 @@ const BulkRequirementChecklistModal: React.FC<BulkRequirementChecklistModalProps
 									placeholder="Name or Student ID..."
 									value={searchTerm}
 									onChange={(e) => setSearchTerm(e.target.value)}
-									className="w-full pl-10 pr-4 py-3 rounded-xl border-none bg-white dark:bg-gray-800 text-sm font-bold shadow-sm focus:ring-2 focus:ring-primary-900/10 transition-all"
+									className="w-full pl-10 pr-4 py-3 rounded-lg border-none bg-white dark:bg-gray-800 text-sm font-bold shadow-sm focus:ring-2 focus:ring-primary-900/10 transition-all"
 								/>
 							</div>
 						</div>
 						<div className="space-y-2 text-left">
 							<Label className={labelClass}>Year Level</Label>
-							<select name="year" value={filters.year} onChange={handleFilterChange} className="w-full py-3 rounded-xl border-none bg-white dark:bg-gray-800 text-sm font-bold shadow-sm cursor-pointer">
+							<select name="year" value={filters.year} onChange={handleFilterChange} className="w-full py-3 rounded-lg border-none bg-white dark:bg-gray-800 text-sm font-bold shadow-sm cursor-pointer">
 								<option>All Years</option>
 								<option>1st Year</option>
 								<option>2nd Year</option>
@@ -196,7 +196,7 @@ const BulkRequirementChecklistModal: React.FC<BulkRequirementChecklistModalProps
 						</div>
 						<div className="space-y-2 text-left">
 							<Label className={labelClass}>Section</Label>
-							<select name="section" value={filters.section} onChange={handleFilterChange} className="w-full py-3 rounded-xl border-none bg-white dark:bg-gray-800 text-sm font-bold shadow-sm cursor-pointer">
+							<select name="section" value={filters.section} onChange={handleFilterChange} className="w-full py-3 rounded-lg border-none bg-white dark:bg-gray-800 text-sm font-bold shadow-sm cursor-pointer">
 								<option>All Sections</option>
 								<option>A</option>
 								<option>B</option>
@@ -214,7 +214,7 @@ const BulkRequirementChecklistModal: React.FC<BulkRequirementChecklistModalProps
 								key={f}
 								type="button"
 								onClick={() => setReqFilter(f)}
-								className={`px-4 py-1.5 rounded-xl text-[10px] font-black uppercase tracking-widest border transition-all ${
+								className={`px-4 py-1.5 rounded-lg text-[10px] font-black uppercase tracking-widest border transition-all ${
 									reqFilter === f
 										? f === "pending"
 											? "bg-amber-600 text-white border-amber-600 shadow-md"
@@ -232,7 +232,7 @@ const BulkRequirementChecklistModal: React.FC<BulkRequirementChecklistModalProps
 
 				{/* Table Body */}
 				{loadError ? (
-					<div className="flex items-center gap-3 p-8 rounded-3xl bg-red-50 dark:bg-red-900/10 text-red-600 dark:text-red-400">
+					<div className="flex items-center gap-3 p-8 rounded-xl bg-red-50 dark:bg-red-900/10 text-red-600 dark:text-red-400">
 						<AlertTriangle size={20} />
 						<p className="text-sm font-bold">{loadError}</p>
 					</div>
@@ -246,14 +246,14 @@ const BulkRequirementChecklistModal: React.FC<BulkRequirementChecklistModalProps
 						<p className="text-xs font-bold text-gray-400 dark:text-gray-500 uppercase tracking-widest mt-1">Adjust your filters and try again</p>
 					</div>
 				) : (
-					<div className="border border-gray-100 dark:border-gray-800 rounded-3xl overflow-hidden shadow-sm bg-white dark:bg-gray-900">
+					<div className="border border-gray-100 dark:border-gray-800 rounded-xl overflow-hidden shadow-sm bg-white dark:bg-gray-900">
 						<table className="w-full text-left">
 							<thead>
 								<tr className="bg-gray-50/80 dark:bg-gray-800/80">
-									<th className="px-8 py-5 text-[10px] font-black uppercase tracking-widest text-gray-400 w-6"></th>
-									<th className="px-8 py-5 text-[10px] font-black uppercase tracking-widest text-gray-400">Student Info</th>
-									<th className="px-8 py-5 text-[10px] font-black uppercase tracking-widest text-gray-400 text-center">Pending Items</th>
-									<th className="px-8 py-5 text-[10px] font-black uppercase tracking-widest text-center">{liveData.requirementName}</th>
+									<th className="px-4 py-3.5 text-[10px] font-black uppercase tracking-widest text-gray-400 w-6"></th>
+									<th className="px-4 py-3.5 text-[10px] font-black uppercase tracking-widest text-gray-400">Student Info</th>
+									<th className="px-4 py-3.5 text-[10px] font-black uppercase tracking-widest text-gray-400 text-center">Pending Items</th>
+									<th className="px-4 py-3.5 text-[10px] font-black uppercase tracking-widest text-center">{liveData.requirementName}</th>
 								</tr>
 							</thead>
 							<tbody className="divide-y divide-gray-50 dark:divide-gray-800">
@@ -267,7 +267,7 @@ const BulkRequirementChecklistModal: React.FC<BulkRequirementChecklistModalProps
 												className={`hover:bg-gray-50/50 dark:hover:bg-primary-900/5 transition-colors ${reqs.length > 0 ? "cursor-pointer" : ""}`}
 												onClick={() => reqs.length > 0 && toggleExpanded(item.studentId)}
 											>
-												<td className="px-4 py-5 text-center">
+												<td className="px-4 py-3 text-center">
 													{reqs.length > 0 && (
 														<button
 															type="button"
@@ -278,9 +278,9 @@ const BulkRequirementChecklistModal: React.FC<BulkRequirementChecklistModalProps
 														</button>
 													)}
 												</td>
-												<td className="px-8 py-5">
+												<td className="px-4 py-3">
 													<div className="flex items-center gap-4">
-														<div className="h-10 w-10 rounded-xl bg-gray-100 dark:bg-gray-800 flex items-center justify-center font-black text-xs text-gray-500 shrink-0">
+														<div className="h-10 w-10 rounded-lg bg-gray-100 dark:bg-gray-800 flex items-center justify-center font-black text-xs text-gray-500 shrink-0">
 															{item.name.split(" ").map((n) => n[0]).slice(0, 2).join("").toUpperCase()}
 														</div>
 														<div>
@@ -289,14 +289,14 @@ const BulkRequirementChecklistModal: React.FC<BulkRequirementChecklistModalProps
 														</div>
 													</div>
 												</td>
-												<td className="px-8 py-5 text-center">
+												<td className="px-4 py-3 text-center">
 													{pendingCount > 0 ? (
-														<span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-xl bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-800 text-[10px] font-black text-amber-700 dark:text-amber-400">
+														<span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-800 text-[10px] font-black text-amber-700 dark:text-amber-400">
 															<Clock size={10} />
 															{pendingCount} Pending
 														</span>
 													) : reqs.length > 0 ? (
-														<span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-xl bg-green-50 dark:bg-green-900/20 border border-green-200 dark:border-green-800 text-[10px] font-black text-green-700 dark:text-green-400">
+														<span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-green-50 dark:bg-green-900/20 border border-green-200 dark:border-green-800 text-[10px] font-black text-green-700 dark:text-green-400">
 															<CheckCircle2 size={10} />
 															All Cleared
 														</span>
@@ -304,8 +304,8 @@ const BulkRequirementChecklistModal: React.FC<BulkRequirementChecklistModalProps
 														<span className="text-[10px] text-gray-400 font-bold uppercase tracking-wider">—</span>
 													)}
 												</td>
-												<td className="px-8 py-5 text-center" onClick={(e) => e.stopPropagation()}>
-													<span className={`inline-flex rounded-xl px-3 py-1 text-[9px] font-black uppercase tracking-widest border ${
+												<td className="px-4 py-3 text-center" onClick={(e) => e.stopPropagation()}>
+													<span className={`inline-flex rounded-lg px-3 py-1 text-[9px] font-black uppercase tracking-widest border ${
 														item.status === "CLEARED"
 															? "bg-green-50 text-green-700 border-green-200 dark:bg-green-900/20 dark:text-green-400 dark:border-green-800"
 															: "bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-900/20 dark:text-amber-400 dark:border-amber-800"
@@ -332,7 +332,7 @@ const BulkRequirementChecklistModal: React.FC<BulkRequirementChecklistModalProps
 																	return (
 																		<div
 																			key={req.id}
-																			className={`flex items-center justify-between gap-4 px-4 py-2.5 rounded-xl border ${
+																			className={`flex items-center justify-between gap-4 px-4 py-2.5 rounded-lg border ${
 																				isCleared
 																					? "bg-white dark:bg-gray-900 border-gray-100 dark:border-gray-800"
 																					: "bg-amber-50/50 dark:bg-amber-900/10 border-amber-100 dark:border-amber-900/40"
@@ -403,7 +403,7 @@ const BulkRequirementChecklistModal: React.FC<BulkRequirementChecklistModalProps
 				</div>
 
 				{toggleError && (
-					<div className="mt-4 flex items-center gap-2 px-4 py-3 rounded-xl bg-red-50 dark:bg-red-900/10 text-red-600 dark:text-red-400 text-xs font-bold">
+					<div className="mt-4 flex items-center gap-2 px-4 py-3 rounded-lg bg-red-50 dark:bg-red-900/10 text-red-600 dark:text-red-400 text-xs font-bold">
 						<AlertTriangle size={16} />
 						{toggleError}
 					</div>
@@ -413,7 +413,7 @@ const BulkRequirementChecklistModal: React.FC<BulkRequirementChecklistModalProps
 					<p className="text-[10px] font-bold text-gray-400 dark:text-gray-500">
 						Verify only your organization's requirements. Final clearance is automatic and cannot be signed off here.
 					</p>
-					<button onClick={onClose} className="px-8 py-3 rounded-xl bg-primary-900 text-white text-[10px] font-black uppercase tracking-widest shadow-xl shadow-primary-900/20 hover:bg-black transition-all active:scale-95">
+					<button onClick={onClose} className="px-8 py-3 rounded-lg bg-primary-900 text-white text-[10px] font-black uppercase tracking-widest shadow-xl shadow-primary-900/20 hover:bg-black transition-all active:scale-95">
 						Close
 					</button>
 				</div>

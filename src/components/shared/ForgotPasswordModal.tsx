@@ -73,7 +73,7 @@ export const ForgotPasswordModal: React.FC<ForgotPasswordModalProps> = ({ show, 
 	};
 
 	const inputClass =
-		"w-full rounded-xl border border-gray-200 bg-gray-50/50 px-4 py-3 text-sm text-gray-900 placeholder-gray-400 transition-all focus:border-primary-500 focus:outline-none focus:ring-2 focus:ring-primary-500/30 dark:border-gray-700 dark:bg-gray-800/50 dark:text-gray-100 dark:placeholder-gray-500 dark:focus:border-primary-400";
+		"w-full rounded-lg border border-gray-200 bg-gray-50/50 px-4 py-3 text-sm text-gray-900 placeholder-gray-400 transition-all focus:border-primary-500 focus:outline-none focus:ring-2 focus:ring-primary-500/30 dark:border-gray-700 dark:bg-gray-800/50 dark:text-gray-100 dark:placeholder-gray-500 dark:focus:border-primary-400";
 	const labelClass = "mb-2 block text-[11px] font-bold uppercase tracking-wider text-gray-500 dark:text-gray-400";
 
 	return (
@@ -87,7 +87,7 @@ export const ForgotPasswordModal: React.FC<ForgotPasswordModalProps> = ({ show, 
 		>
 			{step === "done" ? (
 				<div className="space-y-6 py-2 text-left">
-					<div className="space-y-3 rounded-3xl border border-green-200 bg-green-50 p-6 text-green-900 dark:border-green-900/40 dark:bg-green-950/20 dark:text-green-200">
+					<div className="space-y-3 rounded-xl border border-green-200 bg-green-50 p-6 text-green-900 dark:border-green-900/40 dark:bg-green-950/20 dark:text-green-200">
 						<p className="text-sm font-bold">Your password has been reset.</p>
 						<p className="text-xs leading-relaxed">
 							Sign in with your ID number and your new password. Any previous session on another device has been
@@ -97,14 +97,14 @@ export const ForgotPasswordModal: React.FC<ForgotPasswordModalProps> = ({ show, 
 					<button
 						type="button"
 						onClick={onClose}
-						className="w-full rounded-xl bg-linear-to-r from-primary-800 to-primary-900 py-3.5 text-sm font-bold text-white shadow-lg shadow-primary-900/25 transition-all hover:from-primary-900 hover:to-primary-950 active:scale-[0.98]"
+						className="w-full rounded-lg bg-linear-to-r from-primary-800 to-primary-900 py-3.5 text-sm font-bold text-white shadow-lg shadow-primary-900/25 transition-all hover:from-primary-900 hover:to-primary-950 active:scale-[0.98]"
 					>
 						Back to Sign In
 					</button>
 				</div>
 			) : step === "request" ? (
 				<form onSubmit={handleRequest} className="space-y-6 py-1 text-left">
-					<div className="rounded-2xl border border-primary-100 bg-primary-50 p-5 text-xs leading-relaxed text-primary-900 dark:border-primary-900/30 dark:bg-primary-900/10 dark:text-primary-300">
+					<div className="rounded-lg border border-primary-100 bg-primary-50 p-5 text-xs leading-relaxed text-primary-900 dark:border-primary-900/30 dark:bg-primary-900/10 dark:text-primary-300">
 						Enter the email address bound to your OSAS account. We will send a 6-digit code that expires in 15
 						minutes.
 					</div>
@@ -125,7 +125,7 @@ export const ForgotPasswordModal: React.FC<ForgotPasswordModalProps> = ({ show, 
 					</div>
 
 					{error && (
-						<div className="rounded-xl border border-red-200/80 bg-red-50/80 p-4 text-xs font-medium text-red-800 dark:border-red-900/30 dark:bg-red-900/20 dark:text-red-400" role="alert">
+						<div className="rounded-lg border border-red-200/80 bg-red-50/80 p-4 text-xs font-medium text-red-800 dark:border-red-900/30 dark:bg-red-900/20 dark:text-red-400" role="alert">
 							{error}
 						</div>
 					)}
@@ -133,7 +133,7 @@ export const ForgotPasswordModal: React.FC<ForgotPasswordModalProps> = ({ show, 
 					<button
 						type="submit"
 						disabled={isSubmitting}
-						className="flex w-full items-center justify-center gap-2 rounded-xl bg-linear-to-r from-primary-800 to-primary-900 py-3.5 text-sm font-bold text-white shadow-lg shadow-primary-900/25 transition-all hover:from-primary-900 hover:to-primary-950 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50"
+						className="flex w-full items-center justify-center gap-2 rounded-lg bg-linear-to-r from-primary-800 to-primary-900 py-3.5 text-sm font-bold text-white shadow-lg shadow-primary-900/25 transition-all hover:from-primary-900 hover:to-primary-950 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50"
 					>
 						{isSubmitting ? "Sending code..." : "Send Reset Code"}
 						{!isSubmitting && <ArrowRight size={16} />}
@@ -141,7 +141,7 @@ export const ForgotPasswordModal: React.FC<ForgotPasswordModalProps> = ({ show, 
 				</form>
 			) : (
 				<form onSubmit={handleReset} className="space-y-5 py-1 text-left">
-					<div className="rounded-2xl border border-amber-200 bg-amber-50 p-5 text-xs leading-relaxed text-amber-900 dark:border-amber-900/40 dark:bg-amber-950/20 dark:text-amber-200">
+					<div className="rounded-lg border border-amber-200 bg-amber-50 p-5 text-xs leading-relaxed text-amber-900 dark:border-amber-900/40 dark:bg-amber-950/20 dark:text-amber-200">
 						If <span className="font-black break-all">{email}</span> is registered to an account, a 6-digit code is
 						on its way. Enter it below with your new password.
 					</div>
@@ -193,7 +193,7 @@ export const ForgotPasswordModal: React.FC<ForgotPasswordModalProps> = ({ show, 
 					</div>
 
 					{error && (
-						<div className="rounded-xl border border-red-200/80 bg-red-50/80 p-4 text-xs font-medium text-red-800 dark:border-red-900/30 dark:bg-red-900/20 dark:text-red-400" role="alert">
+						<div className="rounded-lg border border-red-200/80 bg-red-50/80 p-4 text-xs font-medium text-red-800 dark:border-red-900/30 dark:bg-red-900/20 dark:text-red-400" role="alert">
 							{error}
 						</div>
 					)}
@@ -201,7 +201,7 @@ export const ForgotPasswordModal: React.FC<ForgotPasswordModalProps> = ({ show, 
 					<button
 						type="submit"
 						disabled={isSubmitting}
-						className="flex w-full items-center justify-center gap-2 rounded-xl bg-linear-to-r from-primary-800 to-primary-900 py-3.5 text-sm font-bold text-white shadow-lg shadow-primary-900/25 transition-all hover:from-primary-900 hover:to-primary-950 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50"
+						className="flex w-full items-center justify-center gap-2 rounded-lg bg-linear-to-r from-primary-800 to-primary-900 py-3.5 text-sm font-bold text-white shadow-lg shadow-primary-900/25 transition-all hover:from-primary-900 hover:to-primary-950 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50"
 					>
 						<ShieldCheck size={16} />
 						{isSubmitting ? "Resetting..." : "Reset Password"}

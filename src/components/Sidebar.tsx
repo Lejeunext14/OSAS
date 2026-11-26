@@ -163,11 +163,11 @@ const AppSidebar: React.FC<AppSidebarProps> = ({
 					}`}
 				>
 					<div className="relative group">
-						<div className="absolute -inset-1 bg-linear-to-r from-primary-600 to-primary-900 rounded-xl blur opacity-25 group-hover:opacity-50 transition duration-300"></div>
+						<div className="absolute -inset-1 bg-linear-to-r from-primary-600 to-primary-900 rounded-lg blur opacity-25 group-hover:opacity-50 transition duration-300"></div>
 						<img
 							src="/logo.png"
 							alt="OSAS"
-							className={`relative rounded-[100px] bg-white shadow-sm transition-all duration-300 ${
+							className={`relative rounded-xl bg-white shadow-sm transition-all duration-300 ${
 								isCollapsed ? "h-10 w-10 p-1" : "h-12 w-12 p-1.5"
 							}`}
 						/>
@@ -211,7 +211,7 @@ const AppSidebar: React.FC<AppSidebarProps> = ({
 									}}
 									className={({ isActive }) => {
 										return `
-											flex items-center relative rounded-xl transition-all duration-200 group mb-1
+											flex items-center relative rounded-lg transition-all duration-200 group mb-1
 										${
 											isActive
 												? "bg-primary-900 text-white shadow-lg shadow-primary-900/20 font-semibold"
@@ -252,10 +252,10 @@ const AppSidebar: React.FC<AppSidebarProps> = ({
 				<NavLink
 					to="/profile"
 					title="View Profile"
-					className={`flex items-center rounded-xl hover:bg-gray-50 dark:hover:bg-gray-800 transition-all ${isCollapsed ? "justify-center p-1" : "gap-3 px-2 py-1.5"}`}
+					className={`flex items-center rounded-lg hover:bg-gray-50 dark:hover:bg-gray-800 transition-all ${isCollapsed ? "justify-center p-1" : "gap-3 px-2 py-1.5"}`}
 				>
 					<div className="relative shrink-0">
-						<div className="h-9 w-9 rounded-xl bg-linear-to-br from-primary-700 to-primary-900 flex items-center justify-center text-white font-bold text-xs shadow-sm transition-transform duration-200 hover:scale-105">
+						<div className="h-9 w-9 rounded-lg bg-linear-to-br from-primary-700 to-primary-900 flex items-center justify-center text-white font-bold text-xs shadow-sm transition-transform duration-200 hover:scale-105">
 							{getInitials(displayName)}
 						</div>
 						<span className="absolute -bottom-0.5 -right-0.5 h-2.5 w-2.5 rounded-full border-2 border-white dark:border-gray-900 bg-green-500" />

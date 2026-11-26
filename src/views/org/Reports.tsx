@@ -92,7 +92,7 @@ const Reports: React.FC = () => {
 
                 <div className="relative z-10 flex flex-col lg:flex-row lg:items-center justify-between gap-8 text-left">
                     <div className="flex items-center gap-6">
-                        <div className="p-4 rounded-2xl bg-primary-900/5 dark:bg-primary-400/10 text-primary-900 dark:text-primary-400">
+                        <div className="p-4 rounded-lg bg-primary-900/5 dark:bg-primary-400/10 text-primary-900 dark:text-primary-400">
                             <FileBarChart size={32} />
                         </div>
                         <div>
@@ -109,7 +109,7 @@ const Reports: React.FC = () => {
                             onClick={handleExportSheets}
                             disabled={loading}
                             color="gray"
-                            className="rounded-2xl border-gray-100 dark:border-gray-800 uppercase text-[10px] font-black tracking-widest h-12"
+                            className="rounded-lg border-gray-100 dark:border-gray-800 uppercase text-[10px] font-black tracking-widest h-12"
                         >
                             <FileBarChart className="h-4 w-4 mr-2" />
                             Export Sheets
@@ -117,7 +117,7 @@ const Reports: React.FC = () => {
                         <Button
                             onClick={handleGeneratePDF}
                             disabled={loading}
-                            className="bg-primary-900 hover:bg-black rounded-2xl uppercase text-[10px] font-black tracking-widest h-12 shadow-xl shadow-primary-900/20"
+                            className="bg-primary-900 hover:bg-black rounded-lg uppercase text-[10px] font-black tracking-widest h-12 shadow-xl shadow-primary-900/20"
                         >
                             <FileBarChart className="h-4 w-4 mr-2" />
                             Generate PDF
@@ -128,7 +128,7 @@ const Reports: React.FC = () => {
 
             <div className="grid grid-cols-1 xl:grid-cols-3 gap-10">
                 <div className="xl:col-span-2 space-y-10">
-                    <Card className="border-none shadow-sm p-10 bg-white dark:bg-gray-900 rounded-4xl">
+                    <Card className="border-none shadow-sm p-10 bg-white dark:bg-gray-900 rounded-xl">
                         <div className="flex items-center justify-between mb-12 text-left">
                             <div>
                                 <h3 className="text-xl font-black text-gray-900 dark:text-white uppercase tracking-tight">
@@ -138,7 +138,7 @@ const Reports: React.FC = () => {
                                     Real-time member status distribution
                                 </p>
                             </div>
-                            <div className="flex items-center gap-2 px-4 py-2 rounded-xl bg-gray-50 dark:bg-gray-800 border border-gray-100 dark:border-gray-700">
+                            <div className="flex items-center gap-2 px-4 py-2 rounded-lg bg-gray-50 dark:bg-gray-800 border border-gray-100 dark:border-gray-700">
                                 <Activity size={14} className="text-green-500" />
                                 <span className="text-[10px] font-black text-gray-900 dark:text-gray-100 uppercase tracking-widest">
                                     Live Data
@@ -159,9 +159,9 @@ const Reports: React.FC = () => {
                             <button
                                 key={report.id}
                                 onClick={() => {}}
-                                className="group flex items-start gap-6 p-8 rounded-4xl bg-white dark:bg-gray-900 border border-transparent hover:border-primary-900/20 hover:shadow-2xl hover:shadow-primary-900/5 transition-all text-left shadow-sm"
+                                className="group flex items-start gap-6 p-8 rounded-xl bg-white dark:bg-gray-900 border border-transparent hover:border-primary-900/20 hover:shadow-2xl hover:shadow-primary-900/5 transition-all text-left shadow-sm"
                             >
-                                <div className="p-4 rounded-2xl bg-gray-50 dark:bg-gray-800 text-primary-900 dark:text-primary-400 group-hover:bg-primary-900 dark:group-hover:bg-primary-400 group-hover:text-white dark:group-hover:text-black transition-all">
+                                <div className="p-4 rounded-lg bg-gray-50 dark:bg-gray-800 text-primary-900 dark:text-primary-400 group-hover:bg-primary-900 dark:group-hover:bg-primary-400 group-hover:text-white dark:group-hover:text-black transition-all">
                                     <report.icon size={20} />
                                 </div>
                                 <div className="space-y-2">
@@ -178,7 +178,7 @@ const Reports: React.FC = () => {
                 </div>
 
                 <div className="space-y-10">
-                    <Card className="border-none shadow-sm p-8 bg-white dark:bg-gray-900 rounded-4xl text-left">
+                    <Card className="border-none shadow-sm p-8 bg-white dark:bg-gray-900 rounded-xl text-left">
                         <h3 className="text-xs font-black text-gray-400 uppercase tracking-[0.2em] mb-8">
                             Performance KPIs
                         </h3>
@@ -224,7 +224,7 @@ const Reports: React.FC = () => {
                         </div>
                     </Card>
 
-                    <Card className="border-none shadow-sm bg-primary-900 dark:bg-primary-950 p-8 rounded-4xl text-left relative overflow-hidden">
+                    <Card className="border-none shadow-sm bg-primary-900 dark:bg-primary-950 p-8 rounded-xl text-left relative overflow-hidden">
                         <div className="absolute top-0 right-0 p-8 opacity-10 text-white pointer-events-none">
                             <FileBarChart size={80} />
                         </div>

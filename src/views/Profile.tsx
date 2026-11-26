@@ -89,7 +89,7 @@ const Profile: React.FC = () => {
         {infoBlocks.map((block) => (
           <Card key={block.label} className="border-none shadow-sm bg-white dark:bg-gray-900">
             <div className="flex items-center gap-4">
-              <div className={`p-3 rounded-xl ${block.bg} dark:bg-primary-900/20`}>
+              <div className={`p-3 rounded-lg ${block.bg} dark:bg-primary-900/20`}>
                 <block.icon className={`h-6 w-6 ${block.color} dark:text-primary-400`} />
               </div>
               <div>
@@ -108,7 +108,7 @@ const Profile: React.FC = () => {
       <Card className="border-none shadow-sm overflow-hidden p-0 bg-white dark:bg-gray-900">
         <div className="border-b border-gray-50 dark:border-gray-800 px-10 py-8">
           <div className="flex items-center gap-4">
-            <div className="p-3 rounded-2xl bg-primary-900/5 dark:bg-primary-900/20 text-primary-900 dark:text-primary-400">
+            <div className="p-3 rounded-lg bg-primary-900/5 dark:bg-primary-900/20 text-primary-900 dark:text-primary-400">
               <SectionIcon size={24} />
             </div>
             <div>
@@ -124,8 +124,8 @@ const Profile: React.FC = () => {
 
         <div className="p-10 grid grid-cols-1 md:grid-cols-2 gap-8">
           {detailFields.map((info) => (
-            <div key={info.label} className="flex items-center gap-6 p-6 rounded-2xl bg-gray-50/50 dark:bg-gray-800/50 border border-gray-100 dark:border-gray-700">
-              <div className="p-4 rounded-xl bg-white dark:bg-gray-900 text-primary-900 dark:text-primary-400 shadow-sm">
+            <div key={info.label} className="flex items-center gap-6 p-6 rounded-lg bg-gray-50/50 dark:bg-gray-800/50 border border-gray-100 dark:border-gray-700">
+              <div className="p-4 rounded-lg bg-white dark:bg-gray-900 text-primary-900 dark:text-primary-400 shadow-sm">
                 <info.icon size={20} />
               </div>
               <div>

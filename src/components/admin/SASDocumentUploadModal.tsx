@@ -90,7 +90,7 @@ export const SASDocumentUploadModal: React.FC<SASDocumentUploadModalProps> = ({
 		>
 			<form onSubmit={handleSubmit} className="space-y-6 text-left">
 				{error && (
-					<div className="p-4 rounded-2xl bg-red-50 dark:bg-red-950/20 border border-red-200 dark:border-red-900/40 text-red-700 dark:text-red-400 text-xs flex items-center gap-2">
+					<div className="p-4 rounded-lg bg-red-50 dark:bg-red-950/20 border border-red-200 dark:border-red-900/40 text-red-700 dark:text-red-400 text-xs flex items-center gap-2">
 						<AlertCircle size={16} className="shrink-0" />
 						<span>{error}</span>
 					</div>
@@ -130,7 +130,7 @@ export const SASDocumentUploadModal: React.FC<SASDocumentUploadModalProps> = ({
 					</Label>
 					<div
 						onClick={() => fileInputRef.current?.click()}
-						className="border-2 border-dashed border-gray-200 dark:border-gray-700 rounded-3xl p-6 text-center hover:border-primary-900/40 dark:hover:border-primary-400/40 transition-colors cursor-pointer bg-gray-50/50 dark:bg-gray-800/30"
+						className="border-2 border-dashed border-gray-200 dark:border-gray-700 rounded-xl p-6 text-center hover:border-primary-900/40 dark:hover:border-primary-400/40 transition-colors cursor-pointer bg-gray-50/50 dark:bg-gray-800/30"
 					>
 						<input
 							ref={fileInputRef}
@@ -166,14 +166,14 @@ export const SASDocumentUploadModal: React.FC<SASDocumentUploadModalProps> = ({
 						type="button"
 						onClick={handleClose}
 						disabled={uploading}
-						className="px-5 py-2.5 rounded-2xl text-xs font-bold uppercase tracking-wider text-gray-600 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-800 transition"
+						className="px-5 py-2.5 rounded-lg text-xs font-bold uppercase tracking-wider text-gray-600 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-800 transition"
 					>
 						Cancel
 					</button>
 					<button
 						type="submit"
 						disabled={uploading || !file}
-						className="px-6 py-2.5 rounded-2xl text-xs font-bold uppercase tracking-wider bg-primary-900 dark:bg-primary-500 text-white dark:text-gray-900 hover:opacity-95 disabled:opacity-50 transition shadow-md flex items-center gap-2"
+						className="px-6 py-2.5 rounded-lg text-xs font-bold uppercase tracking-wider bg-primary-900 dark:bg-primary-500 text-white dark:text-gray-900 hover:opacity-95 disabled:opacity-50 transition shadow-md flex items-center gap-2"
 					>
 						{uploading ? (
 							<span>Uploading Report...</span>

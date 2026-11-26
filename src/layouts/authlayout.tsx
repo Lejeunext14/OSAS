@@ -110,13 +110,13 @@ const AuthLayout: React.FC = () => {
   const displayName = user?.profile.firstName || user?.profile.orgName || "User";
 
   const renderSearchPanel = (position: string) => (
-    <div className={`${position} w-[calc(100vw-2rem)] sm:w-[480px] max-w-[480px] bg-white dark:bg-gray-900 rounded-3xl sm:rounded-4xl shadow-2xl border border-gray-100 dark:border-gray-800 p-4 z-50 animate-in fade-in zoom-in-95 duration-200`}>
+    <div className={`${position} w-[calc(100vw-2rem)] sm:w-[480px] max-w-[480px] bg-white dark:bg-gray-900 rounded-xl sm:rounded-xl shadow-2xl border border-gray-100 dark:border-gray-800 p-4 z-50 animate-in fade-in zoom-in-95 duration-200`}>
       <div className="relative">
         <SearchIcon className="absolute left-4 sm:left-5 top-1/2 -translate-y-1/2 text-gray-400" size={18} />
         <input
           autoFocus
           placeholder="Search for requirements, events, or files..."
-          className="w-full pl-11 sm:pl-14 pr-4 sm:pr-6 py-3 sm:py-4 bg-gray-50 dark:bg-gray-800 border-none rounded-xl sm:rounded-2xl text-sm font-bold text-gray-900 dark:text-gray-100 placeholder-gray-400 focus:ring-2 focus:ring-primary-900/10"
+          className="w-full pl-11 sm:pl-14 pr-4 sm:pr-6 py-3 sm:py-4 bg-gray-50 dark:bg-gray-800 border-none rounded-lg sm:rounded-lg text-sm font-bold text-gray-900 dark:text-gray-100 placeholder-gray-400 focus:ring-2 focus:ring-primary-900/10"
           value={searchQuery}
           onChange={e => setSearchQuery(e.target.value)}
           onKeyDown={handleSearchKeyDown}
@@ -132,7 +132,7 @@ const AuthLayout: React.FC = () => {
   };
 
   const renderNotificationsPanel = (position: string) => (
-    <div className={`${position} w-[calc(100vw-2rem)] sm:w-96 max-w-sm bg-white dark:bg-gray-900 rounded-3xl sm:rounded-[2.5rem] shadow-2xl border border-gray-100 dark:border-gray-800 overflow-hidden z-50 animate-in fade-in slide-in-from-top-4 duration-200`}>
+    <div className={`${position} w-[calc(100vw-2rem)] sm:w-96 max-w-sm bg-white dark:bg-gray-900 rounded-xl sm:rounded-xl shadow-2xl border border-gray-100 dark:border-gray-800 overflow-hidden z-50 animate-in fade-in slide-in-from-top-4 duration-200`}>
       <div className="p-6 border-b border-gray-50 dark:border-gray-800 flex items-center justify-between text-left">
         <h3 className="text-sm font-black text-gray-900 dark:text-gray-100 uppercase tracking-tight">
           Notifications
@@ -200,7 +200,7 @@ const AuthLayout: React.FC = () => {
   );
 
   const renderUserMenuPanel = (position: string) => (
-    <div className={`${position} w-64 bg-white dark:bg-gray-900 rounded-3xl sm:rounded-[2.5rem] shadow-2xl border border-gray-100 dark:border-gray-800 p-4 z-50 animate-in fade-in slide-in-from-top-4 duration-200 text-left`}>
+    <div className={`${position} w-64 bg-white dark:bg-gray-900 rounded-xl sm:rounded-xl shadow-2xl border border-gray-100 dark:border-gray-800 p-4 z-50 animate-in fade-in slide-in-from-top-4 duration-200 text-left`}>
       <div className="p-4 mb-2">
         <p className="text-sm font-black text-gray-900 dark:text-gray-100 uppercase tracking-tight">{displayName}</p>
         <p className="text-[10px] font-bold text-gray-400 uppercase tracking-widest mt-1">{user?.role}</p>
@@ -208,19 +208,19 @@ const AuthLayout: React.FC = () => {
       <div className="space-y-1">
         <button
           onClick={() => { navigate('/profile'); setShowUserMenu(false); }}
-          className="w-full flex items-center gap-3 px-4 py-3 rounded-2xl text-[10px] font-black uppercase tracking-widest text-gray-500 hover:text-primary-900 hover:bg-primary-50 dark:hover:bg-primary-900/10 transition-all cursor-pointer"
+          className="w-full flex items-center gap-3 px-4 py-3 rounded-lg text-[10px] font-black uppercase tracking-widest text-gray-500 hover:text-primary-900 hover:bg-primary-50 dark:hover:bg-primary-900/10 transition-all cursor-pointer"
         >
           <User size={14} /> Profile
         </button>
         <button
           onClick={() => { navigate('/settings'); setShowUserMenu(false); }}
-          className="w-full flex items-center gap-3 px-4 py-3 rounded-2xl text-[10px] font-black uppercase tracking-widest text-gray-500 hover:text-primary-900 hover:bg-primary-50 dark:hover:bg-primary-900/10 transition-all cursor-pointer"
+          className="w-full flex items-center gap-3 px-4 py-3 rounded-lg text-[10px] font-black uppercase tracking-widest text-gray-500 hover:text-primary-900 hover:bg-primary-50 dark:hover:bg-primary-900/10 transition-all cursor-pointer"
         >
           <Settings size={14} /> Settings
         </button>
         <button
           onClick={() => { sessionStorage.removeItem("osas_welcomed"); logout(); navigate('/login'); }}
-          className="w-full flex items-center gap-3 px-4 py-3 rounded-2xl text-[10px] font-black uppercase tracking-widest text-red-500 hover:bg-red-50 dark:hover:bg-red-900/10 transition-all cursor-pointer"
+          className="w-full flex items-center gap-3 px-4 py-3 rounded-lg text-[10px] font-black uppercase tracking-widest text-red-500 hover:bg-red-50 dark:hover:bg-red-900/10 transition-all cursor-pointer"
         >
           <X size={14} /> Sign Out
         </button>
@@ -304,7 +304,7 @@ const AuthLayout: React.FC = () => {
             <button
               type="button"
               onClick={() => setMobileSidebarOpen(true)}
-              className="p-2 rounded-xl bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-200 hover:bg-gray-200 dark:hover:bg-gray-700 transition-colors focus:outline-none"
+              className="p-2 rounded-lg bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-200 hover:bg-gray-200 dark:hover:bg-gray-700 transition-colors focus:outline-none"
               aria-label="Open sidebar menu"
             >
               <Menu size={20} />
@@ -321,7 +321,7 @@ const AuthLayout: React.FC = () => {
             {/* Search Action Mobile */}
             <button 
               onClick={() => { setShowSearch(!showSearch); setShowNotifications(false); setShowUserMenu(false); }}
-              className={`p-2 rounded-xl border transition-all ${
+              className={`p-2 rounded-lg border transition-all ${
                 showSearch 
                 ? "bg-primary-900 text-white border-primary-900" 
                 : "bg-white dark:bg-gray-900 border-gray-200 dark:border-gray-800 text-gray-500 hover:text-primary-900"
@@ -334,7 +334,7 @@ const AuthLayout: React.FC = () => {
             {/* Notifications Action Mobile */}
             <button 
               onClick={() => { setShowNotifications(!showNotifications); setShowUserMenu(false); setShowSearch(false); }}
-              className={`p-2 rounded-xl border transition-all relative ${
+              className={`p-2 rounded-lg border transition-all relative ${
                 showNotifications 
                 ? "bg-primary-900 text-white border-primary-900" 
                 : "bg-white dark:bg-gray-900 border-gray-200 dark:border-gray-800 text-gray-500 hover:text-primary-900"
@@ -350,7 +350,7 @@ const AuthLayout: React.FC = () => {
             {/* User Menu Avatar Mobile */}
             <button
               onClick={() => { setShowUserMenu(!showUserMenu); setShowNotifications(false); setShowSearch(false); }}
-              className="h-8 w-8 rounded-xl bg-primary-900 flex items-center justify-center text-white font-bold text-xs shadow-sm"
+              className="h-8 w-8 rounded-lg bg-primary-900 flex items-center justify-center text-white font-bold text-xs shadow-sm"
               aria-label="User Menu"
             >
               {displayName[0]}
@@ -383,7 +383,7 @@ const AuthLayout: React.FC = () => {
                 <div className="relative">
                   <button 
                     onClick={() => { setShowSearch(!showSearch); setShowNotifications(false); setShowUserMenu(false); }}
-                    className={`p-3 rounded-2xl border transition-all shadow-sm group ${
+                    className={`p-3 rounded-lg border transition-all shadow-sm group ${
                       showSearch 
                       ? "bg-primary-900 text-white border-primary-900" 
                       : "bg-white dark:bg-gray-900 border-gray-200 dark:border-gray-800 text-gray-400 hover:text-primary-900"
@@ -398,7 +398,7 @@ const AuthLayout: React.FC = () => {
                 <div className="relative">
                   <button
                     onClick={() => { setShowNotifications(!showNotifications); setShowUserMenu(false); setShowSearch(false); }}
-                    className={`p-3 rounded-2xl border transition-all shadow-sm group relative ${
+                    className={`p-3 rounded-lg border transition-all shadow-sm group relative ${
                       showNotifications
                       ? "bg-primary-900 text-white border-primary-900"
                       : "bg-white dark:bg-gray-900 border-gray-200 dark:border-gray-800 text-gray-400 hover:text-primary-900"
@@ -420,7 +420,7 @@ const AuthLayout: React.FC = () => {
                     onClick={() => { setShowUserMenu(!showUserMenu); setShowNotifications(false); setShowSearch(false); }}
                     className="hidden md:flex items-center gap-3 pl-2 group"
                   >
-                    <div className="h-10 w-10 rounded-xl bg-primary-900 flex items-center justify-center text-white font-black text-xs group-hover:scale-105 transition-transform shadow-lg shadow-primary-900/20">
+                    <div className="h-10 w-10 rounded-lg bg-primary-900 flex items-center justify-center text-white font-black text-xs group-hover:scale-105 transition-transform shadow-lg shadow-primary-900/20">
                       {displayName[0]}
                     </div>
                   </button>

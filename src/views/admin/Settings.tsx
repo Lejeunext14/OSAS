@@ -15,7 +15,7 @@ const Settings: React.FC = () => {
 		<div className="space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-500 pb-20">
 			<div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
 				<div className="flex items-center gap-6">
-					<div className="p-4 rounded-2xl bg-primary-900/5 dark:bg-primary-900/20 text-primary-900 dark:text-primary-400">
+					<div className="p-4 rounded-lg bg-primary-900/5 dark:bg-primary-900/20 text-primary-900 dark:text-primary-400">
 						<SettingsIcon size={32} />
 					</div>
 					<div className="text-left">
@@ -32,11 +32,11 @@ const Settings: React.FC = () => {
 
 				{/* Tab Selector */}
 				{isAdmin && (
-					<div className="flex items-center gap-1.5 p-1.5 bg-gray-100 dark:bg-gray-800/80 rounded-2xl border border-gray-200 dark:border-gray-700/60 self-start sm:self-auto">
+					<div className="flex items-center gap-1.5 p-1.5 bg-gray-100 dark:bg-gray-800/80 rounded-lg border border-gray-200 dark:border-gray-700/60 self-start sm:self-auto">
 						<button
 							type="button"
 							onClick={() => setActiveTab("requirements")}
-							className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-black uppercase tracking-wider transition-all ${
+							className={`flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-black uppercase tracking-wider transition-all ${
 								activeTab === "requirements"
 									? "bg-white dark:bg-gray-900 text-primary-900 dark:text-primary-400 shadow-sm"
 									: "text-gray-500 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-200"
@@ -48,7 +48,7 @@ const Settings: React.FC = () => {
 						<button
 							type="button"
 							onClick={() => setActiveTab("staff")}
-							className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-black uppercase tracking-wider transition-all ${
+							className={`flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-black uppercase tracking-wider transition-all ${
 								activeTab === "staff"
 									? "bg-white dark:bg-gray-900 text-primary-900 dark:text-primary-400 shadow-sm"
 									: "text-gray-500 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-200"

@@ -44,7 +44,7 @@ const Requirements: React.FC = () => {
 				</div>
 
 				<div className="relative z-10 flex items-center gap-6">
-					<div className="p-4 rounded-2xl bg-primary-900/5 dark:bg-primary-900/20 text-primary-900 dark:text-primary-400">
+					<div className="p-4 rounded-lg bg-primary-900/5 dark:bg-primary-900/20 text-primary-900 dark:text-primary-400">
 						<ClipboardList size={32} />
 					</div>
 					<div className="text-left">
@@ -56,7 +56,7 @@ const Requirements: React.FC = () => {
 				</div>
 
 				{loadError && (
-					<div className="mt-6 p-4 rounded-2xl bg-red-50 dark:bg-red-900/10 text-left relative z-10">
+					<div className="mt-6 p-4 rounded-lg bg-red-50 dark:bg-red-900/10 text-left relative z-10">
 						<p className="text-xs font-black text-red-600 dark:text-red-400 uppercase tracking-wider">{loadError}</p>
 					</div>
 				)}
@@ -67,7 +67,7 @@ const Requirements: React.FC = () => {
 							<p className="text-lg font-black text-gray-400 uppercase tracking-tight">Loading requirements…</p>
 						</div>
 					) : (reqs ?? []).length === 0 ? (
-						<div className="py-20 text-center border-2 border-dashed border-gray-100 dark:border-gray-800 rounded-[3rem]">
+						<div className="py-20 text-center border-2 border-dashed border-gray-100 dark:border-gray-800 rounded-xl">
 							<ShieldAlert size={48} className="mx-auto mb-4 text-gray-300" />
 							<p className="text-lg font-black text-gray-400 uppercase tracking-tight">No Custom Requirements</p>
 							<p className="text-sm font-bold text-gray-400 dark:text-gray-500 uppercase tracking-widest mt-1">
@@ -78,10 +78,10 @@ const Requirements: React.FC = () => {
 						(reqs ?? []).map((requirement) => (
 							<div
 								key={requirement.id}
-								className="flex flex-col sm:flex-row sm:items-center justify-between rounded-3xl border border-gray-50 dark:border-gray-800 bg-gray-50/30 dark:bg-gray-800/30 p-8 hover:border-primary-100 dark:hover:border-primary-800 hover:bg-white dark:hover:bg-gray-800 hover:shadow-sm transition-all duration-300 group"
+								className="flex flex-col sm:flex-row sm:items-center justify-between rounded-xl border border-gray-50 dark:border-gray-800 bg-gray-50/30 dark:bg-gray-800/30 p-8 hover:border-primary-100 dark:hover:border-primary-800 hover:bg-white dark:hover:bg-gray-800 hover:shadow-sm transition-all duration-300 group"
 							>
 								<div className="flex items-center gap-8">
-									<div className="p-4 rounded-2xl bg-white dark:bg-gray-900 border border-gray-100 dark:border-gray-700 text-primary-900 dark:text-primary-400 group-hover:bg-primary-900 dark:group-hover:bg-primary-400 group-hover:text-white dark:group-hover:text-black transition-colors duration-300 shadow-sm">
+									<div className="p-4 rounded-lg bg-white dark:bg-gray-900 border border-gray-100 dark:border-gray-700 text-primary-900 dark:text-primary-400 group-hover:bg-primary-900 dark:group-hover:bg-primary-400 group-hover:text-white dark:group-hover:text-black transition-colors duration-300 shadow-sm">
 										<div className="h-3 w-3 rounded-full bg-current" />
 									</div>
 									<div className="text-left">

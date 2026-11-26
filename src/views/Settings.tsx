@@ -474,7 +474,7 @@ const Settings: React.FC = () => {
   );
 
   const labelClass = "text-[10px] font-black uppercase tracking-[0.2em] text-gray-400 dark:text-gray-500 ml-1";
-  const inputClass = "[&>div>input]:rounded-2xl [&>div>input]:border-gray-100 [&>div>input]:bg-gray-50/50 [&>div>input]:p-4 [&>div>input]:text-sm [&>div>input]:font-bold dark:[&>div>input]:bg-gray-800/50 dark:[&>div>input]:border-gray-700 dark:[&>div>input]:text-gray-100 dark:[&>div>input]:placeholder-gray-500";
+  const inputClass = "[&>div>input]:rounded-lg [&>div>input]:border-gray-100 [&>div>input]:bg-gray-50/50 [&>div>input]:p-4 [&>div>input]:text-sm [&>div>input]:font-bold dark:[&>div>input]:bg-gray-800/50 dark:[&>div>input]:border-gray-700 dark:[&>div>input]:text-gray-100 dark:[&>div>input]:placeholder-gray-500";
 
   const menuItems = [
     { id: 'appearance', label: 'Appearance', icon: Sun },
@@ -519,7 +519,7 @@ const Settings: React.FC = () => {
 
             <Card className="border-none shadow-sm p-8 bg-white dark:bg-gray-900">
               <div className="flex items-center gap-3 mb-10">
-                <div className="p-3 rounded-2xl bg-primary-50 dark:bg-primary-900/20 text-primary-900 dark:text-primary-400">
+                <div className="p-3 rounded-lg bg-primary-50 dark:bg-primary-900/20 text-primary-900 dark:text-primary-400">
                   <CalendarDays size={24} />
                 </div>
                 <h2 className="text-lg font-black text-gray-900 dark:text-gray-100 tracking-tight uppercase">Active Academic Term</h2>
@@ -533,7 +533,7 @@ const Settings: React.FC = () => {
                       value={selectedTermId ?? ''}
                       disabled={termsLoading || terms.length === 0}
                       onChange={(e) => setSelectedTermId(e.target.value)}
-                      className="w-full rounded-2xl border-none bg-gray-50/50 p-4 text-sm font-bold dark:bg-gray-800/50 dark:text-gray-100 focus:ring-2 focus:ring-primary-900/10 transition-all cursor-pointer disabled:cursor-not-allowed disabled:opacity-50"
+                      className="w-full rounded-lg border-none bg-gray-50/50 p-4 text-sm font-bold dark:bg-gray-800/50 dark:text-gray-100 focus:ring-2 focus:ring-primary-900/10 transition-all cursor-pointer disabled:cursor-not-allowed disabled:opacity-50"
                     >
                       {terms.length === 0 ? (
                         <option value="">{termsLoading ? 'Loading terms...' : 'No terms available'}</option>
@@ -554,11 +554,11 @@ const Settings: React.FC = () => {
                     {termsLoading ? (
                       <p className="text-sm font-bold text-gray-400 uppercase tracking-widest">Loading…</p>
                     ) : activeTerm ? (
-                      <p className="p-4 rounded-2xl bg-green-50 dark:bg-green-900/10 text-sm font-black text-green-700 dark:text-green-400 uppercase tracking-tight">
+                      <p className="p-4 rounded-lg bg-green-50 dark:bg-green-900/10 text-sm font-black text-green-700 dark:text-green-400 uppercase tracking-tight">
                         {formatTermLabel(activeTerm)}
                       </p>
                     ) : (
-                      <p className="p-4 rounded-2xl bg-gray-50 dark:bg-gray-800 text-sm font-bold text-gray-400 uppercase tracking-widest">
+                      <p className="p-4 rounded-lg bg-gray-50 dark:bg-gray-800 text-sm font-bold text-gray-400 uppercase tracking-widest">
                         No active term configured
                       </p>
                     )}
@@ -584,7 +584,7 @@ const Settings: React.FC = () => {
                     <p className="text-[10px] font-black uppercase tracking-[0.2em] text-gray-400">System is live with current configuration</p>
                   </div>
                   <Button
-                    className="bg-primary-900 hover:bg-black rounded-2xl uppercase text-[10px] font-black tracking-widest h-14 px-12 shadow-xl shadow-primary-900/20 transition-all active:scale-95"
+                    className="bg-primary-900 hover:bg-black rounded-lg uppercase text-[10px] font-black tracking-widest h-14 px-12 shadow-xl shadow-primary-900/20 transition-all active:scale-95"
                     onClick={handleUpdateGlobalTerm}
                     disabled={activating || !selectedTermId}
                   >
@@ -599,7 +599,7 @@ const Settings: React.FC = () => {
 
             <Card className="border-none shadow-sm p-8 bg-white dark:bg-gray-900">
               <div className="flex items-center gap-3 mb-10">
-                <div className="p-3 rounded-2xl bg-primary-50 dark:bg-primary-900/20 text-primary-900 dark:text-primary-400">
+                <div className="p-3 rounded-lg bg-primary-50 dark:bg-primary-900/20 text-primary-900 dark:text-primary-400">
                   <CalendarDays size={24} />
                 </div>
                 <h2 className="text-lg font-black text-gray-900 dark:text-gray-100 tracking-tight uppercase">
@@ -615,7 +615,7 @@ const Settings: React.FC = () => {
                     placeholder="e.g. 2026-2027"
                     value={editTerm.academicYear}
                     onChange={(e) => setEditTerm({ ...editTerm, academicYear: e.target.value })}
-                    className="w-full rounded-2xl border-gray-100 bg-gray-50/50 p-4 text-sm font-bold dark:border-gray-700 dark:bg-gray-800/50 dark:text-gray-100 focus:ring-2 focus:ring-primary-900/10"
+                    className="w-full rounded-lg border-gray-100 bg-gray-50/50 p-4 text-sm font-bold dark:border-gray-700 dark:bg-gray-800/50 dark:text-gray-100 focus:ring-2 focus:ring-primary-900/10"
                   />
                 </div>
                 <div className="space-y-3">
@@ -623,7 +623,7 @@ const Settings: React.FC = () => {
                   <select
                     value={editTerm.term}
                     onChange={(e) => setEditTerm({ ...editTerm, term: e.target.value })}
-                    className="w-full rounded-2xl border-none bg-gray-50/50 p-4 text-sm font-bold dark:bg-gray-800/50 dark:text-gray-100 focus:ring-2 focus:ring-primary-900/10 transition-all cursor-pointer"
+                    className="w-full rounded-lg border-none bg-gray-50/50 p-4 text-sm font-bold dark:bg-gray-800/50 dark:text-gray-100 focus:ring-2 focus:ring-primary-900/10 transition-all cursor-pointer"
                   >
                     <option value="">Select semester</option>
                     <option value="FIRST_SEMESTER">1st Semester</option>
@@ -636,7 +636,7 @@ const Settings: React.FC = () => {
                   <select
                     value={editTerm.startDate}
                     onChange={(e) => setEditTerm({ ...editTerm, startDate: e.target.value })}
-                    className="w-full text-center text-center-last rounded-2xl border-none bg-gray-50/50 p-4 text-sm font-bold dark:bg-gray-800/50 dark:text-gray-100 focus:ring-2 focus:ring-primary-900/10 transition-all cursor-pointer"
+                    className="w-full text-center text-center-last rounded-lg border-none bg-gray-50/50 p-4 text-sm font-bold dark:bg-gray-800/50 dark:text-gray-100 focus:ring-2 focus:ring-primary-900/10 transition-all cursor-pointer"
                   >
                     <option value="">Select start month</option>
                     {MONTH_OPTIONS.map((m) => (
@@ -651,7 +651,7 @@ const Settings: React.FC = () => {
                   <select
                     value={editTerm.endDate}
                     onChange={(e) => setEditTerm({ ...editTerm, endDate: e.target.value })}
-                    className="w-full text-center text-center-last rounded-2xl border-none bg-gray-50/50 p-4 text-sm font-bold dark:bg-gray-800/50 dark:text-gray-100 focus:ring-2 focus:ring-primary-900/10 transition-all cursor-pointer"
+                    className="w-full text-center text-center-last rounded-lg border-none bg-gray-50/50 p-4 text-sm font-bold dark:bg-gray-800/50 dark:text-gray-100 focus:ring-2 focus:ring-primary-900/10 transition-all cursor-pointer"
                   >
                     <option value="">Select end month</option>
                     {MONTH_OPTIONS.map((m) => (
@@ -665,7 +665,7 @@ const Settings: React.FC = () => {
 
               <div className="mt-8 flex flex-col sm:flex-row gap-4">
                 <Button
-                  className="bg-primary-900 hover:bg-black rounded-2xl uppercase text-[10px] font-black tracking-widest h-12 px-8 shadow-xl shadow-primary-900/20 transition-all active:scale-95"
+                  className="bg-primary-900 hover:bg-black rounded-lg uppercase text-[10px] font-black tracking-widest h-12 px-8 shadow-xl shadow-primary-900/20 transition-all active:scale-95"
                   onClick={handleSaveTerm}
                   disabled={savingTerm}
                 >
@@ -674,7 +674,7 @@ const Settings: React.FC = () => {
                 {editTerm.id ? (
                   <Button
                     color="gray"
-                    className="rounded-2xl uppercase text-[10px] font-black tracking-widest h-12 px-8 border-none bg-gray-50 hover:bg-gray-100 dark:bg-gray-800 dark:hover:bg-gray-700 transition-all active:scale-95"
+                    className="rounded-lg uppercase text-[10px] font-black tracking-widest h-12 px-8 border-none bg-gray-50 hover:bg-gray-100 dark:bg-gray-800 dark:hover:bg-gray-700 transition-all active:scale-95"
                     onClick={resetTermForm}
                   >
                     Cancel Edit
@@ -696,11 +696,11 @@ const Settings: React.FC = () => {
                     placeholder="e.g. 2026-2027"
                     value={generateYear}
                     onChange={(e) => setGenerateYear(e.target.value)}
-                    className="w-full rounded-2xl border-gray-100 bg-gray-50/50 p-4 text-sm font-bold dark:border-gray-700 dark:bg-gray-800/50 dark:text-gray-100 focus:ring-2 focus:ring-primary-900/10"
+                    className="w-full rounded-lg border-gray-100 bg-gray-50/50 p-4 text-sm font-bold dark:border-gray-700 dark:bg-gray-800/50 dark:text-gray-100 focus:ring-2 focus:ring-primary-900/10"
                   />
                 </div>
                 <Button
-                  className="bg-primary-900 hover:bg-black rounded-2xl uppercase text-[10px] font-black tracking-widest h-12 px-8 shadow-xl shadow-primary-900/20 transition-all active:scale-95"
+                  className="bg-primary-900 hover:bg-black rounded-lg uppercase text-[10px] font-black tracking-widest h-12 px-8 shadow-xl shadow-primary-900/20 transition-all active:scale-95"
                   onClick={handleGenerateYear}
                   disabled={generatingYear}
                 >
@@ -753,7 +753,7 @@ const Settings: React.FC = () => {
                           size="xs"
                           color="gray"
                           onClick={() => startEditingTerm(sem)}
-                          className="rounded-xl uppercase text-[10px] font-black tracking-widest border-none bg-gray-50 hover:bg-gray-100 dark:bg-gray-800 dark:hover:bg-gray-700 transition-all"
+                          className="rounded-lg uppercase text-[10px] font-black tracking-widest border-none bg-gray-50 hover:bg-gray-100 dark:bg-gray-800 dark:hover:bg-gray-700 transition-all"
                         >
                           Edit
                         </Button>
@@ -763,7 +763,7 @@ const Settings: React.FC = () => {
                           onClick={() => handleDeleteTermPrompt(sem)}
                           disabled={sem.isActive}
                           title={sem.isActive ? 'Cannot delete active term' : 'Delete term'}
-                          className="rounded-xl uppercase text-[10px] font-black tracking-widest border-none bg-red-50 hover:bg-red-100 text-red-700 dark:bg-red-900/20 dark:hover:bg-red-900/40 dark:text-red-400 transition-all disabled:opacity-30 disabled:cursor-not-allowed"
+                          className="rounded-lg uppercase text-[10px] font-black tracking-widest border-none bg-red-50 hover:bg-red-100 text-red-700 dark:bg-red-900/20 dark:hover:bg-red-900/40 dark:text-red-400 transition-all disabled:opacity-30 disabled:cursor-not-allowed"
                         >
                           <Trash2 size={12} className="mr-1" />
                           Delete
@@ -779,7 +779,7 @@ const Settings: React.FC = () => {
             <Card className="border-none shadow-sm p-8 bg-white dark:bg-gray-900">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-8">
                 <div className="flex items-center gap-3">
-                  <div className="p-3 rounded-2xl bg-primary-50 dark:bg-primary-900/20 text-primary-900 dark:text-primary-400">
+                  <div className="p-3 rounded-lg bg-primary-50 dark:bg-primary-900/20 text-primary-900 dark:text-primary-400">
                     <ClipboardList size={24} />
                   </div>
                   <div>
@@ -793,7 +793,7 @@ const Settings: React.FC = () => {
                 </div>
 
                 <Button
-                  className="bg-primary-900 hover:bg-black rounded-2xl uppercase text-[10px] font-black tracking-widest h-12 px-6 shadow-xl shadow-primary-900/20 transition-all active:scale-95 flex items-center gap-2"
+                  className="bg-primary-900 hover:bg-black rounded-lg uppercase text-[10px] font-black tracking-widest h-12 px-6 shadow-xl shadow-primary-900/20 transition-all active:scale-95 flex items-center gap-2"
                   onClick={() => {
                     setEditingReq(null);
                     setShowReqModal(true);
@@ -866,7 +866,7 @@ const Settings: React.FC = () => {
                             setEditingReq(req);
                             setShowReqModal(true);
                           }}
-                          className="rounded-xl uppercase text-[10px] font-black tracking-widest border-none bg-gray-50 hover:bg-gray-100 dark:bg-gray-800 dark:hover:bg-gray-700 transition-all"
+                          className="rounded-lg uppercase text-[10px] font-black tracking-widest border-none bg-gray-50 hover:bg-gray-100 dark:bg-gray-800 dark:hover:bg-gray-700 transition-all"
                         >
                           <Edit3 size={12} className="mr-1" />
                           Edit
@@ -875,7 +875,7 @@ const Settings: React.FC = () => {
                           size="xs"
                           color="failure"
                           onClick={() => handleDeleteRequirement(req)}
-                          className="rounded-xl uppercase text-[10px] font-black tracking-widest border-none bg-red-50 hover:bg-red-100 text-red-700 dark:bg-red-900/20 dark:hover:bg-red-900/40 dark:text-red-400 transition-all"
+                          className="rounded-lg uppercase text-[10px] font-black tracking-widest border-none bg-red-50 hover:bg-red-100 text-red-700 dark:bg-red-900/20 dark:hover:bg-red-900/40 dark:text-red-400 transition-all"
                         >
                           <Trash2 size={12} className="mr-1" />
                           Delete
@@ -902,7 +902,7 @@ const Settings: React.FC = () => {
               maxWidth="max-w-md"
             >
               <div className="space-y-6 text-left">
-                <div className="p-4 rounded-2xl bg-gray-50 dark:bg-gray-800/50 space-y-2 border border-gray-100 dark:border-gray-700">
+                <div className="p-4 rounded-lg bg-gray-50 dark:bg-gray-800/50 space-y-2 border border-gray-100 dark:border-gray-700">
                   <p className="text-xs font-bold text-gray-700 dark:text-gray-300">
                     {termConfirmModal.action === 'DELETE'
                       ? 'Are you sure you want to permanently delete this academic term? This action cannot be undone.'
@@ -922,7 +922,7 @@ const Settings: React.FC = () => {
                     onChange={(e) =>
                       setTermConfirmModal((prev) => ({ ...prev, confirmInput: e.target.value }))
                     }
-                    className="w-full text-center rounded-2xl border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 p-3.5 text-sm font-black uppercase tracking-widest text-gray-900 dark:text-white focus:ring-2 focus:ring-primary-900/20"
+                    className="w-full text-center rounded-lg border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 p-3.5 text-sm font-black uppercase tracking-widest text-gray-900 dark:text-white focus:ring-2 focus:ring-primary-900/20"
                   />
                 </div>
 
@@ -932,7 +932,7 @@ const Settings: React.FC = () => {
                     onClick={() =>
                       setTermConfirmModal({ show: false, action: null, term: null, confirmInput: '', loading: false })
                     }
-                    className="rounded-xl px-4 py-2 text-xs font-bold uppercase tracking-wider bg-gray-100 dark:bg-gray-800 border-none shadow-sm"
+                    className="rounded-lg px-4 py-2 text-xs font-bold uppercase tracking-wider bg-gray-100 dark:bg-gray-800 border-none shadow-sm"
                   >
                     Cancel
                   </Button>
@@ -943,7 +943,7 @@ const Settings: React.FC = () => {
                       termConfirmModal.confirmInput.trim().toUpperCase() !== termConfirmModal.action
                     }
                     onClick={handleConfirmTermAction}
-                    className={`inline-flex items-center justify-center px-6 py-2.5 rounded-xl font-black uppercase tracking-widest text-xs text-white transition-all shadow-md active:scale-95 disabled:opacity-40 disabled:cursor-not-allowed ${
+                    className={`inline-flex items-center justify-center px-6 py-2.5 rounded-lg font-black uppercase tracking-widest text-xs text-white transition-all shadow-md active:scale-95 disabled:opacity-40 disabled:cursor-not-allowed ${
                       termConfirmModal.action === 'DELETE'
                         ? 'bg-red-600 hover:bg-red-700'
                         : 'bg-primary-900 hover:bg-black'
@@ -988,13 +988,13 @@ const Settings: React.FC = () => {
                   <button
                     key={item.id}
                     onClick={() => setTheme(item.id as Theme)}
-                    className={`flex flex-col items-center gap-4 p-6 rounded-3xl border-2 transition-all duration-300 group ${
+                    className={`flex flex-col items-center gap-4 p-6 rounded-xl border-2 transition-all duration-300 group ${
                       theme === item.id 
                         ? 'border-primary-900 dark:border-primary-400 bg-primary-50/50 dark:bg-primary-900/10' 
                         : 'border-transparent bg-gray-50/50 dark:bg-gray-800/30 hover:border-gray-200 dark:hover:border-gray-700'
                     }`}
                   >
-                    <div className={`p-3 rounded-2xl transition-colors ${theme === item.id ? 'bg-white dark:bg-gray-800 shadow-sm' : 'bg-transparent'}`}>
+                    <div className={`p-3 rounded-lg transition-colors ${theme === item.id ? 'bg-white dark:bg-gray-800 shadow-sm' : 'bg-transparent'}`}>
                       <item.icon className={`h-6 w-6 ${theme === item.id ? 'text-primary-900 dark:text-primary-400' : 'text-gray-400 group-hover:text-gray-600 dark:group-hover:text-gray-300'}`} />
                     </div>
                     <span className={`text-[10px] font-black uppercase tracking-widest transition-colors ${theme === item.id ? 'text-gray-900 dark:text-gray-100' : 'text-gray-400 dark:text-gray-500 group-hover:text-gray-600 dark:group-hover:text-gray-400'}`}>
@@ -1023,7 +1023,7 @@ const Settings: React.FC = () => {
                 </div>
                   <form onSubmit={handleChangePassword} className="space-y-6 max-w-md">
                     {passwordError && (
-                      <div className="p-4 rounded-xl bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 text-xs font-bold text-red-600 dark:text-red-400">
+                      <div className="p-4 rounded-lg bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 text-xs font-bold text-red-600 dark:text-red-400">
                         {passwordError}
                       </div>
                     )}
@@ -1081,7 +1081,7 @@ const Settings: React.FC = () => {
                     <Button 
                       type="submit"
                       disabled={savingPassword}
-                      className="w-full bg-primary-900 hover:bg-black rounded-2xl uppercase text-[10px] font-black tracking-widest h-12"
+                      className="w-full bg-primary-900 hover:bg-black rounded-lg uppercase text-[10px] font-black tracking-widest h-12"
                     >
                       {savingPassword ? 'Saving...' : 'Save Changes'}
                     </Button>
@@ -1094,9 +1094,9 @@ const Settings: React.FC = () => {
                   <h2 className="text-lg font-black text-gray-900 dark:text-gray-100 tracking-tight uppercase">Multi-Factor Auth</h2>
                 </div>
                 <div className="space-y-4">
-                  <button className="w-full flex items-center justify-between p-6 rounded-2xl bg-gray-50 dark:bg-gray-800 hover:bg-white dark:hover:bg-gray-700 border border-transparent hover:border-amber-600/30 transition-all group">
+                  <button className="w-full flex items-center justify-between p-6 rounded-lg bg-gray-50 dark:bg-gray-800 hover:bg-white dark:hover:bg-gray-700 border border-transparent hover:border-amber-600/30 transition-all group">
                     <div className="flex items-center gap-4">
-                      <div className="p-3 rounded-xl bg-white dark:bg-gray-900 text-amber-600">
+                      <div className="p-3 rounded-lg bg-white dark:bg-gray-900 text-amber-600">
                         <Smartphone size={20} />
                       </div>
                       <div className="text-left">
@@ -1176,14 +1176,14 @@ const Settings: React.FC = () => {
 
             <Card className="border-none shadow-sm p-8 bg-white dark:bg-gray-900">
               <div className="space-y-8">
-                <div className="p-6 rounded-4xl bg-primary-50 dark:bg-primary-900/10 border border-primary-100 dark:border-primary-900/20">
+                <div className="p-6 rounded-xl bg-primary-50 dark:bg-primary-900/10 border border-primary-100 dark:border-primary-900/20">
                   <p className="text-sm text-primary-900 dark:text-primary-400 leading-relaxed font-bold">
                     Request a comprehensive archive of your student records, including requirements history and activity history.
                   </p>
                 </div>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  <button className="flex items-center gap-4 p-6 rounded-2xl bg-gray-50 dark:bg-gray-800 hover:bg-white dark:hover:bg-gray-700 border-2 border-transparent hover:border-primary-900/10 transition-all group">
-                    <div className="p-3 rounded-xl bg-white dark:bg-gray-900 text-gray-400 group-hover:text-primary-900 transition-colors">
+                  <button className="flex items-center gap-4 p-6 rounded-lg bg-gray-50 dark:bg-gray-800 hover:bg-white dark:hover:bg-gray-700 border-2 border-transparent hover:border-primary-900/10 transition-all group">
+                    <div className="p-3 rounded-lg bg-white dark:bg-gray-900 text-gray-400 group-hover:text-primary-900 transition-colors">
                       <FileText size={24} />
                     </div>
                     <div className="text-left">
@@ -1191,8 +1191,8 @@ const Settings: React.FC = () => {
                       <p className="text-[10px] font-bold text-gray-400 uppercase tracking-widest">Computer Format</p>
                     </div>
                   </button>
-                  <button className="flex items-center gap-4 p-6 rounded-2xl bg-gray-50 dark:bg-gray-800 hover:bg-white dark:hover:bg-gray-700 border-2 border-transparent hover:border-primary-900/10 transition-all group">
-                    <div className="p-3 rounded-xl bg-white dark:bg-gray-900 text-gray-400 group-hover:text-primary-900 transition-colors">
+                  <button className="flex items-center gap-4 p-6 rounded-lg bg-gray-50 dark:bg-gray-800 hover:bg-white dark:hover:bg-gray-700 border-2 border-transparent hover:border-primary-900/10 transition-all group">
+                    <div className="p-3 rounded-lg bg-white dark:bg-gray-900 text-gray-400 group-hover:text-primary-900 transition-colors">
                       <Download size={24} />
                     </div>
                     <div className="text-left">
@@ -1228,13 +1228,13 @@ const Settings: React.FC = () => {
                 <button
                   key={item.id}
                   onClick={() => setActiveTab(item.id)}
-                  className={`w-full flex items-center gap-4 p-4 rounded-2xl transition-all duration-300 group ${
+                  className={`w-full flex items-center gap-4 p-4 rounded-lg transition-all duration-300 group ${
                     activeTab === item.id 
                       ? 'bg-primary-900 text-white shadow-lg shadow-primary-900/20 scale-[1.02]' 
                       : 'text-gray-500 dark:text-gray-400 hover:bg-gray-50 dark:hover:bg-gray-800'
                   }`}
                 >
-                  <div className={`p-2 rounded-xl transition-colors ${activeTab === item.id ? 'bg-white/20' : 'bg-gray-100 dark:bg-gray-800 group-hover:bg-white dark:group-hover:bg-gray-700'}`}>
+                  <div className={`p-2 rounded-lg transition-colors ${activeTab === item.id ? 'bg-white/20' : 'bg-gray-100 dark:bg-gray-800 group-hover:bg-white dark:group-hover:bg-gray-700'}`}>
                     <item.icon size={20} className={activeTab === item.id ? 'text-white' : 'text-gray-400'} />
                   </div>
                   <div className="text-left">
@@ -1360,7 +1360,7 @@ const OrgSettingsTab: React.FC = () => {
           <Card className="border-none shadow-sm p-8 bg-white dark:bg-gray-900">
             <div className="flex flex-col gap-6 sm:flex-row sm:items-center sm:justify-between">
               <div className="flex items-center gap-4">
-                <div className="p-4 rounded-2xl bg-primary-50 dark:bg-primary-900/20 text-primary-900 dark:text-primary-400">
+                <div className="p-4 rounded-lg bg-primary-50 dark:bg-primary-900/20 text-primary-900 dark:text-primary-400">
                   <Building2 size={28} />
                 </div>
                 <div className="text-left">
@@ -1395,7 +1395,7 @@ const OrgSettingsTab: React.FC = () => {
             {statCards.map((stat) => (
               <Card key={stat.label} className="border-none shadow-sm p-6 bg-white dark:bg-gray-900">
                 <div className="flex items-center gap-4">
-                  <div className="p-3 rounded-2xl bg-primary-50 dark:bg-primary-900/20 text-primary-900 dark:text-primary-400">
+                  <div className="p-3 rounded-lg bg-primary-50 dark:bg-primary-900/20 text-primary-900 dark:text-primary-400">
                     <stat.icon size={20} />
                   </div>
                   <div className="text-left">
@@ -1410,7 +1410,7 @@ const OrgSettingsTab: React.FC = () => {
           <Card className="border-none shadow-sm p-6 bg-primary-900 dark:bg-primary-950 text-left relative overflow-hidden">
             <div className="relative z-10 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
               <div className="flex items-center gap-4">
-                <div className="p-3 rounded-2xl bg-white/10 text-white">
+                <div className="p-3 rounded-lg bg-white/10 text-white">
                   <ClipboardList size={22} />
                 </div>
                 <div className="text-left">
@@ -1420,7 +1420,7 @@ const OrgSettingsTab: React.FC = () => {
               </div>
               <Link
                 to="/org/requirements"
-                className="inline-flex items-center gap-2 rounded-2xl bg-white px-6 py-3 text-[10px] font-black uppercase tracking-widest text-primary-900 hover:bg-primary-50 transition-colors"
+                className="inline-flex items-center gap-2 rounded-lg bg-white px-6 py-3 text-[10px] font-black uppercase tracking-widest text-primary-900 hover:bg-primary-50 transition-colors"
               >
                 Manage Requirements
                 <ArrowRight size={14} />

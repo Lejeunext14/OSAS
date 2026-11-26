@@ -166,7 +166,7 @@ const Students: React.FC = () => {
 							<select
 								value={selectedTermId}
 								onChange={(e) => setSelectedTermId(e.target.value)}
-								className="h-12 rounded-2xl border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800 text-xs font-black uppercase tracking-widest text-gray-700 dark:text-gray-200 px-5 focus:ring-2 focus:ring-primary-900/10 cursor-pointer"
+								className="h-12 rounded-lg border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800 text-xs font-black uppercase tracking-widest text-gray-700 dark:text-gray-200 px-5 focus:ring-2 focus:ring-primary-900/10 cursor-pointer"
 							>
 								{termsList.map((t) => (
 									<option key={t.id} value={t.id}>
@@ -178,7 +178,7 @@ const Students: React.FC = () => {
 						<button
 							type="button"
 							onClick={() => setShowBulkModal(true)}
-							className="relative w-full sm:w-auto inline-flex items-center justify-center gap-3 rounded-2xl bg-white dark:bg-gray-800 border border-gray-100 dark:border-gray-800 px-8 py-4 text-xs font-black uppercase tracking-widest text-gray-600 dark:text-gray-400 transition hover:border-primary-900/20 hover:text-primary-900 dark:hover:text-primary-400 shadow-sm"
+							className="relative w-full sm:w-auto inline-flex items-center justify-center gap-3 rounded-lg bg-white dark:bg-gray-800 border border-gray-100 dark:border-gray-800 px-8 py-4 text-xs font-black uppercase tracking-widest text-gray-600 dark:text-gray-400 transition hover:border-primary-900/20 hover:text-primary-900 dark:hover:text-primary-400 shadow-sm"
 						>
 							<CheckCircle2 className="h-5 w-5" />
 							Master Checklist
@@ -187,17 +187,17 @@ const Students: React.FC = () => {
 							type="button"
 							onClick={handleExportExcel}
 							disabled={exporting}
-							className="relative w-full sm:w-auto inline-flex items-center justify-center gap-3 rounded-2xl bg-white dark:bg-gray-800 border border-gray-100 dark:border-gray-800 px-8 py-4 text-xs font-black uppercase tracking-widest text-gray-600 dark:text-gray-400 transition hover:border-primary-900/20 hover:text-primary-900 dark:hover:text-primary-400 shadow-sm disabled:opacity-50 disabled:cursor-not-allowed"
+							className="relative w-full sm:w-auto inline-flex items-center justify-center gap-3 rounded-lg bg-white dark:bg-gray-800 border border-gray-100 dark:border-gray-800 px-8 py-4 text-xs font-black uppercase tracking-widest text-gray-600 dark:text-gray-400 transition hover:border-primary-900/20 hover:text-primary-900 dark:hover:text-primary-400 shadow-sm disabled:opacity-50 disabled:cursor-not-allowed"
 						>
 							<Download className="h-5 w-5" />
 							{exporting ? "Exporting..." : "Export Checklist"}
 						</button>
 						<div className="relative group">
-							<div className="absolute -inset-0.5 bg-linear-to-r from-primary-600 to-primary-900 rounded-2xl blur opacity-20 group-hover:opacity-40 transition duration-300"></div>
+							<div className="absolute -inset-0.5 bg-linear-to-r from-primary-600 to-primary-900 rounded-lg blur opacity-20 group-hover:opacity-40 transition duration-300"></div>
 							<button
 								type="button"
 								onClick={() => setShowAddModal(true)}
-								className="relative w-full sm:w-auto inline-flex items-center justify-center gap-3 rounded-2xl bg-primary-900 dark:bg-primary-800 px-8 py-4 text-xs font-black uppercase tracking-widest text-white transition hover:bg-black dark:hover:bg-primary-700 shadow-xl shadow-primary-900/20"
+								className="relative w-full sm:w-auto inline-flex items-center justify-center gap-3 rounded-lg bg-primary-900 dark:bg-primary-800 px-8 py-4 text-xs font-black uppercase tracking-widest text-white transition hover:bg-black dark:hover:bg-primary-700 shadow-xl shadow-primary-900/20"
 							>
 								<UserPlus className="h-5 w-5" />
 								Add Member
@@ -217,7 +217,7 @@ const Students: React.FC = () => {
 							</div>
 							<input
 								type="text"
-								className="block w-full pl-14 pr-6 py-4 bg-gray-50 dark:bg-gray-800 border-none rounded-2xl text-base font-medium text-gray-900 dark:text-gray-100 placeholder-gray-400 dark:placeholder-gray-500 focus:ring-2 focus:ring-primary-900/10 transition-all"
+								className="block w-full pl-14 pr-6 py-4 bg-gray-50 dark:bg-gray-800 border-none rounded-lg text-base font-medium text-gray-900 dark:text-gray-100 placeholder-gray-400 dark:placeholder-gray-500 focus:ring-2 focus:ring-primary-900/10 transition-all"
 								placeholder="Search members by name or student ID..."
 								value={searchTerm}
 								onChange={(e) => setSearchTerm(e.target.value)}
@@ -237,7 +237,7 @@ const Students: React.FC = () => {
 									key={stage}
 									onClick={() => toggleStage(stage)}
 									aria-pressed={selectedStages.includes(stage)}
-									className={`px-4 py-2 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all duration-200 border ${
+									className={`px-4 py-2 rounded-lg text-[10px] font-black uppercase tracking-widest transition-all duration-200 border ${
 										selectedStages.includes(stage)
 											? "bg-primary-900 dark:bg-primary-400 text-white dark:text-black border-primary-900 dark:border-primary-400 shadow-md shadow-primary-900/10"
 											: "bg-white dark:bg-gray-800 text-gray-400 dark:text-gray-500 border-gray-100 dark:border-gray-700 hover:border-gray-200 dark:hover:border-gray-600"
@@ -257,12 +257,12 @@ const Students: React.FC = () => {
 					<table className="min-w-full divide-y divide-gray-50 dark:divide-gray-800 text-left">
 						<thead>
 							<tr className="bg-gray-50/50 dark:bg-gray-800/50">
-								<th className="px-10 py-6 text-[10px] font-black uppercase tracking-[0.2em] text-gray-400 dark:text-gray-500">Student Identity</th>
-								<th className="px-10 py-6 text-[10px] font-black uppercase tracking-[0.2em] text-gray-400 dark:text-gray-500">Course</th>
-								<th className="px-10 py-6 text-[10px] font-black uppercase tracking-[0.2em] text-gray-400 dark:text-gray-500">Student ID</th>
-								<th className="px-10 py-6 text-[10px] font-black uppercase tracking-[0.2em] text-gray-400 dark:text-gray-500">Requirements Status</th>
-								<th className="px-10 py-6 text-[10px] font-black uppercase tracking-[0.2em] text-gray-400 dark:text-gray-500">Progress</th>
-								<th className="px-10 py-6 text-[10px] font-black uppercase tracking-[0.2em] text-gray-400 dark:text-gray-500 text-right">Action</th>
+								<th className="px-4 py-3.5 text-[10px] font-black uppercase tracking-[0.2em] text-gray-400 dark:text-gray-500">Student Identity</th>
+								<th className="px-4 py-3.5 text-[10px] font-black uppercase tracking-[0.2em] text-gray-400 dark:text-gray-500">Course</th>
+								<th className="px-4 py-3.5 text-[10px] font-black uppercase tracking-[0.2em] text-gray-400 dark:text-gray-500">Student ID</th>
+								<th className="px-4 py-3.5 text-[10px] font-black uppercase tracking-[0.2em] text-gray-400 dark:text-gray-500">Requirements Status</th>
+								<th className="px-4 py-3.5 text-[10px] font-black uppercase tracking-[0.2em] text-gray-400 dark:text-gray-500">Progress</th>
+								<th className="px-4 py-3.5 text-[10px] font-black uppercase tracking-[0.2em] text-gray-400 dark:text-gray-500 text-right">Action</th>
 							</tr>
 						</thead>
 						<tbody className="divide-y divide-gray-50 dark:divide-gray-800 bg-white dark:bg-gray-900">
@@ -301,10 +301,10 @@ const Students: React.FC = () => {
 									onClick={() => navigate(`/org/students/${student.id}`)}
 									className="group hover:bg-primary-50/30 dark:hover:bg-primary-900/5 transition-colors cursor-pointer"
 								>
-									<td className="whitespace-nowrap px-10 py-6">
-										<div className="flex items-center gap-6">
+									<td className="whitespace-nowrap px-4 py-3">
+										<div className="flex items-center gap-3">
 											<div className="relative">
-												<div className="h-12 w-12 rounded-2xl bg-gray-100 dark:bg-gray-800 flex items-center justify-center text-gray-500 dark:text-gray-400 font-black text-sm group-hover:bg-primary-900 dark:group-hover:bg-primary-400 group-hover:text-white dark:group-hover:text-black transition-all duration-300 shadow-sm">
+												<div className="h-12 w-12 rounded-lg bg-gray-100 dark:bg-gray-800 flex items-center justify-center text-gray-500 dark:text-gray-400 font-black text-sm group-hover:bg-primary-900 dark:group-hover:bg-primary-400 group-hover:text-white dark:group-hover:text-black transition-all duration-300 shadow-sm">
 													{student.name.split(" ").map((n) => n[0]).slice(0, 2).join("")}
 												</div>
 												{orgStatus !== "N/A" && hasActiveViolations && (
@@ -324,31 +324,31 @@ const Students: React.FC = () => {
 											</div>
 										</div>
 									</td>
-									<td className="whitespace-nowrap px-10 py-6">
-										<span className="inline-flex items-center px-3 py-1.5 rounded-xl bg-gray-50 dark:bg-gray-800 text-[10px] font-bold text-gray-600 dark:text-gray-400 border border-gray-100 dark:border-gray-700">
+									<td className="whitespace-nowrap px-4 py-3">
+										<span className="inline-flex items-center px-3 py-1.5 rounded-lg bg-gray-50 dark:bg-gray-800 text-[10px] font-bold text-gray-600 dark:text-gray-400 border border-gray-100 dark:border-gray-700">
 											{student.course || "N/A"}
 										</span>
 									</td>
-									<td className="whitespace-nowrap px-10 py-6">
-										<span className="inline-flex items-center px-3 py-1.5 rounded-xl bg-gray-50 dark:bg-gray-800 text-[10px] font-bold text-gray-600 dark:text-gray-400 border border-gray-100 dark:border-gray-700 font-mono">
+									<td className="whitespace-nowrap px-4 py-3">
+										<span className="inline-flex items-center px-3 py-1.5 rounded-lg bg-gray-50 dark:bg-gray-800 text-[10px] font-bold text-gray-600 dark:text-gray-400 border border-gray-100 dark:border-gray-700 font-mono">
 											{student.studentId}
 										</span>
 									</td>
-									<td className="whitespace-nowrap px-10 py-6">
-										<span className={`inline-flex rounded-2xl px-4 py-1.5 text-[10px] font-black uppercase tracking-widest ring-1 ring-inset ${
+									<td className="whitespace-nowrap px-4 py-3">
+										<span className={`inline-flex rounded-lg px-4 py-1.5 text-[10px] font-black uppercase tracking-widest ring-1 ring-inset ${
 											complianceClass[stage] || "bg-gray-50 text-gray-700 dark:text-gray-300 ring-gray-600/20"
 										}`}>
 											{stage}
 										</span>
 									</td>
-									<td className="whitespace-nowrap px-10 py-6">
+									<td className="whitespace-nowrap px-4 py-3">
 										<button
 											type="button"
 											onClick={(e) => {
 												e.stopPropagation();
 												setBreakdownStudent(student);
 											}}
-											className="group/prog flex items-center gap-3 p-1.5 -m-1.5 rounded-xl hover:bg-gray-100 dark:hover:bg-gray-800 transition cursor-pointer text-left"
+											className="group/prog flex items-center gap-3 p-1.5 -m-1.5 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-800 transition cursor-pointer text-left"
 											title="Click to view detailed itemized breakdown"
 										>
 											<div className="w-20 bg-gray-100 dark:bg-gray-800 h-2 rounded-full overflow-hidden shrink-0">
@@ -371,8 +371,8 @@ const Students: React.FC = () => {
 											</div>
 										</button>
 									</td>
-									<td className="whitespace-nowrap px-10 py-6 text-right">
-										<div className="inline-flex items-center gap-2 px-5 py-2.5 rounded-2xl bg-white dark:bg-gray-800 border border-gray-100 dark:border-gray-800 text-[10px] font-black uppercase tracking-widest text-gray-600 dark:text-gray-400 hover:border-primary-900 dark:hover:border-primary-400 hover:text-primary-900 dark:hover:text-primary-400 transition-all">
+									<td className="whitespace-nowrap px-4 py-3 text-right">
+										<div className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-white dark:bg-gray-800 border border-gray-100 dark:border-gray-800 text-[10px] font-black uppercase tracking-widest text-gray-600 dark:text-gray-400 hover:border-primary-900 dark:hover:border-primary-400 hover:text-primary-900 dark:hover:text-primary-400 transition-all">
 											<Edit className="h-4 w-4" />
 											Review Docs
 										</div>

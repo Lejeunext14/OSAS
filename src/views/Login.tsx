@@ -67,7 +67,7 @@ const Login: React.FC = () => {
 						const nextMode = modes[(modes.indexOf(theme) + 1) % modes.length];
 						setTheme(nextMode);
 					}}
-					className="p-3 rounded-2xl bg-white/80 dark:bg-gray-800/80 backdrop-blur-md border border-gray-100 dark:border-gray-700 shadow-xl shadow-primary-900/5 text-primary-900 dark:text-primary-400 hover:scale-110 active:scale-95 transition-all duration-300"
+					className="p-3 rounded-lg bg-white/80 dark:bg-gray-800/80 backdrop-blur-md border border-gray-100 dark:border-gray-700 shadow-xl shadow-primary-900/5 text-primary-900 dark:text-primary-400 hover:scale-110 active:scale-95 transition-all duration-300"
 					title={`Switch Theme (Current: ${theme.charAt(0).toUpperCase() + theme.slice(1)})`}
 				>
 					<span
@@ -85,7 +85,7 @@ const Login: React.FC = () => {
 			<div className="w-full max-w-md relative z-10">
 				{/* Logo + Branding */}
 				<div className="text-center mb-8">
-					<div className="w-20 h-20 mx-auto mb-5 rounded-2xl bg-white dark:bg-gray-900 p-3.5 shadow-lg shadow-primary-900/10 border border-gray-100 dark:border-gray-800 flex items-center justify-center">
+					<div className="w-20 h-20 mx-auto mb-5 rounded-lg bg-white dark:bg-gray-900 p-3.5 shadow-lg shadow-primary-900/10 border border-gray-100 dark:border-gray-800 flex items-center justify-center">
 						<img
 							src="/logo.png"
 							alt="OSAS"
@@ -101,7 +101,7 @@ const Login: React.FC = () => {
 				</div>
 
 				{/* Login Card */}
-				<div className="bg-white/80 dark:bg-gray-900/80 backdrop-blur-xl rounded-3xl shadow-2xl shadow-primary-900/10 border border-white/50 dark:border-gray-800/50 p-8">
+				<div className="bg-white/80 dark:bg-gray-900/80 backdrop-blur-xl rounded-xl shadow-2xl shadow-primary-900/10 border border-white/50 dark:border-gray-800/50 p-8">
 					<div className="mb-6">
 						<h2 className="text-xl font-bold text-gray-900 dark:text-gray-100">
 							Welcome Back
@@ -126,7 +126,7 @@ const Login: React.FC = () => {
 								value={studentId}
 								onChange={(e) => setStudentId(e.target.value)}
 								placeholder="e.g. 903XXXXXX, ORG-..., ADM..."
-								className="w-full px-4 py-3 rounded-xl border border-gray-200 dark:border-gray-700 bg-gray-50/50 dark:bg-gray-800/50 text-sm text-gray-900 dark:text-gray-100 placeholder-gray-400 dark:placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-primary-500/30 dark:focus:ring-primary-400/20 focus:border-primary-500 dark:focus:border-primary-400 transition-all duration-200"
+								className="w-full px-4 py-3 rounded-lg border border-gray-200 dark:border-gray-700 bg-gray-50/50 dark:bg-gray-800/50 text-sm text-gray-900 dark:text-gray-100 placeholder-gray-400 dark:placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-primary-500/30 dark:focus:ring-primary-400/20 focus:border-primary-500 dark:focus:border-primary-400 transition-all duration-200"
 								required
 							/>
 						</div>
@@ -146,7 +146,7 @@ const Login: React.FC = () => {
 									value={password}
 									onChange={(e) => setPassword(e.target.value)}
 									placeholder="Enter your password"
-									className="w-full px-4 py-3 rounded-xl border border-gray-200 dark:border-gray-700 bg-gray-50/50 dark:bg-gray-800/50 text-sm text-gray-900 dark:text-gray-100 placeholder-gray-400 dark:placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-primary-500/30 dark:focus:ring-primary-400/20 focus:border-primary-500 dark:focus:border-primary-400 transition-all duration-200 pr-12"
+									className="w-full px-4 py-3 rounded-lg border border-gray-200 dark:border-gray-700 bg-gray-50/50 dark:bg-gray-800/50 text-sm text-gray-900 dark:text-gray-100 placeholder-gray-400 dark:placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-primary-500/30 dark:focus:ring-primary-400/20 focus:border-primary-500 dark:focus:border-primary-400 transition-all duration-200 pr-12"
 									required
 								/>
 								<button
@@ -163,7 +163,7 @@ const Login: React.FC = () => {
 						{/* Error alert */}
 						{error && (
 							<div
-								className={`p-4 text-xs font-medium rounded-xl border backdrop-blur-sm ${
+								className={`p-4 text-xs font-medium rounded-lg border backdrop-blur-sm ${
 									error.toLowerCase().includes("physical") || error.toLowerCase().includes("pending")
 										? "text-amber-800 dark:text-amber-300 bg-amber-50/90 dark:bg-amber-950/30 border-amber-300 dark:border-amber-800/50"
 										: "text-red-800 dark:text-red-400 bg-red-50/80 dark:bg-red-900/20 border-red-200/80 dark:border-red-900/30"
@@ -202,7 +202,7 @@ const Login: React.FC = () => {
 						<button
 							type="submit"
 							disabled={isLoading}
-							className="w-full py-3.5 rounded-xl bg-linear-to-r from-primary-800 to-primary-900 hover:from-primary-900 hover:to-primary-950 dark:from-primary-700 dark:to-primary-800 dark:hover:from-primary-600 dark:hover:to-primary-700 text-white text-sm font-bold tracking-wide transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed shadow-lg shadow-primary-900/25 dark:shadow-black/20 active:scale-[0.98]"
+							className="w-full py-3.5 rounded-lg bg-linear-to-r from-primary-800 to-primary-900 hover:from-primary-900 hover:to-primary-950 dark:from-primary-700 dark:to-primary-800 dark:hover:from-primary-600 dark:hover:to-primary-700 text-white text-sm font-bold tracking-wide transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed shadow-lg shadow-primary-900/25 dark:shadow-black/20 active:scale-[0.98]"
 						>
 							{isLoading ? (
 								<span className="flex items-center justify-center gap-2">

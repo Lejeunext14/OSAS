@@ -60,8 +60,8 @@ const AddOrganizationWizard: React.FC<AddOrganizationWizardProps> = ({ show, onC
 		}
 	};
 
-	const inputClass = "[&>div>input]:rounded-2xl [&>div>input]:border-gray-100 [&>div>input]:bg-gray-50/50 [&>div>input]:p-4 [&>div>input]:text-sm [&>div>input]:font-bold dark:[&>div>input]:bg-gray-800/50 dark:[&>div>input]:border-gray-700 dark:[&>div>input]:text-gray-100 dark:[&>div>input]:placeholder-gray-500";
-	const selectClass = "[&>div>select]:rounded-2xl [&>div>select]:border-gray-100 [&>div>select]:bg-gray-50/50 [&>div>select]:p-4 [&>div>select]:text-sm [&>div>select]:font-bold dark:[&>div>select]:bg-gray-800/50 dark:[&>div>select]:border-gray-700 dark:[&>div>select]:text-gray-100";
+	const inputClass = "[&>div>input]:rounded-lg [&>div>input]:border-gray-100 [&>div>input]:bg-gray-50/50 [&>div>input]:p-4 [&>div>input]:text-sm [&>div>input]:font-bold dark:[&>div>input]:bg-gray-800/50 dark:[&>div>input]:border-gray-700 dark:[&>div>input]:text-gray-100 dark:[&>div>input]:placeholder-gray-500";
+	const selectClass = "[&>div>select]:rounded-lg [&>div>select]:border-gray-100 [&>div>select]:bg-gray-50/50 [&>div>select]:p-4 [&>div>select]:text-sm [&>div>select]:font-bold dark:[&>div>select]:bg-gray-800/50 dark:[&>div>select]:border-gray-700 dark:[&>div>select]:text-gray-100";
 	const labelClass = "text-[10px] font-black uppercase tracking-widest text-gray-400 dark:text-gray-500 ml-1";
 
 	return (
@@ -80,7 +80,7 @@ const AddOrganizationWizard: React.FC<AddOrganizationWizardProps> = ({ show, onC
 				</div>
 
 				{error ? (
-					<div className="flex items-center gap-3 text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-900/20 rounded-2xl px-5 py-4">
+					<div className="flex items-center gap-3 text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-900/20 rounded-lg px-5 py-4">
 						<AlertTriangle size={18} />
 						<p className="text-xs font-bold">{error}</p>
 					</div>
@@ -170,20 +170,20 @@ const AddOrganizationWizard: React.FC<AddOrganizationWizardProps> = ({ show, onC
 						<Button 
 							color="gray" 
 							onClick={handleClose} 
-							className="rounded-2xl border-none bg-gray-500 dark:bg-gray-800 uppercase text-[10px] font-black tracking-widest px-6"
+							className="rounded-lg border-none bg-gray-500 dark:bg-gray-800 uppercase text-[10px] font-black tracking-widest px-6"
 						>
 							Cancel
 						</Button>
 						{step === 1 ? (
 							<Button 
-								className="bg-primary-900 hover:bg-black rounded-2xl uppercase text-[10px] font-black tracking-widest px-8 shadow-lg shadow-primary-900/20"
+								className="bg-primary-900 hover:bg-black rounded-lg uppercase text-[10px] font-black tracking-widest px-8 shadow-lg shadow-primary-900/20"
 								onClick={nextStep}
 							>
 								Next Step &rarr;
 							</Button>
 						) : (
 							<Button 
-								className="bg-primary-900 hover:bg-black rounded-2xl uppercase text-[10px] font-black tracking-widest px-8 shadow-lg shadow-primary-900/20"
+								className="bg-primary-900 hover:bg-black rounded-lg uppercase text-[10px] font-black tracking-widest px-8 shadow-lg shadow-primary-900/20"
 								onClick={handleComplete}
 								disabled={saving}
 							>

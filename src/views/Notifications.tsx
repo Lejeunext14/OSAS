@@ -54,7 +54,7 @@ const Notifications = () => {
           type="button"
           onClick={() => void markAllRead()}
           disabled={unreadCount === 0}
-          className="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-2xl bg-primary-900 text-white text-[10px] font-black uppercase tracking-widest hover:bg-primary-800 disabled:bg-gray-200 dark:disabled:bg-gray-800 disabled:text-gray-400 transition-colors"
+          className="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-lg bg-primary-900 text-white text-[10px] font-black uppercase tracking-widest hover:bg-primary-800 disabled:bg-gray-200 dark:disabled:bg-gray-800 disabled:text-gray-400 transition-colors"
         >
           <CheckCheck size={14} />
           Mark all read
@@ -67,7 +67,7 @@ const Notifications = () => {
             key={tab}
             type="button"
             onClick={() => setFilter(tab)}
-            className={`px-4 py-2 rounded-xl text-[10px] font-black uppercase tracking-widest transition-colors ${
+            className={`px-4 py-2 rounded-lg text-[10px] font-black uppercase tracking-widest transition-colors ${
               filter === tab
                 ? "bg-primary-900 text-white"
                 : "bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 text-gray-500 hover:text-primary-900"
@@ -78,7 +78,7 @@ const Notifications = () => {
         ))}
       </div>
 
-      <div className="bg-white dark:bg-gray-900 rounded-[2rem] border border-gray-100 dark:border-gray-800 overflow-hidden">
+      <div className="bg-white dark:bg-gray-900 rounded-xl border border-gray-100 dark:border-gray-800 overflow-hidden">
         {loading && notifications.length === 0 ? (
           <div className="p-12 text-center text-xs font-bold text-gray-400 uppercase tracking-widest">Loading…</div>
         ) : error ? (
@@ -109,7 +109,7 @@ const Notifications = () => {
                   onClick={() => openNotification(n.id, n.link)}
                   className="flex gap-4 flex-1 min-w-0 text-left"
                 >
-                  <div className={`mt-0.5 p-2.5 rounded-xl shrink-0 h-fit ${meta.color}`}>
+                  <div className={`mt-0.5 p-2.5 rounded-lg shrink-0 h-fit ${meta.color}`}>
                     <Icon size={18} />
                   </div>
                   <div className="min-w-0 flex-1 space-y-1">
@@ -129,7 +129,7 @@ const Notifications = () => {
                 <button
                   type="button"
                   onClick={() => void remove(n.id)}
-                  className="self-start p-2 rounded-xl text-gray-300 hover:text-red-500 hover:bg-red-50 dark:hover:bg-red-900/20 transition-colors"
+                  className="self-start p-2 rounded-lg text-gray-300 hover:text-red-500 hover:bg-red-50 dark:hover:bg-red-900/20 transition-colors"
                   aria-label="Delete notification"
                 >
                   <Trash2 size={16} />

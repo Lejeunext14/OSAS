@@ -1,6 +1,6 @@
 import React, { useMemo, useState, useEffect } from "react";
 import TablePagination, { usePagination } from "../../components/shared/TablePagination";
-import { Search, Filter, Users, AlertTriangle, Trash2, ShieldCheck, GraduationCap, IdCard, ArrowRightLeft } from "lucide-react";
+import { Search, Filter, Users, AlertTriangle, Trash2, ShieldCheck, GraduationCap, IdCard, ArrowRightLeft, MoreHorizontal } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { api, type StudentListItem } from "../../services/api";
 import ManualEnrollmentWizard from "../../components/admin/ManualEnrollmentWizard";
@@ -103,6 +103,14 @@ const StudentManagement: React.FC = () => {
 	const [deleteConfirmText, setDeleteConfirmText] = useState("");
 	const [isDeleting, setIsDeleting] = useState(false);
 	const [isVerifying, setIsVerifying] = useState(false);
+	const [openActionMenuId, setOpenActionMenuId] = useState<string | null>(null);
+
+	useEffect(() => {
+		if (!openActionMenuId) return;
+		const closeMenu = () => setOpenActionMenuId(null);
+		document.addEventListener("click", closeMenu);
+		return () => document.removeEventListener("click", closeMenu);
+	}, [openActionMenuId]);
 	const [liveStudents, setLiveStudents] = useState<StudentListItem[] | null>(null);
 	const [organizations, setOrganizations] = useState<Array<{ id: string; orgCode: string; orgName: string }>>([]);
 	const [termsList, setTermsList] = useState<Array<{ id: string; academicYear: string; term: string; isActive: boolean }>>([]);
@@ -418,7 +426,7 @@ const StudentManagement: React.FC = () => {
 									setSelectedTermId(newTerm);
 									fetchStudents(newTerm);
 								}}
-								className="h-12 rounded-2xl border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800 text-xs font-black uppercase tracking-widest text-gray-700 dark:text-gray-200 px-5 focus:ring-2 focus:ring-primary-900/10 cursor-pointer"
+								className="h-12 rounded-lg border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800 text-xs font-black uppercase tracking-widest text-gray-700 dark:text-gray-200 px-5 focus:ring-2 focus:ring-primary-900/10 cursor-pointer"
 							>
 								{termsList.map((t) => (
 									<option key={t.id} value={t.id}>
@@ -431,7 +439,7 @@ const StudentManagement: React.FC = () => {
 							type="button"
 							onClick={handleOpenCarryOverModal}
 							disabled={carryingOver || !selectedTermId}
-							className="h-12 px-5 rounded-2xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 text-[10px] font-black uppercase tracking-widest text-gray-600 dark:text-gray-300 hover:border-primary-300 dark:hover:border-primary-700 transition disabled:opacity-50 inline-flex items-center gap-2"
+							className="h-12 px-5 rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 text-[10px] font-black uppercase tracking-widest text-gray-600 dark:text-gray-300 hover:border-primary-300 dark:hover:border-primary-700 transition disabled:opacity-50 inline-flex items-center gap-2"
 						>
 							<ArrowRightLeft className="h-4 w-4" />
 							{carryingOver ? "Carrying Over..." : "Carry Over Last Semester"}
@@ -457,7 +465,7 @@ const StudentManagement: React.FC = () => {
 								</div>
 								<input
 									type="text"
-									className="block w-full pl-14 pr-6 py-4 bg-gray-50 dark:bg-gray-800 border-none rounded-2xl text-base font-medium text-gray-900 dark:text-gray-100 placeholder-gray-400 dark:placeholder-gray-500 focus:ring-2 focus:ring-primary-900/10 dark:focus:ring-primary-400/10 transition-all"
+									className="block w-full pl-14 pr-6 py-4 bg-gray-50 dark:bg-gray-800 border-none rounded-lg text-base font-medium text-gray-900 dark:text-gray-100 placeholder-gray-400 dark:placeholder-gray-500 focus:ring-2 focus:ring-primary-900/10 dark:focus:ring-primary-400/10 transition-all"
 									placeholder="Search by name or student number..."
 									value={searchTerm}
 									onChange={(e) => setSearchTerm(e.target.value)}
@@ -474,7 +482,7 @@ const StudentManagement: React.FC = () => {
 							<select
 								value={selectedStatus}
 								onChange={(e) => setSelectedStatus(e.target.value)}
-								className="h-12 rounded-2xl border border-gray-100 dark:border-gray-700 bg-white dark:bg-gray-800 px-4 text-[10px] font-black uppercase tracking-widest text-gray-700 dark:text-gray-300 focus:ring-2 focus:ring-primary-900/10 focus:border-primary-900 dark:focus:border-primary-400 transition-all"
+								className="h-12 rounded-lg border border-gray-100 dark:border-gray-700 bg-white dark:bg-gray-800 px-4 text-[10px] font-black uppercase tracking-widest text-gray-700 dark:text-gray-300 focus:ring-2 focus:ring-primary-900/10 focus:border-primary-900 dark:focus:border-primary-400 transition-all"
 							>
 								<option value="All" className="dark:bg-gray-900">All Statuses</option>
 								{STATUS_FILTERS.map((status) => (
@@ -494,7 +502,7 @@ const StudentManagement: React.FC = () => {
 								name="year"
 								value={filters.year}
 								onChange={handleFilterChange}
-								className="w-full h-14 rounded-2xl border-none bg-gray-50 dark:bg-gray-800 text-sm font-bold text-gray-700 dark:text-gray-200 px-6 focus:ring-2 focus:ring-primary-900/10 transition-all appearance-none cursor-pointer"
+								className="w-full h-14 rounded-lg border-none bg-gray-50 dark:bg-gray-800 text-sm font-bold text-gray-700 dark:text-gray-200 px-6 focus:ring-2 focus:ring-primary-900/10 transition-all appearance-none cursor-pointer"
 							>
 								<option>All Years</option>
 								<option>1st Year</option>
@@ -512,7 +520,7 @@ const StudentManagement: React.FC = () => {
 								name="section"
 								value={filters.section}
 								onChange={handleFilterChange}
-								className="w-full h-14 rounded-2xl border-none bg-gray-50 dark:bg-gray-800 text-sm font-bold text-gray-700 dark:text-gray-200 px-6 focus:ring-2 focus:ring-primary-900/10 transition-all appearance-none cursor-pointer"
+								className="w-full h-14 rounded-lg border-none bg-gray-50 dark:bg-gray-800 text-sm font-bold text-gray-700 dark:text-gray-200 px-6 focus:ring-2 focus:ring-primary-900/10 transition-all appearance-none cursor-pointer"
 							>
 								<option>All Sections</option>
 								<option>A</option>
@@ -530,7 +538,7 @@ const StudentManagement: React.FC = () => {
 								name="department"
 								value={filters.department}
 								onChange={handleFilterChange}
-								className="w-full h-14 rounded-2xl border-none bg-gray-50 dark:bg-gray-800 text-sm font-bold text-gray-700 dark:text-gray-200 px-6 focus:ring-2 focus:ring-primary-900/10 transition-all appearance-none cursor-pointer"
+								className="w-full h-14 rounded-lg border-none bg-gray-50 dark:bg-gray-800 text-sm font-bold text-gray-700 dark:text-gray-200 px-6 focus:ring-2 focus:ring-primary-900/10 transition-all appearance-none cursor-pointer"
 							>
 								<option>All Departments</option>
 								<option>College of Computer Studies</option>
@@ -548,7 +556,7 @@ const StudentManagement: React.FC = () => {
 								name="goodMoralStatus"
 								value={filters.goodMoralStatus}
 								onChange={handleFilterChange}
-								className="w-full h-14 rounded-2xl border-none bg-gray-50 dark:bg-gray-800 text-sm font-bold text-gray-700 dark:text-gray-200 px-6 focus:ring-2 focus:ring-primary-900/10 transition-all appearance-none cursor-pointer"
+								className="w-full h-14 rounded-lg border-none bg-gray-50 dark:bg-gray-800 text-sm font-bold text-gray-700 dark:text-gray-200 px-6 focus:ring-2 focus:ring-primary-900/10 transition-all appearance-none cursor-pointer"
 							>
 								<option value="All">All Good Moral</option>
 								<option value="ELIGIBLE">Eligible</option>
@@ -566,7 +574,7 @@ const StudentManagement: React.FC = () => {
 								name="disciplinaryStanding"
 								value={filters.disciplinaryStanding}
 								onChange={handleFilterChange}
-								className="w-full h-14 rounded-2xl border-none bg-gray-50 dark:bg-gray-800 text-sm font-bold text-gray-700 dark:text-gray-200 px-6 focus:ring-2 focus:ring-primary-900/10 transition-all appearance-none cursor-pointer"
+								className="w-full h-14 rounded-lg border-none bg-gray-50 dark:bg-gray-800 text-sm font-bold text-gray-700 dark:text-gray-200 px-6 focus:ring-2 focus:ring-primary-900/10 transition-all appearance-none cursor-pointer"
 							>
 								<option value="All">All Standings</option>
 								<option value="Clean Record">Clean Record</option>
@@ -583,7 +591,7 @@ const StudentManagement: React.FC = () => {
 								name="orgAffiliation"
 								value={filters.orgAffiliation}
 								onChange={handleFilterChange}
-								className="w-full h-14 rounded-2xl border-none bg-gray-50 dark:bg-gray-800 text-sm font-bold text-gray-700 dark:text-gray-200 px-6 focus:ring-2 focus:ring-primary-900/10 transition-all appearance-none cursor-pointer"
+								className="w-full h-14 rounded-lg border-none bg-gray-50 dark:bg-gray-800 text-sm font-bold text-gray-700 dark:text-gray-200 px-6 focus:ring-2 focus:ring-primary-900/10 transition-all appearance-none cursor-pointer"
 							>
 								<option value="All">All Organizations</option>
 								<option value="None">No Affiliation (None)</option>
@@ -603,7 +611,7 @@ const StudentManagement: React.FC = () => {
 								name="enrollmentType"
 								value={filters.enrollmentType}
 								onChange={handleFilterChange}
-								className="w-full h-14 rounded-2xl border-none bg-gray-50 dark:bg-gray-800 text-sm font-bold text-gray-700 dark:text-gray-200 px-6 focus:ring-2 focus:ring-primary-900/10 transition-all appearance-none cursor-pointer"
+								className="w-full h-14 rounded-lg border-none bg-gray-50 dark:bg-gray-800 text-sm font-bold text-gray-700 dark:text-gray-200 px-6 focus:ring-2 focus:ring-primary-900/10 transition-all appearance-none cursor-pointer"
 							>
 								<option value="All">All Types</option>
 								<option value="REGULAR">Regular</option>
@@ -623,7 +631,7 @@ const StudentManagement: React.FC = () => {
 								name="enrollmentStatus"
 								value={filters.enrollmentStatus}
 								onChange={handleFilterChange}
-								className="w-full h-14 rounded-2xl border-none bg-gray-50 dark:bg-gray-800 text-sm font-bold text-gray-700 dark:text-gray-200 px-6 focus:ring-2 focus:ring-primary-900/10 transition-all appearance-none cursor-pointer"
+								className="w-full h-14 rounded-lg border-none bg-gray-50 dark:bg-gray-800 text-sm font-bold text-gray-700 dark:text-gray-200 px-6 focus:ring-2 focus:ring-primary-900/10 transition-all appearance-none cursor-pointer"
 							>
 								<option value="All">All Statuses</option>
 								<option value="Enrolled">Enrolled</option>
@@ -649,7 +657,7 @@ const StudentManagement: React.FC = () => {
 								type="button"
 								onClick={() => setSelectedStudentIds([])}
 								disabled={bulkGraduating}
-								className="px-5 py-2.5 rounded-2xl text-[10px] font-black uppercase tracking-widest text-gray-500 dark:text-gray-400 hover:bg-white dark:hover:bg-gray-800 transition disabled:opacity-50"
+								className="px-5 py-2.5 rounded-lg text-[10px] font-black uppercase tracking-widest text-gray-500 dark:text-gray-400 hover:bg-white dark:hover:bg-gray-800 transition disabled:opacity-50"
 							>
 								Clear
 							</button>
@@ -657,7 +665,7 @@ const StudentManagement: React.FC = () => {
 								type="button"
 								onClick={handleBulkValidateIds}
 								disabled={bulkValidatingIds || bulkGraduating || !selectedTermId}
-								className="inline-flex items-center gap-2 px-6 py-2.5 rounded-2xl bg-blue-600 hover:bg-blue-700 text-white text-[10px] font-black uppercase tracking-widest shadow-md transition disabled:opacity-50"
+								className="inline-flex items-center gap-2 px-6 py-2.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-[10px] font-black uppercase tracking-widest shadow-md transition disabled:opacity-50"
 							>
 								<IdCard className="h-4 w-4" />
 								{bulkValidatingIds ? "Validating..." : "Validate Semester IDs"}
@@ -666,7 +674,7 @@ const StudentManagement: React.FC = () => {
 								type="button"
 								onClick={handleBulkGraduate}
 								disabled={bulkGraduating || bulkValidatingIds}
-								className="inline-flex items-center gap-2 px-6 py-2.5 rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white text-[10px] font-black uppercase tracking-widest shadow-md transition disabled:opacity-50"
+								className="inline-flex items-center gap-2 px-6 py-2.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-[10px] font-black uppercase tracking-widest shadow-md transition disabled:opacity-50"
 							>
 								<GraduationCap className="h-4 w-4" />
 								{bulkGraduating ? "Updating..." : "Mark as Graduated"}
@@ -678,7 +686,7 @@ const StudentManagement: React.FC = () => {
 					<table className="min-w-full divide-y divide-gray-50 dark:divide-gray-800 text-left">
 						<thead>
 							<tr className="bg-gray-50/50 dark:bg-gray-800/50">
-								<th className="px-6 py-6">
+								<th className="px-4 py-3.5 w-10">
 									<input
 										type="checkbox"
 										checked={allVisibleSelected}
@@ -687,18 +695,18 @@ const StudentManagement: React.FC = () => {
 										className="w-4 h-4 rounded border-gray-300 dark:border-gray-600 text-primary-900 focus:ring-primary-900/30 dark:bg-gray-800 cursor-pointer"
 									/>
 								</th>
-								<th className="px-10 py-6 text-[10px] font-black uppercase tracking-[0.2em] text-gray-400 dark:text-gray-500">Identity</th>
-								<th className="px-10 py-6 text-[10px] font-black uppercase tracking-[0.2em] text-gray-400 dark:text-gray-500">Course</th>
-								<th className="px-10 py-6 text-[10px] font-black uppercase tracking-[0.2em] text-gray-400 dark:text-gray-500">Student ID</th>
-								<th className="px-10 py-6 text-[10px] font-black uppercase tracking-[0.2em] text-gray-400 dark:text-gray-500">Completion</th>
-								<th className="px-10 py-6 text-[10px] font-black uppercase tracking-[0.2em] text-gray-400 dark:text-gray-500">Status</th>
-								<th className="px-10 py-6 text-[10px] font-black uppercase tracking-[0.2em] text-gray-400 dark:text-gray-500 text-right">Action</th>
+								<th className="px-4 py-3.5 text-[10px] font-black uppercase tracking-[0.2em] text-gray-400 dark:text-gray-500">Identity</th>
+								<th className="px-4 py-3.5 text-[10px] font-black uppercase tracking-[0.2em] text-gray-400 dark:text-gray-500">Course</th>
+								<th className="px-4 py-3.5 text-[10px] font-black uppercase tracking-[0.2em] text-gray-400 dark:text-gray-500">Student ID</th>
+								<th className="px-4 py-3.5 text-[10px] font-black uppercase tracking-[0.2em] text-gray-400 dark:text-gray-500">Completion</th>
+								<th className="px-4 py-3.5 text-[10px] font-black uppercase tracking-[0.2em] text-gray-400 dark:text-gray-500">Status</th>
+								<th className="px-4 py-3.5 text-[10px] font-black uppercase tracking-[0.2em] text-gray-400 dark:text-gray-500 text-right w-20">Action</th>
 							</tr>
 						</thead>
 						<tbody className="divide-y divide-gray-50 dark:divide-gray-800 bg-white dark:bg-gray-900">
 							{loadError ? (
 								<tr>
-									<td colSpan={7} className="px-10 py-12">
+									<td colSpan={7} className="px-6 py-10">
 										<div className="flex items-center gap-3 justify-center text-red-600 dark:text-red-400">
 											<AlertTriangle size={20} />
 											<p className="text-sm font-bold">{loadError}</p>
@@ -707,29 +715,29 @@ const StudentManagement: React.FC = () => {
 								</tr>
 							) : loading ? (
 								<tr>
-									<td colSpan={7} className="px-10 py-12 text-center">
+									<td colSpan={7} className="px-6 py-10 text-center">
 										<p className="text-sm font-bold text-gray-400 dark:text-gray-500 uppercase tracking-widest">Loading Students...</p>
 									</td>
 								</tr>
 							) : students.length === 0 ? (
 								<tr>
-									<td colSpan={7} className="px-10 py-24 text-center">
+									<td colSpan={7} className="px-6 py-16 text-center">
 										<div className="flex flex-col items-center gap-4">
-											<div className="p-6 rounded-full bg-gray-50 dark:bg-gray-800 text-gray-300 dark:text-gray-600">
-												<Search size={40} />
+											<div className="p-5 rounded-full bg-gray-50 dark:bg-gray-800 text-gray-300 dark:text-gray-600">
+												<Search size={36} />
 											</div>
 											<p className="text-base font-black text-gray-900 dark:text-gray-100 uppercase tracking-tight">No results found</p>
 											<p className="text-sm font-bold text-gray-400 dark:text-gray-500 uppercase tracking-widest">There are no students to display</p>
 										</div>
 									</td>
 								</tr>
-							) : paginatedStudents.map((student) => (
+							) : paginatedStudents.map((student, idx) => (
 								<tr 
 									key={student.id} 
 									onClick={() => navigate(`/admin/students/${student.id}`)}
 									className="group hover:bg-primary-50/30 dark:hover:bg-primary-900/5 transition-colors cursor-pointer"
 								>
-									<td className="px-6 py-6" onClick={(e) => e.stopPropagation()}>
+									<td className="px-4 py-3" onClick={(e) => e.stopPropagation()}>
 										<input
 											type="checkbox"
 											checked={selectedStudentIds.includes(student.id)}
@@ -738,41 +746,41 @@ const StudentManagement: React.FC = () => {
 											className="w-4 h-4 rounded border-gray-300 dark:border-gray-600 text-primary-900 focus:ring-primary-900/30 dark:bg-gray-800 cursor-pointer"
 										/>
 									</td>
-									<td className="whitespace-nowrap px-10 py-6">
-										<div className="flex items-center gap-6">
-											<div className="h-12 w-12 rounded-2xl bg-gray-100 dark:bg-gray-800 flex items-center justify-center text-gray-500 dark:text-gray-400 font-black text-sm group-hover:bg-primary-900 dark:group-hover:bg-primary-400 group-hover:text-white dark:group-hover:text-black transition-all duration-300 shadow-sm">
+									<td className="whitespace-nowrap px-4 py-3">
+										<div className="flex items-center gap-3">
+											<div className="h-9 w-9 shrink-0 rounded-lg bg-gray-100 dark:bg-gray-800 flex items-center justify-center text-gray-500 dark:text-gray-400 font-black text-xs group-hover:bg-primary-900 dark:group-hover:bg-primary-400 group-hover:text-white dark:group-hover:text-black transition-all duration-300 shadow-sm">
 												{student.profile.firstName?.[0]}{student.profile.lastName?.[0]}
 											</div>
-											<div className="space-y-1">
-												<p className="text-base font-black text-gray-900 dark:text-gray-100 uppercase tracking-tight">
+											<div className="space-y-0.5">
+												<p className="text-sm font-black text-gray-900 dark:text-gray-100 uppercase tracking-tight leading-tight">
 													{student.profile.firstName} {student.profile.lastName}
 												</p>
-												<div className="flex flex-wrap items-center gap-2 pt-0.5">
+												<div className="flex flex-wrap items-center gap-1.5">
 													{student.profile.enrollmentStatus === 'PENDING_ID_VALIDATION' ? (
 												<span
 													title={student.profile.enrollmentReason || undefined}
-													className="inline-flex items-center px-2 py-0.5 rounded-md text-[9px] font-black uppercase tracking-wider bg-blue-50 dark:bg-blue-900/30 text-blue-700 dark:text-blue-300 border border-blue-200 dark:border-blue-800"
+													className="inline-flex items-center px-1.5 py-0.5 rounded text-[9px] font-black uppercase tracking-wider bg-blue-50 dark:bg-blue-900/30 text-blue-700 dark:text-blue-300 border border-blue-200 dark:border-blue-800"
 												>
 													Pending ID Validation
 												</span>
 											) : student.profile.enrollmentStatus === 'NOT_ENROLLED' ? (
 														<span
 															title={student.profile.enrollmentReason || undefined}
-															className="inline-flex items-center px-2 py-0.5 rounded-md text-[9px] font-black uppercase tracking-wider bg-amber-50 dark:bg-amber-900/30 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-800"
+															className="inline-flex items-center px-1.5 py-0.5 rounded text-[9px] font-black uppercase tracking-wider bg-amber-50 dark:bg-amber-900/30 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-800"
 														>
 															Not Enrolled
 														</span>
 													) : student.profile.enrollmentStatus === 'NO_RECORD' ? (
-														<span className="inline-flex items-center px-2 py-0.5 rounded-md text-[9px] font-black uppercase tracking-wider bg-gray-100 dark:bg-gray-800 text-gray-500 dark:text-gray-400 border border-gray-200 dark:border-gray-700">
+														<span className="inline-flex items-center px-1.5 py-0.5 rounded text-[9px] font-black uppercase tracking-wider bg-gray-100 dark:bg-gray-800 text-gray-500 dark:text-gray-400 border border-gray-200 dark:border-gray-700">
 															No Enrollment Record
 														</span>
 													) : (
-														<span className="text-[10px] font-bold text-gray-400 dark:text-gray-500 uppercase tracking-widest">
+														<span className="text-[9px] font-bold text-gray-400 dark:text-gray-500 uppercase tracking-widest">
 															{student.profile.enrollmentType}
 														</span>
 													)}
 													{student.profile.goodMoralStatus && (
-														<span className={`inline-flex items-center px-2 py-0.5 rounded-md text-[9px] font-bold uppercase tracking-wider border ${
+														<span className={`inline-flex items-center px-1.5 py-0.5 rounded text-[9px] font-bold uppercase tracking-wider border ${
 															GOOD_MORAL_BADGES[student.profile.goodMoralStatus]?.badge || "bg-gray-50 text-gray-600 border-gray-200"
 														}`}>
 															{GOOD_MORAL_BADGES[student.profile.goodMoralStatus]?.label || student.profile.goodMoralStatus}
@@ -790,13 +798,13 @@ const StudentManagement: React.FC = () => {
 															<span
 																key={`${membership.orgCode}-${membership.status || "ACTIVE"}`}
 																title={`${membership.orgName}${membership.role ? ` · ${membership.role}` : ""}${membership.status && membership.status !== "ACTIVE" ? ` · ${membership.status}` : ""}`}
-																className="inline-flex items-center px-2 py-0.5 rounded-md text-[9px] font-black uppercase tracking-wider bg-blue-50 dark:bg-blue-900/30 text-blue-700 dark:text-blue-300 border border-blue-200 dark:border-blue-800"
+																className="inline-flex items-center px-1.5 py-0.5 rounded text-[9px] font-black uppercase tracking-wider bg-blue-50 dark:bg-blue-900/30 text-blue-700 dark:text-blue-300 border border-blue-200 dark:border-blue-800"
 															>
 																{membership.orgCode}
 															</span>
 														))
 													) : student.profile.orgAffiliation && student.profile.orgAffiliation !== "None" ? (
-														<span className="inline-flex items-center px-2 py-0.5 rounded-md text-[9px] font-black uppercase tracking-wider bg-blue-50 dark:bg-blue-900/30 text-blue-700 dark:text-blue-300 border border-blue-200 dark:border-blue-800">
+														<span className="inline-flex items-center px-1.5 py-0.5 rounded text-[9px] font-black uppercase tracking-wider bg-blue-50 dark:bg-blue-900/30 text-blue-700 dark:text-blue-300 border border-blue-200 dark:border-blue-800">
 															{student.profile.orgAffiliation}
 														</span>
 													) : null}
@@ -804,27 +812,27 @@ const StudentManagement: React.FC = () => {
 											</div>
 										</div>
 									</td>
-									<td className="whitespace-nowrap px-10 py-6">
-										<span className="inline-flex items-center px-3 py-1.5 rounded-xl bg-gray-50 dark:bg-gray-800 text-[10px] font-bold text-gray-600 dark:text-gray-400 border border-gray-100 dark:border-gray-700">
+									<td className="whitespace-nowrap px-4 py-3">
+										<span className="inline-flex items-center px-2.5 py-1 rounded-lg bg-gray-50 dark:bg-gray-800 text-[10px] font-bold text-gray-600 dark:text-gray-400 border border-gray-100 dark:border-gray-700">
 											{student.profile.course || "N/A"}
 										</span>
 									</td>
-									<td className="whitespace-nowrap px-10 py-6">
-										<span className="inline-flex items-center px-3 py-1.5 rounded-xl bg-gray-50 dark:bg-gray-800 text-[10px] font-bold text-gray-600 dark:text-gray-400 border border-gray-100 dark:border-gray-700">
+									<td className="whitespace-nowrap px-4 py-3">
+										<span className="inline-flex items-center px-2.5 py-1 rounded-lg bg-gray-50 dark:bg-gray-800 text-[10px] font-bold text-gray-600 dark:text-gray-400 border border-gray-100 dark:border-gray-700 font-mono">
 											{student.studentId}
 										</span>
 									</td>
-									<td className="whitespace-nowrap px-10 py-6">
+									<td className="whitespace-nowrap px-4 py-3">
 										<button
 											type="button"
 											onClick={(e) => {
 												e.stopPropagation();
 												setBreakdownStudent(student);
 											}}
-											className="group/prog flex items-center gap-3 p-1.5 -m-1.5 rounded-xl hover:bg-gray-100 dark:hover:bg-gray-800 transition cursor-pointer text-left"
+											className="group/prog flex items-center gap-2 p-1 -m-1 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-800 transition cursor-pointer text-left"
 											title="Click to view detailed itemized breakdown"
 										>
-											<div className="w-20 bg-gray-100 dark:bg-gray-800 h-2 rounded-full overflow-hidden shrink-0">
+											<div className="w-16 bg-gray-100 dark:bg-gray-800 h-1.5 rounded-full overflow-hidden shrink-0">
 												<div
 													className={`h-full rounded-full transition-all duration-700 ${student.progress === 100 ? 'bg-green-500' :
 															student.progress > 50 ? 'bg-amber-500' : 'bg-red-500'
@@ -832,7 +840,7 @@ const StudentManagement: React.FC = () => {
 													style={{ width: `${student.progress}%` }}
 												/>
 											</div>
-											<div className="flex flex-col">
+											<div className="flex flex-col leading-tight">
 												<span className={`text-[11px] font-black uppercase tracking-wider ${student.progress === 100 ? 'text-green-600 dark:text-green-400' :
 														student.progress > 50 ? 'text-amber-600 dark:text-amber-400' : 'text-red-600 dark:text-red-400'
 													}`}>
@@ -844,43 +852,79 @@ const StudentManagement: React.FC = () => {
 											</div>
 										</button>
 									</td>
-									<td className="whitespace-nowrap px-10 py-6">
+									<td className="whitespace-nowrap px-4 py-3">
 										<span
-											className={`inline-flex rounded-2xl px-4 py-1.5 text-[10px] font-black uppercase tracking-widest ring-1 ring-inset ${statusClass[student.profile.status || ""] || "bg-gray-50 text-gray-700 dark:text-gray-300 ring-gray-600/20 dark:ring-gray-400/20"
+											className={`inline-flex rounded-lg px-2.5 py-1 text-[10px] font-black uppercase tracking-widest ring-1 ring-inset ${statusClass[student.profile.status || ""] || "bg-gray-50 text-gray-700 dark:text-gray-300 ring-gray-600/20 dark:ring-gray-400/20"
 												}`}
 										>
 											{student.profile.status}
 										</span>
 									</td>
-									<td className="whitespace-nowrap px-10 py-6 text-right">
-										<div className="inline-flex items-center gap-3">
-											{student.profile.status === "Pending" && (
-												<button
-													type="button"
-													onClick={(e) => handleOpenVerifyModal(e, student)}
-													aria-label={`Verify ID for ${student.profile.firstName || ""} ${student.profile.lastName || ""}`}
-													className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-2xl bg-green-500 hover:bg-green-600 text-white text-[10px] font-black uppercase tracking-widest shadow-md transition-all cursor-pointer"
-													title="Physically verify Student ID and activate account"
-												>
-													<ShieldCheck className="h-4 w-4" />
-													Verify ID
-												</button>
-											)}
-											<div
-												className="inline-flex items-center gap-2 px-5 py-2.5 rounded-2xl bg-white dark:bg-gray-800 border border-gray-100 dark:border-gray-700 text-[10px] font-black uppercase tracking-widest text-gray-600 dark:text-gray-400 group-hover:border-primary-900 dark:group-hover:border-primary-400 group-hover:text-primary-900 dark:group-hover:text-primary-400 transition-all"
-											>
-												<Edit className="h-4 w-4" />
-												Manage
-											</div>
+									<td className="whitespace-nowrap px-4 py-3 text-right" onClick={(e) => e.stopPropagation()}>
+										<div className="relative inline-block text-left">
 											<button
 												type="button"
-												onClick={(e) => openDeleteModal(e, student)}
-												aria-label={`Delete ${student.profile.firstName || ""} ${student.profile.lastName || ""}`}
-												className="inline-flex items-center gap-2 px-4 py-2.5 rounded-2xl bg-red-50/50 dark:bg-red-900/20 border border-red-100 dark:border-red-800 text-[10px] font-black uppercase tracking-widest text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/40 hover:text-red-700 transition-all"
+												onClick={(e) => {
+													e.stopPropagation();
+													setOpenActionMenuId((prev) => (prev === student.id ? null : student.id));
+												}}
+												aria-label={`Actions for ${student.profile.firstName || ""} ${student.profile.lastName || ""}`.trim()}
+												aria-expanded={openActionMenuId === student.id}
+												aria-haspopup="menu"
+												className="inline-flex items-center justify-center h-8 w-8 rounded-lg bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 text-gray-500 dark:text-gray-400 hover:border-primary-900 dark:hover:border-primary-400 hover:text-primary-900 dark:hover:text-primary-400 transition-colors cursor-pointer"
 											>
-												<Trash2 className="h-4 w-4" />
-												Delete
+												<MoreHorizontal className="h-4 w-4" />
 											</button>
+
+											{openActionMenuId === student.id && (
+												<div
+													role="menu"
+													className={`absolute right-0 w-44 rounded-lg bg-white dark:bg-gray-800 border border-gray-100 dark:border-gray-700 shadow-xl py-1.5 z-30 ${
+														paginatedStudents.length > 2 && idx >= paginatedStudents.length - 2
+															? "bottom-full mb-1.5"
+															: "top-full mt-1.5"
+													}`}
+												>
+													{student.profile.status === "Pending" && (
+														<button
+															type="button"
+															role="menuitem"
+															onClick={(e) => {
+																setOpenActionMenuId(null);
+																handleOpenVerifyModal(e, student);
+															}}
+															className="w-full flex items-center gap-2.5 px-3.5 py-2 text-left text-xs font-bold text-green-700 dark:text-green-400 hover:bg-green-50 dark:hover:bg-green-900/20 transition-colors cursor-pointer"
+														>
+															<ShieldCheck className="h-4 w-4 shrink-0" />
+															<span>Verify ID</span>
+														</button>
+													)}
+													<button
+														type="button"
+														role="menuitem"
+														onClick={() => {
+															setOpenActionMenuId(null);
+															navigate(`/admin/students/${student.id}`);
+														}}
+														className="w-full flex items-center gap-2.5 px-3.5 py-2 text-left text-xs font-bold text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-gray-700/50 transition-colors cursor-pointer"
+													>
+														<Edit className="h-4 w-4 shrink-0" />
+														<span>Manage</span>
+													</button>
+													<button
+														type="button"
+														role="menuitem"
+														onClick={(e) => {
+															setOpenActionMenuId(null);
+															openDeleteModal(e, student);
+														}}
+														className="w-full flex items-center gap-2.5 px-3.5 py-2 text-left text-xs font-bold text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/20 transition-colors cursor-pointer"
+													>
+														<Trash2 className="h-4 w-4 shrink-0" />
+														<span>Delete</span>
+													</button>
+												</div>
+											)}
 										</div>
 									</td>
 								</tr>
@@ -954,7 +998,7 @@ const StudentManagement: React.FC = () => {
 					<div className="space-y-6 text-left">
 						{deleteStep === 1 ? (
 							<>
-								<div className="p-4 rounded-2xl bg-red-50 dark:bg-red-950/30 border border-red-100 dark:border-red-900/50">
+								<div className="p-4 rounded-lg bg-red-50 dark:bg-red-950/30 border border-red-100 dark:border-red-900/50">
 									<p className="text-sm font-semibold text-red-900 dark:text-red-200">
 										Are you sure you want to permanently delete this student?
 									</p>
@@ -992,7 +1036,7 @@ const StudentManagement: React.FC = () => {
 							</>
 						) : (
 							<>
-								<div className="p-4 rounded-2xl bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-900/50">
+								<div className="p-4 rounded-lg bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-900/50">
 									<p className="text-xs font-bold text-amber-900 dark:text-amber-200 uppercase tracking-wider mb-2">
 										Permanent Action Required
 									</p>
@@ -1014,7 +1058,7 @@ const StudentManagement: React.FC = () => {
 										onChange={(e) => setDeleteConfirmText(e.target.value)}
 										placeholder='Type "DELETE" here'
 										autoFocus
-										className="w-full px-4 py-3 rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 text-sm font-bold text-gray-900 dark:text-gray-100 placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-red-500 uppercase tracking-widest"
+										className="w-full px-4 py-3 rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 text-sm font-bold text-gray-900 dark:text-gray-100 placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-red-500 uppercase tracking-widest"
 									/>
 								</div>
 								<div className="flex justify-end gap-3 pt-4 border-t border-gray-100 dark:border-gray-800">

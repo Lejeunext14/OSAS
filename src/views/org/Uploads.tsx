@@ -126,12 +126,12 @@ const OrgUploads: React.FC = () => {
 							<p className="text-xs font-bold text-red-600 dark:text-red-400">{error}</p>
 						) : null}
 						<div className="relative group">
-							<div className="absolute -inset-0.5 bg-linear-to-r from-primary-600 to-primary-900 rounded-2xl blur opacity-20 group-hover:opacity-40 transition duration-300"></div>
+							<div className="absolute -inset-0.5 bg-linear-to-r from-primary-600 to-primary-900 rounded-lg blur opacity-20 group-hover:opacity-40 transition duration-300"></div>
 							<button
 								type="button"
 								disabled={uploading}
 								onClick={() => setShowAddModal(true)}
-								className="relative w-full sm:w-auto inline-flex items-center justify-center gap-3 rounded-2xl bg-primary-900 dark:bg-primary-800 px-8 py-4 text-xs font-black uppercase tracking-widest text-white transition hover:bg-black dark:hover:bg-primary-700 shadow-xl shadow-primary-900/20 disabled:opacity-60 disabled:cursor-not-allowed"
+								className="relative w-full sm:w-auto inline-flex items-center justify-center gap-3 rounded-lg bg-primary-900 dark:bg-primary-800 px-8 py-4 text-xs font-black uppercase tracking-widest text-white transition hover:bg-black dark:hover:bg-primary-700 shadow-xl shadow-primary-900/20 disabled:opacity-60 disabled:cursor-not-allowed"
 							>
 								<FileUp className="h-5 w-5" />
 								{uploading ? "Uploading..." : "Upload Document"}
@@ -145,7 +145,7 @@ const OrgUploads: React.FC = () => {
 			<Card className="border-none shadow-sm p-8 bg-white dark:bg-gray-900 text-left">
 				<div className="flex items-center justify-between cursor-pointer" onClick={() => setShowTemplatesSection(!showTemplatesSection)}>
 					<div className="flex items-center gap-4">
-						<div className="p-3.5 rounded-2xl bg-primary-50 dark:bg-primary-950/40 text-primary-900 dark:text-primary-400">
+						<div className="p-3.5 rounded-lg bg-primary-50 dark:bg-primary-950/40 text-primary-900 dark:text-primary-400">
 							<FolderDown size={24} />
 						</div>
 						<div>
@@ -164,7 +164,7 @@ const OrgUploads: React.FC = () => {
 					</div>
 					<button
 						type="button"
-						className="p-2 rounded-xl text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors"
+						className="p-2 rounded-lg text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors"
 						title={showTemplatesSection ? "Collapse templates" : "Expand templates"}
 					>
 						{showTemplatesSection ? <ChevronUp size={20} /> : <ChevronDown size={20} />}
@@ -187,11 +187,11 @@ const OrgUploads: React.FC = () => {
 								{templates.map((tpl) => (
 									<div
 										key={tpl.id}
-										className="p-5 rounded-2xl bg-gray-50/70 dark:bg-gray-800/50 border border-gray-100 dark:border-gray-800 hover:border-primary-300 dark:hover:border-primary-800 transition-all flex flex-col justify-between group"
+										className="p-5 rounded-lg bg-gray-50/70 dark:bg-gray-800/50 border border-gray-100 dark:border-gray-800 hover:border-primary-300 dark:hover:border-primary-800 transition-all flex flex-col justify-between group"
 									>
 										<div className="space-y-3">
 											<div className="flex items-start justify-between gap-3">
-												<div className="p-2.5 rounded-xl bg-white dark:bg-gray-700 shadow-xs shrink-0">
+												<div className="p-2.5 rounded-lg bg-white dark:bg-gray-700 shadow-xs shrink-0">
 													{getFileIcon(tpl.fileName)}
 												</div>
 												{tpl.category && (
@@ -218,7 +218,7 @@ const OrgUploads: React.FC = () => {
 											type="button"
 											disabled={downloadingId === tpl.id}
 											onClick={() => handleDownloadTemplate(tpl.id, tpl.fileName)}
-											className="mt-4 w-full py-2.5 px-4 rounded-xl bg-white dark:bg-gray-700 hover:bg-primary-900 hover:text-white dark:hover:bg-primary-600 text-gray-700 dark:text-gray-200 text-[10px] font-black uppercase tracking-widest shadow-xs transition-colors flex items-center justify-center gap-2 disabled:opacity-50"
+											className="mt-4 w-full py-2.5 px-4 rounded-lg bg-white dark:bg-gray-700 hover:bg-primary-900 hover:text-white dark:hover:bg-primary-600 text-gray-700 dark:text-gray-200 text-[10px] font-black uppercase tracking-widest shadow-xs transition-colors flex items-center justify-center gap-2 disabled:opacity-50"
 										>
 											{downloadingId === tpl.id ? (
 												<>
@@ -253,10 +253,10 @@ const OrgUploads: React.FC = () => {
 						return (
 							<Card key={doc.id} className="border-none shadow-sm group hover:shadow-md transition-all p-8 flex flex-col bg-white dark:bg-gray-900 text-left">
 								<div className="flex items-center justify-between mb-8">
-									<div className="p-3 rounded-xl bg-gray-50 dark:bg-gray-800 text-primary-900 dark:text-primary-400 group-hover:bg-primary-900 dark:group-hover:bg-primary-400 group-hover:text-white dark:group-hover:text-black transition-all duration-300 shadow-sm">
+									<div className="p-3 rounded-lg bg-gray-50 dark:bg-gray-800 text-primary-900 dark:text-primary-400 group-hover:bg-primary-900 dark:group-hover:bg-primary-400 group-hover:text-white dark:group-hover:text-black transition-all duration-300 shadow-sm">
 										<Send size={20} />
 									</div>
-									<span className={`inline-flex rounded-xl px-4 py-1.5 text-[9px] font-black uppercase tracking-widest ring-1 ring-inset ${
+									<span className={`inline-flex rounded-lg px-4 py-1.5 text-[9px] font-black uppercase tracking-widest ring-1 ring-inset ${
 										submission.status === "Submitted" 
 											? "bg-green-50 text-green-700 dark:text-green-500 ring-green-600/10 dark:ring-green-400/20" 
 											: submission.status === "Received"
@@ -284,13 +284,13 @@ const OrgUploads: React.FC = () => {
 								<div className="mt-8 flex gap-3">
 									<button 
 										onClick={() => setSelectedUpload(submission)}
-										className="flex-1 py-3 rounded-xl bg-gray-300 dark:bg-gray-800 text-[10px] font-black uppercase tracking-widest text-gray-400 dark:text-gray-500 hover:text-primary-900 dark:hover:text-primary-400 hover:bg-primary-50 dark:hover:bg-primary-900/10 transition-all border border-transparent hover:border-primary-100 dark:hover:border-primary-800"
+										className="flex-1 py-3 rounded-lg bg-gray-300 dark:bg-gray-800 text-[10px] font-black uppercase tracking-widest text-gray-400 dark:text-gray-500 hover:text-primary-900 dark:hover:text-primary-400 hover:bg-primary-50 dark:hover:bg-primary-900/10 transition-all border border-transparent hover:border-primary-100 dark:hover:border-primary-800"
 									>
 										View Log
 									</button>
 									<button 
 										onClick={() => handleDownload(doc.id)}
-										className="flex-1 py-3 rounded-xl bg-gray-300 dark:bg-gray-800 text-[10px] font-black uppercase tracking-widest text-gray-400 dark:text-gray-500 hover:text-primary-900 dark:hover:text-primary-400 hover:bg-primary-50 dark:hover:bg-primary-900/10 transition-all border border-transparent hover:border-primary-100 dark:hover:border-primary-800"
+										className="flex-1 py-3 rounded-lg bg-gray-300 dark:bg-gray-800 text-[10px] font-black uppercase tracking-widest text-gray-400 dark:text-gray-500 hover:text-primary-900 dark:hover:text-primary-400 hover:bg-primary-50 dark:hover:bg-primary-900/10 transition-all border border-transparent hover:border-primary-100 dark:hover:border-primary-800"
 									>
 										Download
 									</button>
@@ -299,7 +299,7 @@ const OrgUploads: React.FC = () => {
 						);
 					})}
 					{uploads.length === 0 && !error && (
-						<div className="col-span-full py-20 text-center border-2 border-dashed border-gray-100 dark:border-gray-800 rounded-[3rem]">
+						<div className="col-span-full py-20 text-center border-2 border-dashed border-gray-100 dark:border-gray-800 rounded-xl">
 							<Search size={48} className="mx-auto mb-4 text-gray-300" />
 							<p className="text-lg font-black text-gray-400 uppercase tracking-tight">No Uploads Detected</p>
 							<p className="text-sm font-bold text-gray-400 dark:text-gray-500 uppercase tracking-widest mt-1">Initiate an upload to start the pipeline</p>

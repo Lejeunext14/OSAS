@@ -74,11 +74,11 @@ const InitiateUploadModal: React.FC<InitiateUploadModalProps> = ({ show, onClose
                 formData.file 
                   ? 'border-primary-900/20 bg-primary-50/30 dark:bg-primary-900/10' 
                   : 'border-dashed border-2 border-gray-200 dark:border-gray-800 hover:border-primary-900/40 hover:bg-gray-50 dark:hover:bg-gray-800/50'
-              } rounded-[2rem] p-10 text-center`}
+              } rounded-xl p-10 text-center`}
             >
 {formData.file ? (
                 <div className="space-y-4 animate-in zoom-in-95 duration-300">
-                  <div className="mx-auto w-16 h-16 rounded-2xl bg-white dark:bg-gray-900 flex items-center justify-center text-primary-900 dark:text-primary-400 shadow-xl shadow-primary-900/10">
+                  <div className="mx-auto w-16 h-16 rounded-lg bg-white dark:bg-gray-900 flex items-center justify-center text-primary-900 dark:text-primary-400 shadow-xl shadow-primary-900/10">
                     <CheckCircle2 size={32} />
                   </div>
                   <div>
@@ -99,7 +99,7 @@ const InitiateUploadModal: React.FC<InitiateUploadModalProps> = ({ show, onClose
                 </div>
               ) : (
                 <div className="space-y-4">
-                  <div className="mx-auto w-16 h-16 rounded-2xl bg-gray-50 dark:bg-gray-800 flex items-center justify-center text-gray-400 group-hover:text-primary-900 dark:group-hover:text-primary-400 transition-colors">
+                  <div className="mx-auto w-16 h-16 rounded-lg bg-gray-50 dark:bg-gray-800 flex items-center justify-center text-gray-400 group-hover:text-primary-900 dark:group-hover:text-primary-400 transition-colors">
                     <Upload size={32} />
                   </div>
                   <div className="space-y-1">
@@ -120,7 +120,7 @@ const InitiateUploadModal: React.FC<InitiateUploadModalProps> = ({ show, onClose
               required
               value={formData.destination}
               onChange={(e) => setFormData({...formData, destination: e.target.value})}
-              className="[&>div>select]:rounded-2xl [&>div>select]:border-none [&>div>select]:bg-gray-50 [&>div>select]:p-4 [&>div>select]:text-sm [&>div>select]:font-bold dark:[&>div>select]:bg-gray-800 dark:[&>div>select]:text-gray-100"
+              className="[&>div>select]:rounded-lg [&>div>select]:border-none [&>div>select]:bg-gray-50 [&>div>select]:p-4 [&>div>select]:text-sm [&>div>select]:font-bold dark:[&>div>select]:bg-gray-800 dark:[&>div>select]:text-gray-100"
             >
               <option>SAS</option>
               <option>Admin</option>
@@ -132,13 +132,13 @@ const InitiateUploadModal: React.FC<InitiateUploadModalProps> = ({ show, onClose
           <Button
             color="gray"
             onClick={onClose}
-            className="flex-1 rounded-2xl border-none bg-gray-100 dark:bg-gray-800 uppercase text-[10px] font-black tracking-widest h-12"
+            className="flex-1 rounded-lg border-none bg-gray-100 dark:bg-gray-800 uppercase text-[10px] font-black tracking-widest h-12"
           >
             Cancel
           </Button>
           <Button
             type="submit"
-            className="flex-1 bg-primary-900 hover:bg-black rounded-2xl uppercase text-[10px] font-black tracking-widest h-12 shadow-lg shadow-primary-900/20 transition-all hover:scale-[1.02]"
+            className="flex-1 bg-primary-900 hover:bg-black rounded-lg uppercase text-[10px] font-black tracking-widest h-12 shadow-lg shadow-primary-900/20 transition-all hover:scale-[1.02]"
           >
             Upload Document
           </Button>

@@ -121,7 +121,7 @@ const AddOrgMemberModal: React.FC<AddOrgMemberModalProps> = ({ show, onClose, or
 						</div>
 						<input
 							type="text"
-							className="block w-full pl-10 pr-4 py-3 bg-gray-50 dark:bg-gray-800 border-none rounded-2xl text-sm font-medium text-gray-900 dark:text-gray-100 placeholder-gray-400 dark:placeholder-gray-500 focus:ring-2 focus:ring-primary-900/10 transition-all"
+							className="block w-full pl-10 pr-4 py-3 bg-gray-50 dark:bg-gray-800 border-none rounded-lg text-sm font-medium text-gray-900 dark:text-gray-100 placeholder-gray-400 dark:placeholder-gray-500 focus:ring-2 focus:ring-primary-900/10 transition-all"
 							placeholder="Search by name or ID..."
 							value={searchTerm}
 							onChange={(e) => setSearchTerm(e.target.value)}
@@ -131,7 +131,7 @@ const AddOrgMemberModal: React.FC<AddOrgMemberModalProps> = ({ show, onClose, or
 						<select
 							value={selectedCourse || "All Courses"}
 							onChange={handleCourseChange}
-							className="w-full py-3 px-3 rounded-2xl border-none bg-gray-50 dark:bg-gray-800 text-sm font-bold text-gray-900 dark:text-gray-100 cursor-pointer"
+							className="w-full py-3 px-3 rounded-lg border-none bg-gray-50 dark:bg-gray-800 text-sm font-bold text-gray-900 dark:text-gray-100 cursor-pointer"
 						>
 							{courseOptions.map((course) => (
 								<option key={course}>{course}</option>
@@ -143,7 +143,7 @@ const AddOrgMemberModal: React.FC<AddOrgMemberModalProps> = ({ show, onClose, or
 				{/* Student List */}
 				<div className="max-h-[400px] overflow-y-auto pr-2 space-y-3 custom-scrollbar">
 					{error && (
-						<div className="flex items-center gap-3 p-4 rounded-2xl bg-red-50 dark:bg-red-900/10 text-red-600 dark:text-red-400">
+						<div className="flex items-center gap-3 p-4 rounded-lg bg-red-50 dark:bg-red-900/10 text-red-600 dark:text-red-400">
 							<AlertTriangle size={18} />
 							<p className="text-xs font-bold">{error}</p>
 						</div>
@@ -163,10 +163,10 @@ const AddOrgMemberModal: React.FC<AddOrgMemberModalProps> = ({ show, onClose, or
 						students.map((student) => (
 							<div
 								key={student.id}
-								className="flex items-center justify-between p-4 rounded-2xl bg-gray-50 dark:bg-gray-800/50 border border-transparent hover:border-primary-900/20 transition-all group"
+								className="flex items-center justify-between p-4 rounded-lg bg-gray-50 dark:bg-gray-800/50 border border-transparent hover:border-primary-900/20 transition-all group"
 							>
 								<div className="flex items-center gap-4">
-									<div className="h-10 w-10 rounded-xl bg-white dark:bg-gray-800 flex items-center justify-center text-gray-500 font-black text-xs shadow-sm">
+									<div className="h-10 w-10 rounded-lg bg-white dark:bg-gray-800 flex items-center justify-center text-gray-500 font-black text-xs shadow-sm">
 										{student.name.split(" ").map((n) => n[0]).slice(0, 2).join("").toUpperCase()}
 									</div>
 									<div className="text-left">
@@ -181,7 +181,7 @@ const AddOrgMemberModal: React.FC<AddOrgMemberModalProps> = ({ show, onClose, or
 								<button
 									onClick={() => handleAdd(student)}
 									disabled={addingUserId === student.id}
-									className="p-2 rounded-xl bg-primary-900 text-white hover:bg-black transition-all shadow-lg shadow-primary-900/10 disabled:opacity-50 disabled:cursor-wait"
+									className="p-2 rounded-lg bg-primary-900 text-white hover:bg-black transition-all shadow-lg shadow-primary-900/10 disabled:opacity-50 disabled:cursor-wait"
 									aria-label={`Add ${student.name}`}
 								>
 									{addingUserId === student.id ? <Loader2 size={16} className="animate-spin" /> : <Plus size={16} />}
@@ -195,7 +195,7 @@ const AddOrgMemberModal: React.FC<AddOrgMemberModalProps> = ({ show, onClose, or
 					<Button
 						color="gray"
 						onClick={onClose}
-						className="w-full rounded-2xl border-none bg-gray-500 dark:bg-gray-800 uppercase text-[10px] font-black tracking-widest h-12"
+						className="w-full rounded-lg border-none bg-gray-500 dark:bg-gray-800 uppercase text-[10px] font-black tracking-widest h-12"
 					>
 						Close Selection
 					</Button>

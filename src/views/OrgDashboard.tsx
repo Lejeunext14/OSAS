@@ -123,7 +123,7 @@ const OrgDashboard: React.FC = () => {
 				</div>
 				<div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-8 text-left">
 					<div className="flex items-center gap-8">
-						<div className="h-24 w-24 rounded-3xl bg-primary-900 flex items-center justify-center text-white text-3xl font-black shadow-xl shadow-primary-900/20">
+						<div className="h-24 w-24 rounded-xl bg-primary-900 flex items-center justify-center text-white text-3xl font-black shadow-xl shadow-primary-900/20">
 							{profile?.orgName?.[0] || "O"}
 						</div>
 						<div className="space-y-2">
@@ -131,11 +131,11 @@ const OrgDashboard: React.FC = () => {
 								{profile?.orgName} Workspace
 							</h2>
 							<div className="flex flex-wrap gap-3">
-								<span className="px-3 py-1 rounded-xl bg-green-50 dark:bg-green-900/20 text-[10px] font-black uppercase tracking-widest text-green-700 dark:text-green-400 border border-green-600/10 flex items-center gap-1.5">
+								<span className="px-3 py-1 rounded-lg bg-green-50 dark:bg-green-900/20 text-[10px] font-black uppercase tracking-widest text-green-700 dark:text-green-400 border border-green-600/10 flex items-center gap-1.5">
 									<BadgeCheck size={12} />
                                     Recognized Student Organization
 								</span>
-								<span className="px-3 py-1 rounded-xl bg-gray-50 dark:bg-gray-800 text-[10px] font-black uppercase tracking-widest text-gray-500 dark:text-gray-400 border border-gray-100 dark:border-gray-700">
+								<span className="px-3 py-1 rounded-lg bg-gray-50 dark:bg-gray-800 text-[10px] font-black uppercase tracking-widest text-gray-500 dark:text-gray-400 border border-gray-100 dark:border-gray-700">
 									{termLabel}
 								</span>
 							</div>
@@ -150,7 +150,7 @@ const OrgDashboard: React.FC = () => {
 								id="org-dashboard-term"
 								value={selectedTermId}
 								onChange={(e) => setSelectedTermId(e.target.value)}
-								className="h-12 rounded-2xl border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800 text-xs font-black uppercase tracking-widest text-gray-700 dark:text-gray-200 px-5 focus:ring-2 focus:ring-primary-900/10 cursor-pointer"
+								className="h-12 rounded-lg border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800 text-xs font-black uppercase tracking-widest text-gray-700 dark:text-gray-200 px-5 focus:ring-2 focus:ring-primary-900/10 cursor-pointer"
 							>
 								{termsList.map((t) => (
 									<option key={t.id} value={t.id}>
@@ -170,7 +170,7 @@ const OrgDashboard: React.FC = () => {
 						<div className={`absolute top-0 right-0 -mr-4 -mt-4 w-32 h-32 rounded-full ${stat.bg} dark:bg-gray-800 opacity-50 group-hover:scale-110 transition-transform duration-500`} />
 						<div className="relative z-10 p-4">
 							<div className="flex items-center gap-4 mb-4">
-								<div className={`p-3 rounded-xl ${stat.bg} dark:bg-gray-800`}>
+								<div className={`p-3 rounded-lg ${stat.bg} dark:bg-gray-800`}>
 									<stat.icon className={`h-6 w-6 ${stat.color} dark:text-primary-400`} />
 								</div>
 								<p className="text-[10px] font-black text-gray-400 dark:text-gray-500 uppercase tracking-[0.2em] leading-none">
@@ -210,7 +210,7 @@ const OrgDashboard: React.FC = () => {
                             Review each member's listed requirements before recording their clearance status.
 						</p>
 						<div className="pt-4">
-							<div className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-white/10 backdrop-blur-md border border-white/10">
+							<div className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-white/10 backdrop-blur-md border border-white/10">
 								<div className="h-2 w-2 rounded-full bg-green-400" />
 								<span className="text-[10px] font-black uppercase tracking-widest">Encryption Active</span>
 							</div>
@@ -228,7 +228,7 @@ const OrgDashboard: React.FC = () => {
 							The automated review system is currently processing member status updates. Data is synchronized with the central academic repository every 24 hours.
 						</p>
 					</div>
-					<div className="flex items-center gap-4 bg-white dark:bg-gray-900 p-6 rounded-3xl border border-gray-100 dark:border-gray-800 shadow-sm">
+					<div className="flex items-center gap-4 bg-white dark:bg-gray-900 p-6 rounded-xl border border-gray-100 dark:border-gray-800 shadow-sm">
 						<div className="h-3 w-3 rounded-full bg-green-500 animate-pulse shadow-[0_0_12px_rgba(34,197,94,0.8)]" />
 						<span className="text-xs font-black text-gray-900 dark:text-gray-100 uppercase tracking-[0.2em]">System Ready</span>
 					</div>

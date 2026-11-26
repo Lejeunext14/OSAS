@@ -217,7 +217,7 @@ const Calendar: React.FC = () => {
                 {canManage ? (
                     <Button 
                         color="dark" 
-                        className="bg-primary-900 hover:bg-black rounded-xl border-none shadow-lg shadow-primary-900/20 font-bold uppercase text-[10px] tracking-widest"
+                        className="bg-primary-900 hover:bg-black rounded-lg border-none shadow-lg shadow-primary-900/20 font-bold uppercase text-[10px] tracking-widest"
                         onClick={openAddModal}
                     >
                         <Plus size={16} className="mr-2" /> Add Event
@@ -226,7 +226,7 @@ const Calendar: React.FC = () => {
             </div>
 
             {actionError ? (
-                <div className="flex items-center gap-3 text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-900/20 rounded-2xl px-6 py-4">
+                <div className="flex items-center gap-3 text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-900/20 rounded-lg px-6 py-4">
                     <AlertTriangle size={18} />
                     <p className="text-sm font-bold">{actionError}</p>
                 </div>
@@ -514,15 +514,15 @@ const Calendar: React.FC = () => {
                     </div>
 
                     {formError ? (
-                        <div className="flex items-center gap-3 text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-900/10 rounded-2xl px-5 py-4">
+                        <div className="flex items-center gap-3 text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-900/10 rounded-lg px-5 py-4">
                             <AlertTriangle size={18} />
                             <p className="text-xs font-bold">{formError}</p>
                         </div>
                     ) : null}
 
                     <div className="flex gap-4 pt-4">
-                        <Button color="gray" onClick={closeModals} className="flex-1 rounded-xl uppercase text-[10px] font-black tracking-widest h-12">Cancel</Button>
-                        <Button type="submit" className="flex-1 bg-primary-900 hover:bg-black rounded-xl uppercase text-[10px] font-black tracking-widest h-12 shadow-lg shadow-primary-900/20">
+                        <Button color="gray" onClick={closeModals} className="flex-1 rounded-lg uppercase text-[10px] font-black tracking-widest h-12">Cancel</Button>
+                        <Button type="submit" className="flex-1 bg-primary-900 hover:bg-black rounded-lg uppercase text-[10px] font-black tracking-widest h-12 shadow-lg shadow-primary-900/20">
                             {saving ? "Saving..." : (editingEvent ? "Save Changes" : "Create Event")}
                         </Button>
                     </div>

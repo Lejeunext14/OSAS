@@ -88,7 +88,7 @@ export const RequirementBreakdownModal: React.FC<RequirementBreakdownModalProps>
       <div className="space-y-6">
         {/* Compliance & Automated Status Card */}
         <div
-          className={`p-6 rounded-3xl border transition-all ${
+          className={`p-6 rounded-xl border transition-all ${
             is100Percent
               ? 'bg-green-50/60 dark:bg-green-950/20 border-green-200 dark:border-green-900/30 text-green-900 dark:text-green-300'
               : 'bg-amber-50/60 dark:bg-amber-950/20 border-amber-200 dark:border-amber-900/30 text-amber-900 dark:text-amber-300'
@@ -142,7 +142,7 @@ export const RequirementBreakdownModal: React.FC<RequirementBreakdownModalProps>
           <button
             type="button"
             onClick={() => setFilter('all')}
-            className={`px-4 py-2 rounded-xl text-xs font-bold uppercase tracking-wider transition ${
+            className={`px-4 py-2 rounded-lg text-xs font-bold uppercase tracking-wider transition ${
               filter === 'all'
                 ? 'bg-primary-900 text-white dark:bg-primary-400 dark:text-gray-900'
                 : 'text-gray-500 hover:bg-gray-100 dark:hover:bg-gray-800'
@@ -153,7 +153,7 @@ export const RequirementBreakdownModal: React.FC<RequirementBreakdownModalProps>
           <button
             type="button"
             onClick={() => setFilter('pending')}
-            className={`px-4 py-2 rounded-xl text-xs font-bold uppercase tracking-wider transition ${
+            className={`px-4 py-2 rounded-lg text-xs font-bold uppercase tracking-wider transition ${
               filter === 'pending'
                 ? 'bg-amber-600 text-white dark:bg-amber-500 dark:text-gray-900'
                 : 'text-gray-500 hover:bg-gray-100 dark:hover:bg-gray-800'
@@ -164,7 +164,7 @@ export const RequirementBreakdownModal: React.FC<RequirementBreakdownModalProps>
           <button
             type="button"
             onClick={() => setFilter('cleared')}
-            className={`px-4 py-2 rounded-xl text-xs font-bold uppercase tracking-wider transition ${
+            className={`px-4 py-2 rounded-lg text-xs font-bold uppercase tracking-wider transition ${
               filter === 'cleared'
                 ? 'bg-green-600 text-white dark:bg-green-500 dark:text-gray-900'
                 : 'text-gray-500 hover:bg-gray-100 dark:hover:bg-gray-800'
@@ -185,7 +185,7 @@ export const RequirementBreakdownModal: React.FC<RequirementBreakdownModalProps>
             filteredItems.map((item) => (
               <div
                 key={item.id}
-                className={`p-4 rounded-2xl border transition-all flex flex-col sm:flex-row sm:items-center justify-between gap-3 ${
+                className={`p-4 rounded-lg border transition-all flex flex-col sm:flex-row sm:items-center justify-between gap-3 ${
                   item.isCleared
                     ? 'bg-gray-50/40 dark:bg-gray-800/30 border-gray-100 dark:border-gray-800'
                     : 'bg-amber-50/30 dark:bg-amber-950/10 border-amber-200/60 dark:border-amber-900/30'
@@ -193,7 +193,7 @@ export const RequirementBreakdownModal: React.FC<RequirementBreakdownModalProps>
               >
                 <div className="flex items-start gap-3">
                   <div
-                    className={`p-2 rounded-xl shrink-0 mt-0.5 ${
+                    className={`p-2 rounded-lg shrink-0 mt-0.5 ${
                       item.isCleared
                         ? 'bg-green-50 dark:bg-green-900/30 text-green-600 dark:text-green-400'
                         : item.isSubmitted
@@ -280,7 +280,7 @@ export const RequirementBreakdownModal: React.FC<RequirementBreakdownModalProps>
               <button
                 type="button"
                 onClick={onViewProfile}
-                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold uppercase tracking-wider bg-gray-100 dark:bg-gray-800 hover:bg-gray-200 dark:hover:bg-gray-700 text-gray-700 dark:text-gray-300 transition"
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg text-xs font-bold uppercase tracking-wider bg-gray-100 dark:bg-gray-800 hover:bg-gray-200 dark:hover:bg-gray-700 text-gray-700 dark:text-gray-300 transition"
               >
                 <span>Full Profile</span>
                 <ExternalLink size={12} />
@@ -289,7 +289,7 @@ export const RequirementBreakdownModal: React.FC<RequirementBreakdownModalProps>
             <button
               type="button"
               onClick={onClose}
-              className="px-5 py-2 rounded-xl text-xs font-bold uppercase tracking-wider bg-primary-900 dark:bg-primary-400 text-white dark:text-gray-900 hover:opacity-90 transition"
+              className="px-5 py-2 rounded-lg text-xs font-bold uppercase tracking-wider bg-primary-900 dark:bg-primary-400 text-white dark:text-gray-900 hover:opacity-90 transition"
             >
               Close
             </button>

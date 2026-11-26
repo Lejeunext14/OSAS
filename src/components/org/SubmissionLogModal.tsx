@@ -32,8 +32,8 @@ const SubmissionLogModal: React.FC<SubmissionLogModalProps> = ({ show, onClose, 
 		>
 			<div className="space-y-10">
 				{/* File Info Header */}
-				<div className="flex items-center gap-6 p-6 rounded-[2rem] bg-gray-50 dark:bg-gray-800/50 border border-gray-100 dark:border-gray-800">
-					<div className="p-4 rounded-2xl bg-white dark:bg-gray-900 text-primary-900 dark:text-primary-400 shadow-sm">
+				<div className="flex items-center gap-6 p-6 rounded-xl bg-gray-50 dark:bg-gray-800/50 border border-gray-100 dark:border-gray-800">
+					<div className="p-4 rounded-lg bg-white dark:bg-gray-900 text-primary-900 dark:text-primary-400 shadow-sm">
 						<FileText size={32} />
 					</div>
 					<div className="flex-1 text-left min-w-0">
@@ -50,11 +50,11 @@ const SubmissionLogModal: React.FC<SubmissionLogModalProps> = ({ show, onClose, 
 
 				{/* Routing Details */}
 				<div className="grid grid-cols-2 gap-4">
-					<div className="p-5 rounded-2xl bg-gray-50 dark:bg-gray-800/30 border border-gray-50 dark:border-gray-800 text-left">
+					<div className="p-5 rounded-lg bg-gray-50 dark:bg-gray-800/30 border border-gray-50 dark:border-gray-800 text-left">
 						<p className="text-[9px] font-black text-gray-400 uppercase tracking-[0.2em] mb-2">Destination</p>
 						<p className="text-sm font-black text-gray-900 dark:text-gray-100 uppercase tracking-tight">{submission.destination}</p>
 					</div>
-					<div className="p-5 rounded-2xl bg-gray-50 dark:bg-gray-800/30 border border-gray-50 dark:border-gray-800 text-left">
+					<div className="p-5 rounded-lg bg-gray-50 dark:bg-gray-800/30 border border-gray-50 dark:border-gray-800 text-left">
 						<p className="text-[9px] font-black text-gray-400 uppercase tracking-[0.2em] mb-2">Timestamp</p>
 						<p className="text-sm font-black text-gray-900 dark:text-gray-100 uppercase tracking-tight truncate">{submission.timestamp}</p>
 					</div>
@@ -104,7 +104,7 @@ const SubmissionLogModal: React.FC<SubmissionLogModalProps> = ({ show, onClose, 
 					<Button
 						color="gray"
 						onClick={onClose}
-						className="w-full rounded-2xl border-none bg-gray-500 dark:bg-gray-800 uppercase text-[10px] font-black tracking-widest h-12"
+						className="w-full rounded-lg border-none bg-gray-500 dark:bg-gray-800 uppercase text-[10px] font-black tracking-widest h-12"
 					>
 						Close Log
 					</Button>

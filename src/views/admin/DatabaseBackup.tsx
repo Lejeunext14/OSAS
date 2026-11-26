@@ -216,7 +216,7 @@ const DatabaseBackup: React.FC = () => {
                                 <p className="text-[10px] font-black text-gray-400 dark:text-gray-500 uppercase tracking-widest mb-2">{stat.label}</p>
                                 <p className={`text-4xl font-black ${stat.color} dark:text-opacity-90 tracking-tighter uppercase`}>{stat.val}</p>
                             </div>
-                            <div className={`p-4 rounded-2xl ${stat.bg} dark:bg-gray-800 group-hover:scale-110 transition-transform`}>
+                            <div className={`p-4 rounded-lg ${stat.bg} dark:bg-gray-800 group-hover:scale-110 transition-transform`}>
                                 <stat.icon className={`h-7 w-7 ${stat.color}`} />
                             </div>
                         </div>
@@ -242,7 +242,7 @@ const DatabaseBackup: React.FC = () => {
                         }}
                         className="p-10 text-left hover:bg-gray-50/50 dark:hover:bg-primary-900/5 transition-all group"
                     >
-                        <div className="p-4 rounded-2xl bg-primary-50 dark:bg-primary-900/20 text-primary-900 dark:text-primary-400 w-fit mb-6 group-hover:scale-110 transition-transform shadow-sm">
+                        <div className="p-4 rounded-lg bg-primary-50 dark:bg-primary-900/20 text-primary-900 dark:text-primary-400 w-fit mb-6 group-hover:scale-110 transition-transform shadow-sm">
                             <Database size={24} />
                         </div>
                         <h3 className="text-lg font-black text-gray-900 dark:text-gray-100 uppercase tracking-tight mb-2">Manual Backup</h3>
@@ -257,7 +257,7 @@ const DatabaseBackup: React.FC = () => {
                         onClick={() => setShowScheduleModal(true)}
                         className="p-10 text-left hover:bg-gray-50/50 dark:hover:bg-primary-900/5 transition-all group"
                     >
-                        <div className="p-4 rounded-2xl bg-blue-50 dark:bg-blue-900/20 text-blue-600 dark:text-blue-400 w-fit mb-6 group-hover:scale-110 transition-transform shadow-sm">
+                        <div className="p-4 rounded-lg bg-blue-50 dark:bg-blue-900/20 text-blue-600 dark:text-blue-400 w-fit mb-6 group-hover:scale-110 transition-transform shadow-sm">
                             <Clock3 size={24} />
                         </div>
                         <h3 className="text-lg font-black text-gray-900 dark:text-gray-100 uppercase tracking-tight mb-2">Scheduled Backups</h3>
@@ -280,7 +280,7 @@ const DatabaseBackup: React.FC = () => {
                         disabled={records.length === 0}
                         className="p-10 text-left hover:bg-gray-50/50 dark:hover:bg-red-900/5 transition-all group disabled:opacity-40 disabled:cursor-not-allowed"
                     >
-                        <div className="p-4 rounded-2xl bg-red-50 dark:bg-red-900/20 text-red-600 dark:text-red-400 w-fit mb-6 group-hover:scale-110 transition-transform shadow-sm">
+                        <div className="p-4 rounded-lg bg-red-50 dark:bg-red-900/20 text-red-600 dark:text-red-400 w-fit mb-6 group-hover:scale-110 transition-transform shadow-sm">
                             <Upload size={24} />
                         </div>
                         <h3 className="text-lg font-black text-gray-900 dark:text-gray-100 uppercase tracking-tight mb-2">Restore Data</h3>
@@ -316,19 +316,19 @@ const DatabaseBackup: React.FC = () => {
                         <table className="min-w-full divide-y divide-gray-50 dark:divide-gray-800 text-left">
                             <thead>
                                 <tr className="bg-gray-50/50 dark:bg-gray-800/50">
-                                    <th className="px-10 py-6 text-[10px] font-black uppercase tracking-[0.2em] text-gray-400 dark:text-gray-500">ID / Reference</th>
-                                    <th className="px-10 py-6 text-[10px] font-black uppercase tracking-[0.2em] text-gray-400 dark:text-gray-500">Timestamp</th>
-                                    <th className="px-10 py-6 text-[10px] font-black uppercase tracking-[0.2em] text-gray-400 dark:text-gray-500">Details</th>
-                                    <th className="px-10 py-6 text-[10px] font-black uppercase tracking-[0.2em] text-gray-400 dark:text-gray-500">Status</th>
-                                    <th className="px-10 py-6 text-[10px] font-black uppercase tracking-[0.2em] text-gray-400 dark:text-gray-500 text-right">Action</th>
+                                    <th className="px-4 py-3.5 text-[10px] font-black uppercase tracking-[0.2em] text-gray-400 dark:text-gray-500">ID / Reference</th>
+                                    <th className="px-4 py-3.5 text-[10px] font-black uppercase tracking-[0.2em] text-gray-400 dark:text-gray-500">Timestamp</th>
+                                    <th className="px-4 py-3.5 text-[10px] font-black uppercase tracking-[0.2em] text-gray-400 dark:text-gray-500">Details</th>
+                                    <th className="px-4 py-3.5 text-[10px] font-black uppercase tracking-[0.2em] text-gray-400 dark:text-gray-500">Status</th>
+                                    <th className="px-4 py-3.5 text-[10px] font-black uppercase tracking-[0.2em] text-gray-400 dark:text-gray-500 text-right">Action</th>
                                 </tr>
                             </thead>
                             <tbody className="divide-y divide-gray-50 dark:divide-gray-800 bg-white dark:bg-gray-900 text-left">
                                 {paginatedRecords.map((bk) => (
                                     <tr key={bk.id} className="group hover:bg-primary-50/30 dark:hover:bg-primary-900/5 transition-colors">
-                                        <td className="whitespace-nowrap px-10 py-6">
+                                        <td className="whitespace-nowrap px-4 py-3">
                                             <div className="flex items-center gap-4">
-                                                <div className="p-2.5 rounded-xl bg-gray-50 dark:bg-gray-800 group-hover:bg-primary-900 dark:group-hover:bg-primary-400 group-hover:text-white dark:group-hover:text-black transition-all">
+                                                <div className="p-2.5 rounded-lg bg-gray-50 dark:bg-gray-800 group-hover:bg-primary-900 dark:group-hover:bg-primary-400 group-hover:text-white dark:group-hover:text-black transition-all">
                                                     <Database size={16} />
                                                 </div>
                                                 <div>
@@ -337,16 +337,16 @@ const DatabaseBackup: React.FC = () => {
                                                 </div>
                                             </div>
                                         </td>
-                                        <td className="whitespace-nowrap px-10 py-6">
+                                        <td className="whitespace-nowrap px-4 py-3">
                                             <p className="text-sm font-bold text-gray-700 dark:text-gray-300">{formatDate(bk.createdAt)}</p>
                                         </td>
-                                        <td className="whitespace-nowrap px-10 py-6">
+                                        <td className="whitespace-nowrap px-4 py-3">
                                             <div className="flex flex-col gap-1">
                                                 <span className="text-[10px] font-black text-primary-900 dark:text-primary-400 uppercase tracking-widest">{bk.type} Mode</span>
                                                 <span className="text-xs font-bold text-gray-400 dark:text-gray-500 tracking-tight">{formatSize(bk.fileSize)}</span>
                                             </div>
                                         </td>
-                                        <td className="whitespace-nowrap px-10 py-6">
+                                        <td className="whitespace-nowrap px-4 py-3">
                                             <div className="flex items-center gap-2">
                                                 <div className={`h-1.5 w-1.5 rounded-full ${bk.status === "SUCCESS" ? 'bg-green-500' : 'bg-red-500'}`} />
                                                 <span className={`text-[10px] font-black uppercase tracking-widest ${bk.status === "SUCCESS" ? 'text-green-600' : 'text-red-600'}`}>
@@ -354,11 +354,11 @@ const DatabaseBackup: React.FC = () => {
                                                 </span>
                                             </div>
                                         </td>
-                                        <td className="whitespace-nowrap px-10 py-6 text-right">
+                                        <td className="whitespace-nowrap px-4 py-3 text-right">
                                             <button
                                                 onClick={() => openRestoreModal(bk)}
                                                 disabled={bk.status !== "SUCCESS"}
-                                                className="p-3 rounded-xl bg-gray-50 dark:bg-gray-800 hover:bg-primary-900 dark:hover:bg-primary-400 group-hover:shadow-lg group-hover:text-white dark:group-hover:text-black transition-all disabled:opacity-40 disabled:cursor-not-allowed"
+                                                className="p-3 rounded-lg bg-gray-50 dark:bg-gray-800 hover:bg-primary-900 dark:hover:bg-primary-400 group-hover:shadow-lg group-hover:text-white dark:group-hover:text-black transition-all disabled:opacity-40 disabled:cursor-not-allowed"
                                                 title="Restore this backup"
                                             >
                                                 <RefreshCw size={16} />
@@ -391,9 +391,9 @@ const DatabaseBackup: React.FC = () => {
                     <p className="text-sm text-gray-500 dark:text-gray-400 leading-relaxed">
                         Starting a backup will save all student info, requirements status, and organization files.
                     </p>
-                    <div className="p-6 rounded-2xl bg-gray-50 dark:bg-gray-800 border border-gray-100 dark:border-gray-700">
+                    <div className="p-6 rounded-lg bg-gray-50 dark:bg-gray-800 border border-gray-100 dark:border-gray-700">
                         <div className="flex items-center gap-4">
-                            <div className={`p-3 rounded-xl bg-white dark:bg-gray-900 text-primary-900 dark:text-primary-400 ${isBackingUp ? 'animate-spin' : ''}`}>
+                            <div className={`p-3 rounded-lg bg-white dark:bg-gray-900 text-primary-900 dark:text-primary-400 ${isBackingUp ? 'animate-spin' : ''}`}>
                                 <RefreshCw size={24} />
                             </div>
                             <div>
@@ -407,7 +407,7 @@ const DatabaseBackup: React.FC = () => {
                         </div>
                     </div>
                     {backupError ? (
-                        <div className="flex items-center gap-3 text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-900/10 rounded-2xl px-5 py-4">
+                        <div className="flex items-center gap-3 text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-900/10 rounded-lg px-5 py-4">
                             <AlertTriangle size={18} />
                             <p className="text-xs font-bold">{backupError}</p>
                         </div>
@@ -417,13 +417,13 @@ const DatabaseBackup: React.FC = () => {
                             color="gray" 
                             disabled={isBackingUp}
                             onClick={() => setShowBackupModal(false)} 
-                            className="flex-1 rounded-2xl border-none bg-gray-500 dark:bg-gray-800 uppercase text-[10px] font-black tracking-widest h-14"
+                            className="flex-1 rounded-lg border-none bg-gray-500 dark:bg-gray-800 uppercase text-[10px] font-black tracking-widest h-14"
                         >
                             Cancel
                         </Button>
                         <Button 
                             disabled={isBackingUp}
-                            className="flex-2 bg-primary-900 hover:bg-black rounded-2xl uppercase text-[10px] font-black tracking-widest shadow-lg shadow-primary-900/20 h-14"
+                            className="flex-2 bg-primary-900 hover:bg-black rounded-lg uppercase text-[10px] font-black tracking-widest shadow-lg shadow-primary-900/20 h-14"
                             onClick={handleStartBackup}
                         >
                             {isBackingUp ? "Please wait..." : "Start Backup"}
@@ -441,7 +441,7 @@ const DatabaseBackup: React.FC = () => {
             >
                 <div className="space-y-8 text-left">
                     {/* Enable Toggle */}
-                    <div className="flex items-center justify-between p-5 rounded-2xl bg-gray-50 dark:bg-gray-800 border border-gray-100 dark:border-gray-700">
+                    <div className="flex items-center justify-between p-5 rounded-lg bg-gray-50 dark:bg-gray-800 border border-gray-100 dark:border-gray-700">
                         <div>
                             <p className="text-sm font-black text-gray-900 dark:text-gray-100 uppercase tracking-tight">Enable Scheduled Backups</p>
                             <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">Automatically create snapshots according to schedule</p>
@@ -462,7 +462,7 @@ const DatabaseBackup: React.FC = () => {
                         <Select
                             value={scheduleFrequency}
                             onChange={(e) => setScheduleFrequency(e.target.value)}
-                            className="[&>div>select]:rounded-2xl dark:[&>div>select]:bg-gray-800 dark:[&>div>select]:border-gray-700 [&>div>select]:font-bold [&>div>select]:p-4"
+                            className="[&>div>select]:rounded-lg dark:[&>div>select]:bg-gray-800 dark:[&>div>select]:border-gray-700 [&>div>select]:font-bold [&>div>select]:p-4"
                         >
                             <option value="DAILY">Daily at 4:00 AM</option>
                             <option value="WEEKLY">Weekly on Sundays</option>
@@ -475,7 +475,7 @@ const DatabaseBackup: React.FC = () => {
                         <Select
                             value={scheduleCleanup}
                             onChange={(e) => setScheduleCleanup(e.target.value)}
-                            className="[&>div>select]:rounded-2xl dark:[&>div>select]:bg-gray-800 dark:[&>div>select]:border-gray-700 [&>div>select]:font-bold [&>div>select]:p-4"
+                            className="[&>div>select]:rounded-lg dark:[&>div>select]:bg-gray-800 dark:[&>div>select]:border-gray-700 [&>div>select]:font-bold [&>div>select]:p-4"
                         >
                             <option value="keep_30">Keep last 30 backups</option>
                             <option value="keep_90">Keep last 90 backups</option>
@@ -484,14 +484,14 @@ const DatabaseBackup: React.FC = () => {
                     </div>
 
                     {scheduleNextRun && scheduleEnabled ? (
-                        <div className="p-4 rounded-xl bg-blue-50 dark:bg-blue-900/20 text-blue-700 dark:text-blue-300 text-xs font-semibold flex items-center justify-between">
+                        <div className="p-4 rounded-lg bg-blue-50 dark:bg-blue-900/20 text-blue-700 dark:text-blue-300 text-xs font-semibold flex items-center justify-between">
                             <span>Next Automated Run:</span>
                             <span className="font-mono font-bold">{formatDate(scheduleNextRun)}</span>
                         </div>
                     ) : null}
 
                     {scheduleError ? (
-                        <div className="flex items-center gap-3 text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-900/10 rounded-2xl px-5 py-4">
+                        <div className="flex items-center gap-3 text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-900/10 rounded-lg px-5 py-4">
                             <AlertTriangle size={18} />
                             <p className="text-xs font-bold">{scheduleError}</p>
                         </div>
@@ -502,13 +502,13 @@ const DatabaseBackup: React.FC = () => {
                             color="gray"
                             disabled={isSavingSchedule || isRunningSchedule}
                             onClick={handleTriggerSchedule}
-                            className="flex-1 rounded-2xl border-none bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-200 uppercase text-[10px] font-black tracking-widest h-14"
+                            className="flex-1 rounded-lg border-none bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-200 uppercase text-[10px] font-black tracking-widest h-14"
                         >
                             {isRunningSchedule ? "Running..." : "Test Run Now"}
                         </Button>
                         <Button 
                             disabled={isSavingSchedule || isRunningSchedule}
-                            className="flex-1 bg-primary-900 hover:bg-black rounded-2xl uppercase text-[10px] font-black tracking-widest shadow-lg h-14"
+                            className="flex-1 bg-primary-900 hover:bg-black rounded-lg uppercase text-[10px] font-black tracking-widest shadow-lg h-14"
                             onClick={handleSaveSchedule}
                         >
                             {isSavingSchedule ? "Saving..." : "Save Settings"}
@@ -526,7 +526,7 @@ const DatabaseBackup: React.FC = () => {
                 iconColor="text-red-600"
             >
                 <div className="space-y-8 text-left">
-                    <div className="p-6 rounded-2xl bg-red-50 dark:bg-red-900/10 border border-red-100 dark:border-red-900/20 text-red-600">
+                    <div className="p-6 rounded-lg bg-red-50 dark:bg-red-900/10 border border-red-100 dark:border-red-900/20 text-red-600">
                         <div className="flex items-center gap-4 mb-4">
                             <AlertTriangle size={24} />
                             <h4 className="font-black uppercase tracking-tight">Warning: Data Overwrite</h4>
@@ -538,7 +538,7 @@ const DatabaseBackup: React.FC = () => {
                     <div className="space-y-4">
                         <Label className="text-[10px] font-black uppercase tracking-[0.2em] text-gray-400 dark:text-gray-500 ml-1">Selected Backup</Label>
                         {restoreTarget ? (
-                            <div className="p-6 rounded-2xl bg-gray-50 dark:bg-gray-800 border border-gray-100 dark:border-gray-700">
+                            <div className="p-6 rounded-lg bg-gray-50 dark:bg-gray-800 border border-gray-100 dark:border-gray-700">
                                 <p className="text-sm font-black text-gray-900 dark:text-gray-100 uppercase tracking-tight">{restoreTarget.filename}</p>
                                 <p className="text-[10px] font-bold text-gray-400 dark:text-gray-500 uppercase tracking-widest mt-2">
                                     {formatDate(restoreTarget.createdAt)} • {formatSize(restoreTarget.fileSize)}
@@ -547,13 +547,13 @@ const DatabaseBackup: React.FC = () => {
                         ) : null}
                     </div>
                     {restoreError ? (
-                        <div className="flex items-center gap-3 text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-900/10 rounded-2xl px-5 py-4">
+                        <div className="flex items-center gap-3 text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-900/10 rounded-lg px-5 py-4">
                             <AlertTriangle size={18} />
                             <p className="text-xs font-bold">{restoreError}</p>
                         </div>
                     ) : null}
                     {restoreMessage ? (
-                        <div className="flex items-center gap-3 text-green-600 dark:text-green-400 bg-green-50 dark:bg-green-900/10 rounded-2xl px-5 py-4">
+                        <div className="flex items-center gap-3 text-green-600 dark:text-green-400 bg-green-50 dark:bg-green-900/10 rounded-lg px-5 py-4">
                             <CheckCircle2 size={18} />
                             <p className="text-xs font-bold">{restoreMessage}</p>
                         </div>
@@ -563,13 +563,13 @@ const DatabaseBackup: React.FC = () => {
                             color="gray" 
                             disabled={isRestoring}
                             onClick={() => setShowRestoreModal(false)} 
-                            className="flex-1 rounded-2xl border-none bg-gray-500 dark:bg-gray-800 uppercase text-[10px] font-black tracking-widest h-14"
+                            className="flex-1 rounded-lg border-none bg-gray-500 dark:bg-gray-800 uppercase text-[10px] font-black tracking-widest h-14"
                         >
                             Abort
                         </Button>
                         <Button 
                             disabled={isRestoring || !restoreTarget}
-                            className="flex-2 bg-red-600 hover:bg-red-700 rounded-2xl uppercase text-[10px] font-black tracking-widest shadow-lg shadow-red-900/20 h-14"
+                            className="flex-2 bg-red-600 hover:bg-red-700 rounded-lg uppercase text-[10px] font-black tracking-widest shadow-lg shadow-red-900/20 h-14"
                             onClick={handleRestore}
                         >
                             {isRestoring ? "Verifying & Restoring..." : "Verify & Restore"}

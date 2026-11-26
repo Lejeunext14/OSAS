@@ -92,7 +92,7 @@ const STATUS_BADGE: Record<string, string> = {
 function statusPill(value: string): React.ReactNode {
 	const style = STATUS_BADGE[value] ?? "bg-gray-50 text-gray-600 ring-gray-600/20 dark:bg-gray-900/20 dark:text-gray-400 dark:ring-gray-400/20";
 	return (
-		<span className={`inline-flex rounded-2xl px-4 py-1.5 text-[10px] font-black uppercase tracking-widest ring-1 ring-inset ${style}`}>
+		<span className={`inline-flex rounded-lg px-4 py-1.5 text-[10px] font-black uppercase tracking-widest ring-1 ring-inset ${style}`}>
 			{value}
 		</span>
 	);
@@ -252,7 +252,7 @@ const OrganizationArchiveSection: React.FC<{
 								<p className="text-[10px] font-black text-gray-400 dark:text-gray-500 uppercase tracking-widest mb-2">{stat.label}</p>
 								<p className={`text-5xl font-black ${stat.color} dark:text-opacity-90 tracking-tighter`}>{stat.val}</p>
 							</div>
-							<div className={`p-4 rounded-2xl ${stat.bg} dark:bg-gray-800 group-hover:scale-110 transition-transform`}>
+							<div className={`p-4 rounded-lg ${stat.bg} dark:bg-gray-800 group-hover:scale-110 transition-transform`}>
 								<stat.icon className={`h-7 w-7 ${stat.color}`} />
 							</div>
 						</div>
@@ -277,7 +277,7 @@ const OrganizationArchiveSection: React.FC<{
 							<input
 								type="text"
 								placeholder="Search documents, group names, or IDs..."
-								className="block w-full pl-14 pr-6 py-4 bg-gray-50 dark:bg-gray-800 border-none rounded-2xl text-base font-medium text-gray-900 dark:text-gray-100 placeholder-gray-400 dark:placeholder-gray-500 focus:ring-2 focus:ring-primary-900/10 transition-all"
+								className="block w-full pl-14 pr-6 py-4 bg-gray-50 dark:bg-gray-800 border-none rounded-lg text-base font-medium text-gray-900 dark:text-gray-100 placeholder-gray-400 dark:placeholder-gray-500 focus:ring-2 focus:ring-primary-900/10 transition-all"
 								value={searchTerm}
 								onChange={(e) => setSearchTerm(e.target.value)}
 							/>
@@ -293,7 +293,7 @@ const OrganizationArchiveSection: React.FC<{
 							<Select
 								value={selectedCategory}
 								onChange={(e) => setSelectedCategory(e.target.value)}
-								className="[&>div>select]:rounded-2xl [&>div>select]:border-gray-100 [&>div>select]:bg-gray-50 dark:[&>div>select]:bg-gray-800 dark:[&>div>select]:border-gray-700 [&>div>select]:p-4 [&>div>select]:text-xs [&>div>select]:font-black [&>div>select]:uppercase [&>div>select]:tracking-widest"
+								className="[&>div>select]:rounded-lg [&>div>select]:border-gray-100 [&>div>select]:bg-gray-50 dark:[&>div>select]:bg-gray-800 dark:[&>div>select]:border-gray-700 [&>div>select]:p-4 [&>div>select]:text-xs [&>div>select]:font-black [&>div>select]:uppercase [&>div>select]:tracking-widest"
 							>
 								{categories.map(cat => (
 									<option key={cat} value={cat} className="dark:bg-gray-900">
@@ -306,7 +306,7 @@ const OrganizationArchiveSection: React.FC<{
 						<button
 							type="button"
 							onClick={() => setShowUploadModal(true)}
-							className="inline-flex items-center justify-center gap-2 px-6 py-4 rounded-2xl bg-primary-900 hover:bg-black text-white text-xs font-black uppercase tracking-widest shadow-xl shadow-primary-900/20 transition-all active:scale-95 cursor-pointer shrink-0 h-[52px]"
+							className="inline-flex items-center justify-center gap-2 px-6 py-4 rounded-lg bg-primary-900 hover:bg-black text-white text-xs font-black uppercase tracking-widest shadow-xl shadow-primary-900/20 transition-all active:scale-95 cursor-pointer shrink-0 h-[52px]"
 						>
 							<Upload size={16} />
 							Upload SAS Report
@@ -318,11 +318,11 @@ const OrganizationArchiveSection: React.FC<{
 					<table className="min-w-full divide-y divide-gray-50 dark:divide-gray-800 text-left">
 						<thead>
 							<tr className="bg-gray-50/50 dark:bg-gray-800/50">
-								<th className="px-10 py-6 text-[10px] font-black uppercase tracking-[0.2em] text-gray-400 dark:text-gray-500">Document</th>
-								<th className="px-10 py-6 text-[10px] font-black uppercase tracking-[0.2em] text-gray-400 dark:text-gray-500">Origin</th>
-								<th className="px-10 py-6 text-[10px] font-black uppercase tracking-[0.2em] text-gray-400 dark:text-gray-500">Category</th>
-								<th className="px-10 py-6 text-[10px] font-black uppercase tracking-[0.2em] text-gray-400 dark:text-gray-500">Verification</th>
-								<th className="px-10 py-6 text-[10px] font-black uppercase tracking-[0.2em] text-gray-400 dark:text-gray-500 text-right">Action</th>
+								<th className="px-4 py-3.5 text-[10px] font-black uppercase tracking-[0.2em] text-gray-400 dark:text-gray-500">Document</th>
+								<th className="px-4 py-3.5 text-[10px] font-black uppercase tracking-[0.2em] text-gray-400 dark:text-gray-500">Origin</th>
+								<th className="px-4 py-3.5 text-[10px] font-black uppercase tracking-[0.2em] text-gray-400 dark:text-gray-500">Category</th>
+								<th className="px-4 py-3.5 text-[10px] font-black uppercase tracking-[0.2em] text-gray-400 dark:text-gray-500">Verification</th>
+								<th className="px-4 py-3.5 text-[10px] font-black uppercase tracking-[0.2em] text-gray-400 dark:text-gray-500 text-right">Action</th>
 							</tr>
 						</thead>
 						<tbody className="divide-y divide-gray-50 dark:divide-gray-800 bg-white dark:bg-gray-900">
@@ -353,7 +353,7 @@ const OrganizationArchiveSection: React.FC<{
 								<tr>
 									<td colSpan={5}>
 										<div className="py-16 flex flex-col items-center justify-center gap-4 text-center">
-											<div className="h-12 w-12 rounded-2xl bg-gray-50 dark:bg-gray-800 flex items-center justify-center text-gray-400 dark:text-gray-500">
+											<div className="h-12 w-12 rounded-lg bg-gray-50 dark:bg-gray-800 flex items-center justify-center text-gray-400 dark:text-gray-500">
 												<FileText size={22} />
 											</div>
 											<p className="text-sm font-bold text-gray-400 dark:text-gray-500 uppercase tracking-widest">
@@ -369,9 +369,9 @@ const OrganizationArchiveSection: React.FC<{
 										onClick={() => onInspect(report)}
 										className="group hover:bg-primary-50/30 dark:hover:bg-primary-900/5 transition-colors cursor-pointer"
 									>
-										<td className="whitespace-nowrap px-10 py-6">
-											<div className="flex items-center gap-6">
-												<div className="h-12 w-12 rounded-2xl bg-primary-900/5 dark:bg-primary-400/10 flex items-center justify-center text-primary-900 dark:text-primary-400 group-hover:bg-primary-900 dark:group-hover:bg-primary-400 group-hover:text-white dark:group-hover:text-black transition-all">
+										<td className="whitespace-nowrap px-4 py-3">
+											<div className="flex items-center gap-3">
+												<div className="h-9 w-9 shrink-0 rounded-lg bg-primary-900/5 dark:bg-primary-400/10 flex items-center justify-center text-primary-900 dark:text-primary-400 group-hover:bg-primary-900 dark:group-hover:bg-primary-400 group-hover:text-white dark:group-hover:text-black transition-all">
 													<FileText size={20} />
 												</div>
 												<div>
@@ -384,21 +384,21 @@ const OrganizationArchiveSection: React.FC<{
 												</div>
 											</div>
 										</td>
-										<td className="whitespace-nowrap px-10 py-6">
+										<td className="whitespace-nowrap px-4 py-3">
 											<p className="text-sm font-bold text-gray-700 dark:text-gray-300 tracking-tight uppercase">{report.orgName}</p>
 											<p className="text-[10px] font-black text-gray-400 dark:text-gray-500 uppercase tracking-widest mt-1">{report.uploadDate}</p>
 										</td>
-										<td className="whitespace-nowrap px-10 py-6">
-											<span className="inline-flex items-center px-3 py-1.5 rounded-xl bg-gray-50 dark:bg-gray-800 text-[10px] font-bold text-gray-600 dark:text-gray-400 border border-gray-100 dark:border-gray-700">
+										<td className="whitespace-nowrap px-4 py-3">
+											<span className="inline-flex items-center px-3 py-1.5 rounded-lg bg-gray-50 dark:bg-gray-800 text-[10px] font-bold text-gray-600 dark:text-gray-400 border border-gray-100 dark:border-gray-700">
 												{report.category}
 											</span>
 										</td>
-										<td className="whitespace-nowrap px-10 py-6">
-											<span className={`inline-flex rounded-2xl px-4 py-1.5 text-[10px] font-black uppercase tracking-widest ring-1 ring-inset ${statusStyles[report.status]}`}>
+										<td className="whitespace-nowrap px-4 py-3">
+											<span className={`inline-flex rounded-lg px-4 py-1.5 text-[10px] font-black uppercase tracking-widest ring-1 ring-inset ${statusStyles[report.status]}`}>
 												{report.status}
 											</span>
 										</td>
-										<td className="whitespace-nowrap px-10 py-6 text-right">
+										<td className="whitespace-nowrap px-4 py-3 text-right">
 											<div className="inline-flex items-center gap-2">
 												<button
 													type="button"
@@ -408,11 +408,11 @@ const OrganizationArchiveSection: React.FC<{
 													}}
 													title="Delete document"
 													aria-label={`Delete ${report.name}`}
-													className="inline-flex items-center justify-center h-11 w-11 rounded-2xl bg-white dark:bg-gray-800 border border-gray-100 dark:border-gray-700 text-gray-400 hover:text-red-600 hover:border-red-200 dark:hover:border-red-900/50 hover:bg-red-50 dark:hover:bg-red-900/10 transition-all"
+													className="inline-flex items-center justify-center h-9 w-9 shrink-0 rounded-lg bg-white dark:bg-gray-800 border border-gray-100 dark:border-gray-700 text-gray-400 hover:text-red-600 hover:border-red-200 dark:hover:border-red-900/50 hover:bg-red-50 dark:hover:bg-red-900/10 transition-all"
 												>
 													<Trash2 className="h-4 w-4" />
 												</button>
-												<div className="inline-flex items-center gap-2 px-5 py-2.5 rounded-2xl bg-white dark:bg-gray-800 border border-gray-100 dark:border-gray-700 text-[10px] font-black uppercase tracking-widest text-gray-600 dark:text-gray-400 group-hover:border-primary-900 dark:group-hover:border-primary-400 group-hover:text-primary-900 dark:group-hover:text-primary-400 transition-all">
+												<div className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-white dark:bg-gray-800 border border-gray-100 dark:border-gray-700 text-[10px] font-black uppercase tracking-widest text-gray-600 dark:text-gray-400 group-hover:border-primary-900 dark:group-hover:border-primary-400 group-hover:text-primary-900 dark:group-hover:text-primary-400 transition-all">
 													<ExternalLink className="h-4 w-4" />
 													Inspect
 												</div>
@@ -445,7 +445,7 @@ const OrganizationArchiveSection: React.FC<{
 				maxWidth="max-w-md"
 			>
 				<div className="space-y-6 text-left">
-					<div className="p-4 rounded-2xl bg-gray-50 dark:bg-gray-800/50 space-y-2 border border-gray-100 dark:border-gray-700">
+					<div className="p-4 rounded-lg bg-gray-50 dark:bg-gray-800/50 space-y-2 border border-gray-100 dark:border-gray-700">
 						<p className="text-xs font-bold text-gray-700 dark:text-gray-300">
 							Are you sure you want to permanently delete <span className="font-black text-gray-900 dark:text-white">{deleteTarget?.name}</span>? This action cannot be undone.
 						</p>
@@ -461,7 +461,7 @@ const OrganizationArchiveSection: React.FC<{
 							placeholder="Type DELETE to confirm"
 							value={deleteConfirm}
 							onChange={(e) => setDeleteConfirm(e.target.value)}
-							className="w-full text-center rounded-2xl border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 p-3.5 text-sm font-black uppercase tracking-widest text-gray-900 dark:text-white focus:ring-2 focus:ring-primary-900/20"
+							className="w-full text-center rounded-lg border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 p-3.5 text-sm font-black uppercase tracking-widest text-gray-900 dark:text-white focus:ring-2 focus:ring-primary-900/20"
 						/>
 					</div>
 
@@ -474,7 +474,7 @@ const OrganizationArchiveSection: React.FC<{
 							type="button"
 							onClick={closeDeleteModal}
 							disabled={deleting}
-							className="inline-flex items-center justify-center px-4 py-2 rounded-xl text-xs font-bold uppercase tracking-wider bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-300 border-none shadow-sm disabled:opacity-40 disabled:cursor-not-allowed"
+							className="inline-flex items-center justify-center px-4 py-2 rounded-lg text-xs font-bold uppercase tracking-wider bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-300 border-none shadow-sm disabled:opacity-40 disabled:cursor-not-allowed"
 						>
 							Cancel
 						</button>
@@ -482,7 +482,7 @@ const OrganizationArchiveSection: React.FC<{
 							type="button"
 							disabled={deleting || deleteConfirm.trim().toUpperCase() !== "DELETE"}
 							onClick={handleDelete}
-							className="inline-flex items-center justify-center gap-2 px-6 py-2.5 rounded-xl font-black uppercase tracking-widest text-xs text-white bg-red-600 hover:bg-red-700 transition-all shadow-md active:scale-95 disabled:opacity-40 disabled:cursor-not-allowed"
+							className="inline-flex items-center justify-center gap-2 px-6 py-2.5 rounded-lg font-black uppercase tracking-widest text-xs text-white bg-red-600 hover:bg-red-700 transition-all shadow-md active:scale-95 disabled:opacity-40 disabled:cursor-not-allowed"
 						>
 							{deleting ? <Loader2 className="h-4 w-4 animate-spin" /> : <AlertTriangle className="h-4 w-4" />}
 							{deleting ? "Deleting..." : "Delete Document"}
@@ -859,7 +859,7 @@ const Report: React.FC = () => {
 			onClick={() => openMasterlistDelete(target)}
 			title="Delete record"
 			aria-label={`Delete ${target.label}`}
-			className="inline-flex items-center justify-center h-10 w-10 rounded-2xl bg-white dark:bg-gray-800 border border-gray-100 dark:border-gray-700 text-gray-400 hover:text-red-600 hover:border-red-200 dark:hover:border-red-900/50 hover:bg-red-50 dark:hover:bg-red-900/10 transition-all"
+			className="inline-flex items-center justify-center h-10 w-10 rounded-lg bg-white dark:bg-gray-800 border border-gray-100 dark:border-gray-700 text-gray-400 hover:text-red-600 hover:border-red-200 dark:hover:border-red-900/50 hover:bg-red-50 dark:hover:bg-red-900/10 transition-all"
 		>
 			<Trash2 className="h-4 w-4" />
 		</button>
@@ -929,7 +929,7 @@ const Report: React.FC = () => {
 						<button
 							key={tab.id}
 							onClick={() => setActiveTab(tab.id)}
-							className={`inline-flex items-center gap-2 px-5 py-3 rounded-2xl text-[10px] font-black uppercase tracking-widest border transition-all ${
+							className={`inline-flex items-center gap-2 px-5 py-3 rounded-lg text-[10px] font-black uppercase tracking-widest border transition-all ${
 								active
 									? "bg-primary-900 text-white border-primary-900 shadow-lg shadow-primary-900/20"
 									: "bg-white dark:bg-gray-900 text-gray-500 dark:text-gray-400 border-gray-100 dark:border-gray-800 hover:border-primary-900 dark:hover:border-primary-400 hover:text-primary-900 dark:hover:text-primary-400"
@@ -947,7 +947,7 @@ const Report: React.FC = () => {
 					<button
 						onClick={handleExport}
 						disabled={exporting}
-						className="inline-flex items-center gap-2 px-5 py-3 rounded-2xl text-[10px] font-black uppercase tracking-widest border border-primary-900 bg-primary-900 text-white shadow-lg shadow-primary-900/20 transition-all hover:opacity-90 disabled:opacity-60 disabled:cursor-not-allowed"
+						className="inline-flex items-center gap-2 px-5 py-3 rounded-lg text-[10px] font-black uppercase tracking-widest border border-primary-900 bg-primary-900 text-white shadow-lg shadow-primary-900/20 transition-all hover:opacity-90 disabled:opacity-60 disabled:cursor-not-allowed"
 					>
 						<Download className="h-4 w-4" />
 						{exporting ? "Exporting..." : "Export All (XLSX)"}
@@ -977,7 +977,7 @@ const Report: React.FC = () => {
 									if (next !== "imports") setSelectedBatch(null);
 									setRecordType(next);
 								}}
-								className="[&>div>select]:rounded-2xl [&>div>select]:border-gray-100 [&>div>select]:bg-gray-50 dark:[&>div>select]:bg-gray-800 dark:[&>div>select]:border-gray-700 [&>div>select]:p-4 [&>div>select]:text-xs [&>div>select]:font-black [&>div>select]:uppercase [&>div>select]:tracking-widest"
+								className="[&>div>select]:rounded-lg [&>div>select]:border-gray-100 [&>div>select]:bg-gray-50 dark:[&>div>select]:bg-gray-800 dark:[&>div>select]:border-gray-700 [&>div>select]:p-4 [&>div>select]:text-xs [&>div>select]:font-black [&>div>select]:uppercase [&>div>select]:tracking-widest"
 							>
 								{RECORD_FILTERS.map((r) => (
 									<option key={r.id} value={r.id} className="dark:bg-gray-900">
@@ -993,7 +993,7 @@ const Report: React.FC = () => {
 							<div className="space-y-8">
 								<button
 									onClick={backToList}
-									className="inline-flex items-center gap-2 px-4 py-2.5 rounded-2xl bg-white dark:bg-gray-900 border border-gray-100 dark:border-gray-800 text-[10px] font-black uppercase tracking-widest text-gray-500 dark:text-gray-400 hover:border-primary-900 dark:hover:border-primary-400 hover:text-primary-900 dark:hover:text-primary-400 transition-all"
+									className="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg bg-white dark:bg-gray-900 border border-gray-100 dark:border-gray-800 text-[10px] font-black uppercase tracking-widest text-gray-500 dark:text-gray-400 hover:border-primary-900 dark:hover:border-primary-400 hover:text-primary-900 dark:hover:text-primary-400 transition-all"
 								>
 									<ChevronLeft className="h-4 w-4" />
 									Back to batches
@@ -1049,12 +1049,12 @@ const Report: React.FC = () => {
 										<table className="min-w-full divide-y divide-gray-50 dark:divide-gray-800 text-left">
 											<thead>
 												<tr className="bg-gray-50/50 dark:bg-gray-800/50">
-													<th className="px-10 py-6 text-[10px] font-black uppercase tracking-[0.2em] text-gray-400 dark:text-gray-500">File</th>
-													<th className="px-10 py-6 text-[10px] font-black uppercase tracking-[0.2em] text-gray-400 dark:text-gray-500">Term</th>
-													<th className="px-10 py-6 text-[10px] font-black uppercase tracking-[0.2em] text-gray-400 dark:text-gray-500">Created</th>
-													<th className="px-10 py-6 text-[10px] font-black uppercase tracking-[0.2em] text-gray-400 dark:text-gray-500">Updated</th>
-													<th className="px-10 py-6 text-[10px] font-black uppercase tracking-[0.2em] text-gray-400 dark:text-gray-500">Imported</th>
-													<th className="px-10 py-6 text-[10px] font-black uppercase tracking-[0.2em] text-gray-400 dark:text-gray-500 text-right">Action</th>
+													<th className="px-4 py-3.5 text-[10px] font-black uppercase tracking-[0.2em] text-gray-400 dark:text-gray-500">File</th>
+													<th className="px-4 py-3.5 text-[10px] font-black uppercase tracking-[0.2em] text-gray-400 dark:text-gray-500">Term</th>
+													<th className="px-4 py-3.5 text-[10px] font-black uppercase tracking-[0.2em] text-gray-400 dark:text-gray-500">Created</th>
+													<th className="px-4 py-3.5 text-[10px] font-black uppercase tracking-[0.2em] text-gray-400 dark:text-gray-500">Updated</th>
+													<th className="px-4 py-3.5 text-[10px] font-black uppercase tracking-[0.2em] text-gray-400 dark:text-gray-500">Imported</th>
+													<th className="px-4 py-3.5 text-[10px] font-black uppercase tracking-[0.2em] text-gray-400 dark:text-gray-500 text-right">Action</th>
 												</tr>
 											</thead>
 											<tbody className="divide-y divide-gray-50 dark:divide-gray-800 bg-white dark:bg-gray-900">
@@ -1062,7 +1062,7 @@ const Report: React.FC = () => {
 													<tr>
 														<td colSpan={6}>
 															<div className="py-16 flex flex-col items-center justify-center gap-4 text-center">
-																<div className="h-12 w-12 rounded-2xl bg-gray-50 dark:bg-gray-800 flex items-center justify-center text-gray-400 dark:text-gray-500">
+																<div className="h-12 w-12 rounded-lg bg-gray-50 dark:bg-gray-800 flex items-center justify-center text-gray-400 dark:text-gray-500">
 																	<FileInput size={22} />
 																</div>
 																<p className="text-sm font-bold text-gray-400 dark:text-gray-500 uppercase tracking-widest">No imports yet</p>
@@ -1076,9 +1076,9 @@ const Report: React.FC = () => {
 															onClick={() => openBatch(batch)}
 															className="group hover:bg-primary-50/30 dark:hover:bg-primary-900/5 transition-colors cursor-pointer"
 														>
-															<td className="whitespace-nowrap px-10 py-6">
-																<div className="flex items-center gap-5">
-																	<div className="h-11 w-11 rounded-2xl bg-primary-900/5 dark:bg-primary-400/10 flex items-center justify-center text-primary-900 dark:text-primary-400 group-hover:bg-primary-900 dark:group-hover:bg-primary-400 group-hover:text-white dark:group-hover:text-black transition-all">
+															<td className="whitespace-nowrap px-4 py-3">
+																<div className="flex items-center gap-3">
+																	<div className="h-9 w-9 shrink-0 rounded-lg bg-primary-900/5 dark:bg-primary-400/10 flex items-center justify-center text-primary-900 dark:text-primary-400 group-hover:bg-primary-900 dark:group-hover:bg-primary-400 group-hover:text-white dark:group-hover:text-black transition-all">
 																		<FileInput size={19} />
 																	</div>
 																	<p className="text-base font-black text-gray-900 dark:text-gray-100 font-mono tracking-tight group-hover:text-primary-900 dark:group-hover:text-primary-400 transition-colors">
@@ -1086,17 +1086,17 @@ const Report: React.FC = () => {
 																	</p>
 																</div>
 															</td>
-															<td className="whitespace-nowrap px-10 py-6">{formatTerm(batch.term)}</td>
-															<td className="whitespace-nowrap px-10 py-6">
+															<td className="whitespace-nowrap px-4 py-3">{formatTerm(batch.term)}</td>
+															<td className="whitespace-nowrap px-4 py-3">
 																<Badge color="success" className="rounded-full px-3 py-1 text-[10px] font-black uppercase tracking-widest">{batch.createdCount}</Badge>
 															</td>
-															<td className="whitespace-nowrap px-10 py-6">
+															<td className="whitespace-nowrap px-4 py-3">
 																<Badge color="blue" className="rounded-full px-3 py-1 text-[10px] font-black uppercase tracking-widest">{batch.updatedCount}</Badge>
 															</td>
-															<td className="whitespace-nowrap px-10 py-6 text-sm font-bold text-gray-500 dark:text-gray-400">
+															<td className="whitespace-nowrap px-4 py-3 text-sm font-bold text-gray-500 dark:text-gray-400">
 																{formatDate(batch.importedAt)}
 															</td>
-															<td className="whitespace-nowrap px-10 py-6 text-right">
+															<td className="whitespace-nowrap px-4 py-3 text-right">
 																<div className="inline-flex items-center gap-2 justify-end">
 																	{batch.documentId ? (
 																		<Badge color="blue" className="rounded-full px-4 py-2.5 text-[10px] font-black uppercase tracking-widest">
@@ -1107,7 +1107,7 @@ const Report: React.FC = () => {
 																		<button
 																			onClick={(e) => handlePublish(e, batch)}
 																			disabled={publishingId === batch.id}
-																			className="inline-flex items-center gap-2 px-5 py-2.5 rounded-2xl bg-primary-900 text-white text-[10px] font-black uppercase tracking-widest shadow-lg shadow-primary-900/20 transition-all hover:opacity-90 disabled:opacity-60 disabled:cursor-not-allowed"
+																			className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-primary-900 text-white text-[10px] font-black uppercase tracking-widest shadow-lg shadow-primary-900/20 transition-all hover:opacity-90 disabled:opacity-60 disabled:cursor-not-allowed"
 																		>
 																			{publishingId === batch.id ? (
 																				<Loader2 className="h-4 w-4 animate-spin" />
@@ -1117,7 +1117,7 @@ const Report: React.FC = () => {
 																			{publishingId === batch.id ? "Publishing..." : "Publish to Archive"}
 																		</button>
 																	)}
-																	<div className="inline-flex items-center gap-2 px-5 py-2.5 rounded-2xl bg-white dark:bg-gray-800 border border-gray-100 dark:border-gray-700 text-[10px] font-black uppercase tracking-widest text-gray-600 dark:text-gray-400 group-hover:border-primary-900 dark:group-hover:border-primary-400 group-hover:text-primary-900 dark:group-hover:text-primary-400 transition-all">
+																	<div className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-white dark:bg-gray-800 border border-gray-100 dark:border-gray-700 text-[10px] font-black uppercase tracking-widest text-gray-600 dark:text-gray-400 group-hover:border-primary-900 dark:group-hover:border-primary-400 group-hover:text-primary-900 dark:group-hover:text-primary-400 transition-all">
 																		<ExternalLink className="h-4 w-4" />
 																		View
 																	</div>
@@ -1180,7 +1180,7 @@ const Report: React.FC = () => {
 				maxWidth="max-w-md"
 			>
 				<div className="space-y-6 text-left">
-					<div className="p-4 rounded-2xl bg-gray-50 dark:bg-gray-800/50 space-y-2 border border-gray-100 dark:border-gray-700">
+					<div className="p-4 rounded-lg bg-gray-50 dark:bg-gray-800/50 space-y-2 border border-gray-100 dark:border-gray-700">
 						<p className="text-xs font-bold text-gray-700 dark:text-gray-300">
 							Are you sure you want to permanently delete <span className="font-black text-gray-900 dark:text-white">{masterlistDeleteTarget?.label}</span>? This action cannot be undone.
 						</p>
@@ -1196,7 +1196,7 @@ const Report: React.FC = () => {
 							placeholder="Type DELETE to confirm"
 							value={masterlistDeleteConfirm}
 							onChange={(e) => setMasterlistDeleteConfirm(e.target.value)}
-							className="w-full text-center rounded-2xl border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 p-3.5 text-sm font-black uppercase tracking-widest text-gray-900 dark:text-white focus:ring-2 focus:ring-primary-900/20"
+							className="w-full text-center rounded-lg border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 p-3.5 text-sm font-black uppercase tracking-widest text-gray-900 dark:text-white focus:ring-2 focus:ring-primary-900/20"
 						/>
 					</div>
 
@@ -1209,7 +1209,7 @@ const Report: React.FC = () => {
 							type="button"
 							onClick={closeMasterlistDelete}
 							disabled={masterlistDeleting}
-							className="inline-flex items-center justify-center px-4 py-2 rounded-xl text-xs font-bold uppercase tracking-wider bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-300 border-none shadow-sm disabled:opacity-40 disabled:cursor-not-allowed"
+							className="inline-flex items-center justify-center px-4 py-2 rounded-lg text-xs font-bold uppercase tracking-wider bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-300 border-none shadow-sm disabled:opacity-40 disabled:cursor-not-allowed"
 						>
 							Cancel
 						</button>
@@ -1217,7 +1217,7 @@ const Report: React.FC = () => {
 							type="button"
 							disabled={masterlistDeleting || masterlistDeleteConfirm.trim().toUpperCase() !== "DELETE"}
 							onClick={handleMasterlistDelete}
-							className="inline-flex items-center justify-center gap-2 px-6 py-2.5 rounded-xl font-black uppercase tracking-widest text-xs text-white bg-red-600 hover:bg-red-700 transition-all shadow-md active:scale-95 disabled:opacity-40 disabled:cursor-not-allowed"
+							className="inline-flex items-center justify-center gap-2 px-6 py-2.5 rounded-lg font-black uppercase tracking-widest text-xs text-white bg-red-600 hover:bg-red-700 transition-all shadow-md active:scale-95 disabled:opacity-40 disabled:cursor-not-allowed"
 						>
 							{masterlistDeleting ? <Loader2 className="h-4 w-4 animate-spin" /> : <AlertTriangle className="h-4 w-4" />}
 							{masterlistDeleting ? "Deleting..." : "Delete Record"}

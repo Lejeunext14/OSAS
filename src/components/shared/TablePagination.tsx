@@ -73,7 +73,7 @@ export const TablePagination: React.FC<TablePaginationProps> = ({
 					type="button"
 					onClick={() => onPageChange(Math.max(1, page - 1))}
 					disabled={page <= 1}
-					className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl text-[10px] font-black uppercase tracking-widest border border-gray-200 dark:border-gray-700 text-gray-600 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-800 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+					className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-[10px] font-black uppercase tracking-widest border border-gray-200 dark:border-gray-700 text-gray-600 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-800 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
 					aria-label="Previous page"
 				>
 					<ChevronLeft size={14} />
@@ -93,7 +93,7 @@ export const TablePagination: React.FC<TablePaginationProps> = ({
 							key={item}
 							type="button"
 							onClick={() => onPageChange(item)}
-							className={`min-w-[32px] h-8 px-2.5 rounded-xl text-[10px] font-black uppercase tracking-widest transition-colors ${
+							className={`min-w-[32px] h-8 px-2.5 rounded-lg text-[10px] font-black uppercase tracking-widest transition-colors ${
 								item === page
 									? "bg-primary-900 text-white shadow-sm"
 									: "border border-gray-200 dark:border-gray-700 text-gray-600 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-800"
@@ -108,7 +108,7 @@ export const TablePagination: React.FC<TablePaginationProps> = ({
 					type="button"
 					onClick={() => onPageChange(Math.min(totalPages, page + 1))}
 					disabled={page >= totalPages}
-					className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl text-[10px] font-black uppercase tracking-widest border border-gray-200 dark:border-gray-700 text-gray-600 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-800 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+					className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-[10px] font-black uppercase tracking-widest border border-gray-200 dark:border-gray-700 text-gray-600 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-800 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
 					aria-label="Next page"
 				>
 					Next
