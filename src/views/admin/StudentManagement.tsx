@@ -78,7 +78,7 @@ const StudentManagement: React.FC = () => {
 	const navigate = useNavigate();
 	const toast = useToast();
 	const [searchTerm, setSearchTerm] = useState("");
-	const [selectedStatuses, setSelectedStatuses] = useState<string[]>(STATUS_FILTERS);
+	const [selectedStatus, setSelectedStatus] = useState<string>("All");
 	const [selectedStudentIds, setSelectedStudentIds] = useState<string[]>([]);
 	const [bulkGraduating, setBulkGraduating] = useState(false);
 	const [bulkValidatingIds, setBulkValidatingIds] = useState(false);
@@ -161,7 +161,7 @@ const StudentManagement: React.FC = () => {
 				(st.studentId?.toLowerCase().includes(normalizedSearch) ?? false) ||
 				(st.loginId?.toLowerCase().includes(normalizedSearch) ?? false);
 
-			const matchesStatus = selectedStatuses.includes(normalizeStatus(st.status));
+			const matchesStatus = selectedStatus === "All" || normalizeStatus(st.status) === selectedStatus;
 			const matchesYear = filters.year === "All Years" || st.year === filters.year;
 			const matchesSection = filters.section === "All Sections" || st.section === filters.section;
 			const matchesDept = filters.department === "All Departments" || st.department === filters.department;
@@ -225,17 +225,9 @@ const StudentManagement: React.FC = () => {
 				enrollmentReason: st.enrollmentReason ?? null
 			},
 		} satisfies MappedStudent));
-	}, [searchTerm, selectedStatuses, filters, liveStudents]);
+	}, [searchTerm, selectedStatus, filters, liveStudents]);
 
 	const { page, setPage, totalPages, totalItems, pageSize, paginatedItems: paginatedStudents } = usePagination(students);
-
-	const toggleStatus = (status: string) => {
-		setSelectedStatuses((current) =>
-			current.includes(status)
-				? current.filter((selected) => selected !== status)
-				: [...current, status],
-		);
-	};
 
 	const handleFilterChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
 		const { name, value } = e.target;
@@ -444,27 +436,22 @@ const StudentManagement: React.FC = () => {
 							</div>
 						</div>
 
-						{/* Right Side: Status Filters */}
-						<div className="flex flex-wrap items-center gap-6">
+						{/* Right Side: Status Filter */}
+						<div className="flex items-center gap-3">
 							<div className="flex items-center gap-2 text-[10px] font-black text-gray-400 dark:text-gray-500 uppercase tracking-[0.2em] shrink-0">
 								<Filter className="h-4 w-4" />
 								Status
 							</div>
-
-							<div className="flex gap-3">
+							<select
+								value={selectedStatus}
+								onChange={(e) => setSelectedStatus(e.target.value)}
+								className="h-12 rounded-2xl border border-gray-100 dark:border-gray-700 bg-white dark:bg-gray-800 px-4 text-[10px] font-black uppercase tracking-widest text-gray-700 dark:text-gray-300 focus:ring-2 focus:ring-primary-900/10 focus:border-primary-900 dark:focus:border-primary-400 transition-all"
+							>
+								<option value="All" className="dark:bg-gray-900">All Statuses</option>
 								{STATUS_FILTERS.map((status) => (
-									<button
-										key={status}
-										onClick={() => toggleStatus(status)}
-										className={`px-6 h-12 flex items-center rounded-2xl text-[10px] font-black uppercase tracking-widest transition-all duration-200 border ${selectedStatuses.includes(status)
-												? "bg-primary-900 dark:bg-primary-400 text-white dark:text-black border-primary-900 dark:border-primary-400 shadow-lg shadow-primary-900/10"
-												: "bg-white dark:bg-gray-800 text-gray-400 dark:text-gray-500 border-gray-100 dark:border-gray-700 hover:border-gray-200 dark:hover:border-gray-600"
-											}`}
-									>
-										{status}
-									</button>
+									<option key={status} value={status} className="dark:bg-gray-900">{status}</option>
 								))}
-							</div>
+							</select>
 						</div>
 					</div>
 
