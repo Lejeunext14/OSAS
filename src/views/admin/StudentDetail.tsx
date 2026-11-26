@@ -129,6 +129,7 @@ const StudentDetail: React.FC = () => {
     const [enrollmentReason, setEnrollmentReason] = useState("");
     const [savingEnrollment, setSavingEnrollment] = useState(false);
     const [validatingSemesterId, setValidatingSemesterId] = useState(false);
+    const [sectionOptions, setSectionOptions] = useState<string[]>(["A", "B", "C", "D"]);
     // Canonical clearance values from the API; used for every displayed metric.
     const [clearance, setClearance] = useState<{
         progress: number;
@@ -136,6 +137,15 @@ const StudentDetail: React.FC = () => {
         total: number;
         cleared: number;
     } | null>(null);
+
+    useEffect(() => {
+        api.settings.getSections()
+            .then((list) => {
+                const names = list.filter((s) => s.isActive).map((s) => s.name);
+                if (names.length > 0) setSectionOptions(names);
+            })
+            .catch(() => { /* keep the fallback list */ });
+    }, []);
 
     useEffect(() => {
         api.terms.getAll()
@@ -796,7 +806,7 @@ const StudentDetail: React.FC = () => {
                             { label: "Semester", value: activeSemester || "—", icon: CalendarIcon, name: "semester", readOnly: true },
                             { label: "Department", value: formData.department || "—", icon: BookOpen, name: "department" },
                             { label: "Year Level", value: formData.yearLevel || "—", icon: User, name: "yearLevel", type: "select", options: ["1st Year", "2nd Year", "3rd Year", "4th Year"] },
-                            { label: "Section", value: formData.section || "—", icon: User, name: "section" },
+                            { label: "Section", value: formData.section || "—", icon: User, name: "section", type: "select", options: sectionOptions },
                             { label: "Student Number", value: formData.schoolId || "—", icon: IdCard, name: "schoolId", readOnly: true },
                             { label: "Account Email", value: formData.email || "—", icon: Mail, name: "email", type: "email" },
                             { label: "Account Created", value: student?.profile?.createdAt ? new Date(student.profile.createdAt).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' }) : "—", icon: CalendarIcon, name: "registrationDate", readOnly: true },

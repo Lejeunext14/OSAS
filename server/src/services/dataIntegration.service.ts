@@ -369,7 +369,9 @@ export class DataIntegrationService {
       const lastName = (row[targetToHeader['lastName']] || '').trim();
       const course = this.normalizeCourse(row[targetToHeader['course']] || '');
       const yearLevel = (row[targetToHeader['yearLevel']] || '1st Year').trim();
-      const section = (row[targetToHeader['section']] || 'A').trim();
+      // Sections are normalized to the same uppercase form Settings uses so
+      // imported students match the configured section list.
+      const section = (row[targetToHeader['section']] || 'A').trim().toUpperCase();
       const department = (row[targetToHeader['department']] || 'General Academic').trim();
       const campus = (row[targetToHeader['campus']] || 'San Jose').trim();
 
@@ -635,8 +637,28 @@ export class DataIntegrationService {
     const term = metadata.term;
     const termLabel = `${term.academicYear} ${term.term}`;
 
+    // Sections present in the uploaded file become selectable in Settings,
+    // student forms, and the roster filter. Unknown ones are registered here
+    // (inside the transaction, so a failed import leaves nothing behind).
+    const fileSections = [
+      ...new Set(
+        sanitized
+          .map((r) => r.section.trim().toUpperCase())
+          .filter((name) => name.length > 0 && name.length <= 16)
+      ),
+    ];
+    let registeredSectionCount = 0;
+
     const result = await prisma.$transaction(
       async (tx) => {
+        if (fileSections.length > 0) {
+          const createdSections = await tx.section.createMany({
+            data: fileSections.map((name) => ({ name })),
+            skipDuplicates: true,
+          });
+          registeredSectionCount = createdSections.count;
+        }
+
         let created = 0;
         const enrollmentRows: Array<{
           studentId: string;
@@ -984,6 +1006,7 @@ export class DataIntegrationService {
     if (result.created > 0) parts.push(`${result.created} new student(s) created`);
     if (result.updated > 0) parts.push(`${result.updated} existing student(s) updated`);
     if (flaggedCount > 0) parts.push(`${flaggedCount} name mismatch(es) flagged for SAS review`);
+    if (registeredSectionCount > 0) parts.push(`${registeredSectionCount} new section(s) added to Settings`);
     return {
       importedCount: result.created,
       updatedCount: result.updated,

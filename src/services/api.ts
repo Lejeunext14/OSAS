@@ -1566,6 +1566,55 @@ class ApiClient {
         method: 'DELETE',
       });
     },
+
+    // Public: also used by the student self-registration form.
+    getSections: async (): Promise<Array<{ id: string; name: string; isActive: boolean }>> => {
+      return this.request<Array<{ id: string; name: string; isActive: boolean }>>('/settings/sections');
+    },
+
+    createSection: async (data: { name: string }): Promise<{ id: string; name: string; isActive: boolean }> => {
+      return this.request<{ id: string; name: string; isActive: boolean }>('/settings/sections', {
+        method: 'POST',
+        body: JSON.stringify(data),
+      });
+    },
+
+    updateSection: async (id: string, data: { name?: string; isActive?: boolean }): Promise<{ id: string; name: string; isActive: boolean }> => {
+      return this.request<{ id: string; name: string; isActive: boolean }>(`/settings/sections/${id}`, {
+        method: 'PATCH',
+        body: JSON.stringify(data),
+      });
+    },
+
+    deleteSection: async (id: string): Promise<{ message: string; id: string }> => {
+      return this.request<{ message: string; id: string }>(`/settings/sections/${id}`, {
+        method: 'DELETE',
+      });
+    },
+
+    getAcademicYears: async (): Promise<Array<{ id: string; year: string; isActive: boolean }>> => {
+      return this.request<Array<{ id: string; year: string; isActive: boolean }>>('/settings/academic-years');
+    },
+
+    createAcademicYear: async (data: { year: string }): Promise<{ id: string; year: string; isActive: boolean }> => {
+      return this.request<{ id: string; year: string; isActive: boolean }>('/settings/academic-years', {
+        method: 'POST',
+        body: JSON.stringify(data),
+      });
+    },
+
+    updateAcademicYear: async (id: string, data: { year?: string; isActive?: boolean }): Promise<{ id: string; year: string; isActive: boolean }> => {
+      return this.request<{ id: string; year: string; isActive: boolean }>(`/settings/academic-years/${id}`, {
+        method: 'PATCH',
+        body: JSON.stringify(data),
+      });
+    },
+
+    deleteAcademicYear: async (id: string): Promise<{ message: string; id: string }> => {
+      return this.request<{ message: string; id: string }>(`/settings/academic-years/${id}`, {
+        method: 'DELETE',
+      });
+    },
   };
 
   // Database Backups

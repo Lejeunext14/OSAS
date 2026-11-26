@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { Label, TextInput, Select } from "flowbite-react";
 import { UserPlus, ShieldAlert, CheckCircle2, IdCard, Calendar, GraduationCap, MapPin, KeyRound, AlertCircle, Mail, UserCheck } from "lucide-react";
 import { COURSE_OPTIONS } from "../../constants/courses";
@@ -69,6 +69,10 @@ export const StudentSelfRegistrationModal: React.FC<StudentSelfRegistrationModal
 	} | null>(null);
 	const [confirmInput, setConfirmInput] = useState("");
 
+	// Sections are configurable in Settings; fall back to the legacy A–D list if
+	// the public config endpoint is unavailable.
+	const [sectionOptions, setSectionOptions] = useState<string[]>(["A", "B", "C", "D"]);
+
 	const [formData, setFormData] = useState({
 		schoolId: "",
 		firstName: "",
@@ -82,6 +86,26 @@ export const StudentSelfRegistrationModal: React.FC<StudentSelfRegistrationModal
 		password: "",
 		confirmPassword: "",
 	});
+
+	useEffect(() => {
+		if (!show) return;
+		let active = true;
+		api.settings
+			.getSections()
+			.then((list) => {
+				if (!active) return;
+				const names = list.filter((section) => section.isActive).map((section) => section.name);
+				if (names.length === 0) return;
+				setSectionOptions(names);
+				setFormData((prev) => (names.includes(prev.section) ? prev : { ...prev, section: names[0] }));
+			})
+			.catch(() => {
+				/* keep the fallback list */
+			});
+		return () => {
+			active = false;
+		};
+	}, [show]);
 
 	const handleChange = (field: string, value: string) => {
 		setFormData((prev) => ({ ...prev, [field]: value }));
@@ -100,7 +124,7 @@ export const StudentSelfRegistrationModal: React.FC<StudentSelfRegistrationModal
 			birthdate: "",
 			course: "BSIT",
 			yearLevel: "1st Year",
-			section: "A",
+			section: sectionOptions[0] || "A",
 			campus: "Mamburao",
 			password: "",
 			confirmPassword: "",
@@ -525,10 +549,11 @@ export const StudentSelfRegistrationModal: React.FC<StudentSelfRegistrationModal
 									value={formData.section}
 									onChange={(e) => handleChange("section", e.target.value)}
 								>
-									<option value="A">Section A</option>
-									<option value="B">Section B</option>
-									<option value="C">Section C</option>
-									<option value="D">Section D</option>
+									{sectionOptions.map((section) => (
+										<option key={section} value={section}>
+											Section {section}
+										</option>
+									))}
 								</Select>
 							</div>
 						</div>

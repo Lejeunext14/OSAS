@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { Button, Label, TextInput, Select } from "flowbite-react";
 import { UserPlus, AlertTriangle } from "lucide-react";
 import { COURSE_OPTIONS } from "../../constants/courses";
@@ -17,16 +17,38 @@ const ManualEnrollmentWizard: React.FC<ManualEnrollmentWizardProps> = ({ show, o
 	const [enrollStep, setEnrollStep] = useState(1);
 	const [isSubmitting, setIsSubmitting] = useState(false);
 	const [error, setError] = useState<string | null>(null);
+	const [sectionOptions, setSectionOptions] = useState<string[]>(["A", "B", "C", "D"]);
 	const [formData, setFormData] = useState({
 		firstName: "",
 		lastName: "",
 		studentId: "",
 		program: "BSIT",
 		yearLevel: "1st Year",
+		section: "A",
 		campus: "Mamburao",
 		password: "",
 		confirmPassword: "",
 	});
+
+	useEffect(() => {
+		if (!show) return;
+		let active = true;
+		api.settings
+			.getSections()
+			.then((list) => {
+				if (!active) return;
+				const names = list.filter((section) => section.isActive).map((section) => section.name);
+				if (names.length === 0) return;
+				setSectionOptions(names);
+				setFormData((prev) => (names.includes(prev.section) ? prev : { ...prev, section: names[0] }));
+			})
+			.catch(() => {
+				/* keep the fallback list */
+			});
+		return () => {
+			active = false;
+		};
+	}, [show]);
 
 	const handleChange = (field: string, value: string) => {
 		setFormData((prev) => ({ ...prev, [field]: value }));
@@ -64,6 +86,7 @@ const ManualEnrollmentWizard: React.FC<ManualEnrollmentWizardProps> = ({ show, o
 				lastName: formData.lastName,
 				course: formData.program,
 				yearLevel: formData.yearLevel,
+				section: formData.section,
 				campus: formData.campus,
 				password: formData.password,
 			});
@@ -216,6 +239,22 @@ const ManualEnrollmentWizard: React.FC<ManualEnrollmentWizardProps> = ({ show, o
 								<option className="dark:bg-gray-900">2nd Year</option>
 								<option className="dark:bg-gray-900">3rd Year</option>
 								<option className="dark:bg-gray-900">4th Year</option>
+							</Select>
+						</div>
+						<div className="space-y-3 text-left">
+							<Label htmlFor="section" className="text-[10px] font-black uppercase tracking-widest text-gray-400 dark:text-gray-500 ml-1" >
+								Section
+							</Label>
+							<Select
+								id="section"
+								value={formData.section}
+								onChange={(e) => handleChange("section", e.target.value)}
+								required
+								className="[&>div>select]:rounded-lg [&>div>select]:border-gray-100 [&>div>select]:bg-gray-50/50 [&>div>select]:p-4 [&>div>select]:text-sm [&>div>select]:font-bold dark:[&>div>select]:bg-gray-800/50 dark:[&>div>select]:border-gray-700 dark:[&>div>select]:text-gray-100"
+							>
+								{sectionOptions.map((section) => (
+									<option key={section} className="dark:bg-gray-900">{section}</option>
+								))}
 							</Select>
 						</div>
 						<div className="space-y-3 text-left">

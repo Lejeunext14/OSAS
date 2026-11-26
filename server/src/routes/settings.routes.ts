@@ -692,3 +692,244 @@ settingsRouter.delete(
     }
   }
 );
+
+const DEFAULT_SECTIONS = ['A', 'B', 'C', 'D'];
+
+function defaultAcademicYears(): string[] {
+  const now = new Date();
+  // A Philippine academic year starts around June; before then we are still in
+  // the school year that began the previous calendar year.
+  const startYear = now.getMonth() + 1 >= 6 ? now.getFullYear() : now.getFullYear() - 1;
+  return [`${startYear}-${startYear + 1}`, `${startYear + 1}-${startYear + 2}`];
+}
+
+const ACADEMIC_YEAR_PATTERN = /^\d{4}-\d{4}$/;
+
+// GET /api/v1/settings/sections - List configured class sections
+// Public: the unauthenticated student self-registration form needs this list.
+settingsRouter.get('/sections', async (_req: Request, res: Response) => {
+  try {
+    if ((await prisma.section.count()) === 0) {
+      await prisma.section.createMany({
+        data: DEFAULT_SECTIONS.map((name) => ({ name })),
+        skipDuplicates: true,
+      });
+    }
+    const sections = await prisma.section.findMany({ orderBy: { name: 'asc' } });
+    res.json(sections);
+  } catch (error) {
+    console.error('Fetch sections error:', error);
+    res.status(500).json({ error: 'Failed to retrieve sections' });
+  }
+});
+
+// POST /api/v1/settings/sections - Add a class section
+settingsRouter.post(
+  '/sections',
+  authenticateToken,
+  requireRoles(UserRole.ADMIN),
+  async (req: Request, res: Response) => {
+    try {
+      const name = typeof req.body?.name === 'string' ? req.body.name.trim().toUpperCase() : '';
+      if (!name || name.length > 16) {
+        res.status(400).json({ error: 'Section name is required (max 16 characters)' });
+        return;
+      }
+
+      const existing = await prisma.section.findFirst({
+        where: { name: { equals: name, mode: 'insensitive' } },
+      });
+      if (existing) {
+        res.status(409).json({ error: `Section "${name}" already exists` });
+        return;
+      }
+
+      const created = await prisma.section.create({ data: { name, isActive: true } });
+      res.status(201).json(created);
+    } catch (error) {
+      console.error('Create section error:', error);
+      res.status(500).json({ error: 'Failed to create section' });
+    }
+  }
+);
+
+// PATCH /api/v1/settings/sections/:id - Rename or toggle a section
+settingsRouter.patch(
+  '/sections/:id',
+  authenticateToken,
+  requireRoles(UserRole.ADMIN),
+  async (req: Request, res: Response) => {
+    try {
+      const id = String(req.params.id);
+      const existing = await prisma.section.findUnique({ where: { id } });
+      if (!existing) {
+        res.status(404).json({ error: 'Section not found' });
+        return;
+      }
+
+      const data: { name?: string; isActive?: boolean } = {};
+      if (typeof req.body?.name === 'string') {
+        const nextName = req.body.name.trim().toUpperCase();
+        if (!nextName || nextName.length > 16) {
+          res.status(400).json({ error: 'Section name must be 1–16 characters' });
+          return;
+        }
+        if (nextName !== existing.name) {
+          const dup = await prisma.section.findFirst({
+            where: { name: { equals: nextName, mode: 'insensitive' }, NOT: { id } },
+          });
+          if (dup) {
+            res.status(409).json({ error: `Section "${nextName}" already exists` });
+            return;
+          }
+        }
+        data.name = nextName;
+      }
+      if (typeof req.body?.isActive === 'boolean') {
+        data.isActive = req.body.isActive;
+      }
+
+      const updated = await prisma.section.update({ where: { id }, data });
+      res.json(updated);
+    } catch (error) {
+      console.error('Update section error:', error);
+      res.status(500).json({ error: 'Failed to update section' });
+    }
+  }
+);
+
+// DELETE /api/v1/settings/sections/:id - Delete a section
+settingsRouter.delete(
+  '/sections/:id',
+  authenticateToken,
+  requireRoles(UserRole.ADMIN),
+  async (req: Request, res: Response) => {
+    try {
+      const id = String(req.params.id);
+      const existing = await prisma.section.findUnique({ where: { id } });
+      if (!existing) {
+        res.status(404).json({ error: 'Section not found' });
+        return;
+      }
+      await prisma.section.delete({ where: { id } });
+      res.json({ message: 'Section deleted', id });
+    } catch (error) {
+      console.error('Delete section error:', error);
+      res.status(500).json({ error: 'Failed to delete section' });
+    }
+  }
+);
+
+// GET /api/v1/settings/academic-years - List configured academic years
+settingsRouter.get(
+  '/academic-years',
+  authenticateToken,
+  async (_req: Request, res: Response) => {
+    try {
+      if ((await prisma.academicYear.count()) === 0) {
+        await prisma.academicYear.createMany({
+          data: defaultAcademicYears().map((year) => ({ year })),
+          skipDuplicates: true,
+        });
+      }
+      const years = await prisma.academicYear.findMany({ orderBy: { year: 'asc' } });
+      res.json(years);
+    } catch (error) {
+      console.error('Fetch academic years error:', error);
+      res.status(500).json({ error: 'Failed to retrieve academic years' });
+    }
+  }
+);
+
+// POST /api/v1/settings/academic-years - Add an academic year
+settingsRouter.post(
+  '/academic-years',
+  authenticateToken,
+  requireRoles(UserRole.ADMIN),
+  async (req: Request, res: Response) => {
+    try {
+      const year = typeof req.body?.year === 'string' ? req.body.year.trim() : '';
+      if (!ACADEMIC_YEAR_PATTERN.test(year)) {
+        res.status(400).json({ error: 'Academic year must use the format YYYY-YYYY (e.g. 2026-2027)' });
+        return;
+      }
+
+      const existing = await prisma.academicYear.findUnique({ where: { year } });
+      if (existing) {
+        res.status(409).json({ error: `Academic year "${year}" already exists` });
+        return;
+      }
+
+      const created = await prisma.academicYear.create({ data: { year, isActive: true } });
+      res.status(201).json(created);
+    } catch (error) {
+      console.error('Create academic year error:', error);
+      res.status(500).json({ error: 'Failed to create academic year' });
+    }
+  }
+);
+
+// PATCH /api/v1/settings/academic-years/:id - Rename or toggle an academic year
+settingsRouter.patch(
+  '/academic-years/:id',
+  authenticateToken,
+  requireRoles(UserRole.ADMIN),
+  async (req: Request, res: Response) => {
+    try {
+      const id = String(req.params.id);
+      const existing = await prisma.academicYear.findUnique({ where: { id } });
+      if (!existing) {
+        res.status(404).json({ error: 'Academic year not found' });
+        return;
+      }
+
+      const data: { year?: string; isActive?: boolean } = {};
+      if (typeof req.body?.year === 'string') {
+        const nextYear = req.body.year.trim();
+        if (!ACADEMIC_YEAR_PATTERN.test(nextYear)) {
+          res.status(400).json({ error: 'Academic year must use the format YYYY-YYYY' });
+          return;
+        }
+        if (nextYear !== existing.year) {
+          const dup = await prisma.academicYear.findUnique({ where: { year: nextYear } });
+          if (dup) {
+            res.status(409).json({ error: `Academic year "${nextYear}" already exists` });
+            return;
+          }
+        }
+        data.year = nextYear;
+      }
+      if (typeof req.body?.isActive === 'boolean') {
+        data.isActive = req.body.isActive;
+      }
+
+      const updated = await prisma.academicYear.update({ where: { id }, data });
+      res.json(updated);
+    } catch (error) {
+      console.error('Update academic year error:', error);
+      res.status(500).json({ error: 'Failed to update academic year' });
+    }
+  }
+);
+
+// DELETE /api/v1/settings/academic-years/:id - Delete an academic year
+settingsRouter.delete(
+  '/academic-years/:id',
+  authenticateToken,
+  requireRoles(UserRole.ADMIN),
+  async (req: Request, res: Response) => {
+    try {
+      const id = String(req.params.id);
+      const existing = await prisma.academicYear.findUnique({ where: { id } });
+      if (!existing) {
+        res.status(404).json({ error: 'Academic year not found' });
+        return;
+      }
+      await prisma.academicYear.delete({ where: { id } });
+      res.json({ message: 'Academic year deleted', id });
+    } catch (error) {
+      console.error('Delete academic year error:', error);
+      res.status(500).json({ error: 'Failed to delete academic year' });
+    }
+  }
+);

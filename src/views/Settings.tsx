@@ -21,16 +21,15 @@ import {
   ArrowRight,
   Trash2,
   AlertTriangle,
-  PlusCircle,
   Edit3,
-  GraduationCap
+  GraduationCap,
+  Layers
 } from 'lucide-react';
 import { useTheme, type Theme } from '../context/ThemeContext';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
-import { api, type AcademicTermRecord, type RequirementDefinitionItem, type CreateRequirementDefinitionPayload } from '../services/api';
+import { api, type AcademicTermRecord } from '../services/api';
 import CustomModal from '../components/shared/CustomModal';
-import AdminRequirementModal from '../components/admin/AdminRequirementModal';
 import CspViolationsPanel from '../components/admin/CspViolationsPanel';
 import { pushNotifications } from '../services/pushNotification.service';
 
@@ -178,53 +177,6 @@ const Settings: React.FC = () => {
 
   const activeTerm = terms.find((t) => t.isActive) ?? null;
 
-  // Clearance Requirements State
-  const [reqList, setReqList] = useState<RequirementDefinitionItem[]>([]);
-  const [reqsLoading, setReqsLoading] = useState(false);
-  const [showReqModal, setShowReqModal] = useState(false);
-  const [editingReq, setEditingReq] = useState<RequirementDefinitionItem | null>(null);
-  const [reqSaving, setReqSaving] = useState(false);
-
-  const fetchRequirements = async () => {
-    setReqsLoading(true);
-    try {
-      const list = await api.settings.getRequirements();
-      setReqList(list);
-    } catch (err) {
-      console.warn('Could not load clearance requirements:', err);
-    } finally {
-      setReqsLoading(false);
-    }
-  };
-
-  const handleSaveRequirement = async (payload: CreateRequirementDefinitionPayload) => {
-    setReqSaving(true);
-    try {
-      if (editingReq) {
-        await api.settings.updateRequirement(editingReq.id, payload);
-        toast.success('Requirement Updated', payload.name);
-      } else {
-        await api.settings.createRequirement(payload);
-        toast.success('Requirement Added', payload.name);
-      }
-      await fetchRequirements();
-      setEditingReq(null);
-    } finally {
-      setReqSaving(false);
-    }
-  };
-
-  const handleDeleteRequirement = async (req: RequirementDefinitionItem) => {
-    if (!window.confirm(`Delete clearance requirement "${req.name}"?\n\nThis will remove it from future term requirement syncs.`)) return;
-    try {
-      await api.settings.deleteRequirement(req.id, true);
-      toast.success('Requirement Deleted', req.name);
-      await fetchRequirements();
-    } catch (err) {
-      toast.error('Delete Failed', err instanceof Error ? err.message : 'Could not delete requirement');
-    }
-  };
-
   // Academic Programs State (Admin / System Management)
   const [programs, setPrograms] = useState<Array<{ id: string; code: string; name: string; isActive: boolean }>>([]);
   const [programsLoading, setProgramsLoading] = useState(false);
@@ -296,20 +248,159 @@ const Settings: React.FC = () => {
     }
   };
 
+  // Sections & Academic Years State (Admin / System Management)
+  const [sections, setSections] = useState<Array<{ id: string; name: string; isActive: boolean }>>([]);
+  const [sectionsLoading, setSectionsLoading] = useState(false);
+  const [sectionName, setSectionName] = useState('');
+  const [editingSectionId, setEditingSectionId] = useState<string | null>(null);
+  const [savingSection, setSavingSection] = useState(false);
+
+  const [academicYears, setAcademicYears] = useState<Array<{ id: string; year: string; isActive: boolean }>>([]);
+  const [academicYearsLoading, setAcademicYearsLoading] = useState(false);
+  const [academicYearValue, setAcademicYearValue] = useState('');
+  const [editingAcademicYearId, setEditingAcademicYearId] = useState<string | null>(null);
+  const [savingAcademicYear, setSavingAcademicYear] = useState(false);
+
+  const fetchSections = async () => {
+    setSectionsLoading(true);
+    try {
+      setSections(await api.settings.getSections());
+    } catch (err) {
+      console.warn('Could not load sections:', err);
+    } finally {
+      setSectionsLoading(false);
+    }
+  };
+
+  const fetchAcademicYears = async () => {
+    setAcademicYearsLoading(true);
+    try {
+      setAcademicYears(await api.settings.getAcademicYears());
+    } catch (err) {
+      console.warn('Could not load academic years:', err);
+    } finally {
+      setAcademicYearsLoading(false);
+    }
+  };
+
+  const handleSaveSection = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const name = sectionName.trim().toUpperCase();
+    if (!name) {
+      toast.error('Missing Field', 'A section name is required.');
+      return;
+    }
+    setSavingSection(true);
+    try {
+      if (editingSectionId) {
+        await api.settings.updateSection(editingSectionId, { name });
+        toast.success('Section Updated', name);
+      } else {
+        await api.settings.createSection({ name });
+        toast.success('Section Added', name);
+      }
+      setSectionName('');
+      setEditingSectionId(null);
+      await fetchSections();
+    } catch (err) {
+      toast.error('Save Failed', err instanceof Error ? err.message : 'Could not save section');
+    } finally {
+      setSavingSection(false);
+    }
+  };
+
+  const handleToggleSectionActive = async (section: { id: string; name: string; isActive: boolean }) => {
+    try {
+      await api.settings.updateSection(section.id, { isActive: !section.isActive });
+      toast.success('Section Updated', `${section.name} marked ${!section.isActive ? 'active' : 'inactive'}`);
+      await fetchSections();
+    } catch (err) {
+      toast.error('Update Failed', err instanceof Error ? err.message : 'Could not update section');
+    }
+  };
+
+  const handleDeleteSection = async (section: { id: string; name: string }) => {
+    if (!window.confirm(`Delete section "${section.name}"?`)) return;
+    try {
+      await api.settings.deleteSection(section.id);
+      toast.success('Section Deleted', section.name);
+      if (editingSectionId === section.id) {
+        setEditingSectionId(null);
+        setSectionName('');
+      }
+      await fetchSections();
+    } catch (err) {
+      toast.error('Delete Failed', err instanceof Error ? err.message : 'Could not delete section');
+    }
+  };
+
+  const handleSaveAcademicYear = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const year = academicYearValue.trim();
+    if (!/^\d{4}-\d{4}$/.test(year)) {
+      toast.error('Invalid Format', 'Academic year must look like 2026-2027.');
+      return;
+    }
+    setSavingAcademicYear(true);
+    try {
+      if (editingAcademicYearId) {
+        await api.settings.updateAcademicYear(editingAcademicYearId, { year });
+        toast.success('Academic Year Updated', year);
+      } else {
+        await api.settings.createAcademicYear({ year });
+        toast.success('Academic Year Added', year);
+      }
+      setAcademicYearValue('');
+      setEditingAcademicYearId(null);
+      await fetchAcademicYears();
+    } catch (err) {
+      toast.error('Save Failed', err instanceof Error ? err.message : 'Could not save academic year');
+    } finally {
+      setSavingAcademicYear(false);
+    }
+  };
+
+  const handleToggleAcademicYearActive = async (entry: { id: string; year: string; isActive: boolean }) => {
+    try {
+      await api.settings.updateAcademicYear(entry.id, { isActive: !entry.isActive });
+      toast.success('Academic Year Updated', `${entry.year} marked ${!entry.isActive ? 'active' : 'inactive'}`);
+      await fetchAcademicYears();
+    } catch (err) {
+      toast.error('Update Failed', err instanceof Error ? err.message : 'Could not update academic year');
+    }
+  };
+
+  const handleDeleteAcademicYear = async (entry: { id: string; year: string }) => {
+    if (!window.confirm(`Delete academic year "${entry.year}"?`)) return;
+    try {
+      await api.settings.deleteAcademicYear(entry.id);
+      toast.success('Academic Year Deleted', entry.year);
+      if (editingAcademicYearId === entry.id) {
+        setEditingAcademicYearId(null);
+        setAcademicYearValue('');
+      }
+      await fetchAcademicYears();
+    } catch (err) {
+      toast.error('Delete Failed', err instanceof Error ? err.message : 'Could not delete academic year');
+    }
+  };
+
   useEffect(() => {
     if (!isAdmin || activeTab !== 'system') return;
     const load = async () => {
       setTermsLoading(true);
       setTermsError(null);
       try {
-        const [termList, requirementsList, programList] = await Promise.all([
+        const [termList, programList, sectionList, yearList] = await Promise.all([
           api.terms.getAll(),
-          api.settings.getRequirements(),
           api.settings.getPrograms(),
+          api.settings.getSections(),
+          api.settings.getAcademicYears(),
         ]);
         setTerms(termList);
-        setReqList(requirementsList);
         setPrograms(programList);
+        setSections(sectionList);
+        setAcademicYears(yearList);
         const current = termList.find((t) => t.isActive);
         setSelectedTermId(current ? current.id : (termList[0]?.id ?? null));
       } catch (err) {
@@ -591,6 +682,12 @@ const Settings: React.FC = () => {
               <p className="text-sm font-bold text-gray-400 dark:text-gray-500 uppercase tracking-widest">Global platform configuration and academic term control</p>
             </div>
 
+            <datalist id="academic-year-options">
+              {academicYears.filter((entry) => entry.isActive).map((entry) => (
+                <option key={entry.id} value={entry.year} />
+              ))}
+            </datalist>
+
             <Card className="border-none shadow-sm p-8 bg-white dark:bg-gray-900">
               <div className="flex items-center gap-3 mb-10">
                 <div className="p-3 rounded-lg bg-primary-50 dark:bg-primary-900/20 text-primary-900 dark:text-primary-400">
@@ -686,6 +783,7 @@ const Settings: React.FC = () => {
                   <Label className={labelClass}>Academic Year</Label>
                   <input
                     type="text"
+                    list="academic-year-options"
                     placeholder="e.g. 2026-2027"
                     value={editTerm.academicYear}
                     onChange={(e) => setEditTerm({ ...editTerm, academicYear: e.target.value })}
@@ -767,6 +865,7 @@ const Settings: React.FC = () => {
                   <Label className={labelClass}>Academic Year</Label>
                   <input
                     type="text"
+                    list="academic-year-options"
                     placeholder="e.g. 2026-2027"
                     value={generateYear}
                     onChange={(e) => setGenerateYear(e.target.value)}
@@ -838,118 +937,6 @@ const Settings: React.FC = () => {
                           disabled={sem.isActive}
                           title={sem.isActive ? 'Cannot delete active term' : 'Delete term'}
                           className="rounded-lg uppercase text-[10px] font-black tracking-widest border-none bg-red-50 hover:bg-red-100 text-red-700 dark:bg-red-900/20 dark:hover:bg-red-900/40 dark:text-red-400 transition-all disabled:opacity-30 disabled:cursor-not-allowed"
-                        >
-                          <Trash2 size={12} className="mr-1" />
-                          Delete
-                        </Button>
-                      </div>
-                    </div>
-                  ))
-                )}
-              </div>
-            </Card>
-
-            {/* Prescribed Clearance Requirements Management */}
-            <Card className="border-none shadow-sm p-8 bg-white dark:bg-gray-900">
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-8">
-                <div className="flex items-center gap-3">
-                  <div className="p-3 rounded-lg bg-primary-50 dark:bg-primary-900/20 text-primary-900 dark:text-primary-400">
-                    <ClipboardList size={24} />
-                  </div>
-                  <div>
-                    <h2 className="text-lg font-black text-gray-900 dark:text-gray-100 tracking-tight uppercase">
-                      Prescribed Clearance Requirements
-                    </h2>
-                    <p className="text-[10px] font-bold text-gray-400 uppercase tracking-widest mt-0.5">
-                      Obligations enforced by the rule engine across academic programs
-                    </p>
-                  </div>
-                </div>
-
-                <Button
-                  className="bg-primary-900 hover:bg-black rounded-lg uppercase text-[10px] font-black tracking-widest h-12 px-6 shadow-xl shadow-primary-900/20 transition-all active:scale-95 flex items-center gap-2"
-                  onClick={() => {
-                    setEditingReq(null);
-                    setShowReqModal(true);
-                  }}
-                >
-                  <PlusCircle size={16} className="mr-1.5" />
-                  Add New Requirement
-                </Button>
-              </div>
-
-              <div className="divide-y divide-gray-50 dark:divide-gray-800">
-                {reqsLoading ? (
-                  <p className="py-6 text-xs font-bold text-gray-400 uppercase tracking-widest">Loading requirements…</p>
-                ) : reqList.length === 0 ? (
-                  <p className="py-6 text-xs font-bold text-gray-400 uppercase tracking-widest">No clearance requirements configured. Click above to add one.</p>
-                ) : (
-                  reqList.map((req) => (
-                    <div key={req.id} className="py-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 first:pt-0 last:pb-0 group">
-                      <div className="space-y-1 text-left">
-                        <div className="flex flex-wrap items-center gap-2">
-                          <p className="text-sm font-black text-gray-900 dark:text-gray-100 tracking-tight group-hover:text-primary-900 transition-colors">
-                            {req.name}
-                          </p>
-                          <span className="text-[9px] font-mono text-gray-400">({req.code})</span>
-                          <span className={`px-2 py-0.5 rounded-md text-[9px] font-black uppercase tracking-wider ${
-                            req.category === 'ADMINISTRATIVE'
-                              ? 'bg-blue-50 text-blue-700 border border-blue-200 dark:bg-blue-900/30 dark:text-blue-400 dark:border-blue-800'
-                              : req.category === 'DEPARTMENTAL'
-                              ? 'bg-purple-50 text-purple-700 border border-purple-200 dark:bg-purple-900/30 dark:text-purple-400 dark:border-purple-800'
-                              : 'bg-amber-50 text-amber-700 border border-amber-200 dark:bg-amber-900/30 dark:text-amber-400 dark:border-amber-800'
-                          }`}>
-                            {req.category}
-                          </span>
-                          {req.targetCourse ? (
-                            <span className="px-2 py-0.5 rounded-md text-[9px] font-bold uppercase tracking-wider bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-300">
-                              {req.targetCourse}
-                            </span>
-                          ) : (
-                            <span className="px-2 py-0.5 rounded-md text-[9px] font-bold uppercase tracking-wider bg-green-50 text-green-700 dark:bg-green-900/20 dark:text-green-400">
-                              Universal (All)
-                            </span>
-                          )}
-                          {req.targetStatus ? (
-                            <span className="px-2 py-0.5 rounded-md text-[9px] font-bold uppercase tracking-wider bg-amber-50 text-amber-700 border border-amber-200 dark:bg-amber-900/20 dark:text-amber-400 dark:border-amber-800">
-                              {req.targetStatus}
-                            </span>
-                          ) : null}
-                          {req.isMandatory ? (
-                            <span className="px-2 py-0.5 rounded-md text-[9px] font-bold uppercase tracking-wider bg-red-50 text-red-600 dark:bg-red-900/20 dark:text-red-400">
-                              Mandatory
-                            </span>
-                          ) : (
-                            <span className="px-2 py-0.5 rounded-md text-[9px] font-bold uppercase tracking-wider bg-gray-50 text-gray-500">
-                              Optional
-                            </span>
-                          )}
-                        </div>
-                        {req.description && (
-                          <p className="text-xs text-gray-500 dark:text-gray-400 line-clamp-1">
-                            {req.description}
-                          </p>
-                        )}
-                      </div>
-
-                      <div className="flex items-center gap-2 shrink-0">
-                        <Button
-                          size="xs"
-                          color="gray"
-                          onClick={() => {
-                            setEditingReq(req);
-                            setShowReqModal(true);
-                          }}
-                          className="rounded-lg uppercase text-[10px] font-black tracking-widest border-none bg-gray-50 hover:bg-gray-100 dark:bg-gray-800 dark:hover:bg-gray-700 transition-all"
-                        >
-                          <Edit3 size={12} className="mr-1" />
-                          Edit
-                        </Button>
-                        <Button
-                          size="xs"
-                          color="failure"
-                          onClick={() => handleDeleteRequirement(req)}
-                          className="rounded-lg uppercase text-[10px] font-black tracking-widest border-none bg-red-50 hover:bg-red-100 text-red-700 dark:bg-red-900/20 dark:hover:bg-red-900/40 dark:text-red-400 transition-all"
                         >
                           <Trash2 size={12} className="mr-1" />
                           Delete
@@ -1070,6 +1057,224 @@ const Settings: React.FC = () => {
                           size="xs"
                           color="failure"
                           onClick={() => handleDeleteProgram(prog)}
+                          className="rounded-lg uppercase text-[10px] font-black tracking-widest border-none bg-red-50 hover:bg-red-100 text-red-700 dark:bg-red-900/20 dark:hover:bg-red-900/40 dark:text-red-400"
+                        >
+                          <Trash2 size={12} className="mr-1" />
+                          Delete
+                        </Button>
+                      </div>
+                    </div>
+                  ))
+                )}
+              </div>
+            </Card>
+
+            {/* Sections Configuration */}
+            <Card className="border-none shadow-sm p-8 bg-white dark:bg-gray-900">
+              <div className="flex items-center gap-3 mb-6">
+                <div className="p-3 rounded-lg bg-primary-50 dark:bg-primary-900/20 text-primary-900 dark:text-primary-400">
+                  <Layers size={24} />
+                </div>
+                <div>
+                  <h2 className="text-lg font-black text-gray-900 dark:text-gray-100 tracking-tight uppercase">
+                    Sections
+                  </h2>
+                  <p className="text-[10px] font-bold text-gray-400 uppercase tracking-widest mt-0.5">
+                    Class sections offered in student forms and roster filters
+                  </p>
+                </div>
+              </div>
+
+              <form onSubmit={handleSaveSection} className="grid grid-cols-1 sm:grid-cols-12 gap-3 mb-6 pb-6 border-b border-gray-100 dark:border-gray-800 items-end">
+                <div className="sm:col-span-4 space-y-1.5">
+                  <Label className={labelClass}>Section Name</Label>
+                  <input
+                    type="text"
+                    placeholder="e.g. A"
+                    maxLength={16}
+                    value={sectionName}
+                    onChange={(e) => setSectionName(e.target.value)}
+                    className="w-full h-11 rounded-lg border border-gray-200 dark:border-gray-700 bg-gray-50/50 dark:bg-gray-800/50 px-3 text-sm font-bold uppercase text-gray-900 dark:text-gray-100 focus:ring-2 focus:ring-primary-900/10"
+                  />
+                </div>
+                <div className="sm:col-span-4 flex gap-2">
+                  <Button
+                    type="submit"
+                    disabled={savingSection}
+                    className="flex-1 bg-primary-900 hover:bg-black rounded-lg uppercase text-[10px] font-black tracking-widest h-11"
+                  >
+                    {savingSection ? 'Saving...' : editingSectionId ? 'Update' : 'Add Section'}
+                  </Button>
+                  {editingSectionId && (
+                    <Button
+                      type="button"
+                      color="gray"
+                      onClick={() => {
+                        setEditingSectionId(null);
+                        setSectionName('');
+                      }}
+                      className="rounded-lg uppercase text-[10px] font-black tracking-widest h-11"
+                    >
+                      Cancel
+                    </Button>
+                  )}
+                </div>
+              </form>
+
+              <div className="divide-y divide-gray-50 dark:divide-gray-800">
+                {sectionsLoading ? (
+                  <p className="py-4 text-xs font-bold text-gray-400 uppercase tracking-widest">Loading sections…</p>
+                ) : sections.length === 0 ? (
+                  <p className="py-4 text-xs font-bold text-gray-400 uppercase tracking-widest">No sections configured.</p>
+                ) : (
+                  sections.map((section) => (
+                    <div key={section.id} className="py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 first:pt-0 last:pb-0">
+                      <div className="flex items-center gap-3 text-left">
+                        <span className="px-2.5 py-1 rounded-md bg-gray-100 dark:bg-gray-800 text-xs font-black uppercase tracking-wider text-gray-800 dark:text-gray-200 font-mono">
+                          {section.name}
+                        </span>
+                        <span className={`px-2 py-0.5 rounded text-[9px] font-black uppercase tracking-wider ${
+                          section.isActive
+                            ? 'bg-green-50 text-green-700 dark:bg-green-900/20 dark:text-green-400'
+                            : 'bg-gray-100 text-gray-500 dark:bg-gray-800 dark:text-gray-400'
+                        }`}>
+                          {section.isActive ? 'Active' : 'Inactive'}
+                        </span>
+                      </div>
+                      <div className="flex items-center gap-2 shrink-0">
+                        <Button
+                          size="xs"
+                          color="gray"
+                          onClick={() => handleToggleSectionActive(section)}
+                          className="rounded-lg uppercase text-[10px] font-black tracking-widest border-none bg-gray-50 hover:bg-gray-100 dark:bg-gray-800 dark:hover:bg-gray-700"
+                        >
+                          {section.isActive ? 'Disable' : 'Enable'}
+                        </Button>
+                        <Button
+                          size="xs"
+                          color="gray"
+                          onClick={() => {
+                            setEditingSectionId(section.id);
+                            setSectionName(section.name);
+                          }}
+                          className="rounded-lg uppercase text-[10px] font-black tracking-widest border-none bg-gray-50 hover:bg-gray-100 dark:bg-gray-800 dark:hover:bg-gray-700"
+                        >
+                          <Edit3 size={12} className="mr-1" />
+                          Edit
+                        </Button>
+                        <Button
+                          size="xs"
+                          color="failure"
+                          onClick={() => handleDeleteSection(section)}
+                          className="rounded-lg uppercase text-[10px] font-black tracking-widest border-none bg-red-50 hover:bg-red-100 text-red-700 dark:bg-red-900/20 dark:hover:bg-red-900/40 dark:text-red-400"
+                        >
+                          <Trash2 size={12} className="mr-1" />
+                          Delete
+                        </Button>
+                      </div>
+                    </div>
+                  ))
+                )}
+              </div>
+            </Card>
+
+            {/* Academic Years Configuration */}
+            <Card className="border-none shadow-sm p-8 bg-white dark:bg-gray-900">
+              <div className="flex items-center gap-3 mb-6">
+                <div className="p-3 rounded-lg bg-primary-50 dark:bg-primary-900/20 text-primary-900 dark:text-primary-400">
+                  <CalendarDays size={24} />
+                </div>
+                <div>
+                  <h2 className="text-lg font-black text-gray-900 dark:text-gray-100 tracking-tight uppercase">
+                    Academic Years
+                  </h2>
+                  <p className="text-[10px] font-bold text-gray-400 uppercase tracking-widest mt-0.5">
+                    School years offered when creating and editing academic terms
+                  </p>
+                </div>
+              </div>
+
+              <form onSubmit={handleSaveAcademicYear} className="grid grid-cols-1 sm:grid-cols-12 gap-3 mb-6 pb-6 border-b border-gray-100 dark:border-gray-800 items-end">
+                <div className="sm:col-span-4 space-y-1.5">
+                  <Label className={labelClass}>Academic Year</Label>
+                  <input
+                    type="text"
+                    placeholder="e.g. 2026-2027"
+                    maxLength={9}
+                    value={academicYearValue}
+                    onChange={(e) => setAcademicYearValue(e.target.value)}
+                    className="w-full h-11 rounded-lg border border-gray-200 dark:border-gray-700 bg-gray-50/50 dark:bg-gray-800/50 px-3 text-sm font-bold text-gray-900 dark:text-gray-100 focus:ring-2 focus:ring-primary-900/10"
+                  />
+                </div>
+                <div className="sm:col-span-4 flex gap-2">
+                  <Button
+                    type="submit"
+                    disabled={savingAcademicYear}
+                    className="flex-1 bg-primary-900 hover:bg-black rounded-lg uppercase text-[10px] font-black tracking-widest h-11"
+                  >
+                    {savingAcademicYear ? 'Saving...' : editingAcademicYearId ? 'Update' : 'Add Year'}
+                  </Button>
+                  {editingAcademicYearId && (
+                    <Button
+                      type="button"
+                      color="gray"
+                      onClick={() => {
+                        setEditingAcademicYearId(null);
+                        setAcademicYearValue('');
+                      }}
+                      className="rounded-lg uppercase text-[10px] font-black tracking-widest h-11"
+                    >
+                      Cancel
+                    </Button>
+                  )}
+                </div>
+              </form>
+
+              <div className="divide-y divide-gray-50 dark:divide-gray-800">
+                {academicYearsLoading ? (
+                  <p className="py-4 text-xs font-bold text-gray-400 uppercase tracking-widest">Loading academic years…</p>
+                ) : academicYears.length === 0 ? (
+                  <p className="py-4 text-xs font-bold text-gray-400 uppercase tracking-widest">No academic years configured.</p>
+                ) : (
+                  academicYears.map((entry) => (
+                    <div key={entry.id} className="py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 first:pt-0 last:pb-0">
+                      <div className="flex items-center gap-3 text-left">
+                        <span className="px-2.5 py-1 rounded-md bg-gray-100 dark:bg-gray-800 text-xs font-black tracking-wider text-gray-800 dark:text-gray-200 font-mono">
+                          {entry.year}
+                        </span>
+                        <span className={`px-2 py-0.5 rounded text-[9px] font-black uppercase tracking-wider ${
+                          entry.isActive
+                            ? 'bg-green-50 text-green-700 dark:bg-green-900/20 dark:text-green-400'
+                            : 'bg-gray-100 text-gray-500 dark:bg-gray-800 dark:text-gray-400'
+                        }`}>
+                          {entry.isActive ? 'Active' : 'Inactive'}
+                        </span>
+                      </div>
+                      <div className="flex items-center gap-2 shrink-0">
+                        <Button
+                          size="xs"
+                          color="gray"
+                          onClick={() => handleToggleAcademicYearActive(entry)}
+                          className="rounded-lg uppercase text-[10px] font-black tracking-widest border-none bg-gray-50 hover:bg-gray-100 dark:bg-gray-800 dark:hover:bg-gray-700"
+                        >
+                          {entry.isActive ? 'Disable' : 'Enable'}
+                        </Button>
+                        <Button
+                          size="xs"
+                          color="gray"
+                          onClick={() => {
+                            setEditingAcademicYearId(entry.id);
+                            setAcademicYearValue(entry.year);
+                          }}
+                          className="rounded-lg uppercase text-[10px] font-black tracking-widest border-none bg-gray-50 hover:bg-gray-100 dark:bg-gray-800 dark:hover:bg-gray-700"
+                        >
+                          <Edit3 size={12} className="mr-1" />
+                          Edit
+                        </Button>
+                        <Button
+                          size="xs"
+                          color="failure"
+                          onClick={() => handleDeleteAcademicYear(entry)}
                           className="rounded-lg uppercase text-[10px] font-black tracking-widest border-none bg-red-50 hover:bg-red-100 text-red-700 dark:bg-red-900/20 dark:hover:bg-red-900/40 dark:text-red-400"
                         >
                           <Trash2 size={12} className="mr-1" />
@@ -1469,17 +1674,6 @@ const Settings: React.FC = () => {
         </main>
       </div>
 
-      {/* Admin Prescribed Requirement Modal */}
-      <AdminRequirementModal
-        show={showReqModal}
-        onClose={() => {
-          setShowReqModal(false);
-          setEditingReq(null);
-        }}
-        onSave={handleSaveRequirement}
-        editingRequirement={editingReq}
-        saving={reqSaving}
-      />
     </div>
   );
 };

@@ -117,6 +117,7 @@ const StudentManagement: React.FC = () => {
 	const [liveStudents, setLiveStudents] = useState<StudentListItem[] | null>(null);
 	const [organizations, setOrganizations] = useState<Array<{ id: string; orgCode: string; orgName: string }>>([]);
 	const [programs, setPrograms] = useState<Array<{ id: string; code: string; name: string; isActive: boolean }>>([]);
+	const [sectionOptions, setSectionOptions] = useState<string[]>(["A", "B", "C", "D"]);
 	const [termsList, setTermsList] = useState<Array<{ id: string; academicYear: string; term: string; isActive: boolean }>>([]);
 	const [selectedTermId, setSelectedTermId] = useState<string>("");
 	const [loading, setLoading] = useState(true);
@@ -162,6 +163,12 @@ const StudentManagement: React.FC = () => {
 			.catch(() => { /* non-blocking */ });
 		api.settings.getPrograms()
 			.then((list) => setPrograms(list.filter((p) => p.isActive)))
+			.catch(() => { /* non-blocking */ });
+		api.settings.getSections()
+			.then((list) => {
+				const names = list.filter((s) => s.isActive).map((s) => s.name);
+				if (names.length > 0) setSectionOptions(names);
+			})
 			.catch(() => { /* non-blocking */ });
 		// eslint-disable-next-line react-hooks/exhaustive-deps
 	}, []);
@@ -593,10 +600,9 @@ const StudentManagement: React.FC = () => {
 								className="w-full h-10 rounded-lg border border-gray-200/70 dark:border-gray-700 bg-gray-50 dark:bg-gray-800 text-xs font-bold text-gray-700 dark:text-gray-200 px-3 focus:ring-2 focus:ring-primary-900/10 transition-all cursor-pointer"
 							>
 								<option>All Sections</option>
-								<option>A</option>
-								<option>B</option>
-								<option>C</option>
-								<option>D</option>
+								{sectionOptions.map((section) => (
+									<option key={section}>{section}</option>
+								))}
 							</select>
 						</div>
 
