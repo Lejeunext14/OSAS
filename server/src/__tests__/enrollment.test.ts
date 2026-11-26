@@ -50,6 +50,7 @@ beforeAll(async () => {
       profile: {
         create: {
           schoolId: TEST_STUDENT_LOGIN,
+          email: 'enrollment.tester@omsc.edu.ph',
           firstName: 'Enrollment',
           lastName: 'Tester',
           course: 'BSIT',

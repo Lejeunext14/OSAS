@@ -131,6 +131,22 @@ studentsRouter.get(
        orderBy: { createdAt: 'desc' },
      });
 
+     // Records linked through the student self-registration claim flow are
+     // marked by the STUDENT_ACCOUNT_CLAIMED audit entry written at claim time.
+     const claimedAccountIds = new Set(
+       (
+         await prisma.auditLog.findMany({
+           where: {
+             action: 'STUDENT_ACCOUNT_CLAIMED',
+             targetEntity: 'User',
+             targetId: { in: students.map((st) => st.id) },
+           },
+           select: { targetId: true },
+           distinct: ['targetId'],
+         })
+       ).flatMap((log) => (log.targetId ? [log.targetId] : []))
+     );
+
      // Apply post-fetch filters for computed fields
      let filteredStudents = students;
      
@@ -187,7 +203,12 @@ studentsRouter.get(
        filteredStudents = filteredStudents.filter(st => {
          const enrollment = st.enrollments[0];
          if (enrollmentStatus === 'Enrolled') return enrollment?.isEnrolled === true;
-         if (enrollmentStatus === 'Not Enrolled') return enrollment?.isEnrolled === false;
+         if (enrollmentStatus === 'Pending ID Validation') {
+           return enrollment?.approvalStatus === EnrollmentApprovalStatus.PENDING_ID_VALIDATION;
+         }
+         if (enrollmentStatus === 'Not Enrolled') {
+           return enrollment?.isEnrolled === false && enrollment?.approvalStatus !== EnrollmentApprovalStatus.PENDING_ID_VALIDATION;
+         }
          if (enrollmentStatus === 'No Record') return !enrollment;
          return true;
        });
@@ -250,6 +271,13 @@ studentsRouter.get(
            campus: st.profile?.campus,
            status: !st.isActive ? 'Pending' : (st.profile?.status || 'Active'),
            isActive: st.isActive,
+           hasBoundEmail: Boolean(st.profile?.email),
+           // A record still using the shared default password has no real
+           // online account yet: the student must claim it via self-registration.
+           accountNeedsClaim: Boolean(
+             st.profile && !st.profile.email && st.passwordHash === 'password123'
+           ),
+           accountClaimed: claimedAccountIds.has(st.id),
            progress,
            overallStatus,
            statusNote,
@@ -424,6 +452,17 @@ studentsRouter.get('/:id', authenticateToken, async (req: Request, res: Response
       recommendedForSigning,
     } = RuleEngineService.summarizeClearance(visibleRequirements);
 
+    const accountClaimed = Boolean(
+      await prisma.auditLog.findFirst({
+        where: {
+          action: 'STUDENT_ACCOUNT_CLAIMED',
+          targetEntity: 'User',
+          targetId: student.id,
+        },
+        select: { id: true },
+      })
+    );
+
     res.json({
       id: student.id,
       loginId: student.loginId,
@@ -439,6 +478,11 @@ studentsRouter.get('/:id', authenticateToken, async (req: Request, res: Response
       campus: student.profile?.campus,
       status: !student.isActive ? 'Pending' : (student.profile?.status || 'Active'),
       isActive: student.isActive,
+      hasBoundEmail: Boolean(student.profile?.email),
+      accountNeedsClaim: Boolean(
+        student.profile && !student.profile.email && student.passwordHash === 'password123'
+      ),
+      accountClaimed,
       bio: student.profile?.bio,
       academicHistory: student.profile?.academicHistory,
       progress,
@@ -1394,17 +1438,68 @@ studentsRouter.post(
         return;
       }
 
-      await prisma.user.update({
-        where: { id: student.id },
-        data: { isActive: true },
-      });
-
-      if (student.profile) {
-        await prisma.profile.update({
-          where: { id: student.profile.id },
-          data: { status: StudentStatus.ACTIVE },
+      await prisma.$transaction(async (tx) => {
+        await tx.user.update({
+          where: { id: student.id },
+          data: { isActive: true },
         });
-      }
+
+        if (student.profile) {
+          await tx.profile.update({
+            where: { id: student.profile.id },
+            data: { status: StudentStatus.ACTIVE },
+          });
+        }
+
+        // Bind an approved EnrollmentRecord for the active term upon physical ID verification
+        const activeTerm = await tx.academicTerm.findFirst({ where: { isActive: true } });
+        if (activeTerm) {
+          const course = student.profile?.course || 'BSIT';
+          const yearLevel = student.profile?.yearLevel || '1st Year';
+          const section = student.profile?.section || 'A';
+          const now = new Date();
+          const existingEnrollment = await tx.enrollmentRecord.findUnique({
+            where: { studentId_termId: { studentId: student.id, termId: activeTerm.id } },
+          });
+
+          if (!existingEnrollment) {
+            await tx.enrollmentRecord.create({
+              data: {
+                studentId: student.id,
+                termId: activeTerm.id,
+                course,
+                yearLevel,
+                section,
+                isEnrolled: true,
+                approvalStatus: EnrollmentApprovalStatus.APPROVED,
+                statusReason: null,
+                source: 'ID_VALIDATION',
+                decidedById: req.user?.userId ?? null,
+                decidedAt: now,
+                idValidatedAt: now,
+                idValidatedById: req.user?.userId ?? null,
+              },
+            });
+          } else if (existingEnrollment.approvalStatus !== EnrollmentApprovalStatus.APPROVED || !existingEnrollment.isEnrolled) {
+            await tx.enrollmentRecord.update({
+              where: { id: existingEnrollment.id },
+              data: {
+                isEnrolled: true,
+                approvalStatus: EnrollmentApprovalStatus.APPROVED,
+                statusReason: null,
+                source: 'ID_VALIDATION',
+                decidedById: req.user?.userId ?? null,
+                decidedAt: now,
+                idValidatedAt: now,
+                idValidatedById: req.user?.userId ?? null,
+              },
+            });
+          }
+
+          await RuleEngineService.syncStudentRequirements(student.id, course, activeTerm.id, tx);
+          await RuleEngineService.syncDefaultOrgMemberships(student.id, course, activeTerm.id, tx);
+        }
+      }, { timeout: 30_000 });
 
       // Record in audit trail
       await prisma.auditLog.create({

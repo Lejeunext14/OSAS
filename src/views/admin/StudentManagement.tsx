@@ -67,6 +67,9 @@ type MappedStudent = {
 		section: string;
 		campus: string;
 		status: string;
+		hasBoundEmail: boolean;
+		accountNeedsClaim: boolean;
+		accountClaimed: boolean;
 		goodMoralStatus: string;
 		disciplinaryStanding: string;
 		orgAffiliation: string;		enrollmentType: string;
@@ -88,7 +91,7 @@ const StudentManagement: React.FC = () => {
 	const [filters, setFilters] = useState({
 		year: "All Years",
 		section: "All Sections",
-		department: "All Departments",
+		program: "All Programs",
 		goodMoralStatus: "All",
 		disciplinaryStanding: "All",
 		orgAffiliation: "All",
@@ -113,6 +116,7 @@ const StudentManagement: React.FC = () => {
 	}, [openActionMenuId]);
 	const [liveStudents, setLiveStudents] = useState<StudentListItem[] | null>(null);
 	const [organizations, setOrganizations] = useState<Array<{ id: string; orgCode: string; orgName: string }>>([]);
+	const [programs, setPrograms] = useState<Array<{ id: string; code: string; name: string; isActive: boolean }>>([]);
 	const [termsList, setTermsList] = useState<Array<{ id: string; academicYear: string; term: string; isActive: boolean }>>([]);
 	const [selectedTermId, setSelectedTermId] = useState<string>("");
 	const [loading, setLoading] = useState(true);
@@ -156,6 +160,9 @@ const StudentManagement: React.FC = () => {
 		api.organizations.getAll()
 			.then((orgs) => setOrganizations(orgs.map((o) => ({ id: o.id, orgCode: o.orgCode, orgName: o.orgName }))))
 			.catch(() => { /* non-blocking */ });
+		api.settings.getPrograms()
+			.then((list) => setPrograms(list.filter((p) => p.isActive)))
+			.catch(() => { /* non-blocking */ });
 		// eslint-disable-next-line react-hooks/exhaustive-deps
 	}, []);
 
@@ -177,7 +184,9 @@ const StudentManagement: React.FC = () => {
 			const matchesStatus = selectedStatus === "All" || normalizeStatus(st.status) === selectedStatus;
 			const matchesYear = filters.year === "All Years" || st.year === filters.year;
 			const matchesSection = filters.section === "All Sections" || st.section === filters.section;
-			const matchesDept = filters.department === "All Departments" || st.department === filters.department;
+			const matchesProgram =
+				filters.program === "All Programs" ||
+				(st.course || "").toUpperCase() === filters.program.toUpperCase();
 			
 			// Good Moral Status filter
 			const matchesGoodMoral = 
@@ -208,7 +217,7 @@ const StudentManagement: React.FC = () => {
 				(filters.enrollmentStatus === "Not Enrolled" && st.enrollmentStatus === "NOT_ENROLLED") ||
 				(filters.enrollmentStatus === "No Record" && st.enrollmentStatus === "NO_RECORD");
 
-			return matchesSearch && matchesStatus && matchesYear && matchesSection && matchesDept && 
+			return matchesSearch && matchesStatus && matchesYear && matchesSection && matchesProgram && 
 			       matchesGoodMoral && matchesDisciplinary && matchesOrgAffiliation && matchesEnrollmentType && matchesEnrollmentStatus;
 		}).map((st) => ({
 			id: st.id,
@@ -230,6 +239,9 @@ const StudentManagement: React.FC = () => {
 				campus: st.campus,
 				status: normalizeStatus(st.status),
 				// Add the new fields to the profile object
+				hasBoundEmail: st.hasBoundEmail ?? true,
+				accountNeedsClaim: st.accountNeedsClaim ?? false,
+				accountClaimed: st.accountClaimed ?? false,
 				goodMoralStatus: st.goodMoralStatus || "ELIGIBLE",
 				disciplinaryStanding: st.disciplinaryStanding || "Clean Record",
 				orgAffiliation: st.orgAffiliation || "None",
@@ -241,6 +253,42 @@ const StudentManagement: React.FC = () => {
 	}, [searchTerm, selectedStatus, filters, liveStudents]);
 
 	const { page, setPage, totalPages, totalItems, pageSize, paginatedItems: paginatedStudents } = usePagination(students);
+
+	const programOptions = useMemo(() => {
+		if (programs.length > 0) return programs.map((p) => p.code);
+		return ["BSIT", "BEED", "BSBA-OM", "BSBA-FM", "BSOA"];
+	}, [programs]);
+
+	const hasActiveFilters =
+		searchTerm.trim() !== "" ||
+		selectedStatus !== "All" ||
+		filters.year !== "All Years" ||
+		filters.section !== "All Sections" ||
+		filters.program !== "All Programs" ||
+		filters.goodMoralStatus !== "All" ||
+		filters.disciplinaryStanding !== "All" ||
+		filters.orgAffiliation !== "All" ||
+		filters.enrollmentType !== "All" ||
+		filters.enrollmentStatus !== "All";
+
+	const resetFilters = () => {
+		const hadNonDefaultEnrollment = filters.enrollmentStatus !== "All";
+		setSearchTerm("");
+		setSelectedStatus("All");
+		setFilters({
+			year: "All Years",
+			section: "All Sections",
+			program: "All Programs",
+			goodMoralStatus: "All",
+			disciplinaryStanding: "All",
+			orgAffiliation: "All",
+			enrollmentType: "All",
+			enrollmentStatus: "All",
+		});
+		if (hadNonDefaultEnrollment) {
+			fetchStudents(selectedTermId, false);
+		}
+	};
 
 	const handleFilterChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
 		const { name, value } = e.target;
@@ -454,55 +502,77 @@ const StudentManagement: React.FC = () => {
 					</div>
 				</div>
 
-				<div className="mt-12 pt-12 border-t border-gray-100 dark:border-gray-800 space-y-8">
-					{/* Row 1: Search and Status */}
-					<div className="flex flex-col gap-8 xl:flex-row xl:justify-between">
-						{/* Left Side: Search Bar */}
-						<div className="w-full xl:max-w-2xl text-left">
-							<div className="relative">
-								<div className="absolute inset-y-0 left-0 pl-6 flex items-center pointer-events-none">
-									<Search className="h-5 w-5 text-gray-400 dark:text-gray-500" />
-								</div>
-								<input
-									type="text"
-									className="block w-full pl-14 pr-6 py-4 bg-gray-50 dark:bg-gray-800 border-none rounded-lg text-base font-medium text-gray-900 dark:text-gray-100 placeholder-gray-400 dark:placeholder-gray-500 focus:ring-2 focus:ring-primary-900/10 dark:focus:ring-primary-400/10 transition-all"
-									placeholder="Search by name or student number..."
-									value={searchTerm}
-									onChange={(e) => setSearchTerm(e.target.value)}
-								/>
+				<div className="mt-8 pt-6 border-t border-gray-100 dark:border-gray-800 space-y-5">
+					{/* Row 1: Search, Status, and Reset */}
+					<div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+						<div className="relative flex-1">
+							<div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none">
+								<Search className="h-4 w-4 text-gray-400 dark:text-gray-500" />
 							</div>
+							<input
+								type="text"
+								className="block w-full h-10 pl-10 pr-4 bg-gray-50 dark:bg-gray-800 border border-gray-200/70 dark:border-gray-700 rounded-lg text-sm font-medium text-gray-900 dark:text-gray-100 placeholder-gray-400 dark:placeholder-gray-500 focus:ring-2 focus:ring-primary-900/10 dark:focus:ring-primary-400/10 transition-all"
+								placeholder="Search by name or student number..."
+								value={searchTerm}
+								onChange={(e) => setSearchTerm(e.target.value)}
+							/>
 						</div>
 
-						{/* Right Side: Status Filter */}
-						<div className="flex items-center gap-3">
-							<div className="flex items-center gap-2 text-[10px] font-black text-gray-400 dark:text-gray-500 uppercase tracking-[0.2em] shrink-0">
-								<Filter className="h-4 w-4" />
+						<div className="flex items-center gap-2.5 shrink-0">
+							<div className="flex items-center gap-1.5 text-[10px] font-black text-gray-400 dark:text-gray-500 uppercase tracking-widest">
+								<Filter className="h-3.5 w-3.5" />
 								Status
 							</div>
 							<select
 								value={selectedStatus}
 								onChange={(e) => setSelectedStatus(e.target.value)}
-								className="h-12 rounded-lg border border-gray-100 dark:border-gray-700 bg-white dark:bg-gray-800 px-4 text-[10px] font-black uppercase tracking-widest text-gray-700 dark:text-gray-300 focus:ring-2 focus:ring-primary-900/10 focus:border-primary-900 dark:focus:border-primary-400 transition-all"
+								className="h-10 rounded-lg border border-gray-200/70 dark:border-gray-700 bg-gray-50 dark:bg-gray-800 px-3 text-xs font-bold text-gray-700 dark:text-gray-200 focus:ring-2 focus:ring-primary-900/10 cursor-pointer"
 							>
 								<option value="All" className="dark:bg-gray-900">All Statuses</option>
 								{STATUS_FILTERS.map((status) => (
 									<option key={status} value={status} className="dark:bg-gray-900">{status}</option>
 								))}
 							</select>
+							{hasActiveFilters && (
+								<button
+									type="button"
+									onClick={resetFilters}
+									className="h-10 px-3 rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 text-[10px] font-black uppercase tracking-widest text-gray-500 dark:text-gray-400 hover:text-gray-800 dark:hover:text-gray-200 hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors cursor-pointer"
+								>
+									Reset
+								</button>
+							)}
 						</div>
 					</div>
 
-					{/* Row 2: Advanced Category Filters */}
-					<div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-8 gap-6 pt-4 border-t border-gray-50 dark:border-gray-800/50">
-						<div className="space-y-3 text-left">
-							<label className="flex items-center gap-2 text-[10px] font-black text-gray-400 dark:text-gray-500 uppercase tracking-[0.2em] ml-1">
+					{/* Row 2: Category Filters (Clean 4-column grid) */}
+					<div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5 pt-4 border-t border-gray-100 dark:border-gray-800/70">
+						<div className="space-y-1.5 text-left">
+							<label className="block text-[10px] font-black text-gray-400 dark:text-gray-500 uppercase tracking-widest ml-0.5">
+								Program
+							</label>
+							<select
+								name="program"
+								value={filters.program}
+								onChange={handleFilterChange}
+								className="w-full h-10 rounded-lg border border-gray-200/70 dark:border-gray-700 bg-gray-50 dark:bg-gray-800 text-xs font-bold text-gray-700 dark:text-gray-200 px-3 focus:ring-2 focus:ring-primary-900/10 transition-all cursor-pointer"
+							>
+								<option value="All Programs">All Programs</option>
+								{programOptions.map((code) => (
+									<option key={code} value={code}>{code}</option>
+								))}
+							</select>
+						</div>
+
+						<div className="space-y-1.5 text-left">
+							<label className="block text-[10px] font-black text-gray-400 dark:text-gray-500 uppercase tracking-widest ml-0.5">
 								Academic Year
 							</label>
-							<select 
+							<select
 								name="year"
 								value={filters.year}
 								onChange={handleFilterChange}
-								className="w-full h-14 rounded-lg border-none bg-gray-50 dark:bg-gray-800 text-sm font-bold text-gray-700 dark:text-gray-200 px-6 focus:ring-2 focus:ring-primary-900/10 transition-all appearance-none cursor-pointer"
+								className="w-full h-10 rounded-lg border border-gray-200/70 dark:border-gray-700 bg-gray-50 dark:bg-gray-800 text-xs font-bold text-gray-700 dark:text-gray-200 px-3 focus:ring-2 focus:ring-primary-900/10 transition-all cursor-pointer"
 							>
 								<option>All Years</option>
 								<option>1st Year</option>
@@ -512,15 +582,15 @@ const StudentManagement: React.FC = () => {
 							</select>
 						</div>
 
-						<div className="space-y-3 text-left">
-							<label className="flex items-center gap-2 text-[10px] font-black text-gray-400 dark:text-gray-500 uppercase tracking-[0.2em] ml-1">
+						<div className="space-y-1.5 text-left">
+							<label className="block text-[10px] font-black text-gray-400 dark:text-gray-500 uppercase tracking-widest ml-0.5">
 								Section
 							</label>
-							<select 
+							<select
 								name="section"
 								value={filters.section}
 								onChange={handleFilterChange}
-								className="w-full h-14 rounded-lg border-none bg-gray-50 dark:bg-gray-800 text-sm font-bold text-gray-700 dark:text-gray-200 px-6 focus:ring-2 focus:ring-primary-900/10 transition-all appearance-none cursor-pointer"
+								className="w-full h-10 rounded-lg border border-gray-200/70 dark:border-gray-700 bg-gray-50 dark:bg-gray-800 text-xs font-bold text-gray-700 dark:text-gray-200 px-3 focus:ring-2 focus:ring-primary-900/10 transition-all cursor-pointer"
 							>
 								<option>All Sections</option>
 								<option>A</option>
@@ -530,68 +600,15 @@ const StudentManagement: React.FC = () => {
 							</select>
 						</div>
 
-						<div className="space-y-3 text-left">
-							<label className="flex items-center gap-2 text-[10px] font-black text-gray-400 dark:text-gray-500 uppercase tracking-[0.2em] ml-1">
-								Department
-							</label>
-							<select 
-								name="department"
-								value={filters.department}
-								onChange={handleFilterChange}
-								className="w-full h-14 rounded-lg border-none bg-gray-50 dark:bg-gray-800 text-sm font-bold text-gray-700 dark:text-gray-200 px-6 focus:ring-2 focus:ring-primary-900/10 transition-all appearance-none cursor-pointer"
-							>
-								<option>All Departments</option>
-								<option>College of Computer Studies</option>
-								<option>College of Business Administration</option>
-								<option>College of Education</option>
-								<option>College of Arts and Sciences</option>
-							</select>
-						</div>
-						
-						<div className="space-y-3 text-left">
-							<label className="flex items-center gap-2 text-[10px] font-black text-gray-400 dark:text-gray-500 uppercase tracking-[0.2em] ml-1">
-								Good Moral
-							</label>
-							<select 
-								name="goodMoralStatus"
-								value={filters.goodMoralStatus}
-								onChange={handleFilterChange}
-								className="w-full h-14 rounded-lg border-none bg-gray-50 dark:bg-gray-800 text-sm font-bold text-gray-700 dark:text-gray-200 px-6 focus:ring-2 focus:ring-primary-900/10 transition-all appearance-none cursor-pointer"
-							>
-								<option value="All">All Good Moral</option>
-								<option value="ELIGIBLE">Eligible</option>
-								<option value="REQUIRES_INTERVIEW">Requires Interview</option>
-								<option value="IN_SETTLEMENT">In Settlement</option>
-								<option value="DISQUALIFIED">Disqualified</option>
-							</select>
-						</div>
-						
-						<div className="space-y-3 text-left">
-							<label className="flex items-center gap-2 text-[10px] font-black text-gray-400 dark:text-gray-500 uppercase tracking-[0.2em] ml-1">
-								Disciplinary Standing
-							</label>
-							<select 
-								name="disciplinaryStanding"
-								value={filters.disciplinaryStanding}
-								onChange={handleFilterChange}
-								className="w-full h-14 rounded-lg border-none bg-gray-50 dark:bg-gray-800 text-sm font-bold text-gray-700 dark:text-gray-200 px-6 focus:ring-2 focus:ring-primary-900/10 transition-all appearance-none cursor-pointer"
-							>
-								<option value="All">All Standings</option>
-								<option value="Clean Record">Clean Record</option>
-								<option value="With Past Record">With Past Record</option>
-								<option value="Active Sanction">Active Sanction</option>
-							</select>
-						</div>
-						
-						<div className="space-y-3 text-left">
-							<label className="flex items-center gap-2 text-[10px] font-black text-gray-400 dark:text-gray-500 uppercase tracking-[0.2em] ml-1">
+						<div className="space-y-1.5 text-left">
+							<label className="block text-[10px] font-black text-gray-400 dark:text-gray-500 uppercase tracking-widest ml-0.5">
 								Org Affiliation
 							</label>
-							<select 
+							<select
 								name="orgAffiliation"
 								value={filters.orgAffiliation}
 								onChange={handleFilterChange}
-								className="w-full h-14 rounded-lg border-none bg-gray-50 dark:bg-gray-800 text-sm font-bold text-gray-700 dark:text-gray-200 px-6 focus:ring-2 focus:ring-primary-900/10 transition-all appearance-none cursor-pointer"
+								className="w-full h-10 rounded-lg border border-gray-200/70 dark:border-gray-700 bg-gray-50 dark:bg-gray-800 text-xs font-bold text-gray-700 dark:text-gray-200 px-3 focus:ring-2 focus:ring-primary-900/10 transition-all cursor-pointer"
 							>
 								<option value="All">All Organizations</option>
 								<option value="None">No Affiliation (None)</option>
@@ -602,16 +619,16 @@ const StudentManagement: React.FC = () => {
 								))}
 							</select>
 						</div>
-						
-						<div className="space-y-3 text-left">
-							<label className="flex items-center gap-2 text-[10px] font-black text-gray-400 dark:text-gray-500 uppercase tracking-[0.2em] ml-1">
+
+						<div className="space-y-1.5 text-left">
+							<label className="block text-[10px] font-black text-gray-400 dark:text-gray-500 uppercase tracking-widest ml-0.5">
 								Enrollment Type
 							</label>
-							<select 
+							<select
 								name="enrollmentType"
 								value={filters.enrollmentType}
 								onChange={handleFilterChange}
-								className="w-full h-14 rounded-lg border-none bg-gray-50 dark:bg-gray-800 text-sm font-bold text-gray-700 dark:text-gray-200 px-6 focus:ring-2 focus:ring-primary-900/10 transition-all appearance-none cursor-pointer"
+								className="w-full h-10 rounded-lg border border-gray-200/70 dark:border-gray-700 bg-gray-50 dark:bg-gray-800 text-xs font-bold text-gray-700 dark:text-gray-200 px-3 focus:ring-2 focus:ring-primary-900/10 transition-all cursor-pointer"
 							>
 								<option value="All">All Types</option>
 								<option value="REGULAR">Regular</option>
@@ -623,15 +640,15 @@ const StudentManagement: React.FC = () => {
 							</select>
 						</div>
 
-						<div className="space-y-3 text-left">
-							<label className="flex items-center gap-2 text-[10px] font-black text-gray-400 dark:text-gray-500 uppercase tracking-[0.2em] ml-1">
+						<div className="space-y-1.5 text-left">
+							<label className="block text-[10px] font-black text-gray-400 dark:text-gray-500 uppercase tracking-widest ml-0.5">
 								Enrollment Status
 							</label>
 							<select
 								name="enrollmentStatus"
 								value={filters.enrollmentStatus}
 								onChange={handleFilterChange}
-								className="w-full h-14 rounded-lg border-none bg-gray-50 dark:bg-gray-800 text-sm font-bold text-gray-700 dark:text-gray-200 px-6 focus:ring-2 focus:ring-primary-900/10 transition-all appearance-none cursor-pointer"
+								className="w-full h-10 rounded-lg border border-gray-200/70 dark:border-gray-700 bg-gray-50 dark:bg-gray-800 text-xs font-bold text-gray-700 dark:text-gray-200 px-3 focus:ring-2 focus:ring-primary-900/10 transition-all cursor-pointer"
 							>
 								<option value="All">All Statuses</option>
 								<option value="Enrolled">Enrolled</option>
@@ -640,8 +657,42 @@ const StudentManagement: React.FC = () => {
 								<option value="No Record">No Record</option>
 							</select>
 						</div>
-					</div>
 
+						<div className="space-y-1.5 text-left">
+							<label className="block text-[10px] font-black text-gray-400 dark:text-gray-500 uppercase tracking-widest ml-0.5">
+								Good Moral
+							</label>
+							<select
+								name="goodMoralStatus"
+								value={filters.goodMoralStatus}
+								onChange={handleFilterChange}
+								className="w-full h-10 rounded-lg border border-gray-200/70 dark:border-gray-700 bg-gray-50 dark:bg-gray-800 text-xs font-bold text-gray-700 dark:text-gray-200 px-3 focus:ring-2 focus:ring-primary-900/10 transition-all cursor-pointer"
+							>
+								<option value="All">All Good Moral</option>
+								<option value="ELIGIBLE">Eligible</option>
+								<option value="REQUIRES_INTERVIEW">Requires Interview</option>
+								<option value="IN_SETTLEMENT">In Settlement</option>
+								<option value="DISQUALIFIED">Disqualified</option>
+							</select>
+						</div>
+
+						<div className="space-y-1.5 text-left">
+							<label className="block text-[10px] font-black text-gray-400 dark:text-gray-500 uppercase tracking-widest ml-0.5">
+								Disciplinary Standing
+							</label>
+							<select
+								name="disciplinaryStanding"
+								value={filters.disciplinaryStanding}
+								onChange={handleFilterChange}
+								className="w-full h-10 rounded-lg border border-gray-200/70 dark:border-gray-700 bg-gray-50 dark:bg-gray-800 text-xs font-bold text-gray-700 dark:text-gray-200 px-3 focus:ring-2 focus:ring-primary-900/10 transition-all cursor-pointer"
+							>
+								<option value="All">All Standings</option>
+								<option value="Clean Record">Clean Record</option>
+								<option value="With Past Record">With Past Record</option>
+								<option value="Active Sanction">Active Sanction</option>
+							</select>
+						</div>
+					</div>
 				</div>
 			</Card>
 
@@ -756,6 +807,22 @@ const StudentManagement: React.FC = () => {
 													{student.profile.firstName} {student.profile.lastName}
 												</p>
 												<div className="flex flex-wrap items-center gap-1.5">
+													{student.profile.accountNeedsClaim && (
+														<span
+															title="This record has no online account yet. The student must claim it through Apply / Register as Student."
+															className="inline-flex items-center px-1.5 py-0.5 rounded text-[9px] font-black uppercase tracking-wider bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-300 border border-gray-200 dark:border-gray-700"
+														>
+															No Online Account
+														</span>
+													)}
+													{student.profile.accountClaimed && (
+														<span
+															title="The student confirmed this existing record through self-registration and is awaiting SAS verification."
+															className="inline-flex items-center px-1.5 py-0.5 rounded text-[9px] font-black uppercase tracking-wider bg-violet-50 dark:bg-violet-900/30 text-violet-700 dark:text-violet-300 border border-violet-200 dark:border-violet-800"
+														>
+															Self-Claimed
+														</span>
+													)}
 													{student.profile.enrollmentStatus === 'PENDING_ID_VALIDATION' ? (
 												<span
 													title={student.profile.enrollmentReason || undefined}

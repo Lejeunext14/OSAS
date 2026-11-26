@@ -592,6 +592,22 @@ const StudentDetail: React.FC = () => {
                                 <Badge color={formData.status === 'ACTIVE' ? 'success' : formData.status === 'Pending' ? 'warning' : 'failure'} className="rounded-full px-4 py-1.5 text-[10px] font-black uppercase tracking-widest">
                                     {formData.status === 'Pending' ? 'Pending Physical Verification' : statusLabel(formData.status)}
                                 </Badge>
+                                {student?.accountNeedsClaim && (
+                                    <span
+                                        title="This record has no online account yet. The student must claim it through Apply / Register as Student."
+                                        className="inline-flex items-center rounded-full px-4 py-1.5 text-[10px] font-black uppercase tracking-widest bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-300 border border-gray-200 dark:border-gray-700"
+                                    >
+                                        No Online Account
+                                    </span>
+                                )}
+                                {student?.accountClaimed && (
+                                    <span
+                                        title="The student confirmed this existing record through self-registration and is awaiting SAS verification."
+                                        className="inline-flex items-center rounded-full px-4 py-1.5 text-[10px] font-black uppercase tracking-widest bg-violet-50 dark:bg-violet-900/30 text-violet-700 dark:text-violet-300 border border-violet-200 dark:border-violet-800"
+                                    >
+                                        Self-Claimed Record
+                                    </span>
+                                )}
                                 <Badge color={overallClearance === 'CLEARED' ? 'success' : 'warning'} className="rounded-full px-4 py-1.5 text-[10px] font-black uppercase tracking-widest border border-current">
                                     Overall: {overallClearance}
                                 </Badge>

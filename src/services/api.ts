@@ -76,6 +76,12 @@ export interface StudentListItem {
    campus: string;
    status: string;
    isActive?: boolean;
+   /** False when the record has no bound email (no online account yet). */
+   hasBoundEmail?: boolean;
+   /** True for encoded records still on the shared default password. */
+   accountNeedsClaim?: boolean;
+   /** True when the student claimed this record through self-registration. */
+   accountClaimed?: boolean;
    progress: number;
    overallStatus: 'CLEARED' | 'IN_PROGRESS' | 'NEEDS_ATTENTION';
    statusNote?: string;
@@ -125,6 +131,9 @@ export interface StudentDetailResponse {
   campus?: string;
   status?: string;
   isActive?: boolean;
+  hasBoundEmail?: boolean;
+  accountNeedsClaim?: boolean;
+  accountClaimed?: boolean;
   enrollment?: {
     termId: string;
     isEnrolled: boolean;
@@ -191,6 +200,9 @@ export interface StudentRegistrationData {
   campus?: string;
   birthdate?: string;
   password: string;
+  /** Second pass: applicant confirms they are the person on the existing record. */
+  confirmExistingRecord?: boolean;
+  confirmSchoolId?: string;
 }
 
 export interface StudentRegistrationResponse {
@@ -198,6 +210,11 @@ export interface StudentRegistrationResponse {
   note: string;
   schoolId: string;
   status: string;
+  /** Set when an existing record matches the submitted ID and name. */
+  requiresConfirmation?: boolean;
+  recordName?: string;
+  /** Set when the account was linked to a pre-existing student record. */
+  claimedExistingRecord?: boolean;
 }
 
 export interface OrganizationListItem {
@@ -1523,6 +1540,30 @@ class ApiClient {
       return this.request<{ message: string; loginId: string }>(`/settings/staff/${id}/reset-password`, {
         method: 'POST',
         body: JSON.stringify({ newPassword }),
+      });
+    },
+
+    getPrograms: async (): Promise<Array<{ id: string; code: string; name: string; isActive: boolean }>> => {
+      return this.request<Array<{ id: string; code: string; name: string; isActive: boolean }>>('/settings/programs');
+    },
+
+    createProgram: async (data: { code: string; name: string }): Promise<{ id: string; code: string; name: string; isActive: boolean }> => {
+      return this.request<{ id: string; code: string; name: string; isActive: boolean }>('/settings/programs', {
+        method: 'POST',
+        body: JSON.stringify(data),
+      });
+    },
+
+    updateProgram: async (id: string, data: { code?: string; name?: string; isActive?: boolean }): Promise<{ id: string; code: string; name: string; isActive: boolean }> => {
+      return this.request<{ id: string; code: string; name: string; isActive: boolean }>(`/settings/programs/${id}`, {
+        method: 'PATCH',
+        body: JSON.stringify(data),
+      });
+    },
+
+    deleteProgram: async (id: string): Promise<{ message: string; id: string }> => {
+      return this.request<{ message: string; id: string }>(`/settings/programs/${id}`, {
+        method: 'DELETE',
       });
     },
   };

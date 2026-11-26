@@ -547,3 +547,148 @@ settingsRouter.post(
     }
   }
 );
+
+const DEFAULT_PROGRAMS = [
+  { code: 'BSIT', name: 'Bachelor of Science in Information Technology' },
+  { code: 'BEED', name: 'Bachelor of Elementary Education' },
+  { code: 'BSBA-OM', name: 'Bachelor of Science in Business Administration major in Operations Management' },
+  { code: 'BSBA-FM', name: 'Bachelor of Science in Business Administration major in Financial Management' },
+  { code: 'BSOA', name: 'Bachelor of Science in Office Administration' },
+];
+
+// GET /api/v1/settings/programs - List configured academic programs (auto-seeds defaults if empty)
+settingsRouter.get(
+  '/programs',
+  authenticateToken,
+  async (_req: Request, res: Response) => {
+    try {
+      const count = await prisma.program.count();
+      if (count === 0) {
+        await prisma.program.createMany({
+          data: DEFAULT_PROGRAMS,
+          skipDuplicates: true,
+        });
+      }
+      const programs = await prisma.program.findMany({
+        orderBy: { code: 'asc' },
+      });
+      res.json(programs);
+    } catch (error) {
+      console.error('Fetch programs error:', error);
+      res.status(500).json({ error: 'Failed to retrieve programs' });
+    }
+  }
+);
+
+// POST /api/v1/settings/programs - Create a new academic program
+settingsRouter.post(
+  '/programs',
+  authenticateToken,
+  requireRoles(UserRole.ADMIN),
+  async (req: Request, res: Response) => {
+    try {
+      const rawCode = typeof req.body?.code === 'string' ? req.body.code.trim().toUpperCase() : '';
+      const rawName = typeof req.body?.name === 'string' ? req.body.name.trim() : '';
+
+      if (!rawCode || rawCode.length > 32) {
+        res.status(400).json({ error: 'Program code is required (max 32 characters)' });
+        return;
+      }
+      if (!rawName || rawName.length > 200) {
+        res.status(400).json({ error: 'Program name is required (max 200 characters)' });
+        return;
+      }
+
+      const existing = await prisma.program.findFirst({
+        where: { code: { equals: rawCode, mode: 'insensitive' } },
+      });
+      if (existing) {
+        res.status(409).json({ error: `Program "${rawCode}" already exists` });
+        return;
+      }
+
+      const created = await prisma.program.create({
+        data: { code: rawCode, name: rawName, isActive: true },
+      });
+      res.status(201).json(created);
+    } catch (error) {
+      console.error('Create program error:', error);
+      res.status(500).json({ error: 'Failed to create program' });
+    }
+  }
+);
+
+// PATCH /api/v1/settings/programs/:id - Update a program
+settingsRouter.patch(
+  '/programs/:id',
+  authenticateToken,
+  requireRoles(UserRole.ADMIN),
+  async (req: Request, res: Response) => {
+    try {
+      const id = String(req.params.id);
+      const existing = await prisma.program.findUnique({ where: { id } });
+      if (!existing) {
+        res.status(404).json({ error: 'Program not found' });
+        return;
+      }
+
+      const data: { code?: string; name?: string; isActive?: boolean } = {};
+      if (typeof req.body?.code === 'string') {
+        const nextCode = req.body.code.trim().toUpperCase();
+        if (!nextCode || nextCode.length > 32) {
+          res.status(400).json({ error: 'Program code must be 1–32 characters' });
+          return;
+        }
+        if (nextCode !== existing.code) {
+          const dup = await prisma.program.findFirst({
+            where: { code: { equals: nextCode, mode: 'insensitive' }, NOT: { id } },
+          });
+          if (dup) {
+            res.status(409).json({ error: `Program "${nextCode}" already exists` });
+            return;
+          }
+        }
+        data.code = nextCode;
+      }
+      if (typeof req.body?.name === 'string') {
+        const nextName = req.body.name.trim();
+        if (!nextName || nextName.length > 200) {
+          res.status(400).json({ error: 'Program name must be 1–200 characters' });
+          return;
+        }
+        data.name = nextName;
+      }
+      if (typeof req.body?.isActive === 'boolean') {
+        data.isActive = req.body.isActive;
+      }
+
+      const updated = await prisma.program.update({ where: { id }, data });
+      res.json(updated);
+    } catch (error) {
+      console.error('Update program error:', error);
+      res.status(500).json({ error: 'Failed to update program' });
+    }
+  }
+);
+
+// DELETE /api/v1/settings/programs/:id - Delete a program
+settingsRouter.delete(
+  '/programs/:id',
+  authenticateToken,
+  requireRoles(UserRole.ADMIN),
+  async (req: Request, res: Response) => {
+    try {
+      const id = String(req.params.id);
+      const existing = await prisma.program.findUnique({ where: { id } });
+      if (!existing) {
+        res.status(404).json({ error: 'Program not found' });
+        return;
+      }
+      await prisma.program.delete({ where: { id } });
+      res.json({ message: 'Program deleted', id });
+    } catch (error) {
+      console.error('Delete program error:', error);
+      res.status(500).json({ error: 'Failed to delete program' });
+    }
+  }
+);

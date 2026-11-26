@@ -13,6 +13,9 @@ const SESSION_INACTIVITY_LIMIT_MS = 15 * 60 * 1000; // 15 minutes
 const RESET_CODE_TTL_MS = 15 * 60 * 1000; // 15 minutes
 const RESET_CODE_TTL_MINUTES = RESET_CODE_TTL_MS / 60_000;
 const RESET_REQUEST_COOLDOWN_MS = 60 * 1000; // one email per minute per account
+// Shared default password given to imported/encoded student records that have
+// no online account yet. Anything still using it cannot sign in.
+const DEFAULT_STUDENT_PASSWORD = 'password123';
 
 // Reset codes are stored hashed, bound to the account they were issued for.
 function hashResetCode(userId: string, code: string): string {
@@ -68,6 +71,44 @@ function isValidEmail(email: string): boolean {
   );
 }
 
+// Names are compared ignoring case, accents, punctuation, and word order so a
+// student can claim an imported registrar record without exact spelling.
+function normalizeNamePart(value: unknown): string {
+  return String(value ?? '')
+    .normalize('NFKD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/[^\p{L}\p{N}]+/gu, ' ')
+    .trim()
+    .replace(/\s+/g, ' ');
+}
+
+function namesMatchRecord(
+  profile: { firstName: string | null; lastName: string | null; aliasList: Prisma.JsonValue | null },
+  firstName: string,
+  lastName: string
+): boolean {
+  const submitted = [normalizeNamePart(`${firstName} ${lastName}`), normalizeNamePart(`${lastName} ${firstName}`)];
+  const candidates: string[] = [
+    `${profile.firstName ?? ''} ${profile.lastName ?? ''}`,
+    `${profile.lastName ?? ''} ${profile.firstName ?? ''}`,
+  ];
+
+  if (Array.isArray(profile.aliasList)) {
+    for (const alias of profile.aliasList) {
+      if (typeof alias === 'string') {
+        candidates.push(alias);
+      } else if (alias && typeof alias === 'object') {
+        const entry = alias as Record<string, unknown>;
+        candidates.push(`${entry.firstName ?? ''} ${entry.lastName ?? ''}`, String(entry.name ?? ''));
+      }
+    }
+  }
+
+  const normalized = candidates.map(normalizeNamePart).filter(Boolean);
+  return submitted.some((name) => name.length > 0 && normalized.includes(name));
+}
+
 function parseBirthdate(raw: unknown): string | null {
   const value = asTrimmedString(raw);
   if (value.length === 0 || value.length > REGISTRATION_LIMITS.birthdate) return null;
@@ -110,6 +151,25 @@ authRouter.post('/login', async (req: Request, res: Response) => {
     const isPasswordValid = user.passwordHash === password;
     if (!isPasswordValid) {
       res.status(401).json({ error: 'Invalid credentials' });
+      return;
+    }
+
+    // University-encoded records (imports, SAS encoding) exist before the
+    // student has an online account: no bound email, only the shared default
+    // password. Those students must claim the record through self-registration
+    // and be physically verified by SAS before they can sign in. Records where
+    // SAS set a real password stay usable.
+    if (
+      user.role === UserRole.STUDENT &&
+      user.profile &&
+      !user.profile.email &&
+      user.passwordHash === DEFAULT_STUDENT_PASSWORD
+    ) {
+      res.status(403).json({
+        error:
+          'Your student record is on file, but no online account has been set up for it yet. Use "Apply / Register as Student" to claim your record with your Student ID and name, then present your physical Student ID to SAS for verification.',
+        requiresAccountClaim: true,
+      });
       return;
     }
 
@@ -644,29 +704,121 @@ authRouter.post('/register-student', async (req: Request, res: Response) => {
     }
 
     const [existingUser, existingEmail] = await Promise.all([
-      prisma.user.findUnique({ where: { loginId: trimmedSchoolId } }),
+      prisma.user.findUnique({ where: { loginId: trimmedSchoolId }, include: { profile: true } }),
       prisma.profile.findFirst({
         where: { email: { equals: trimmedEmail, mode: 'insensitive' } },
         select: { id: true },
       }),
     ]);
 
+    // Birthdate is kept in the profile bio for physical ID verification because
+    // the Profile model does not have a dedicated birthdate column yet.
+    const bioDetails = `Birthdate: ${birthdateValue}`;
+
     if (existingUser) {
-      res.status(409).json({
-        error: `Student with ID ${trimmedSchoolId} is already registered. If you forgot your password, please contact SAS.`,
+      // Imported registrar records and SAS-encoded students exist before the
+      // student has an online account; those profiles carry no bound email.
+      const recordProfile = existingUser.profile;
+      const alreadyRegistered =
+        existingUser.role !== UserRole.STUDENT ||
+        !recordProfile ||
+        Boolean(recordProfile.email);
+
+      if (alreadyRegistered) {
+        res.status(409).json({
+          error: `Student with ID ${trimmedSchoolId} is already registered. If you forgot your password, please contact SAS.`,
+        });
+        return;
+      }
+
+      if (!namesMatchRecord(recordProfile, trimmedFirstName, trimmedLastName)) {
+        res.status(409).json({
+          error: `Student ID ${trimmedSchoolId} is already on file under a different name. Present your physical Student ID to the SAS office so your record can be reviewed before registering.`,
+        });
+        return;
+      }
+
+      // First pass: the applicant is asked to confirm they are the person on
+      // the existing record before anything is written.
+      if (body.confirmExistingRecord !== true) {
+        res.status(200).json({
+          requiresConfirmation: true,
+          message: 'A student record matching this Student ID and name already exists in the system.',
+          recordName: [recordProfile.firstName, recordProfile.lastName].filter(Boolean).join(' '),
+          schoolId: trimmedSchoolId,
+          status: 'PendingConfirmation',
+        });
+        return;
+      }
+
+      if (asTrimmedString(body.confirmSchoolId).toLowerCase() !== trimmedSchoolId.toLowerCase()) {
+        res.status(400).json({
+          error: 'The Student ID you typed does not match. Type your Student ID exactly to confirm.',
+        });
+        return;
+      }
+
+      if (existingEmail && existingEmail.id !== recordProfile.id) {
+        res.status(409).json({
+          error: 'That email address is already linked to an account. Use a different email or contact SAS.',
+        });
+        return;
+      }
+
+      // Claim the existing record in place: bind the email and password, but
+      // keep the institutional data (name, course, enrollment, term history)
+      // already on file. The account stays inactive until SAS verifies the
+      // physical student ID.
+      await prisma.$transaction(async (tx) => {
+        await tx.user.update({
+          where: { id: existingUser.id },
+          data: { passwordHash: trimmedPassword, isActive: false },
+        });
+
+        const existingBio = recordProfile.bio ?? '';
+        await tx.profile.update({
+          where: { id: recordProfile.id },
+          data: {
+            email: trimmedEmail,
+            bio: existingBio.includes('Birthdate:')
+              ? existingBio
+              : [existingBio, bioDetails].filter(Boolean).join('\n'),
+            ...(recordProfile.course ? {} : { course: trimmedCourse }),
+          },
+        });
+
+        await tx.auditLog.create({
+          data: {
+            actorId: existingUser.id,
+            action: 'STUDENT_ACCOUNT_CLAIMED',
+            targetEntity: 'User',
+            targetId: existingUser.id,
+            payloadDelta: {
+              schoolId: trimmedSchoolId,
+              name: `${trimmedFirstName} ${trimmedLastName}`,
+              email: trimmedEmail,
+              note: 'Student confirmed ownership of an existing record. Account credentials created; pending physical student ID verification at SAS office.',
+            },
+          },
+        });
+      });
+
+      res.status(201).json({
+        message: 'Existing record matched and your account has been linked. Your account is pending physical verification.',
+        note: 'Please present your physical Student ID to the Student Affairs and Services (SAS) office or Admin desk. SAS will validate your student ID and activate your account.',
+        schoolId: trimmedSchoolId,
+        status: 'Pending',
+        claimedExistingRecord: true,
       });
       return;
     }
+
     if (existingEmail) {
       res.status(409).json({
         error: 'That email address is already linked to an account. Use a different email or contact SAS.',
       });
       return;
     }
-
-    // Birthdate is kept in the profile bio for physical ID verification because
-    // the Profile model does not have a dedicated birthdate column yet.
-    const bioDetails = `Birthdate: ${birthdateValue}`;
 
     // Create user in inactive/pending state awaiting physical ID verification
     const user = await prisma.user.create({

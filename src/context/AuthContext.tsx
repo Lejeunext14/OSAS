@@ -131,6 +131,7 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
             if (
                 errMsg.includes('active on another device') ||
                 errMsg.includes('deactivated') ||
+                errMsg.includes('no online account') ||
                 errMsg.includes('Invalid credentials')
             ) {
                 throw error;

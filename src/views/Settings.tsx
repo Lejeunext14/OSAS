@@ -22,7 +22,8 @@ import {
   Trash2,
   AlertTriangle,
   PlusCircle,
-  Edit3
+  Edit3,
+  GraduationCap
 } from 'lucide-react';
 import { useTheme, type Theme } from '../context/ThemeContext';
 import { useAuth } from '../context/AuthContext';
@@ -224,18 +225,91 @@ const Settings: React.FC = () => {
     }
   };
 
+  // Academic Programs State (Admin / System Management)
+  const [programs, setPrograms] = useState<Array<{ id: string; code: string; name: string; isActive: boolean }>>([]);
+  const [programsLoading, setProgramsLoading] = useState(false);
+  const [programForm, setProgramForm] = useState<{ code: string; name: string }>({ code: '', name: '' });
+  const [editingProgramId, setEditingProgramId] = useState<string | null>(null);
+  const [savingProgram, setSavingProgram] = useState(false);
+
+  const fetchPrograms = async () => {
+    setProgramsLoading(true);
+    try {
+      const list = await api.settings.getPrograms();
+      setPrograms(list);
+    } catch (err) {
+      console.warn('Could not load programs:', err);
+    } finally {
+      setProgramsLoading(false);
+    }
+  };
+
+  const handleSaveProgram = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const code = programForm.code.trim().toUpperCase();
+    const name = programForm.name.trim();
+    if (!code || !name) {
+      toast.error('Missing Fields', 'Both program code and name are required.');
+      return;
+    }
+    setSavingProgram(true);
+    try {
+      if (editingProgramId) {
+        await api.settings.updateProgram(editingProgramId, { code, name });
+        toast.success('Program Updated', `${code} — ${name}`);
+      } else {
+        await api.settings.createProgram({ code, name });
+        toast.success('Program Added', `${code} — ${name}`);
+      }
+      setProgramForm({ code: '', name: '' });
+      setEditingProgramId(null);
+      await fetchPrograms();
+    } catch (err) {
+      toast.error('Save Failed', err instanceof Error ? err.message : 'Could not save program');
+    } finally {
+      setSavingProgram(false);
+    }
+  };
+
+  const handleToggleProgramActive = async (prog: { id: string; code: string; isActive: boolean }) => {
+    try {
+      await api.settings.updateProgram(prog.id, { isActive: !prog.isActive });
+      toast.success('Program Updated', `${prog.code} marked ${!prog.isActive ? 'active' : 'inactive'}`);
+      await fetchPrograms();
+    } catch (err) {
+      toast.error('Update Failed', err instanceof Error ? err.message : 'Could not update program');
+    }
+  };
+
+  const handleDeleteProgram = async (prog: { id: string; code: string; name: string }) => {
+    if (!window.confirm(`Delete program "${prog.code} — ${prog.name}"?`)) return;
+    try {
+      await api.settings.deleteProgram(prog.id);
+      toast.success('Program Deleted', prog.code);
+      if (editingProgramId === prog.id) {
+        setEditingProgramId(null);
+        setProgramForm({ code: '', name: '' });
+      }
+      await fetchPrograms();
+    } catch (err) {
+      toast.error('Delete Failed', err instanceof Error ? err.message : 'Could not delete program');
+    }
+  };
+
   useEffect(() => {
     if (!isAdmin || activeTab !== 'system') return;
     const load = async () => {
       setTermsLoading(true);
       setTermsError(null);
       try {
-        const [termList, requirementsList] = await Promise.all([
+        const [termList, requirementsList, programList] = await Promise.all([
           api.terms.getAll(),
           api.settings.getRequirements(),
+          api.settings.getPrograms(),
         ]);
         setTerms(termList);
         setReqList(requirementsList);
+        setPrograms(programList);
         const current = termList.find((t) => t.isActive);
         setSelectedTermId(current ? current.id : (termList[0]?.id ?? null));
       } catch (err) {
@@ -876,6 +950,127 @@ const Settings: React.FC = () => {
                           color="failure"
                           onClick={() => handleDeleteRequirement(req)}
                           className="rounded-lg uppercase text-[10px] font-black tracking-widest border-none bg-red-50 hover:bg-red-100 text-red-700 dark:bg-red-900/20 dark:hover:bg-red-900/40 dark:text-red-400 transition-all"
+                        >
+                          <Trash2 size={12} className="mr-1" />
+                          Delete
+                        </Button>
+                      </div>
+                    </div>
+                  ))
+                )}
+              </div>
+            </Card>
+
+            {/* Academic Programs Configuration */}
+            <Card className="border-none shadow-sm p-8 bg-white dark:bg-gray-900">
+              <div className="flex items-center gap-3 mb-6">
+                <div className="p-3 rounded-lg bg-primary-50 dark:bg-primary-900/20 text-primary-900 dark:text-primary-400">
+                  <GraduationCap size={24} />
+                </div>
+                <div>
+                  <h2 className="text-lg font-black text-gray-900 dark:text-gray-100 tracking-tight uppercase">
+                    Academic Programs
+                  </h2>
+                  <p className="text-[10px] font-bold text-gray-400 uppercase tracking-widest mt-0.5">
+                    Configure degree programs available across student directory filters and forms
+                  </p>
+                </div>
+              </div>
+
+              <form onSubmit={handleSaveProgram} className="grid grid-cols-1 sm:grid-cols-12 gap-3 mb-6 pb-6 border-b border-gray-100 dark:border-gray-800 items-end">
+                <div className="sm:col-span-3 space-y-1.5">
+                  <Label className={labelClass}>Program Code</Label>
+                  <input
+                    type="text"
+                    placeholder="e.g. BSIT"
+                    value={programForm.code}
+                    onChange={(e) => setProgramForm((prev) => ({ ...prev, code: e.target.value }))}
+                    className="w-full h-11 rounded-lg border border-gray-200 dark:border-gray-700 bg-gray-50/50 dark:bg-gray-800/50 px-3 text-sm font-bold uppercase text-gray-900 dark:text-gray-100 focus:ring-2 focus:ring-primary-900/10"
+                  />
+                </div>
+                <div className="sm:col-span-6 space-y-1.5">
+                  <Label className={labelClass}>Program Name</Label>
+                  <input
+                    type="text"
+                    placeholder="e.g. Bachelor of Science in Information Technology"
+                    value={programForm.name}
+                    onChange={(e) => setProgramForm((prev) => ({ ...prev, name: e.target.value }))}
+                    className="w-full h-11 rounded-lg border border-gray-200 dark:border-gray-700 bg-gray-50/50 dark:bg-gray-800/50 px-3 text-sm font-semibold text-gray-900 dark:text-gray-100 focus:ring-2 focus:ring-primary-900/10"
+                  />
+                </div>
+                <div className="sm:col-span-3 flex gap-2">
+                  <Button
+                    type="submit"
+                    disabled={savingProgram}
+                    className="flex-1 bg-primary-900 hover:bg-black rounded-lg uppercase text-[10px] font-black tracking-widest h-11"
+                  >
+                    {savingProgram ? 'Saving...' : editingProgramId ? 'Update' : 'Add Program'}
+                  </Button>
+                  {editingProgramId && (
+                    <Button
+                      type="button"
+                      color="gray"
+                      onClick={() => {
+                        setEditingProgramId(null);
+                        setProgramForm({ code: '', name: '' });
+                      }}
+                      className="rounded-lg uppercase text-[10px] font-black tracking-widest h-11"
+                    >
+                      Cancel
+                    </Button>
+                  )}
+                </div>
+              </form>
+
+              <div className="divide-y divide-gray-50 dark:divide-gray-800">
+                {programsLoading ? (
+                  <p className="py-4 text-xs font-bold text-gray-400 uppercase tracking-widest">Loading programs…</p>
+                ) : programs.length === 0 ? (
+                  <p className="py-4 text-xs font-bold text-gray-400 uppercase tracking-widest">No programs configured.</p>
+                ) : (
+                  programs.map((prog) => (
+                    <div key={prog.id} className="py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 first:pt-0 last:pb-0">
+                      <div className="flex items-center gap-3 text-left">
+                        <span className="px-2.5 py-1 rounded-md bg-gray-100 dark:bg-gray-800 text-xs font-black uppercase tracking-wider text-gray-800 dark:text-gray-200 font-mono">
+                          {prog.code}
+                        </span>
+                        <span className="text-sm font-semibold text-gray-700 dark:text-gray-300">
+                          {prog.name}
+                        </span>
+                        <span className={`px-2 py-0.5 rounded text-[9px] font-black uppercase tracking-wider ${
+                          prog.isActive
+                            ? 'bg-green-50 text-green-700 dark:bg-green-900/20 dark:text-green-400'
+                            : 'bg-gray-100 text-gray-500 dark:bg-gray-800 dark:text-gray-400'
+                        }`}>
+                          {prog.isActive ? 'Active' : 'Inactive'}
+                        </span>
+                      </div>
+                      <div className="flex items-center gap-2 shrink-0">
+                        <Button
+                          size="xs"
+                          color="gray"
+                          onClick={() => handleToggleProgramActive(prog)}
+                          className="rounded-lg uppercase text-[10px] font-black tracking-widest border-none bg-gray-50 hover:bg-gray-100 dark:bg-gray-800 dark:hover:bg-gray-700"
+                        >
+                          {prog.isActive ? 'Disable' : 'Enable'}
+                        </Button>
+                        <Button
+                          size="xs"
+                          color="gray"
+                          onClick={() => {
+                            setEditingProgramId(prog.id);
+                            setProgramForm({ code: prog.code, name: prog.name });
+                          }}
+                          className="rounded-lg uppercase text-[10px] font-black tracking-widest border-none bg-gray-50 hover:bg-gray-100 dark:bg-gray-800 dark:hover:bg-gray-700"
+                        >
+                          <Edit3 size={12} className="mr-1" />
+                          Edit
+                        </Button>
+                        <Button
+                          size="xs"
+                          color="failure"
+                          onClick={() => handleDeleteProgram(prog)}
+                          className="rounded-lg uppercase text-[10px] font-black tracking-widest border-none bg-red-50 hover:bg-red-100 text-red-700 dark:bg-red-900/20 dark:hover:bg-red-900/40 dark:text-red-400"
                         >
                           <Trash2 size={12} className="mr-1" />
                           Delete

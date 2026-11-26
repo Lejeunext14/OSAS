@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import { Label, TextInput, Select } from "flowbite-react";
-import { UserPlus, ShieldAlert, CheckCircle2, IdCard, Calendar, GraduationCap, MapPin, KeyRound, AlertCircle, Mail } from "lucide-react";
+import { UserPlus, ShieldAlert, CheckCircle2, IdCard, Calendar, GraduationCap, MapPin, KeyRound, AlertCircle, Mail, UserCheck } from "lucide-react";
 import { COURSE_OPTIONS } from "../../constants/courses";
 import CustomModal from "./CustomModal";
 import { api } from "../../services/api";
@@ -61,7 +61,13 @@ export const StudentSelfRegistrationModal: React.FC<StudentSelfRegistrationModal
 }) => {
 	const [isSubmitting, setIsSubmitting] = useState(false);
 	const [error, setError] = useState<string | null>(null);
-	const [successData, setSuccessData] = useState<{ schoolId: string; name: string } | null>(null);
+	const [successData, setSuccessData] = useState<{ schoolId: string; name: string; claimed: boolean } | null>(null);
+	const [pendingMatch, setPendingMatch] = useState<{
+		recordName: string;
+		schoolId: string;
+		payload: Parameters<typeof api.auth.registerStudent>[0];
+	} | null>(null);
+	const [confirmInput, setConfirmInput] = useState("");
 
 	const [formData, setFormData] = useState({
 		schoolId: "",
@@ -84,6 +90,8 @@ export const StudentSelfRegistrationModal: React.FC<StudentSelfRegistrationModal
 	const handleReset = () => {
 		setError(null);
 		setSuccessData(null);
+		setPendingMatch(null);
+		setConfirmInput("");
 		setFormData({
 			schoolId: "",
 			firstName: "",
@@ -159,24 +167,39 @@ export const StudentSelfRegistrationModal: React.FC<StudentSelfRegistrationModal
 			return;
 		}
 
+		const payload = {
+			schoolId,
+			firstName,
+			lastName,
+			email,
+			birthdate,
+			course: formData.course,
+			yearLevel: formData.yearLevel,
+			section: formData.section,
+			campus: formData.campus,
+			password: formData.password,
+		};
+
 		setIsSubmitting(true);
 		try {
-			await api.auth.registerStudent({
-				schoolId,
-				firstName,
-				lastName,
-				email,
-				birthdate,
-				course: formData.course,
-				yearLevel: formData.yearLevel,
-				section: formData.section,
-				campus: formData.campus,
-				password: formData.password,
-			});
+			const response = await api.auth.registerStudent(payload);
+
+			// An existing record matched the ID and name — ask the applicant to
+			// confirm they are that person before linking the account.
+			if (response.requiresConfirmation) {
+				setPendingMatch({
+					recordName: response.recordName || `${firstName} ${lastName}`,
+					schoolId: response.schoolId || schoolId,
+					payload,
+				});
+				setConfirmInput("");
+				return;
+			}
 
 			setSuccessData({
 				schoolId,
 				name: `${firstName} ${lastName}`,
+				claimed: Boolean(response.claimedExistingRecord),
 			});
 
 			if (onSuccess) {
@@ -189,13 +212,61 @@ export const StudentSelfRegistrationModal: React.FC<StudentSelfRegistrationModal
 		}
 	};
 
+	const handleConfirmExisting = async (e: React.FormEvent) => {
+		e.preventDefault();
+		if (!pendingMatch) return;
+		setError(null);
+
+		const typedId = confirmInput.trim();
+		if (typedId.toLowerCase() !== pendingMatch.schoolId.trim().toLowerCase()) {
+			setError("Type your Student ID exactly as it appears on your student record to confirm.");
+			return;
+		}
+
+		setIsSubmitting(true);
+		try {
+			await api.auth.registerStudent({
+				...pendingMatch.payload,
+				confirmExistingRecord: true,
+				confirmSchoolId: typedId,
+			});
+
+			setSuccessData({
+				schoolId: pendingMatch.schoolId,
+				name: pendingMatch.recordName,
+				claimed: true,
+			});
+
+			if (onSuccess) {
+				onSuccess(pendingMatch.schoolId);
+			}
+			setPendingMatch(null);
+		} catch (err) {
+			setError(err instanceof Error ? err.message : "Failed to link your existing record. Please check your connection and try again.");
+		} finally {
+			setIsSubmitting(false);
+		}
+	};
+
 	return (
 		<CustomModal
 			show={show}
 			onClose={handleClose}
-			title={successData ? "Registration Awaiting Verification" : "Student Online Self-Registration"}
-			subtitle={successData ? "Action Required at Student Affairs Office" : "Occidental Mindoro State University Student Portal"}
-			icon={successData ? CheckCircle2 : UserPlus}
+			title={
+				successData
+					? "Registration Awaiting Verification"
+					: pendingMatch
+						? "Existing Student Record Found"
+						: "Student Online Self-Registration"
+			}
+			subtitle={
+				successData
+					? "Action Required at Student Affairs Office"
+					: pendingMatch
+						? "Confirm Your Identity"
+						: "Occidental Mindoro State University Student Portal"
+			}
+			icon={successData ? CheckCircle2 : pendingMatch ? UserCheck : UserPlus}
 			maxWidth="max-w-2xl"
 		>
 			{successData ? (
@@ -208,8 +279,16 @@ export const StudentSelfRegistrationModal: React.FC<StudentSelfRegistrationModal
 							</h4>
 						</div>
 						<p className="text-xs font-medium leading-relaxed">
-							Thank you, <span className="font-bold">{successData.name}</span> ({successData.schoolId}). Your application has been encoded in the system.
+							Thank you, <span className="font-bold">{successData.name}</span> ({successData.schoolId}).{" "}
+							{successData.claimed
+								? "Your account has been linked to your existing student record."
+								: "Your application has been encoded in the system."}
 						</p>
+						{successData.claimed && (
+							<p className="text-[11px] font-medium leading-relaxed">
+								Your name, course, and academic records were kept as already encoded by the university.
+							</p>
+						)}
 						<div className="p-4 rounded-lg bg-white dark:bg-gray-800 border border-amber-200 dark:border-amber-800 text-xs space-y-2 text-gray-800 dark:text-gray-200">
 							<p className="font-bold uppercase tracking-wider text-[10px] text-amber-700 dark:text-amber-400">
 								Physical Verification Instructions:
@@ -232,6 +311,73 @@ export const StudentSelfRegistrationModal: React.FC<StudentSelfRegistrationModal
 						</button>
 					</div>
 				</div>
+			) : pendingMatch ? (
+				<form onSubmit={handleConfirmExisting} className="space-y-6 text-left">
+					<div className="p-5 rounded-xl bg-blue-50 dark:bg-blue-950/20 border border-blue-200 dark:border-blue-900/40 text-blue-900 dark:text-blue-300 space-y-3">
+						<div className="flex items-center gap-2">
+							<UserCheck className="text-blue-600 dark:text-blue-400 shrink-0" size={20} />
+							<h4 className="text-sm font-black uppercase tracking-tight">
+								We found a record matching your details
+							</h4>
+						</div>
+						<p className="text-xs font-medium leading-relaxed">
+							A student record already exists in the system for{" "}
+							<span className="font-bold">{pendingMatch.recordName}</span> (Student ID{" "}
+							<span className="font-bold">{pendingMatch.schoolId}</span>) with no online account yet.
+						</p>
+						<p className="text-xs font-bold">
+							Is this you? Confirm by typing your Student ID below.
+						</p>
+					</div>
+
+					{error && (
+						<div className="p-4 rounded-lg bg-red-50 dark:bg-red-950/20 border border-red-200 dark:border-red-900/40 text-red-700 dark:text-red-400 text-xs flex items-center gap-2">
+							<AlertCircle size={16} className="shrink-0" />
+							<span>{error}</span>
+						</div>
+					)}
+
+					<div className="space-y-1">
+						<Label className="text-xs font-bold uppercase tracking-wider text-gray-700 dark:text-gray-300">
+							Type your Student ID to confirm <span className="text-red-500">*</span>
+						</Label>
+						<TextInput
+							value={confirmInput}
+							onChange={(e) => setConfirmInput(e.target.value)}
+							placeholder={`Type ${pendingMatch.schoolId}`}
+							maxLength={REGISTRATION_LIMITS.schoolId}
+							autoComplete="off"
+							required
+						/>
+						<span className="text-[10px] text-gray-400">
+							Your account will still need physical verification at the SAS office.
+						</span>
+					</div>
+
+					<div className="flex flex-wrap items-center justify-between gap-3 pt-4 border-t border-gray-100 dark:border-gray-800">
+						<button
+							type="button"
+							disabled={isSubmitting}
+							onClick={() => {
+								setPendingMatch(null);
+								setConfirmInput("");
+								setError(
+									"This record belongs to a different person. If your Student ID is correct, visit the SAS office so your record can be reviewed before registering."
+								);
+							}}
+							className="px-5 py-2.5 rounded-lg text-xs font-bold uppercase tracking-wider text-gray-600 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-800 transition"
+						>
+							No, this is not me
+						</button>
+						<button
+							type="submit"
+							disabled={isSubmitting}
+							className="px-6 py-2.5 rounded-lg text-xs font-bold uppercase tracking-wider bg-primary-900 dark:bg-primary-500 text-white dark:text-gray-900 hover:opacity-95 disabled:opacity-50 transition shadow-md"
+						>
+							{isSubmitting ? "Confirming..." : "Yes, This Is Me"}
+						</button>
+					</div>
+				</form>
 			) : (
 				<form onSubmit={handleSubmit} className="space-y-6 text-left">
 					{/* Important Advisory */}
