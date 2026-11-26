@@ -21,6 +21,7 @@ import {
 } from "../../services/api";
 import { useAuth } from "../../context/AuthContext";
 import { useToast } from "../../context/ToastContext";
+import TablePagination, { usePagination } from "../shared/TablePagination";
 
 const StaffManagementPanel: React.FC = () => {
 	const { user: currentUser } = useAuth();
@@ -29,6 +30,7 @@ const StaffManagementPanel: React.FC = () => {
 	const [staff, setStaff] = useState<StaffAccountItem[] | null>(null);
 	const [loading, setLoading] = useState(true);
 	const [error, setError] = useState<string | null>(null);
+	const { page, setPage, totalPages, totalItems, pageSize, paginatedItems: paginatedStaff } = usePagination(staff ?? []);
 
 	// Modals
 	const [showCreateModal, setShowCreateModal] = useState(false);
@@ -244,7 +246,7 @@ const StaffManagementPanel: React.FC = () => {
 									</td>
 								</tr>
 							) : staff && staff.length > 0 ? (
-								staff.map((s) => {
+								paginatedStaff.map((s) => {
 									const isMe = s.id === currentUser?.id;
 									return (
 										<tr
@@ -359,6 +361,13 @@ const StaffManagementPanel: React.FC = () => {
 						</tbody>
 					</table>
 				</div>
+				<TablePagination
+					page={page}
+					totalPages={totalPages}
+					totalItems={totalItems}
+					pageSize={pageSize}
+					onPageChange={setPage}
+				/>
 			</Card>
 
 			{/* Create Staff Modal */}

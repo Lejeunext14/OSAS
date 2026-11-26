@@ -6,6 +6,7 @@ import type { User } from "../../types/auth";
 import OrgProfileEditor from "../../components/admin/OrgProfileEditor";
 import AddOrganizationWizard from "../../components/admin/AddOrganizationWizard";
 import CustomModal from "../../components/shared/CustomModal";
+import TablePagination, { usePagination } from "../../components/shared/TablePagination";
 import { useToast } from "../../context/ToastContext";
 
 const OrgManagement: React.FC = () => {
@@ -114,6 +115,8 @@ const OrgManagement: React.FC = () => {
 		}));
 	}, [liveOrgs]);
 
+	const { page, setPage, totalPages, totalItems, pageSize, paginatedItems: paginatedOrgs } = usePagination(orgs);
+
 	return (
 		<div className="space-y-12 animate-in fade-in slide-in-from-bottom-4 duration-500">
 			{/* Stats Grid */}
@@ -213,7 +216,7 @@ const OrgManagement: React.FC = () => {
 										</div>
 									</td>
 								</tr>
-							) : orgs.map((org) => (
+							) : paginatedOrgs.map((org) => (
 								<tr 
 									key={org.id} 
 									onClick={() => setSelectedOrg(org)}
@@ -286,6 +289,13 @@ const OrgManagement: React.FC = () => {
 						</tbody>
 					</table>
 				</div>
+				<TablePagination
+					page={page}
+					totalPages={totalPages}
+					totalItems={totalItems}
+					pageSize={pageSize}
+					onPageChange={setPage}
+				/>
 			</Card>
 
 			{/* Shared Org Editor */}

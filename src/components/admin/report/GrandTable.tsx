@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from "react";
 import { Card } from "flowbite-react";
 import { ArrowDown, ArrowUp, ArrowUpDown, Download, Search, Inbox } from "lucide-react";
+import TablePagination, { usePagination } from "../../shared/TablePagination";
 
 export interface GrandTableColumn<T> {
 	key: string;
@@ -78,6 +79,8 @@ function GrandTable<T>({ columns, rows, searchable = true, searchKeys, csvFileNa
 		}
 		return out;
 	}, [rows, search, sortKey, sortDir, searchable, searchKeys, columns]);
+
+	const { page, setPage, totalPages, totalItems, pageSize, paginatedItems: paginatedRows } = usePagination(filtered);
 
 	const handleSort = (col: GrandTableColumn<T>) => {
 		if (col.sortable === false) return;
@@ -176,7 +179,7 @@ function GrandTable<T>({ columns, rows, searchable = true, searchKeys, csvFileNa
 								</td>
 							</tr>
 						) : (
-							filtered.map((row, idx) => (
+							paginatedRows.map((row, idx) => (
 								<tr key={idx} className="group hover:bg-primary-50/30 dark:hover:bg-primary-900/5 transition-colors">
 									{columns.map((col) => (
 										<td key={col.key} className="whitespace-nowrap px-10 py-5">
@@ -198,6 +201,14 @@ function GrandTable<T>({ columns, rows, searchable = true, searchKeys, csvFileNa
 					</tbody>
 				</table>
 			</div>
+
+			<TablePagination
+				page={page}
+				totalPages={totalPages}
+				totalItems={totalItems}
+				pageSize={pageSize}
+				onPageChange={setPage}
+			/>
 
 			<div className="px-10 py-4 border-t border-gray-50 dark:border-gray-800 flex items-center justify-between">
 				<p className="text-[11px] font-bold text-gray-400 dark:text-gray-500 uppercase tracking-widest">

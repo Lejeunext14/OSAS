@@ -13,6 +13,7 @@ import {
     CheckCircle2
 } from "lucide-react";
 import CustomModal from "../../components/shared/CustomModal";
+import TablePagination, { usePagination } from "../../components/shared/TablePagination";
 import { api, type BackupRecordItem } from "../../services/api";
 import { useToast } from "../../context/ToastContext";
 
@@ -196,6 +197,7 @@ const DatabaseBackup: React.FC = () => {
 
     const failedCount = records.filter((r) => r.status === "FAILED").length;
     const lastSuccess = records.find((r) => r.status === "SUCCESS");
+    const { page, setPage, totalPages, totalItems, pageSize, paginatedItems: paginatedRecords } = usePagination(records);
 
     const stats = [
         { label: "Snapshots Stored", val: loading ? "…" : String(records.length), icon: ShieldCheck, color: "text-green-600", bg: "bg-green-50" },
@@ -322,7 +324,7 @@ const DatabaseBackup: React.FC = () => {
                                 </tr>
                             </thead>
                             <tbody className="divide-y divide-gray-50 dark:divide-gray-800 bg-white dark:bg-gray-900 text-left">
-                                {records.map((bk) => (
+                                {paginatedRecords.map((bk) => (
                                     <tr key={bk.id} className="group hover:bg-primary-50/30 dark:hover:bg-primary-900/5 transition-colors">
                                         <td className="whitespace-nowrap px-10 py-6">
                                             <div className="flex items-center gap-4">
@@ -366,6 +368,13 @@ const DatabaseBackup: React.FC = () => {
                                 ))}
                             </tbody>
                         </table>
+                        <TablePagination
+                            page={page}
+                            totalPages={totalPages}
+                            totalItems={totalItems}
+                            pageSize={pageSize}
+                            onPageChange={setPage}
+                        />
                     </div>
                 )}
             </Card>

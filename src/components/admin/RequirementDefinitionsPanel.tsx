@@ -5,6 +5,7 @@ import { Plus, PencilLine, Trash2, Building2, Globe, ShieldAlert, UserCircle2 } 
 import { api, type RequirementDefinitionItem } from "../../services/api";
 import { useToast } from "../../context/ToastContext";
 import RequirementDefinitionModal from "./RequirementDefinitionModal";
+import TablePagination, { usePagination } from "../shared/TablePagination";
 
 type ReqCategory = "ADMINISTRATIVE" | "DEPARTMENTAL" | "ORGANIZATION";
 
@@ -36,6 +37,7 @@ const RequirementDefinitionsPanel: React.FC<RequirementDefinitionsPanelProps> = 
 	const [editing, setEditing] = useState<RequirementDefinitionItem | null>(null);
 	const [saving, setSaving] = useState(false);
 	const [deleting, setDeleting] = useState<string | null>(null);
+	const { page, setPage, totalPages, totalItems, pageSize, paginatedItems } = usePagination(reqs ?? []);
 
 	const fetchReqs = useCallback(async () => {
 		try {
@@ -170,6 +172,7 @@ const RequirementDefinitionsPanel: React.FC<RequirementDefinitionsPanelProps> = 
 							</p>
 						</div>
 					) : (
+						<>
 						<table className="w-full text-left">
 							<thead>
 								<tr className="border-b border-gray-50 dark:border-gray-800">
@@ -183,7 +186,7 @@ const RequirementDefinitionsPanel: React.FC<RequirementDefinitionsPanelProps> = 
 								</tr>
 							</thead>
 							<tbody className="divide-y divide-gray-50 dark:divide-gray-800">
-								{(reqs ?? []).map((req) => (
+								{paginatedItems.map((req) => (
 									<tr key={req.id} className="group hover:bg-gray-50/50 dark:hover:bg-gray-800/30 transition-colors">
 										<td className="px-10 py-6">
 											<div className="flex items-center gap-3">
@@ -258,6 +261,14 @@ const RequirementDefinitionsPanel: React.FC<RequirementDefinitionsPanelProps> = 
 								))}
 							</tbody>
 						</table>
+						<TablePagination
+							page={page}
+							totalPages={totalPages}
+							totalItems={totalItems}
+							pageSize={pageSize}
+							onPageChange={setPage}
+						/>
+						</>
 					)}
 				</div>
 			</Card>

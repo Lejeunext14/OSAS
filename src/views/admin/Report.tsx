@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from "react";
+import TablePagination, { usePagination } from "../../components/shared/TablePagination";
 import { Card, Select, Badge } from "flowbite-react";
 import { Download, FileBarChart, FileText, Search, Filter, ExternalLink, FileInput, Database, ChevronLeft, Loader2, Archive, Upload, Trash2, AlertTriangle, IdCard } from "lucide-react";
 import CustomModal from "../../components/shared/CustomModal";
@@ -220,6 +221,8 @@ const OrganizationArchiveSection: React.FC<{
 		});
 	}, [searchTerm, selectedCategory, reportRows]);
 
+	const { page: archivePage, setPage: setArchivePage, totalPages: archiveTotalPages, totalItems: archiveTotalItems, pageSize: archivePageSize, paginatedItems: paginatedReports } = usePagination(filteredReports);
+
 	const statCards = useMemo(() => {
 		const base = [
 			{ label: "Total Students", icon: FileText, color: "text-primary-900", bg: "bg-primary-50" },
@@ -360,7 +363,7 @@ const OrganizationArchiveSection: React.FC<{
 									</td>
 								</tr>
 							) : (
-								filteredReports.map((report) => (
+								paginatedReports.map((report) => (
 									<tr 
 										key={report.id} 
 										onClick={() => onInspect(report)}
@@ -421,6 +424,7 @@ const OrganizationArchiveSection: React.FC<{
 						</tbody>
 					</table>
 				</div>
+				<TablePagination page={archivePage} totalPages={archiveTotalPages} totalItems={archiveTotalItems} pageSize={archivePageSize} onPageChange={setArchivePage} />
 			</Card>
 
 			{/* SAS Document / Narrative & Accomplishment Upload Modal */}
@@ -632,6 +636,8 @@ const Report: React.FC = () => {
 	const [batches, setBatches] = useState<ReportLedgerImport[]>([]);
 	const [batchesLoading, setBatchesLoading] = useState(false);
 	const [batchesError, setBatchesError] = useState<string | null>(null);
+
+	const { page: batchPage, setPage: setBatchPage, totalPages: batchTotalPages, totalItems: batchTotalItems, pageSize: batchPageSize, paginatedItems: paginatedBatches } = usePagination(batches);
 
 	const [selectedBatch, setSelectedBatch] = useState<{ meta: ReportLedgerImport; rows: ImportBatchRow[] } | null>(null);
 	const [batchDetailLoading, setBatchDetailLoading] = useState(false);
@@ -1064,7 +1070,7 @@ const Report: React.FC = () => {
 														</td>
 													</tr>
 												) : (
-													batches.map((batch) => (
+													paginatedBatches.map((batch) => (
 														<tr
 															key={batch.id}
 															onClick={() => openBatch(batch)}
@@ -1122,6 +1128,7 @@ const Report: React.FC = () => {
 												)}
 											</tbody>
 										</table>
+									<TablePagination page={batchPage} totalPages={batchTotalPages} totalItems={batchTotalItems} pageSize={batchPageSize} onPageChange={setBatchPage} />
 									</div>
 								)}
 							</div>

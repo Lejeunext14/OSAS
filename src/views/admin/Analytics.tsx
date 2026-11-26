@@ -18,6 +18,7 @@ import {
 	Info,
 } from "lucide-react";
 import { api, type AcademicTermRecord, type ClearanceAnalytics } from "../../services/api";
+import TablePagination, { usePagination } from "../../components/shared/TablePagination";
 
 const formatTermLabel = (t: { academicYear: string; term: string }) =>
 	`${t.academicYear} ${t.term.replace('_SEMESTER', '').replace('FIRST', '1st Sem').replace('SECOND', '2nd Sem').replace('SUMMER', 'Summer')}`;
@@ -641,6 +642,7 @@ const OrganizationAnalyticsTab: React.FC<{
 }> = ({ data, loading, error, refresh }) => {
 	const organizations = data?.byOrganization ?? [];
 	const totalStudents = organizations.reduce((sum, org) => sum + org.totalStudents, 0);
+	const { page, setPage, totalPages, totalItems, pageSize, paginatedItems: paginatedOrganizations } = usePagination(organizations);
 
 	return (
 		<Card className="border-none shadow-sm overflow-hidden p-8 bg-white dark:bg-gray-900 text-left space-y-8">
@@ -725,7 +727,7 @@ const OrganizationAnalyticsTab: React.FC<{
 								</tr>
 							</thead>
 							<tbody className="divide-y divide-gray-200/60 dark:divide-gray-700/60">
-								{organizations.map((org) => (
+								{paginatedOrganizations.map((org) => (
 									<tr key={org.orgId} className="text-xs text-gray-700 dark:text-gray-300">
 										<td className="py-3 pr-3">
 											<span className="w-6 h-6 rounded-lg bg-primary-100 dark:bg-primary-900/30 text-primary-900 dark:text-primary-300 text-[10px] font-black inline-flex items-center justify-center">
@@ -745,6 +747,13 @@ const OrganizationAnalyticsTab: React.FC<{
 								))}
 							</tbody>
 						</table>
+						<TablePagination
+							page={page}
+							totalPages={totalPages}
+							totalItems={totalItems}
+							pageSize={pageSize}
+							onPageChange={setPage}
+						/>
 					</div>
 
 					<div className="grid grid-cols-1 md:grid-cols-2 gap-6">

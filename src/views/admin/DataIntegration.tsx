@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from "react";
+import TablePagination, { usePagination } from "../../components/shared/TablePagination";
 import { Card, Badge, Button, Alert } from "flowbite-react";
 import {
 	FileSpreadsheet,
@@ -48,6 +49,8 @@ const DataIntegration: React.FC = () => {
   const [deleteStep, setDeleteStep] = useState<1 | 2>(1);
   const [deleteConfirmationText, setDeleteConfirmationText] = useState("");
   const [isDeletingHistory, setIsDeletingHistory] = useState(false);
+  const { page: histPage, setPage: setHistPage, totalPages: histTotalPages, totalItems: histTotalItems, pageSize: histPageSize, paginatedItems: paginatedHistory } = usePagination(liveHistory ?? []);
+  const { page: valPage, setPage: setValPage, totalPages: valTotalPages, totalItems: valTotalItems, pageSize: valPageSize, paginatedItems: paginatedValidation } = usePagination(validationResult?.records ?? []);
 
   const clearFeedback = () => {
     setErrorMessage(null);
@@ -545,7 +548,7 @@ const handleExecuteImport = async () => {
 											</div>
 										</td>
 									</tr>
-								) : liveHistory.map((row) => (
+								) : paginatedHistory.map((row) => (
 									<tr
 										key={row.id}
 										className="group hover:bg-gray-50/50 dark:hover:bg-gray-800/20 transition-colors"
@@ -586,6 +589,7 @@ const handleExecuteImport = async () => {
 							</tbody>
 						</table>
 					</div>
+					<TablePagination page={histPage} totalPages={histTotalPages} totalItems={histTotalItems} pageSize={histPageSize} onPageChange={setHistPage} />
 				</Card>
 			</div>
 
@@ -869,7 +873,7 @@ const handleExecuteImport = async () => {
 									</tr>
 								</thead>
 								<tbody className="divide-y divide-gray-100 dark:divide-gray-800 bg-white dark:bg-gray-900 text-xs">
-									{validationResult.records.slice(0, 20).map((r, idx) => (
+									{paginatedValidation.map((r, idx) => (
 										<tr key={idx} className={r.isValid ? "hover:bg-gray-50/50" : "bg-red-50/30 dark:bg-red-950/20"}>
 											<td className="px-4 py-3 font-mono text-gray-400">{r.rowNumber}</td>
 											<td className="px-4 py-3 font-mono font-bold text-gray-900 dark:text-white">{r.schoolId || "—"}</td>
@@ -893,6 +897,7 @@ const handleExecuteImport = async () => {
 									))}
 								</tbody>
 							</table>
+							<TablePagination page={valPage} totalPages={valTotalPages} totalItems={valTotalItems} pageSize={valPageSize} onPageChange={setValPage} />
 						</div>
 
 						{/* Action Buttons */}

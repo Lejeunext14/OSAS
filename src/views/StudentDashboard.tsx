@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react';
+import TablePagination, { usePagination } from '../components/shared/TablePagination';
 import { Card, Badge, Alert, Toast } from 'flowbite-react';
 import { 
   Phone, 
@@ -71,6 +72,7 @@ const StudentDashboard: React.FC = () => {
 
     const [requirements, setRequirements] = useState<Requirement[]>([]);
     const [violations, setViolations] = useState<ViolationRecord[]>([]);
+    const { page: vioPage, setPage: setVioPage, totalPages: vioTotalPages, totalItems: vioTotalItems, pageSize: vioPageSize, paginatedItems: paginatedViolations } = usePagination(violations);
     const [organizations, setOrganizations] = useState<OrgMembership[]>([]);
     const [termsList, setTermsList] = useState<AcademicTermRecord[]>([]);
     const [selectedTermId, setSelectedTermId] = useState<string>('');
@@ -499,7 +501,7 @@ const StudentDashboard: React.FC = () => {
                                         </tr>
                                     </thead>
                                     <tbody className="divide-y divide-gray-50 dark:divide-gray-800">
-                                        {violations.map((v) => (
+                                        {paginatedViolations.map((v) => (
                                             <tr key={v.id}>
                                                 <td className="py-5 pr-4">
                                                     <p className="text-sm font-black text-gray-900 dark:text-white uppercase tracking-tight">{v.offenseTitle}</p>
@@ -526,6 +528,7 @@ const StudentDashboard: React.FC = () => {
                                         ))}
                                     </tbody>
                                 </table>
+                                <TablePagination page={vioPage} totalPages={vioTotalPages} totalItems={vioTotalItems} pageSize={vioPageSize} onPageChange={setVioPage} />
                             </div>
                         )}
                     </Card>

@@ -2,6 +2,7 @@ import React, { useState, useMemo, useEffect } from "react";
 import { Label } from "flowbite-react";
 import { Search, CheckCircle2, Users, AlertTriangle, ChevronDown, ChevronRight, Clock, XCircle } from "lucide-react";
 import CustomModal from "../shared/CustomModal";
+import TablePagination, { usePagination } from "../shared/TablePagination";
 import { api, type ClearanceChecklistResponse, type RequirementDefinitionItem, type StudentListItem } from "../../services/api";
 
 interface BulkRequirementChecklistModalProps {
@@ -100,6 +101,8 @@ const BulkRequirementChecklistModal: React.FC<BulkRequirementChecklistModalProps
 			return matchesSearch && matchesYear && matchesSection;
 		});
 	}, [liveData, searchTerm, filters, reqFilter, memberRequirementsMap]);
+
+	const { page, setPage, totalPages, totalItems, pageSize, paginatedItems: paginatedRows } = usePagination(rows);
 
 	const handleFilterChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
 		const { name, value } = e.target;
@@ -254,7 +257,7 @@ const BulkRequirementChecklistModal: React.FC<BulkRequirementChecklistModalProps
 								</tr>
 							</thead>
 							<tbody className="divide-y divide-gray-50 dark:divide-gray-800">
-								{rows.map((item) => {
+								{paginatedRows.map((item) => {
 									const reqs = memberRequirementsMap[item.studentId] || [];
 									const pendingCount = getPendingCount(item.studentId);
 									const isExpanded = expandedStudents.has(item.studentId);
@@ -381,6 +384,13 @@ const BulkRequirementChecklistModal: React.FC<BulkRequirementChecklistModalProps
 								})}
 							</tbody>
 						</table>
+						<TablePagination
+							page={page}
+							totalPages={totalPages}
+							totalItems={totalItems}
+							pageSize={pageSize}
+							onPageChange={setPage}
+						/>
 					</div>
 				)}
 

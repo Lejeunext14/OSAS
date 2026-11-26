@@ -1,5 +1,6 @@
 import React from "react";
 import type { ImportBatchRow } from "../../../services/api";
+import TablePagination, { usePagination } from "../../shared/TablePagination";
 
 const ACTION_STYLES: Record<string, string> = {
 	CREATED:
@@ -22,8 +23,10 @@ const COLUMNS: { key: keyof ImportBatchRow; label: string }[] = [
 ];
 
 const ImportPreviewTable: React.FC<{ rows: ImportBatchRow[] }> = ({ rows }) => {
+	const { page, setPage, totalPages, totalItems, pageSize, paginatedItems } = usePagination(rows);
 	return (
-		<div className="overflow-x-auto rounded-2xl border border-gray-100 dark:border-gray-800 max-h-[420px] overflow-y-auto">
+		<div className="overflow-hidden rounded-2xl border border-gray-100 dark:border-gray-800">
+			<div className="overflow-x-auto max-h-[420px] overflow-y-auto">
 			<table className="w-full min-w-[720px] text-left">
 				<thead className="sticky top-0 z-10 bg-gray-50 dark:bg-gray-800/90 backdrop-blur">
 					<tr>
@@ -38,7 +41,7 @@ const ImportPreviewTable: React.FC<{ rows: ImportBatchRow[] }> = ({ rows }) => {
 					</tr>
 				</thead>
 				<tbody className="divide-y divide-gray-50 dark:divide-gray-800">
-					{rows.map((row) => {
+					{paginatedItems.map((row) => {
 						const actionStyle =
 							ACTION_STYLES[row.action] ??
 							"bg-gray-50 text-gray-600 ring-gray-600/20 dark:bg-gray-900/20 dark:text-gray-400 dark:ring-gray-400/20";
@@ -67,6 +70,14 @@ const ImportPreviewTable: React.FC<{ rows: ImportBatchRow[] }> = ({ rows }) => {
 					})}
 				</tbody>
 			</table>
+			</div>
+			<TablePagination
+				page={page}
+				totalPages={totalPages}
+				totalItems={totalItems}
+				pageSize={pageSize}
+				onPageChange={setPage}
+			/>
 		</div>
 	);
 };

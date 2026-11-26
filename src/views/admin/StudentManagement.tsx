@@ -1,4 +1,5 @@
 import React, { useMemo, useState, useEffect } from "react";
+import TablePagination, { usePagination } from "../../components/shared/TablePagination";
 import { Search, Filter, Users, AlertTriangle, Trash2, ShieldCheck, GraduationCap, IdCard, ArrowRightLeft } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { api, type StudentListItem } from "../../services/api";
@@ -225,6 +226,8 @@ const StudentManagement: React.FC = () => {
 			},
 		} satisfies MappedStudent));
 	}, [searchTerm, selectedStatuses, filters, liveStudents]);
+
+	const { page, setPage, totalPages, totalItems, pageSize, paginatedItems: paginatedStudents } = usePagination(students);
 
 	const toggleStatus = (status: string) => {
 		setSelectedStatuses((current) =>
@@ -704,7 +707,7 @@ const StudentManagement: React.FC = () => {
 										</div>
 									</td>
 								</tr>
-							) : students.map((student) => (
+							) : paginatedStudents.map((student) => (
 								<tr 
 									key={student.id} 
 									onClick={() => navigate(`/admin/students/${student.id}`)}
@@ -869,6 +872,7 @@ const StudentManagement: React.FC = () => {
 						</tbody>
 					</table>
 				</div>
+				<TablePagination page={page} totalPages={totalPages} totalItems={totalItems} pageSize={pageSize} onPageChange={setPage} />
 			</Card>
 
 			{/* Shared Enrollment Wizard */}

@@ -7,6 +7,7 @@ import { useAuth } from "../../context/AuthContext";
 import AddOrgMemberModal from "../../components/org/AddOrgMemberModal";
 import BulkRequirementChecklistModal from "../../components/org/BulkRequirementChecklistModal";
 import RequirementBreakdownModal from "../../components/shared/RequirementBreakdownModal";
+import TablePagination, { usePagination } from "../../components/shared/TablePagination";
 
 const STAGES = ["Complete", "Missing Requirements", "For Review"] as const;
 
@@ -117,6 +118,8 @@ const Students: React.FC = () => {
 			return matchesSearch && matchesStage;
 		});
 	}, [members, searchTerm, selectedStages]);
+
+	const { page, setPage, totalPages, totalItems, pageSize, paginatedItems: paginatedStudents } = usePagination(students);
 
 	const toggleStage = (stage: string) => {
 		// The stages are mutually exclusive. Start with all visible; clicking one
@@ -290,7 +293,7 @@ const Students: React.FC = () => {
 										</div>
 									</td>
 								</tr>
-							) : students.map(({ student, orgStatus, hasActiveViolations }) => {
+							) : paginatedStudents.map(({ student, orgStatus, hasActiveViolations }) => {
 								const stage = stageFor({ student, orgStatus, hasActiveViolations });
 								return (
 								<tr 
@@ -380,6 +383,13 @@ const Students: React.FC = () => {
 						</tbody>
 					</table>
 				</div>
+				<TablePagination
+					page={page}
+					totalPages={totalPages}
+					totalItems={totalItems}
+					pageSize={pageSize}
+					onPageChange={setPage}
+				/>
 			</Card>
 
 			{/* Specialized Add Member Modal for Orgs */}

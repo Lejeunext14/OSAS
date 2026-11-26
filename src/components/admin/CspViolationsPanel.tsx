@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Card } from 'flowbite-react';
 import { ShieldAlert, RefreshCw } from 'lucide-react';
 import { api, type CspViolationReport } from '../../services/api';
+import TablePagination, { usePagination } from '../shared/TablePagination';
 
 /**
  * Admin-only list of Content-Security-Policy violations reported by browsers.
@@ -13,6 +14,7 @@ const CspViolationsPanel: React.FC = () => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [refreshKey, setRefreshKey] = useState(0);
+  const { page, setPage, totalPages, totalItems, pageSize, paginatedItems } = usePagination(items);
 
   useEffect(() => {
     let cancelled = false;
@@ -92,7 +94,7 @@ const CspViolationsPanel: React.FC = () => {
               </tr>
             </thead>
             <tbody>
-              {items.map((item) => (
+              {paginatedItems.map((item) => (
                 <tr key={item.id} className="border-b border-gray-50 dark:border-gray-800/60 align-top">
                   <td className="py-3 pr-6 text-xs font-bold text-gray-700 dark:text-gray-300 whitespace-nowrap">
                     {new Date(item.createdAt).toLocaleString()}
@@ -113,6 +115,13 @@ const CspViolationsPanel: React.FC = () => {
               ))}
             </tbody>
           </table>
+          <TablePagination
+            page={page}
+            totalPages={totalPages}
+            totalItems={totalItems}
+            pageSize={pageSize}
+            onPageChange={setPage}
+          />
           {total > items.length ? (
             <p className="pt-4 text-[10px] font-bold uppercase tracking-widest text-gray-400">
               Showing the latest {items.length} of {total} reports
