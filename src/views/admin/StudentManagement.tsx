@@ -8,8 +8,9 @@ import CarryOverSemesterModal from "../../components/admin/CarryOverSemesterModa
 import RequirementBreakdownModal from "../../components/shared/RequirementBreakdownModal";
 import VerifyStudentIdModal from "../../components/shared/VerifyStudentIdModal";
 import { Edit } from "lucide-react";
-import { Card } from 'flowbite-react';
+import { Card, Button } from 'flowbite-react';
 import { useToast } from "../../context/ToastContext";
+import CustomModal from "../../components/shared/CustomModal";
 
 const statusClass: Record<string, string> = {
 	Active: "bg-green-50 text-green-700 ring-green-600/20",
@@ -97,6 +98,10 @@ const StudentManagement: React.FC = () => {
 	const [showAddModal, setShowAddModal] = useState(false);
 	const [breakdownStudent, setBreakdownStudent] = useState<MappedStudent | null>(null);
 	const [verifyingStudent, setVerifyingStudent] = useState<MappedStudent | null>(null);
+	const [studentToDelete, setStudentToDelete] = useState<MappedStudent | null>(null);
+	const [deleteStep, setDeleteStep] = useState<1 | 2>(1);
+	const [deleteConfirmText, setDeleteConfirmText] = useState("");
+	const [isDeleting, setIsDeleting] = useState(false);
 	const [isVerifying, setIsVerifying] = useState(false);
 	const [liveStudents, setLiveStudents] = useState<StudentListItem[] | null>(null);
 	const [organizations, setOrganizations] = useState<Array<{ id: string; orgCode: string; orgName: string }>>([]);
@@ -332,16 +337,40 @@ const StudentManagement: React.FC = () => {
 		}
 	};
 
-	const handleDelete = async (e: React.MouseEvent, student: { id: string; studentId: string }) => {
+	const openDeleteModal = (e: React.MouseEvent, student: MappedStudent) => {
 		e.stopPropagation();
-		const name = student.studentId || student.id;
-		if (!window.confirm(`Delete student ${name}? This permanently removes their record, requirements, and memberships.`)) return;
+		setStudentToDelete(student);
+		setDeleteStep(1);
+		setDeleteConfirmText("");
+	};
+
+	const closeDeleteModal = () => {
+		if (isDeleting) return;
+		setStudentToDelete(null);
+		setDeleteStep(1);
+		setDeleteConfirmText("");
+	};
+
+	const handleDeleteConfirm = async () => {
+		if (!studentToDelete) return;
+		if (deleteStep === 1) {
+			setDeleteStep(2);
+			return;
+		}
+		if (deleteConfirmText.trim() !== "DELETE") {
+			toast.error('Type "DELETE" to confirm.');
+			return;
+		}
+		setIsDeleting(true);
+		const fullName = `${studentToDelete.profile.firstName} ${studentToDelete.profile.lastName}`.trim() || studentToDelete.studentId;
 		try {
-			await api.students.delete(student.id);
-			toast.success("Student Deleted", `${name} removed from the directory`);
+			await api.students.delete(studentToDelete.id);
+			toast.success("Student Deleted", `${fullName} removed from the directory`);
+			closeDeleteModal();
 			await fetchStudents();
 		} catch (err) {
-			console.warn("Student delete failed:", err);
+			toast.error(err instanceof Error ? err.message : "Failed to delete student");
+			setIsDeleting(false);
 		}
 	};
 
@@ -845,7 +874,7 @@ const StudentManagement: React.FC = () => {
 											</div>
 											<button
 												type="button"
-												onClick={(e) => handleDelete(e, student)}
+												onClick={(e) => openDeleteModal(e, student)}
 												aria-label={`Delete ${student.profile.firstName || ""} ${student.profile.lastName || ""}`}
 												className="inline-flex items-center gap-2 px-4 py-2.5 rounded-2xl bg-red-50/50 dark:bg-red-900/20 border border-red-100 dark:border-red-800 text-[10px] font-black uppercase tracking-widest text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/40 hover:text-red-700 transition-all"
 											>
@@ -910,6 +939,102 @@ const StudentManagement: React.FC = () => {
 					onConfirm={handleConfirmVerify}
 				/>
 			)}
+
+			{/* Two-Step Student Deletion Confirmation Modal */}
+			<CustomModal
+				show={!!studentToDelete}
+				onClose={closeDeleteModal}
+				title={deleteStep === 1 ? "Delete Student Record?" : "Final Confirmation"}
+				subtitle={deleteStep === 1 ? "Step 1 of 2: Confirm Intent" : "Step 2 of 2: Type to Verify"}
+				icon={Trash2}
+				iconColor="text-red-600 dark:text-red-400"
+				maxWidth="max-w-md"
+			>
+				{studentToDelete && (
+					<div className="space-y-6 text-left">
+						{deleteStep === 1 ? (
+							<>
+								<div className="p-4 rounded-2xl bg-red-50 dark:bg-red-950/30 border border-red-100 dark:border-red-900/50">
+									<p className="text-sm font-semibold text-red-900 dark:text-red-200">
+										Are you sure you want to permanently delete this student?
+									</p>
+									<div className="mt-3 space-y-1.5 text-xs text-red-800/90 dark:text-red-300">
+										<p>
+											<span className="font-bold">Student Name:</span>{" "}
+											{`${studentToDelete.profile.firstName} ${studentToDelete.profile.lastName}`.trim() || "—"}
+										</p>
+										<p>
+											<span className="font-bold">Student ID:</span> {studentToDelete.profile.schoolId || studentToDelete.studentId}
+										</p>
+										<p>
+											<span className="font-bold">Program / Year:</span> {studentToDelete.profile.course || "—"} {studentToDelete.profile.year ? `(${studentToDelete.profile.year})` : ""}
+										</p>
+										<p>
+											<span className="font-bold">Status:</span> {studentToDelete.profile.status}
+										</p>
+									</div>
+								</div>
+								<p className="text-xs text-gray-500 dark:text-gray-400 leading-relaxed">
+									This permanently removes the student&apos;s record, clearance requirements, and organization memberships.
+								</p>
+								<div className="flex justify-end gap-3 pt-4 border-t border-gray-100 dark:border-gray-800">
+									<Button color="gray" onClick={closeDeleteModal}>
+										Cancel
+									</Button>
+									<Button
+										color="failure"
+										onClick={handleDeleteConfirm}
+										className="font-bold"
+									>
+										Confirm
+									</Button>
+								</div>
+							</>
+						) : (
+							<>
+								<div className="p-4 rounded-2xl bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-900/50">
+									<p className="text-xs font-bold text-amber-900 dark:text-amber-200 uppercase tracking-wider mb-2">
+										Permanent Action Required
+									</p>
+									<p className="text-xs text-amber-800 dark:text-amber-300 leading-relaxed">
+										To prevent accidental deletion of{" "}
+										<span className="font-bold font-mono">
+											&quot;{`${studentToDelete.profile.firstName} ${studentToDelete.profile.lastName}`.trim() || studentToDelete.studentId}&quot;
+										</span>
+										, please type <span className="font-black text-red-600 dark:text-red-400 uppercase font-mono">DELETE</span> below to proceed.
+									</p>
+								</div>
+								<div>
+									<label className="block text-[10px] font-black uppercase tracking-widest text-gray-500 dark:text-gray-400 mb-2">
+										Verification Input
+									</label>
+									<input
+										type="text"
+										value={deleteConfirmText}
+										onChange={(e) => setDeleteConfirmText(e.target.value)}
+										placeholder='Type "DELETE" here'
+										autoFocus
+										className="w-full px-4 py-3 rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 text-sm font-bold text-gray-900 dark:text-gray-100 placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-red-500 uppercase tracking-widest"
+									/>
+								</div>
+								<div className="flex justify-end gap-3 pt-4 border-t border-gray-100 dark:border-gray-800">
+									<Button color="gray" onClick={closeDeleteModal} disabled={isDeleting}>
+										Cancel
+									</Button>
+									<Button
+										color="failure"
+										disabled={deleteConfirmText.trim() !== "DELETE" || isDeleting}
+										onClick={handleDeleteConfirm}
+										className="font-bold"
+									>
+										{isDeleting ? "Deleting..." : "Permanently Delete"}
+									</Button>
+								</div>
+							</>
+						)}
+					</div>
+				)}
+			</CustomModal>
 		</div>
 	);
 };

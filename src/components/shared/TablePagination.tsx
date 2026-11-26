@@ -3,6 +3,7 @@ import { ChevronLeft, ChevronRight } from "lucide-react";
 
 export const DEFAULT_TABLE_PAGE_SIZE = 20;
 
+// eslint-disable-next-line react-refresh/only-export-components
 export function usePagination<T>(items: readonly T[], pageSize = DEFAULT_TABLE_PAGE_SIZE) {
 	const [page, setPage] = useState(1);
 
