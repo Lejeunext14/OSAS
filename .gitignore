@@ -58,6 +58,7 @@ graphify-out/*
 .neon
 .vercel
 .playwright-mcp
+.playwright-cli
 .gemini
 .gemini*
 
