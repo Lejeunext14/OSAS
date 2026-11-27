@@ -1,6 +1,7 @@
 import { prisma } from '../lib/prisma.js';
 import { Organization, RequirementDefinition, ReqStatus, RequirementScope, UserRole, Prisma } from '@prisma/client';
 import { resolveRequirementScope } from './requirementApplicability.service.js';
+import { resolveTermRoster } from './termRoster.service.js';
 
 /**
  * Maps each seeded organization to the requirement definition that represents
@@ -160,6 +161,13 @@ export async function getOrgClearanceChecklist(
   }
   if (!targetTerm) return null;
 
+  // When a term is explicitly requested, the checklist has to cover exactly the
+  // students who are official for that term. Without this the same roster of
+  // members showed up for every semester: each row just read its requirement
+  // record for the term (or defaulted to PENDING), so switched terms produced
+  // identical cleared/pending totals.
+  const termRoster = requestedTermId ? await resolveTermRoster(targetTerm.id) : null;
+
   const reqDef = await resolveOrganizationRequirementDef(org);
   const scope = reqDef
     ? resolveRequirementScope({ ...reqDef, orgCode: org.orgCode })
@@ -175,6 +183,7 @@ export async function getOrgClearanceChecklist(
   const students = await prisma.user.findMany({
     where: {
       role: UserRole.STUDENT,
+      ...(termRoster ? { id: { in: termRoster.studentIds } } : {}),
       ...(scope === RequirementScope.ORG_MEMBERS
         ? { memberships: { some: { orgId: org.id, status: 'ACTIVE' } } }
         : {}),
