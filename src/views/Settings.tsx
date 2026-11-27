@@ -23,7 +23,9 @@ import {
   AlertTriangle,
   Edit3,
   GraduationCap,
-  Layers
+  Layers,
+  ArrowUp,
+  ArrowDown
 } from 'lucide-react';
 import { useTheme, type Theme } from '../context/ThemeContext';
 import { useAuth } from '../context/AuthContext';
@@ -33,6 +35,11 @@ import CustomModal from '../components/shared/CustomModal';
 import CspViolationsPanel from '../components/admin/CspViolationsPanel';
 import { pushNotifications } from '../services/pushNotification.service';
 
+
+type YearLevelRow = { id: string; name: string; order: number; isActive: boolean };
+
+const sortYearLevels = (list: YearLevelRow[]) =>
+  [...list].sort((a, b) => a.order - b.order || a.name.localeCompare(b.name));
 
 const Settings: React.FC = () => {
   const { theme, setTheme } = useTheme();
@@ -261,6 +268,12 @@ const Settings: React.FC = () => {
   const [editingAcademicYearId, setEditingAcademicYearId] = useState<string | null>(null);
   const [savingAcademicYear, setSavingAcademicYear] = useState(false);
 
+  const [yearLevels, setYearLevels] = useState<YearLevelRow[]>([]);
+  const [yearLevelsLoading, setYearLevelsLoading] = useState(false);
+  const [yearLevelName, setYearLevelName] = useState('');
+  const [editingYearLevelId, setEditingYearLevelId] = useState<string | null>(null);
+  const [savingYearLevel, setSavingYearLevel] = useState(false);
+
   const fetchSections = async () => {
     setSectionsLoading(true);
     try {
@@ -280,6 +293,17 @@ const Settings: React.FC = () => {
       console.warn('Could not load academic years:', err);
     } finally {
       setAcademicYearsLoading(false);
+    }
+  };
+
+  const fetchYearLevels = async () => {
+    setYearLevelsLoading(true);
+    try {
+      setYearLevels(sortYearLevels(await api.settings.getYearLevels()));
+    } catch (err) {
+      console.warn('Could not load year levels:', err);
+    } finally {
+      setYearLevelsLoading(false);
     }
   };
 
@@ -385,22 +409,95 @@ const Settings: React.FC = () => {
     }
   };
 
+  const handleSaveYearLevel = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const name = yearLevelName.trim();
+    if (!name) {
+      toast.error('Missing Field', 'A year level name is required.');
+      return;
+    }
+    setSavingYearLevel(true);
+    try {
+      if (editingYearLevelId) {
+        await api.settings.updateYearLevel(editingYearLevelId, { name });
+        toast.success('Year Level Updated', name);
+      } else {
+        await api.settings.createYearLevel({ name });
+        toast.success('Year Level Added', name);
+      }
+      setYearLevelName('');
+      setEditingYearLevelId(null);
+      await fetchYearLevels();
+    } catch (err) {
+      toast.error('Save Failed', err instanceof Error ? err.message : 'Could not save year level');
+    } finally {
+      setSavingYearLevel(false);
+    }
+  };
+
+  const handleToggleYearLevelActive = async (level: YearLevelRow) => {
+    try {
+      await api.settings.updateYearLevel(level.id, { isActive: !level.isActive });
+      toast.success('Year Level Updated', `${level.name} marked ${!level.isActive ? 'active' : 'inactive'}`);
+      await fetchYearLevels();
+    } catch (err) {
+      toast.error('Update Failed', err instanceof Error ? err.message : 'Could not update year level');
+    }
+  };
+
+  const handleMoveYearLevel = async (index: number, direction: -1 | 1) => {
+    const target = index + direction;
+    if (target < 0 || target >= yearLevels.length) return;
+    const reordered = [...yearLevels];
+    [reordered[index], reordered[target]] = [reordered[target], reordered[index]];
+    try {
+      await Promise.all(
+        reordered.map((level, position) =>
+          level.order === position + 1
+            ? Promise.resolve()
+            : api.settings.updateYearLevel(level.id, { order: position + 1 })
+        )
+      );
+      setYearLevels(reordered.map((level, position) => ({ ...level, order: position + 1 })));
+    } catch (err) {
+      toast.error('Reorder Failed', err instanceof Error ? err.message : 'Could not reorder year levels');
+      await fetchYearLevels();
+    }
+  };
+
+  const handleDeleteYearLevel = async (level: YearLevelRow) => {
+    if (!window.confirm(`Delete year level "${level.name}"?`)) return;
+    try {
+      await api.settings.deleteYearLevel(level.id);
+      toast.success('Year Level Deleted', level.name);
+      if (editingYearLevelId === level.id) {
+        setEditingYearLevelId(null);
+        setYearLevelName('');
+      }
+      await fetchYearLevels();
+    } catch (err) {
+      toast.error('Delete Failed', err instanceof Error ? err.message : 'Could not delete year level');
+    }
+  };
+
   useEffect(() => {
     if (!isAdmin || activeTab !== 'system') return;
     const load = async () => {
       setTermsLoading(true);
       setTermsError(null);
       try {
-        const [termList, programList, sectionList, yearList] = await Promise.all([
+        const [termList, programList, sectionList, yearList, levelList] = await Promise.all([
           api.terms.getAll(),
           api.settings.getPrograms(),
           api.settings.getSections(),
           api.settings.getAcademicYears(),
+          api.settings.getYearLevels(),
         ]);
         setTerms(termList);
         setPrograms(programList);
         setSections(sectionList);
         setAcademicYears(yearList);
+        setYearLevels(sortYearLevels(levelList));
         const current = termList.find((t) => t.isActive);
         setSelectedTermId(current ? current.id : (termList[0]?.id ?? null));
       } catch (err) {
@@ -1166,6 +1263,138 @@ const Settings: React.FC = () => {
                           size="xs"
                           color="failure"
                           onClick={() => handleDeleteSection(section)}
+                          className="rounded-lg uppercase text-[10px] font-black tracking-widest border-none bg-red-50 hover:bg-red-100 text-red-700 dark:bg-red-900/20 dark:hover:bg-red-900/40 dark:text-red-400"
+                        >
+                          <Trash2 size={12} className="mr-1" />
+                          Delete
+                        </Button>
+                      </div>
+                    </div>
+                  ))
+                )}
+              </div>
+            </Card>
+
+            {/* Year Levels Configuration */}
+            <Card className="border-none shadow-sm p-8 bg-white dark:bg-gray-900">
+              <div className="flex items-center gap-3 mb-6">
+                <div className="p-3 rounded-lg bg-primary-50 dark:bg-primary-900/20 text-primary-900 dark:text-primary-400">
+                  <GraduationCap size={24} />
+                </div>
+                <div>
+                  <h2 className="text-lg font-black text-gray-900 dark:text-gray-100 tracking-tight uppercase">
+                    Year Levels
+                  </h2>
+                  <p className="text-[10px] font-bold text-gray-400 uppercase tracking-widest mt-0.5">
+                    Year levels offered in student forms, filters, and imports, in display order
+                  </p>
+                </div>
+              </div>
+
+              <form onSubmit={handleSaveYearLevel} className="grid grid-cols-1 sm:grid-cols-12 gap-3 mb-6 pb-6 border-b border-gray-100 dark:border-gray-800 items-end">
+                <div className="sm:col-span-4 space-y-1.5">
+                  <Label className={labelClass}>Year Level Name</Label>
+                  <input
+                    type="text"
+                    placeholder="e.g. 1st Year"
+                    maxLength={32}
+                    value={yearLevelName}
+                    onChange={(e) => setYearLevelName(e.target.value)}
+                    className="w-full h-11 rounded-lg border border-gray-200 dark:border-gray-700 bg-gray-50/50 dark:bg-gray-800/50 px-3 text-sm font-bold text-gray-900 dark:text-gray-100 focus:ring-2 focus:ring-primary-900/10"
+                  />
+                </div>
+                <div className="sm:col-span-4 flex gap-2">
+                  <Button
+                    type="submit"
+                    disabled={savingYearLevel}
+                    className="flex-1 bg-primary-900 hover:bg-black rounded-lg uppercase text-[10px] font-black tracking-widest h-11"
+                  >
+                    {savingYearLevel ? 'Saving...' : editingYearLevelId ? 'Update' : 'Add Year Level'}
+                  </Button>
+                  {editingYearLevelId && (
+                    <Button
+                      type="button"
+                      color="gray"
+                      onClick={() => {
+                        setEditingYearLevelId(null);
+                        setYearLevelName('');
+                      }}
+                      className="rounded-lg uppercase text-[10px] font-black tracking-widest h-11"
+                    >
+                      Cancel
+                    </Button>
+                  )}
+                </div>
+              </form>
+
+              <div className="divide-y divide-gray-50 dark:divide-gray-800">
+                {yearLevelsLoading ? (
+                  <p className="py-4 text-xs font-bold text-gray-400 uppercase tracking-widest">Loading year levels…</p>
+                ) : yearLevels.length === 0 ? (
+                  <p className="py-4 text-xs font-bold text-gray-400 uppercase tracking-widest">No year levels configured.</p>
+                ) : (
+                  yearLevels.map((level, index) => (
+                    <div key={level.id} className="py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 first:pt-0 last:pb-0">
+                      <div className="flex items-center gap-3 text-left">
+                        <span className="px-2.5 py-1 rounded-md bg-gray-100 dark:bg-gray-800 text-xs font-black uppercase tracking-wider text-gray-800 dark:text-gray-200 font-mono">
+                          {level.name}
+                        </span>
+                        <span className="text-[9px] font-black uppercase tracking-wider text-gray-400">
+                          Order {index + 1}
+                        </span>
+                        <span className={`px-2 py-0.5 rounded text-[9px] font-black uppercase tracking-wider ${
+                          level.isActive
+                            ? 'bg-green-50 text-green-700 dark:bg-green-900/20 dark:text-green-400'
+                            : 'bg-gray-100 text-gray-500 dark:bg-gray-800 dark:text-gray-400'
+                        }`}>
+                          {level.isActive ? 'Active' : 'Inactive'}
+                        </span>
+                      </div>
+                      <div className="flex items-center gap-2 shrink-0">
+                        <Button
+                          size="xs"
+                          color="gray"
+                          disabled={index === 0}
+                          onClick={() => handleMoveYearLevel(index, -1)}
+                          className="rounded-lg uppercase text-[10px] font-black tracking-widest border-none bg-gray-50 hover:bg-gray-100 dark:bg-gray-800 dark:hover:bg-gray-700"
+                          title={`Move ${level.name} up`}
+                        >
+                          <ArrowUp size={12} />
+                        </Button>
+                        <Button
+                          size="xs"
+                          color="gray"
+                          disabled={index === yearLevels.length - 1}
+                          onClick={() => handleMoveYearLevel(index, 1)}
+                          className="rounded-lg uppercase text-[10px] font-black tracking-widest border-none bg-gray-50 hover:bg-gray-100 dark:bg-gray-800 dark:hover:bg-gray-700"
+                          title={`Move ${level.name} down`}
+                        >
+                          <ArrowDown size={12} />
+                        </Button>
+                        <Button
+                          size="xs"
+                          color="gray"
+                          onClick={() => handleToggleYearLevelActive(level)}
+                          className="rounded-lg uppercase text-[10px] font-black tracking-widest border-none bg-gray-50 hover:bg-gray-100 dark:bg-gray-800 dark:hover:bg-gray-700"
+                        >
+                          {level.isActive ? 'Disable' : 'Enable'}
+                        </Button>
+                        <Button
+                          size="xs"
+                          color="gray"
+                          onClick={() => {
+                            setEditingYearLevelId(level.id);
+                            setYearLevelName(level.name);
+                          }}
+                          className="rounded-lg uppercase text-[10px] font-black tracking-widest border-none bg-gray-50 hover:bg-gray-100 dark:bg-gray-800 dark:hover:bg-gray-700"
+                        >
+                          <Edit3 size={12} className="mr-1" />
+                          Edit
+                        </Button>
+                        <Button
+                          size="xs"
+                          color="failure"
+                          onClick={() => handleDeleteYearLevel(level)}
                           className="rounded-lg uppercase text-[10px] font-black tracking-widest border-none bg-red-50 hover:bg-red-100 text-red-700 dark:bg-red-900/20 dark:hover:bg-red-900/40 dark:text-red-400"
                         >
                           <Trash2 size={12} className="mr-1" />

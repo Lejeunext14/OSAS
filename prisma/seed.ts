@@ -9,6 +9,11 @@ import {
 } from '@prisma/client';
 import { DEMO_ADMINS, DEMO_STUDENTS, DEMO_ADMIN_PASSWORD, DEMO_STUDENT_PASSWORD } from './demoAccounts.js';
 import { RuleEngineService } from '../server/src/services/ruleEngine.service.js';
+import {
+  ensureProgramDefaults,
+  ensureSectionDefaults,
+  ensureYearLevelDefaults,
+} from '../server/src/services/academicConfig.service.js';
 
 const prisma = new PrismaClient();
 
@@ -28,7 +33,15 @@ async function main() {
   await prisma.profile.deleteMany();
   await prisma.academicTerm.deleteMany();
   await prisma.user.deleteMany();
+  await prisma.yearLevel.deleteMany();
+  await prisma.section.deleteMany();
+  await prisma.program.deleteMany();
 
+  // 1b. Restore the default academic configuration (programs, sections, year
+  // levels) so forms and filters have values on a freshly seeded database.
+  await ensureProgramDefaults();
+  await ensureSectionDefaults();
+  await ensureYearLevelDefaults();
 
   // 2. Seed Active Academic Term
   const activeTerm = await prisma.academicTerm.create({
