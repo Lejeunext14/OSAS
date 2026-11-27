@@ -31,6 +31,7 @@ import { useTheme, type Theme } from '../context/ThemeContext';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 import { api, type AcademicTermRecord } from '../services/api';
+import { invalidateAcademicConfig } from '../hooks/useAcademicConfig';
 import CustomModal from '../components/shared/CustomModal';
 import CspViolationsPanel from '../components/admin/CspViolationsPanel';
 import { pushNotifications } from '../services/pushNotification.service';
@@ -223,6 +224,7 @@ const Settings: React.FC = () => {
       setProgramForm({ code: '', name: '' });
       setEditingProgramId(null);
       await fetchPrograms();
+      invalidateAcademicConfig();
     } catch (err) {
       toast.error('Save Failed', err instanceof Error ? err.message : 'Could not save program');
     } finally {
@@ -235,6 +237,7 @@ const Settings: React.FC = () => {
       await api.settings.updateProgram(prog.id, { isActive: !prog.isActive });
       toast.success('Program Updated', `${prog.code} marked ${!prog.isActive ? 'active' : 'inactive'}`);
       await fetchPrograms();
+      invalidateAcademicConfig();
     } catch (err) {
       toast.error('Update Failed', err instanceof Error ? err.message : 'Could not update program');
     }
@@ -250,6 +253,7 @@ const Settings: React.FC = () => {
         setProgramForm({ code: '', name: '' });
       }
       await fetchPrograms();
+      invalidateAcademicConfig();
     } catch (err) {
       toast.error('Delete Failed', err instanceof Error ? err.message : 'Could not delete program');
     }
@@ -326,6 +330,7 @@ const Settings: React.FC = () => {
       setSectionName('');
       setEditingSectionId(null);
       await fetchSections();
+      invalidateAcademicConfig();
     } catch (err) {
       toast.error('Save Failed', err instanceof Error ? err.message : 'Could not save section');
     } finally {
@@ -338,6 +343,7 @@ const Settings: React.FC = () => {
       await api.settings.updateSection(section.id, { isActive: !section.isActive });
       toast.success('Section Updated', `${section.name} marked ${!section.isActive ? 'active' : 'inactive'}`);
       await fetchSections();
+      invalidateAcademicConfig();
     } catch (err) {
       toast.error('Update Failed', err instanceof Error ? err.message : 'Could not update section');
     }
@@ -353,6 +359,7 @@ const Settings: React.FC = () => {
         setSectionName('');
       }
       await fetchSections();
+      invalidateAcademicConfig();
     } catch (err) {
       toast.error('Delete Failed', err instanceof Error ? err.message : 'Could not delete section');
     }
@@ -428,6 +435,7 @@ const Settings: React.FC = () => {
       setYearLevelName('');
       setEditingYearLevelId(null);
       await fetchYearLevels();
+      invalidateAcademicConfig();
     } catch (err) {
       toast.error('Save Failed', err instanceof Error ? err.message : 'Could not save year level');
     } finally {
@@ -440,6 +448,7 @@ const Settings: React.FC = () => {
       await api.settings.updateYearLevel(level.id, { isActive: !level.isActive });
       toast.success('Year Level Updated', `${level.name} marked ${!level.isActive ? 'active' : 'inactive'}`);
       await fetchYearLevels();
+      invalidateAcademicConfig();
     } catch (err) {
       toast.error('Update Failed', err instanceof Error ? err.message : 'Could not update year level');
     }
@@ -459,6 +468,7 @@ const Settings: React.FC = () => {
         )
       );
       setYearLevels(reordered.map((level, position) => ({ ...level, order: position + 1 })));
+      invalidateAcademicConfig();
     } catch (err) {
       toast.error('Reorder Failed', err instanceof Error ? err.message : 'Could not reorder year levels');
       await fetchYearLevels();
@@ -475,6 +485,7 @@ const Settings: React.FC = () => {
         setYearLevelName('');
       }
       await fetchYearLevels();
+      invalidateAcademicConfig();
     } catch (err) {
       toast.error('Delete Failed', err instanceof Error ? err.message : 'Could not delete year level');
     }
