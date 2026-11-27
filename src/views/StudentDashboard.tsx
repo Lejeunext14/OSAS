@@ -352,7 +352,7 @@ const StudentDashboard: React.FC = () => {
                                 { label: 'Academic Program', value: profile?.course,                    icon: BookOpen     },
                                 { label: 'Campus',           value: profile?.campus ? `${profile.campus} Campus` : '—', icon: Building2    },
                                 { label: 'Academic Term',    value: activeTermLabel,                    icon: CalendarIcon },
-                                { label: 'Department',       value: profile?.department,                icon: GraduationCap},
+                                { label: 'College',          value: profile?.department,                icon: GraduationCap},
                                 { label: 'Student Number',   value: profile?.schoolId,                  icon: IdCard       },
                                 { label: 'Account Created',  value: createdAtLabel,                     icon: Clock        },
                             ].map((field, idx) => (

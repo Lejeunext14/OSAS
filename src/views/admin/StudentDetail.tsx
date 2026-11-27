@@ -804,7 +804,7 @@ const StudentDetail: React.FC = () => {
                             { label: "Academic Program", value: formData.course, icon: BookOpen, name: "course", type: "select", options: COURSE_OPTIONS.map(c => c.code) },
                             { label: "Campus", value: formData.campus ? `${formData.campus}` : "—", icon: Activity, name: "campus", type: "select", options: ["San Jose", "Sablayan", "Mamburao", "Lubang", "Murtha"] },
                             { label: "Semester", value: activeSemester || "—", icon: CalendarIcon, name: "semester", readOnly: true },
-                            { label: "Department", value: formData.department || "—", icon: BookOpen, name: "department" },
+                            { label: "College", value: formData.department || "—", icon: BookOpen, name: "department" },
                             { label: "Year Level", value: formData.yearLevel || "—", icon: User, name: "yearLevel", type: "select", options: ["1st Year", "2nd Year", "3rd Year", "4th Year"] },
                             { label: "Section", value: formData.section || "—", icon: User, name: "section", type: "select", options: sectionOptions },
                             { label: "Student Number", value: formData.schoolId || "—", icon: IdCard, name: "schoolId", readOnly: true },
