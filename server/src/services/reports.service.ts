@@ -32,7 +32,7 @@ export interface ComplianceSummary {
   needsAttentionCount: number;
   graduatedCount: number;
   pendingIdValidationCount: number;
-  departmentStats: Record<string, { total: number; cleared: number }>;
+  programStats: Record<string, { total: number; cleared: number }>;
   activeTerm: string;
   /** The term the counts are scoped to; null for all-terms or no active term. */
   term: ComplianceSummaryTerm | null;
@@ -101,16 +101,16 @@ export async function computeComplianceSummary(options: ComplianceSummaryOptions
   let needsAttentionCount = 0;
   let graduatedCount = 0;
 
-  const departmentStats: Record<string, { total: number; cleared: number }> = {};
+  const programStats: Record<string, { total: number; cleared: number }> = {};
   const roster: ComplianceRosterRow[] = [];
 
   for (const st of students) {
     if (st.profile?.status === 'GRADUATED') graduatedCount += 1;
-    const dept = st.profile?.department || 'Unassigned';
-    if (!departmentStats[dept]) {
-      departmentStats[dept] = { total: 0, cleared: 0 };
+    const program = st.profile?.course || 'Unassigned';
+    if (!programStats[program]) {
+      programStats[program] = { total: 0, cleared: 0 };
     }
-    departmentStats[dept].total += 1;
+    programStats[program].total += 1;
 
     const totalReqs = st.requirements.length;
     const clearedReqs = st.requirements.filter((r) => r.status === ReqStatus.CLEARED).length;
@@ -118,7 +118,7 @@ export async function computeComplianceSummary(options: ComplianceSummaryOptions
     const overallStatus = toOverallStatus(totalReqs, clearedReqs);
     if (overallStatus === 'Cleared') {
       completedCount += 1;
-      departmentStats[dept].cleared += 1;
+      programStats[program].cleared += 1;
     } else if (overallStatus === 'Partially Cleared') {
       inProgressCount += 1;
     } else {
@@ -130,7 +130,7 @@ export async function computeComplianceSummary(options: ComplianceSummaryOptions
       schoolId: st.profile?.schoolId || st.loginId,
       name: `${st.profile?.firstName || ''} ${st.profile?.lastName || ''}`.trim(),
       course: st.profile?.course ?? null,
-      department: dept,
+      department: st.profile?.department ?? '',
       year: st.profile?.yearLevel ?? null,
       section: st.profile?.section ?? null,
       progressedReqs: clearedReqs,
@@ -146,7 +146,7 @@ export async function computeComplianceSummary(options: ComplianceSummaryOptions
     needsAttentionCount,
     graduatedCount,
     pendingIdValidationCount,
-    departmentStats,
+    programStats,
     activeTerm: activeTerm ? `${activeTerm.academicYear} ${activeTerm.term}` : 'No Active Term',
     term: term
       ? {
@@ -205,20 +205,20 @@ export async function buildSasWorkbook(summary: ComplianceSummary): Promise<Buff
   ]);
   styleHeader(summarySheet, 2);
 
-  const deptSheet = wb.addWorksheet('Department Clearance Status');
-  deptSheet.addRow(['Department', 'Total', 'Cleared', 'Clearance Rate']);
-  for (const [dept, stats] of Object.entries(summary.departmentStats)) {
-    deptSheet.addRow([
-      dept,
+  const programSheet = wb.addWorksheet('Program Clearance Status');
+  programSheet.addRow(['Program', 'Total', 'Cleared', 'Clearance Rate']);
+  for (const [program, stats] of Object.entries(summary.programStats)) {
+    programSheet.addRow([
+      program,
       stats.total,
       stats.cleared,
       stats.total > 0 ? `${Math.round((stats.cleared / stats.total) * 100)}%` : 'N/A',
     ]);
   }
-  styleHeader(deptSheet, 4);
+  styleHeader(programSheet, 4);
 
   const rosterSheet = wb.addWorksheet('Student List');
-  rosterSheet.addRow(['Student Number', 'Name', 'Academic Program', 'Department', 'Year Level', 'Section', 'Progress', 'Clearance Status']);
+  rosterSheet.addRow(['Student Number', 'Name', 'Academic Program', 'College', 'Year Level', 'Section', 'Progress', 'Clearance Status']);
   for (const row of summary.roster) {
     rosterSheet.addRow([
       row.schoolId,
@@ -238,7 +238,7 @@ export async function buildSasWorkbook(summary: ComplianceSummary): Promise<Buff
 
 /**
  * Builds the full report workbook: the original SAS clearance workbook
- * (Summary, Department Clearance Status, Student List) plus every grand-table
+ * (Summary, Program Clearance Status, Student List) plus every grand-table
  * ledger (Type B) and each imported file's row contents (Type A).
  */
 export async function buildFullReportWorkbook(
@@ -265,29 +265,29 @@ export async function buildFullReportWorkbook(
   ]);
   styleHeader(summarySheet, 2);
 
-  const deptStats = new Map<string, { total: number; cleared: number }>();
+  const programStats = new Map<string, { total: number; cleared: number }>();
   for (const r of ledgers.roster) {
-    const dept = r.department || 'Unassigned';
-    const cur = deptStats.get(dept) || { total: 0, cleared: 0 };
+    const program = r.course || 'Unassigned';
+    const cur = programStats.get(program) || { total: 0, cleared: 0 };
     cur.total += 1;
     if (r.overallStatus === 'Cleared') cur.cleared += 1;
-    deptStats.set(dept, cur);
+    programStats.set(program, cur);
   }
 
-  const deptSheet = wb.addWorksheet('Department Clearance Status');
-  deptSheet.addRow(['Department', 'Total', 'Cleared', 'Clearance Rate']);
-  for (const [dept, stats] of deptStats) {
-    deptSheet.addRow([
-      dept,
+  const programSheet = wb.addWorksheet('Program Clearance Status');
+  programSheet.addRow(['Program', 'Total', 'Cleared', 'Clearance Rate']);
+  for (const [program, stats] of programStats) {
+    programSheet.addRow([
+      program,
       stats.total,
       stats.cleared,
       stats.total > 0 ? `${Math.round((stats.cleared / stats.total) * 100)}%` : 'N/A',
     ]);
   }
-  styleHeader(deptSheet, 4);
+  styleHeader(programSheet, 4);
 
   const rosterSheet = wb.addWorksheet('Student List');
-  rosterSheet.addRow(['Student Number', 'Name', 'Academic Program', 'Department', 'Year Level', 'Section', 'Progress', 'Clearance Status']);
+  rosterSheet.addRow(['Student Number', 'Name', 'Academic Program', 'College', 'Year Level', 'Section', 'Progress', 'Clearance Status']);
   for (const row of ledgers.roster) {
     rosterSheet.addRow([
       row.schoolId,
@@ -475,8 +475,8 @@ export interface AnalyticsWeekPoint {
   cumulative: number;
 }
 
-export interface DepartmentAnalyticsItem {
-  department: string;
+export interface ProgramAnalyticsItem {
+  program: string;
   totalStudents: number;
   clearedStudents: number;
   inProgressStudents: number;
@@ -516,8 +516,8 @@ export interface OrganizationAnalyticsItem {
 export interface SimpleAnalyticsExplanation {
   headline: string;
   statusDescription: string;
-  topDepartment: string;
-  lowestDepartment: string;
+  topProgram: string;
+  lowestProgram: string;
   topYearLevel: string;
   needsAttentionYearLevel: string;
   actionRecommendations: string[];
@@ -535,7 +535,7 @@ export interface ClearanceAnalytics {
   notClearedStudents: number;
   studentClearanceRate: string;
   rosterSource: TermRosterSource | 'ALL_STUDENTS';
-  byDepartment: DepartmentAnalyticsItem[];
+  byProgram: ProgramAnalyticsItem[];
   byYearLevel: YearLevelAnalyticsItem[];
   byOrganization: OrganizationAnalyticsItem[];
   simpleExplanation: SimpleAnalyticsExplanation;
@@ -547,8 +547,8 @@ export interface SimpleExplanationInput {
   inProgressStudents: number;
   notClearedStudents: number;
   overallStudentPct: number;
-  topDept: DepartmentAnalyticsItem | null;
-  lowestDept: DepartmentAnalyticsItem | null;
+  topProgram: ProgramAnalyticsItem | null;
+  lowestProgram: ProgramAnalyticsItem | null;
   topYear: YearLevelAnalyticsItem | null;
   lowestYear: YearLevelAnalyticsItem | null;
 }
@@ -563,8 +563,8 @@ export function buildSimpleExplanation({
   inProgressStudents,
   notClearedStudents,
   overallStudentPct,
-  topDept,
-  lowestDept,
+  topProgram,
+  lowestProgram,
   topYear,
   lowestYear,
 }: SimpleExplanationInput): SimpleAnalyticsExplanation {
@@ -591,15 +591,15 @@ export function buildSimpleExplanation({
             : `No one is partway through — the remaining ${countStudents(notClearedStudents)} ${notClearedStudents === 1 ? 'has' : 'have'} not submitted anything yet.`
           : `${countStudents(inProgressStudents)} ${inProgressStudents === 1 ? 'is' : 'are'} partway through with some requirements verified, and ${countStudents(notClearedStudents)} ${notClearedStudents === 1 ? 'has' : 'have'} not submitted anything yet.`;
 
-  const topDeptText = !topDept
+  const topProgramText = !topProgram
     ? 'No program data available.'
-    : topDept.percentage === 0
-      ? `No program has cleared a student yet; ${topDept.department} has the largest group to work through (${countStudents(topDept.totalStudents)}).`
-      : `${topDept.department} leads with ${topDept.clearanceRate} of its students fully cleared (${topDept.clearedStudents} of ${topDept.totalStudents}).`;
+    : topProgram.percentage === 0
+      ? `No program has cleared a student yet; ${topProgram.program} has the largest group to work through (${countStudents(topProgram.totalStudents)}).`
+      : `${topProgram.program} leads with ${topProgram.clearanceRate} of its students fully cleared (${topProgram.clearedStudents} of ${topProgram.totalStudents}).`;
 
-  const lowestDeptPending = lowestDept ? lowestDept.notClearedStudents + lowestDept.inProgressStudents : 0;
-  const lowestDeptText = lowestDept && lowestDept.percentage < 100
-    ? `${lowestDept.department} has the most work left: ${lowestDept.clearanceRate} cleared, with ${countStudents(lowestDeptPending)} still to finish.`
+  const lowestProgramPending = lowestProgram ? lowestProgram.notClearedStudents + lowestProgram.inProgressStudents : 0;
+  const lowestProgramText = lowestProgram && lowestProgram.percentage < 100
+    ? `${lowestProgram.program} has the most work left: ${lowestProgram.clearanceRate} cleared, with ${countStudents(lowestProgramPending)} still to finish.`
     : 'All programs have completed clearances.';
 
   const topYearText = !topYear
@@ -617,8 +617,8 @@ export function buildSimpleExplanation({
   if (notClearedStudents > 0) {
     actionRecommendations.push(`Send a reminder to the ${countStudents(notClearedStudents)} who ${notClearedStudents === 1 ? 'has' : 'have'} not submitted any clearance document yet.`);
   }
-  if (lowestDept && lowestDept.percentage < 80) {
-    actionRecommendations.push(`Work with ${lowestDept.department} leadership to clear the remaining sign-offs.`);
+  if (lowestProgram && lowestProgram.percentage < 80) {
+    actionRecommendations.push(`Work with ${lowestProgram.program} leadership to clear the remaining sign-offs.`);
   }
   if (lowestYear && lowestYearPending > 0) {
     actionRecommendations.push(`Hold a clearance help desk for ${lowestYear.yearLevel} students.`);
@@ -630,8 +630,8 @@ export function buildSimpleExplanation({
   return {
     headline,
     statusDescription,
-    topDepartment: topDeptText,
-    lowestDepartment: lowestDeptText,
+    topProgram: topProgramText,
+    lowestProgram: lowestProgramText,
     topYearLevel: topYearText,
     needsAttentionYearLevel: needsAttentionYearText,
     actionRecommendations,
@@ -723,8 +723,8 @@ export async function computeClearanceAnalytics(options: ClearanceAnalyticsOptio
   let inProgressStudents = 0;
   let notClearedStudents = 0;
 
-  interface DeptBucket {
-    department: string;
+  interface ProgramBucket {
+    program: string;
     totalStudents: number;
     clearedStudents: number;
     inProgressStudents: number;
@@ -732,7 +732,7 @@ export async function computeClearanceAnalytics(options: ClearanceAnalyticsOptio
     totalRequirements: number;
     clearedRequirements: number;
   }
-  const deptMap = new Map<string, DeptBucket>();
+  const programMap = new Map<string, ProgramBucket>();
 
   interface YearBucket {
     yearLevel: string;
@@ -747,7 +747,7 @@ export async function computeClearanceAnalytics(options: ClearanceAnalyticsOptio
   const studentStatus = new Map<string, { cleared: boolean; inProgress: boolean }>();
 
   for (const st of students) {
-    const dept = (st.profile?.course || '').trim() || 'Unassigned';
+    const program = (st.profile?.course || '').trim() || 'Unassigned';
     const year = st.profile?.yearLevel || 'Unspecified';
     const totalReqs = st.requirements.length;
     const clearedReqs = st.requirements.filter((r) => r.status === ReqStatus.CLEARED).length;
@@ -765,10 +765,10 @@ export async function computeClearanceAnalytics(options: ClearanceAnalyticsOptio
     }
     studentStatus.set(st.id, { cleared: isCleared, inProgress: isInProgress });
 
-    // Dept bucket
-    if (!deptMap.has(dept)) {
-      deptMap.set(dept, {
-        department: dept,
+    // Program bucket
+    if (!programMap.has(program)) {
+      programMap.set(program, {
+        program,
         totalStudents: 0,
         clearedStudents: 0,
         inProgressStudents: 0,
@@ -777,13 +777,13 @@ export async function computeClearanceAnalytics(options: ClearanceAnalyticsOptio
         clearedRequirements: 0,
       });
     }
-    const dBucket = deptMap.get(dept)!;
-    dBucket.totalStudents++;
-    dBucket.totalRequirements += totalReqs;
-    dBucket.clearedRequirements += clearedReqs;
-    if (isCleared) dBucket.clearedStudents++;
-    else if (isInProgress) dBucket.inProgressStudents++;
-    else dBucket.notClearedStudents++;
+    const pBucket = programMap.get(program)!;
+    pBucket.totalStudents++;
+    pBucket.totalRequirements += totalReqs;
+    pBucket.clearedRequirements += clearedReqs;
+    if (isCleared) pBucket.clearedStudents++;
+    else if (isInProgress) pBucket.inProgressStudents++;
+    else pBucket.notClearedStudents++;
 
     // Year bucket
     if (!yearMap.has(year)) {
@@ -806,7 +806,7 @@ export async function computeClearanceAnalytics(options: ClearanceAnalyticsOptio
     else yBucket.notClearedStudents++;
   }
 
-  const byDepartment: DepartmentAnalyticsItem[] = [...deptMap.values()]
+  const byProgram: ProgramAnalyticsItem[] = [...programMap.values()]
     .map((d) => {
       const pct = d.totalStudents > 0 ? Math.round((d.clearedStudents / d.totalStudents) * 100) : 0;
       return {
@@ -910,8 +910,8 @@ export async function computeClearanceAnalytics(options: ClearanceAnalyticsOptio
   const overallStudentPct = totalStudents > 0 ? Math.round((fullyClearedStudents / totalStudents) * 100) : 0;
 
   // Simple, human-friendly explanation generator
-  const topDept = byDepartment.length > 0 ? byDepartment[0] : null;
-  const lowestDept = byDepartment.length > 1 ? byDepartment[byDepartment.length - 1] : null;
+  const topProgram = byProgram.length > 0 ? byProgram[0] : null;
+  const lowestProgram = byProgram.length > 1 ? byProgram[byProgram.length - 1] : null;
 
   const sortedYearsByCompletion = [...byYearLevel].sort((a, b) => b.percentage - a.percentage);
   const topYear = sortedYearsByCompletion.length > 0 ? sortedYearsByCompletion[0] : null;
@@ -923,8 +923,8 @@ export async function computeClearanceAnalytics(options: ClearanceAnalyticsOptio
     inProgressStudents,
     notClearedStudents,
     overallStudentPct,
-    topDept,
-    lowestDept,
+    topProgram,
+    lowestProgram,
     topYear,
     lowestYear,
   });
@@ -941,7 +941,7 @@ export async function computeClearanceAnalytics(options: ClearanceAnalyticsOptio
     notClearedStudents,
     studentClearanceRate: `${overallStudentPct}%`,
     rosterSource: termRoster ? termRoster.source : 'ALL_STUDENTS',
-    byDepartment,
+    byProgram,
     byYearLevel,
     byOrganization,
     simpleExplanation,

@@ -58,7 +58,7 @@ export function buildClearanceSlipPdf(data: ClearanceSlipData, generatedAt: Date
     doc.fontSize(10).fillColor('#111827');
     doc.text(`Name: ${data.name}`);
     doc.text(`Student Number: ${data.schoolId}`);
-    doc.text(`Course: ${data.course || '—'}    Department: ${data.department || '—'}`);
+    doc.text(`Program: ${data.course || '—'}    College: ${data.department || '—'}`);
     doc.text(`Year Level: ${data.year || '—'}    Section: ${data.section || '—'}    Campus: ${data.campus || '—'}`);
     doc.text(`Enrollment Status: ${data.status || '—'}`);
     doc.moveDown(1.2);

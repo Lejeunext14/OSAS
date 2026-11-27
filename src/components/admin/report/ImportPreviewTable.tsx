@@ -17,7 +17,7 @@ const COLUMNS: { key: keyof ImportBatchRow; label: string }[] = [
 	{ key: "course", label: "Course" },
 	{ key: "yearLevel", label: "Year" },
 	{ key: "section", label: "Section" },
-	{ key: "department", label: "Department" },
+	{ key: "department", label: "College" },
 	{ key: "campus", label: "Campus" },
 	{ key: "action", label: "Action" },
 ];

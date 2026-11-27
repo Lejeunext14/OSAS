@@ -254,7 +254,7 @@ const OrgStudentDetail: React.FC = () => {
 
                     <div className="grid grid-cols-1 md:grid-cols-3 gap-10">
                         {[
-                            { label: "College / Department", value: studentInfo.department, icon: Building2 },
+                            { label: "College", value: studentInfo.department, icon: Building2 },
                             { label: "Academic Program", value: studentInfo.course, icon: BookOpen },
                             { label: "Year Level", value: studentInfo.year, icon: CalendarIcon },
                             { label: "Section", value: studentInfo.section, icon: Users },

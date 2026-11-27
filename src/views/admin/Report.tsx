@@ -498,7 +498,7 @@ const studentColumns: GrandTableColumn<ReportLedgerStudent>[] = [
 	{ key: "course", label: "Program" },
 	{ key: "yearLevel", label: "Year" },
 	{ key: "section", label: "Section" },
-	{ key: "department", label: "Department" },
+	{ key: "department", label: "College" },
 	{ key: "campus", label: "Campus" },
 	{
 		key: "status",
@@ -513,7 +513,7 @@ const rosterColumns: GrandTableColumn<ComplianceRosterRow>[] = [
 	{ key: "schoolId", label: "ID" },
 	{ key: "name", label: "Name" },
 	{ key: "course", label: "Program" },
-	{ key: "department", label: "Department" },
+	{ key: "department", label: "College" },
 	{ key: "year", label: "Year" },
 	{ key: "section", label: "Section" },
 	{
@@ -605,7 +605,7 @@ const importRowColumns: GrandTableColumn<ImportBatchRow>[] = [
 	{ key: "course", label: "Program" },
 	{ key: "yearLevel", label: "Year" },
 	{ key: "section", label: "Section" },
-	{ key: "department", label: "Department" },
+	{ key: "department", label: "College" },
 	{ key: "campus", label: "Campus" },
 	{
 		key: "action",

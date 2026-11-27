@@ -201,7 +201,7 @@ const AdminOverview: React.FC = () => {
 		: 0;
 
 	const distributionColors = ["#1e3a8a", "#2563eb", "#10b981", "#f59e0b", "#8b5cf6", "#ec4899", "#14b8a6", "#ef4444"];
-	const studentDistribution = Object.entries(liveReport?.departmentStats ?? {})
+	const studentDistribution = Object.entries(liveReport?.programStats ?? {})
 		.sort(([, a], [, b]) => b.total - a.total)
 		.map(([label, stats], index) => ({
 			label,
@@ -390,7 +390,7 @@ const AdminOverview: React.FC = () => {
 							<Card className="border-none shadow-sm p-8 bg-white dark:bg-gray-900 text-left hover:shadow-md transition-all">
 								<div className="mb-10">
 									<h2 className="text-2xl font-black text-gray-900 dark:text-gray-100 tracking-tight uppercase">Enrollment Distribution</h2>
-									<p className="text-sm font-bold text-gray-400 dark:text-gray-500 uppercase tracking-widest mt-1.5">Enrollment by department / academic program</p>
+									<p className="text-sm font-bold text-gray-400 dark:text-gray-500 uppercase tracking-widest mt-1.5">Enrollment by degree program</p>
 								</div>
 								{hasDistribution ? (
 									<PieChart data={studentDistribution} size={200} />

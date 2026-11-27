@@ -219,7 +219,7 @@ const Analytics: React.FC = () => {
 									<div className="space-y-0.5">
 										<p className="text-[10px] font-black uppercase tracking-wider text-primary-200">Program Highlight</p>
 										<p className="text-xs font-semibold text-white/95 leading-snug">
-											{data?.simpleExplanation?.topDepartment || "No program data available yet."}
+											{data?.simpleExplanation?.topProgram || "No program data available yet."}
 										</p>
 									</div>
 								</div>
@@ -239,9 +239,9 @@ const Analytics: React.FC = () => {
 						</div>
 					</div>
 
-					{/* 2. Side-by-Side Quick Previews for Department and Year Level */}
+					{/* 2. Side-by-Side Quick Previews for Program and Year Level */}
 					<div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-						{/* Department Quick Summary */}
+						{/* Program Quick Summary */}
 						<Card className="border-none shadow-sm p-6 bg-white dark:bg-gray-900 text-left">
 							<div className="flex items-center justify-between mb-4">
 								<div className="flex items-center gap-2.5">
@@ -267,30 +267,30 @@ const Analytics: React.FC = () => {
 								</button>
 							</div>
 
-							{(data?.byDepartment ?? []).length === 0 ? (
+							{(data?.byProgram ?? []).length === 0 ? (
 								<p className="text-xs font-bold text-gray-400 uppercase tracking-widest py-8 text-center">
 									No program records available.
 								</p>
 							) : (
 								<div className="space-y-4">
-									{(data?.byDepartment ?? []).slice(0, 4).map((d) => (
-										<div key={d.department} className="space-y-1.5 p-3 rounded-lg bg-gray-50/60 dark:bg-gray-800/40 border border-gray-100 dark:border-gray-800">
+									{(data?.byProgram ?? []).slice(0, 4).map((p) => (
+										<div key={p.program} className="space-y-1.5 p-3 rounded-lg bg-gray-50/60 dark:bg-gray-800/40 border border-gray-100 dark:border-gray-800">
 											<div className="flex items-center justify-between text-xs">
 												<span className="font-bold text-gray-800 dark:text-gray-200 truncate pr-2">
-													{d.department}
+													{p.program}
 												</span>
 												<span className="font-black text-primary-900 dark:text-primary-400 shrink-0">
-													{d.clearanceRate} ({d.clearedStudents}/{d.totalStudents} cleared)
+													{p.clearanceRate} ({p.clearedStudents}/{p.totalStudents} cleared)
 												</span>
 											</div>
 											<div className="w-full bg-gray-200 dark:bg-gray-700 rounded-full h-2 overflow-hidden flex">
 												<div
 													className="h-full bg-green-500 transition-all duration-500"
-													style={{ width: `${d.percentage}%` }}
+													style={{ width: `${p.percentage}%` }}
 												/>
 												<div
 													className="h-full bg-amber-400 transition-all duration-500"
-													style={{ width: `${d.totalStudents > 0 ? Math.round((d.inProgressStudents / d.totalStudents) * 100) : 0}%` }}
+													style={{ width: `${p.totalStudents > 0 ? Math.round((p.inProgressStudents / p.totalStudents) * 100) : 0}%` }}
 												/>
 											</div>
 										</div>
@@ -440,7 +440,7 @@ const Analytics: React.FC = () => {
 			)}
 
 			{tab === "by-dept" && (
-				<DepartmentAnalyticsTab data={data} loading={loading} error={error} refresh={loadData} />
+				<ProgramAnalyticsTab data={data} loading={loading} error={error} refresh={loadData} />
 			)}
 
 			{tab === "by-year" && (
@@ -458,13 +458,13 @@ const Analytics: React.FC = () => {
 // Tab Components styled to match Admin Theme
 // ---------------------------------------------------------------------------
 
-const DepartmentAnalyticsTab: React.FC<{
+const ProgramAnalyticsTab: React.FC<{
 	data: ClearanceAnalytics | null;
 	loading: boolean;
 	error: string | null;
 	refresh: () => Promise<void>;
 }> = ({ data, loading, error, refresh }) => {
-	const departments = data?.byDepartment ?? [];
+	const programs = data?.byProgram ?? [];
 
 	return (
 		<Card className="border-none shadow-sm overflow-hidden p-8 bg-white dark:bg-gray-900 text-left space-y-8">
@@ -502,7 +502,7 @@ const DepartmentAnalyticsTab: React.FC<{
 					<RefreshCw size={28} className="animate-spin text-primary-900" />
 					<p className="text-xs font-bold uppercase tracking-widest">Loading program metrics…</p>
 				</div>
-			) : departments.length === 0 ? (
+			) : programs.length === 0 ? (
 				<div className="py-16 text-center rounded-xl bg-gray-50/50 dark:bg-gray-800/30 border border-gray-100 dark:border-gray-800">
 					<Building2 size={40} className="mx-auto text-gray-300 dark:text-gray-600 mb-3" />
 					<p className="text-xs font-bold text-gray-400 uppercase tracking-widest">
@@ -518,38 +518,38 @@ const DepartmentAnalyticsTab: React.FC<{
 								Program Clearance Leaderboard (Highest to Lowest)
 							</h4>
 							<span className="text-[10px] font-black uppercase tracking-widest text-gray-400">
-								{departments.length} Programs
+								{programs.length} Programs
 							</span>
 						</div>
 						<div className="space-y-4">
-							{departments.map((dept, idx) => (
-								<div key={dept.department} className="space-y-1.5">
+							{programs.map((program, idx) => (
+								<div key={program.program} className="space-y-1.5">
 									<div className="flex items-center justify-between text-xs">
 										<div className="flex items-center gap-2">
 											<span className="w-5 h-5 rounded-md bg-primary-100 dark:bg-primary-900/30 text-primary-900 dark:text-primary-300 text-[10px] font-black flex items-center justify-center">
 												{idx + 1}
 											</span>
 											<span className="font-bold text-gray-900 dark:text-gray-100">
-												{dept.department}
+												{program.program}
 											</span>
 										</div>
 										<div className="flex items-center gap-3 font-semibold text-gray-500 dark:text-gray-400">
-											<span>{dept.clearedStudents} of {dept.totalStudents} students cleared</span>
+											<span>{program.clearedStudents} of {program.totalStudents} students cleared</span>
 											<span className="font-black text-primary-900 dark:text-primary-400">
-												{dept.clearanceRate}
+												{program.clearanceRate}
 											</span>
 										</div>
 									</div>
 									<div className="w-full bg-gray-200 dark:bg-gray-700 rounded-full h-2.5 overflow-hidden flex">
 										<div
 											className="h-full bg-green-500 transition-all duration-500"
-											style={{ width: `${dept.percentage}%` }}
-											title={`Cleared: ${dept.percentage}%`}
+											style={{ width: `${program.percentage}%` }}
+											title={`Cleared: ${program.percentage}%`}
 										/>
 										<div
 											className="h-full bg-amber-400 transition-all duration-500"
-											style={{ width: `${dept.totalStudents > 0 ? Math.round((dept.inProgressStudents / dept.totalStudents) * 100) : 0}%` }}
-											title={`In Progress: ${dept.inProgressStudents} students`}
+											style={{ width: `${program.totalStudents > 0 ? Math.round((program.inProgressStudents / program.totalStudents) * 100) : 0}%` }}
+											title={`In Progress: ${program.inProgressStudents} students`}
 										/>
 									</div>
 								</div>
@@ -559,28 +559,28 @@ const DepartmentAnalyticsTab: React.FC<{
 
 					{/* Detailed Cards Grid */}
 					<div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-						{departments.map((dept) => (
+						{programs.map((program) => (
 							<div
-								key={dept.department}
+								key={program.program}
 								className="p-6 rounded-xl bg-white dark:bg-gray-900 border border-gray-100 dark:border-gray-800 shadow-sm space-y-5"
 							>
 								<div className="flex items-start justify-between gap-3">
 									<div className="space-y-1">
 										<h4 className="text-base font-black text-gray-900 dark:text-gray-100 uppercase tracking-tight">
-											{dept.department}
+											{program.program}
 										</h4>
 										<p className="text-xs font-semibold text-gray-400 dark:text-gray-500">
-											In simple terms: {dept.clearedStudents} out of {dept.totalStudents} students are 100% cleared
+											In simple terms: {program.clearedStudents} out of {program.totalStudents} students are 100% cleared
 										</p>
 									</div>
 									<span className={`px-3 py-1 rounded-lg text-xs font-black uppercase tracking-wider ${
-										dept.percentage >= 80
+										program.percentage >= 80
 											? "bg-green-50 dark:bg-green-900/20 text-green-700 dark:text-green-400"
-											: dept.percentage >= 50
+											: program.percentage >= 50
 											? "bg-amber-50 dark:bg-amber-900/20 text-amber-700 dark:text-amber-400"
 											: "bg-red-50 dark:bg-red-900/20 text-red-700 dark:text-red-400"
 									}`}>
-										{dept.clearanceRate} Cleared
+										{program.clearanceRate} Cleared
 									</span>
 								</div>
 
@@ -589,32 +589,32 @@ const DepartmentAnalyticsTab: React.FC<{
 									<div className="w-full bg-gray-100 dark:bg-gray-800 rounded-full h-3 overflow-hidden flex">
 										<div
 											className="h-full bg-green-500"
-											style={{ width: `${dept.percentage}%` }}
+											style={{ width: `${program.percentage}%` }}
 										/>
 										<div
 											className="h-full bg-amber-400"
-											style={{ width: `${dept.totalStudents > 0 ? Math.round((dept.inProgressStudents / dept.totalStudents) * 100) : 0}%` }}
+											style={{ width: `${program.totalStudents > 0 ? Math.round((program.inProgressStudents / program.totalStudents) * 100) : 0}%` }}
 										/>
 									</div>
 									<div className="flex items-center justify-between text-[10px] font-black uppercase tracking-widest text-gray-400">
-										<span className="flex items-center gap-1.5"><span className="w-2 h-2 rounded-full bg-green-500" /> Cleared ({dept.clearedStudents})</span>
-										<span className="flex items-center gap-1.5"><span className="w-2 h-2 rounded-full bg-amber-400" /> In Progress ({dept.inProgressStudents})</span>
-										<span className="flex items-center gap-1.5"><span className="w-2 h-2 rounded-full bg-gray-300 dark:bg-gray-600" /> Pending ({dept.notClearedStudents})</span>
+										<span className="flex items-center gap-1.5"><span className="w-2 h-2 rounded-full bg-green-500" /> Cleared ({program.clearedStudents})</span>
+										<span className="flex items-center gap-1.5"><span className="w-2 h-2 rounded-full bg-amber-400" /> In Progress ({program.inProgressStudents})</span>
+										<span className="flex items-center gap-1.5"><span className="w-2 h-2 rounded-full bg-gray-300 dark:bg-gray-600" /> Pending ({program.notClearedStudents})</span>
 									</div>
 								</div>
 
 								{/* Detailed Counters */}
 								<div className="grid grid-cols-3 gap-3 pt-2 text-center border-t border-gray-100 dark:border-gray-800">
 									<div className="p-3 rounded-lg bg-gray-50/60 dark:bg-gray-800/40">
-										<p className="text-xl font-black text-gray-900 dark:text-gray-100">{dept.totalStudents}</p>
+										<p className="text-xl font-black text-gray-900 dark:text-gray-100">{program.totalStudents}</p>
 										<p className="text-[9px] font-black text-gray-400 uppercase tracking-widest mt-0.5">Enrolled</p>
 									</div>
 									<div className="p-3 rounded-lg bg-green-50/50 dark:bg-green-900/10">
-										<p className="text-xl font-black text-green-600 dark:text-green-400">{dept.clearedStudents}</p>
+										<p className="text-xl font-black text-green-600 dark:text-green-400">{program.clearedStudents}</p>
 										<p className="text-[9px] font-black text-green-600/80 uppercase tracking-widest mt-0.5">Cleared</p>
 									</div>
 									<div className="p-3 rounded-lg bg-amber-50/50 dark:bg-amber-900/10">
-										<p className="text-xl font-black text-amber-600 dark:text-amber-400">{dept.inProgressStudents + dept.notClearedStudents}</p>
+										<p className="text-xl font-black text-amber-600 dark:text-amber-400">{program.inProgressStudents + program.notClearedStudents}</p>
 										<p className="text-[9px] font-black text-amber-600/80 uppercase tracking-widest mt-0.5">Pending</p>
 									</div>
 								</div>
@@ -622,7 +622,7 @@ const DepartmentAnalyticsTab: React.FC<{
 								<div className="flex items-center justify-between text-xs text-gray-500 dark:text-gray-400 pt-1">
 									<span className="text-[11px] font-bold">Requirement Sign-offs:</span>
 									<span className="font-black text-gray-800 dark:text-gray-200">
-										{dept.clearedRequirements} / {dept.totalRequirements} verified
+										{program.clearedRequirements} / {program.totalRequirements} verified
 									</span>
 								</div>
 							</div>

@@ -1556,16 +1556,10 @@ describe('Reports API', () => {
     expect(typeof res.body.completedCount).toBe('number');
     expect(typeof res.body.needsAttentionCount).toBe('number');
     expect(res.body.rosterSource).toMatch(/^(ENROLLMENT|REQUIREMENTS)$/);
-    expect(res.body.departmentStats).toBeTruthy();
-    // All four departments should be represented once the BSOA student is seeded.
-    expect(Object.keys(res.body.departmentStats)).toEqual(
-      expect.arrayContaining([
-        'College of Computer Studies',
-        'College of Education',
-        'College of Business Administration',
-        'College of Business and Accountancy',
-      ])
-    );
+    expect(res.body.programStats).toBeTruthy();
+    // Stats are keyed by degree program code, not by college.
+    expect(Object.keys(res.body.programStats)).toEqual(expect.arrayContaining(['BSIT']));
+    expect(Object.keys(res.body.programStats).some((key) => key.startsWith('College of'))).toBe(false);
   });
 
   it('scopes summary counts to the requested term', async () => {
@@ -1598,7 +1592,7 @@ describe('Reports API', () => {
       expect(empty.status).toBe(200);
       expect(empty.body.totalStudents).toBe(0);
       expect(empty.body.completedCount).toBe(0);
-      expect(empty.body.departmentStats).toEqual({});
+      expect(empty.body.programStats).toEqual({});
     } finally {
       await prisma.academicTerm.delete({ where: { id: emptyTerm.id } });
     }
@@ -1767,7 +1761,7 @@ describe('Reports API', () => {
       violations: {
         total: number;
         bySeverity: Array<{ key: string; count: number }>;
-        byDepartment: Array<{ key: string; count: number }>;
+        byProgram: Array<{ key: string; count: number }>;
         byYearLevel: Array<{ key: string; count: number }>;
       };
       goodMoral: {
@@ -1792,7 +1786,7 @@ describe('Reports API', () => {
       expect.arrayContaining(['MINOR', 'MODERATE', 'MAJOR', 'GRAVE'])
     );
     expect(body.violations.total).toBeGreaterThanOrEqual(0);
-    expect(Array.isArray(body.violations.byDepartment)).toBe(true);
+    expect(Array.isArray(body.violations.byProgram)).toBe(true);
     expect(Array.isArray(body.violations.byYearLevel)).toBe(true);
     expect(body.goodMoral.totalStudents).toBeGreaterThanOrEqual(5);
     expect(
@@ -1844,7 +1838,7 @@ describe('Reports Export API', () => {
 
     const wb = new ExcelJS.Workbook();
     const workbook = await wb.xlsx.load(buf as never);
-    const expectedSheets = ['Summary', 'Department Clearance Status', 'Student List', 'Student Records', 'Organization Members', 'Violation Records', 'Submitted Documents', 'Clearance Status'];
+    const expectedSheets = ['Summary', 'Program Clearance Status', 'Student List', 'Student Records', 'Organization Members', 'Violation Records', 'Submitted Documents', 'Clearance Status'];
     const sheetNames = workbook.worksheets.map((s) => s.name);
     expect(sheetNames.slice(0, expectedSheets.length)).toEqual(expectedSheets);
 
@@ -1854,9 +1848,9 @@ describe('Reports Export API', () => {
     expect(Number(totalRow?.getCell(2).value)).toBeGreaterThanOrEqual(5);
     expect(summarySheet?.getCell('B2').value).toContain('2025-2026');
 
-    const deptSheet = workbook.getWorksheet('Department Clearance Status');
-    const deptRows = deptSheet?.actualRowCount ?? 0;
-    expect(deptRows).toBeGreaterThanOrEqual(5);
+    const programSheet = workbook.getWorksheet('Program Clearance Status');
+    const programRows = programSheet?.actualRowCount ?? 0;
+    expect(programRows).toBeGreaterThanOrEqual(5);
 
     const rosterSheet = workbook.getWorksheet('Student List');
     const rosterRows = rosterSheet?.actualRowCount ?? 0;

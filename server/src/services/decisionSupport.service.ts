@@ -10,7 +10,7 @@ export interface ViolationDistributionRow {
 export interface ViolationAnalytics {
   total: number;
   bySeverity: ViolationDistributionRow[];
-  byDepartment: ViolationDistributionRow[];
+  byProgram: ViolationDistributionRow[];
   byYearLevel: ViolationDistributionRow[];
 }
 
@@ -79,17 +79,17 @@ export async function computeDecisionSupport(): Promise<DecisionSupportData> {
     select: { student: { select: { profile: { select: { department: true, course: true, yearLevel: true } } } } },
   });
 
-  const byDepartmentMap = new Map<string, number>();
+  const byProgramMap = new Map<string, number>();
   const byYearLevelMap = new Map<string, number>();
   for (const v of violationsWithProfiles) {
     const p = v.student.profile;
-    const dept = p?.department ?? p?.course ?? 'Unknown';
+    const program = p?.course ?? 'Unknown';
     const year = p?.yearLevel ?? 'Unknown';
-    byDepartmentMap.set(dept, (byDepartmentMap.get(dept) ?? 0) + 1);
+    byProgramMap.set(program, (byProgramMap.get(program) ?? 0) + 1);
     byYearLevelMap.set(year, (byYearLevelMap.get(year) ?? 0) + 1);
   }
 
-  const byDepartment = [...byDepartmentMap.entries()]
+  const byProgram = [...byProgramMap.entries()]
     .map(([key, count]) => ({ key, count }))
     .sort((a, b) => b.count - a.count);
   const byYearLevel = [...byYearLevelMap.entries()]
@@ -175,7 +175,7 @@ export async function computeDecisionSupport(): Promise<DecisionSupportData> {
     violations: {
       total: totalViolations,
       bySeverity,
-      byDepartment,
+      byProgram,
       byYearLevel,
     },
     goodMoral: {

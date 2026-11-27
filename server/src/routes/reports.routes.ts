@@ -29,7 +29,7 @@ reportsRouter.get('/summary', authenticateToken, requireRoles(UserRole.ADMIN), a
       needsAttentionCount: summary.needsAttentionCount,
       graduatedCount: summary.graduatedCount,
       pendingIdValidationCount: summary.pendingIdValidationCount,
-      departmentStats: summary.departmentStats,
+      programStats: summary.programStats,
       activeTerm: summary.activeTerm,
       term: summary.term,
       termLabel: summary.termLabel,

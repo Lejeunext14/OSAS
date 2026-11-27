@@ -442,7 +442,7 @@ export interface ReportsSummaryResponse {
   needsAttentionCount: number;
   graduatedCount: number;
   pendingIdValidationCount: number;
-  departmentStats: Record<string, { total: number; cleared: number }>;
+  programStats: Record<string, { total: number; cleared: number }>;
   activeTerm: string;
   term: { id: string; academicYear: string; term: string; isActive: boolean } | null;
   termLabel: string;
@@ -456,8 +456,8 @@ export interface AnalyticsWeekPoint {
   cumulative: number;
 }
 
-export interface DepartmentAnalyticsItem {
-  department: string;
+export interface ProgramAnalyticsItem {
+  program: string;
   totalStudents: number;
   clearedStudents: number;
   inProgressStudents: number;
@@ -496,8 +496,8 @@ export interface OrganizationAnalyticsItem {
 export interface SimpleAnalyticsExplanation {
   headline: string;
   statusDescription: string;
-  topDepartment: string;
-  lowestDepartment: string;
+  topProgram: string;
+  lowestProgram: string;
   topYearLevel: string;
   needsAttentionYearLevel: string;
   actionRecommendations: string[];
@@ -515,7 +515,7 @@ export interface ClearanceAnalytics {
   notClearedStudents?: number;
   studentClearanceRate?: string;
   rosterSource?: 'ENROLLMENT' | 'REQUIREMENTS';
-  byDepartment?: DepartmentAnalyticsItem[];
+  byProgram?: ProgramAnalyticsItem[];
   byYearLevel?: YearLevelAnalyticsItem[];
   byOrganization?: OrganizationAnalyticsItem[];
   simpleExplanation?: SimpleAnalyticsExplanation;
@@ -529,7 +529,7 @@ export interface ViolationDistributionRow {
 export interface ViolationAnalytics {
   total: number;
   bySeverity: ViolationDistributionRow[];
-  byDepartment: ViolationDistributionRow[];
+  byProgram: ViolationDistributionRow[];
   byYearLevel: ViolationDistributionRow[];
 }
 

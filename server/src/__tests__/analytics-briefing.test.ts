@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import {
   buildSimpleExplanation,
-  type DepartmentAnalyticsItem,
+  type ProgramAnalyticsItem,
   type YearLevelAnalyticsItem,
   type SimpleExplanationInput,
 } from '../services/reports.service.js';
@@ -11,10 +11,10 @@ const dept = (
   totalStudents: number,
   clearedStudents: number,
   inProgressStudents = 0,
-): DepartmentAnalyticsItem => {
+): ProgramAnalyticsItem => {
   const pct = totalStudents > 0 ? Math.round((clearedStudents / totalStudents) * 100) : 0;
   return {
-    department,
+    program: department,
     totalStudents,
     clearedStudents,
     inProgressStudents,
@@ -52,8 +52,8 @@ const input = (overrides: Partial<SimpleExplanationInput>): SimpleExplanationInp
   inProgressStudents: 0,
   notClearedStudents: 0,
   overallStudentPct: 0,
-  topDept: null,
-  lowestDept: null,
+  topProgram: null,
+  lowestProgram: null,
   topYear: null,
   lowestYear: null,
   ...overrides,
@@ -65,7 +65,7 @@ describe('buildSimpleExplanation', () => {
 
     expect(copy.headline).toBe('No students are enrolled for this term yet.');
     expect(copy.statusDescription).toContain('Once students are enrolled');
-    expect(copy.topDepartment).toMatch(/^No (program|department) data available\.$/);
+    expect(copy.topProgram).toMatch(/^No (program|department) data available\.$/);
     expect(copy.topYearLevel).toBe('No year level data available.');
   });
 
@@ -74,8 +74,8 @@ describe('buildSimpleExplanation', () => {
       input({
         totalStudents: 40,
         notClearedStudents: 40,
-        topDept: dept('BSIT', 20, 0),
-        lowestDept: dept('BEEd', 13, 0),
+        topProgram: dept('BSIT', 20, 0),
+        lowestProgram: dept('BEEd', 13, 0),
         topYear: year('1st Year', 28, 0),
         lowestYear: year('4th Year', 4, 0),
       }),
@@ -87,7 +87,7 @@ describe('buildSimpleExplanation', () => {
     expect(copy.statusDescription).toBe(
       'Nothing has been submitted yet — all 40 students still have every requirement to complete.',
     );
-    expect(copy.topDepartment).toMatch(
+    expect(copy.topProgram).toMatch(
       /^No (program|department) has cleared a student yet; BSIT has the largest group to work through \(20 students\)\.$/,
     );
     expect(copy.topYearLevel).toBe(
@@ -106,8 +106,8 @@ describe('buildSimpleExplanation', () => {
         inProgressStudents: 6,
         notClearedStudents: 12,
         overallStudentPct: 5,
-        topDept: dept('BSIT', 20, 1),
-        lowestDept: dept('BEEd', 13, 0),
+        topProgram: dept('BSIT', 20, 1),
+        lowestProgram: dept('BEEd', 13, 0),
         topYear: year('4th Year', 4, 1),
         lowestYear: year('1st Year', 28, 0),
       }),
@@ -117,9 +117,9 @@ describe('buildSimpleExplanation', () => {
     expect(copy.statusDescription).toBe(
       '6 students are partway through with some requirements verified, and 12 students have not submitted anything yet.',
     );
-    expect(copy.topDepartment).toBe('BSIT leads with 5% of its students fully cleared (1 of 20).');
+    expect(copy.topProgram).toBe('BSIT leads with 5% of its students fully cleared (1 of 20).');
     expect(copy.topYearLevel).toBe('4th Year is furthest along at 25% cleared (1 of 4 students).');
-    expect(copy.lowestDepartment).toBe(
+    expect(copy.lowestProgram).toBe(
       'BEEd has the most work left: 0% cleared, with 13 students still to finish.',
     );
   });
@@ -130,7 +130,7 @@ describe('buildSimpleExplanation', () => {
         totalStudents: 5,
         fullyClearedStudents: 5,
         overallStudentPct: 100,
-        topDept: dept('BSIT', 5, 5),
+        topProgram: dept('BSIT', 5, 5),
       }),
     );
 
