@@ -1,9 +1,9 @@
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { Card } from "flowbite-react";
 import { FileUp, Send, Upload, Search, History, Loader2, Download, FileSpreadsheet, FileText, FolderDown, ChevronDown, ChevronUp } from "lucide-react";
 import InitiateUploadModal, { type Submission as UploadType } from "../../components/org/InitiateUploadModal";
 import SubmissionLogModal from "../../components/org/SubmissionLogModal";
-import { api, type ArchiveDocumentItem, type StudentGuidelineItem } from "../../services/api";
+import { api, type AcademicTermRecord, type ArchiveDocumentItem, type StudentGuidelineItem } from "../../services/api";
 
 function formatBytes(bytes: number | null | undefined): string {
 	if (!bytes || bytes <= 0) return "0 B";
@@ -45,6 +45,28 @@ const OrgUploads: React.FC = () => {
 
 	const [showUploadModal, setShowAddModal] = useState(false);
 	const [selectedUpload, setSelectedUpload] = useState<UploadType | null>(null);
+
+	// Archive documents carry no term of their own, so the semester scope filters
+	// the history by upload date within that term's start/end range.
+	const [termsList, setTermsList] = useState<AcademicTermRecord[]>([]);
+	const [selectedTermId, setSelectedTermId] = useState<string>("");
+
+	useEffect(() => {
+		api.terms.getAll()
+			.then(setTermsList)
+			.catch(() => { /* non-critical */ });
+	}, []);
+
+	const visibleUploads = useMemo(() => {
+		const term = termsList.find((t) => t.id === selectedTermId);
+		if (!term) return uploads;
+		const start = new Date(term.startDate).getTime();
+		const end = new Date(term.endDate).getTime() + 86_400_000;
+		return uploads.filter((doc) => {
+			const uploadedAt = new Date(doc.uploadedAt).getTime();
+			return uploadedAt >= start && uploadedAt <= end;
+		});
+	}, [uploads, selectedTermId, termsList]);
 
 	const loadUploads = useCallback(async () => {
 		try {
@@ -122,6 +144,21 @@ const OrgUploads: React.FC = () => {
 					</div>
 					
 					<div className="flex flex-col sm:flex-row gap-4">
+						{termsList.length > 0 && (
+							<select
+								aria-label="Upload calendar semester scope"
+								value={selectedTermId}
+								onChange={(e) => setSelectedTermId(e.target.value)}
+								className="h-12 rounded-lg border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800 text-xs font-black uppercase tracking-widest text-gray-700 dark:text-gray-200 px-5 focus:ring-2 focus:ring-primary-900/10 cursor-pointer"
+							>
+								<option value="">All uploads</option>
+								{termsList.map((t) => (
+									<option key={t.id} value={t.id}>
+										{t.academicYear} {t.term.replace('_SEMESTER', '').replace('FIRST', '1st Sem').replace('SECOND', '2nd Sem').replace('SUMMER', 'Summer')}{t.isActive ? ' (Active)' : ''}
+									</option>
+								))}
+							</select>
+						)}
 						{error ? (
 							<p className="text-xs font-bold text-red-600 dark:text-red-400">{error}</p>
 						) : null}
@@ -248,7 +285,7 @@ const OrgUploads: React.FC = () => {
 				</div>
 			) : (
 				<div className="grid grid-cols-1 gap-8 md:grid-cols-2 xl:grid-cols-3">
-					{uploads.map((doc) => {
+					{visibleUploads.map((doc) => {
 						const submission = docToSubmission(doc);
 						return (
 							<Card key={doc.id} className="border-none shadow-sm group hover:shadow-md transition-all p-8 flex flex-col bg-white dark:bg-gray-900 text-left">
@@ -298,11 +335,11 @@ const OrgUploads: React.FC = () => {
 							</Card>
 						);
 					})}
-					{uploads.length === 0 && !error && (
+					{visibleUploads.length === 0 && !error && (
 						<div className="col-span-full py-20 text-center border-2 border-dashed border-gray-100 dark:border-gray-800 rounded-xl">
 							<Search size={48} className="mx-auto mb-4 text-gray-300" />
-							<p className="text-lg font-black text-gray-400 uppercase tracking-tight">No Uploads Detected</p>
-							<p className="text-sm font-bold text-gray-400 dark:text-gray-500 uppercase tracking-widest mt-1">Initiate an upload to start the pipeline</p>
+							<p className="text-lg font-black text-gray-400 uppercase tracking-tight">{selectedTermId ? "No Uploads In This Semester" : "No Uploads Detected"}</p>
+							<p className="text-sm font-bold text-gray-400 dark:text-gray-500 uppercase tracking-widest mt-1">{selectedTermId ? "Pick another semester or clear the filter" : "Initiate an upload to start the pipeline"}</p>
 						</div>
 					)}
 				</div>
