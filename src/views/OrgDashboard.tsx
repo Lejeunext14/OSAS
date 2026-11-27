@@ -4,6 +4,7 @@ import { BadgeCheck, Clock3, Users, ShieldCheck } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
 import { api, type AcademicTermRecord, type ClearanceChecklistResponse, type StudentListItem } from "../services/api";
 import PieChart from "../components/shared/PieChart";
+import { readStoredOrgTermScope, storeOrgTermScope } from "../utils/termScope";
 
 const OrgDashboard: React.FC = () => {
 	const { user } = useAuth();
@@ -20,8 +21,12 @@ const OrgDashboard: React.FC = () => {
 		api.terms.getAll()
 			.then((terms) => {
 				setTermsList(terms);
+				// Follow the semester the org last picked elsewhere (students/reports).
+				const remembered = readStoredOrgTermScope();
+				const rememberedTerm = remembered ? terms.find((t) => t.id === remembered) : undefined;
 				const active = terms.find((t) => t.isActive);
-				if (active) setSelectedTermId(active.id);
+				const target = rememberedTerm ?? active;
+				if (target) setSelectedTermId(target.id);
 			})
 			.catch(() => { /* non-critical */ });
 	}, []);
@@ -149,7 +154,10 @@ const OrgDashboard: React.FC = () => {
 							<select
 								id="org-dashboard-term"
 								value={selectedTermId}
-								onChange={(e) => setSelectedTermId(e.target.value)}
+								onChange={(e) => {
+									setSelectedTermId(e.target.value);
+									storeOrgTermScope(e.target.value);
+								}}
 								className="h-12 rounded-lg border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800 text-xs font-black uppercase tracking-widest text-gray-700 dark:text-gray-200 px-5 focus:ring-2 focus:ring-primary-900/10 cursor-pointer"
 							>
 								{termsList.map((t) => (

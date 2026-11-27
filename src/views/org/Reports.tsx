@@ -5,10 +5,14 @@ import {
     ShieldCheck,
 } from "lucide-react";
 import { Card, Button } from "flowbite-react";
-import { api } from "../../services/api";
+import { api, type AcademicTermRecord } from "../../services/api";
 import { useAuth } from "../../context/AuthContext";
+import { readStoredOrgTermScope, storeOrgTermScope } from "../../utils/termScope";
 import PieChart from "../../components/shared/PieChart";
 import ExportConfigModal from "../../components/org/ExportConfigModal";
+
+const formatTermLabel = (t: { academicYear: string; term: string }) =>
+    `${t.academicYear} ${t.term.replace('_SEMESTER', '').replace('FIRST', '1st Sem').replace('SECOND', '2nd Sem').replace('SUMMER', 'Summer')}`;
 
 const Reports: React.FC = () => {
     const { user: currentUser } = useAuth();
@@ -33,6 +37,24 @@ const Reports: React.FC = () => {
     >(null);
 
     const [loading, setLoading] = useState(true);
+    const [termsList, setTermsList] = useState<AcademicTermRecord[]>([]);
+    // '' = active term (server default), otherwise a specific term id.
+    const [selectedTermId, setSelectedTermId] = useState<string>(() => readStoredOrgTermScope());
+    const [complianceTermLabel, setComplianceTermLabel] = useState<string>("");
+
+    useEffect(() => {
+        api.terms.getAll()
+            .then((terms) => {
+                setTermsList(terms);
+                // A remembered semester that no longer exists falls back to the active one.
+                if (selectedTermId && !terms.some((t) => t.id === selectedTermId)) {
+                    setSelectedTermId("");
+                    storeOrgTermScope("");
+                }
+            })
+            .catch(() => { /* non-critical */ });
+        // eslint-disable-next-line react-hooks/exhaustive-deps -- validate the remembered scope once, when terms arrive
+    }, []);
 
     useEffect(() => {
         let cancelled = false;
@@ -42,8 +64,9 @@ const Reports: React.FC = () => {
                 return;
             }
             try {
+                const termParams = selectedTermId ? { termId: selectedTermId } : undefined;
                 const [summary, analytics] = await Promise.all([
-                    api.organizations.getOrgReportSummary(orgCode),
+                    api.organizations.getOrgReportSummary(orgCode, termParams),
                     api.organizations.getOrgReportAnalytics(orgCode),
                 ]);
                 if (!cancelled) {
@@ -60,6 +83,7 @@ const Reports: React.FC = () => {
                         },
                     ]);
                     setOrgAnalytics(analytics);
+                    setComplianceTermLabel(summary.activeTerm);
                 }
             } catch (err) {
                 console.warn("Failed to load org reports:", err);
@@ -71,7 +95,7 @@ const Reports: React.FC = () => {
         return () => {
             cancelled = true;
         };
-    }, [orgCode]);
+    }, [orgCode, selectedTermId]);
 
     const [showExportModal, setShowExportModal] = useState(false);
 
@@ -103,10 +127,30 @@ const Reports: React.FC = () => {
                                 Institutional analytics and compliance monitoring
                             </p>
                         </div>
-                    </div>
-                    <div className="flex gap-4">
-                        <Button
-                            onClick={handleExportSheets}
+                    </div>					<div className="flex flex-wrap items-center gap-4">
+						{termsList.length > 0 && (
+							<select
+								aria-label="Reports semester scope"
+								value={selectedTermId}
+								onChange={(e) => {
+									setSelectedTermId(e.target.value);
+									storeOrgTermScope(e.target.value);
+								}}
+								className="h-12 rounded-lg border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800 text-xs font-black uppercase tracking-widest text-gray-700 dark:text-gray-200 px-5 focus:ring-2 focus:ring-primary-900/10 cursor-pointer"
+							>
+								<option value="">
+									{(() => {
+										const active = termsList.find((t) => t.isActive);
+										return active ? `Current term — ${formatTermLabel(active)}` : 'Current term';
+									})()}
+								</option>
+								{termsList.filter((t) => !t.isActive).map((t) => (
+									<option key={t.id} value={t.id}>{formatTermLabel(t)}</option>
+								))}
+							</select>
+						)}
+						<Button
+							onClick={handleExportSheets}
                             disabled={loading}
                             color="gray"
                             className="rounded-lg border-gray-100 dark:border-gray-800 uppercase text-[10px] font-black tracking-widest h-12"
@@ -133,10 +177,10 @@ const Reports: React.FC = () => {
                             <div>
                                 <h3 className="text-xl font-black text-gray-900 dark:text-white uppercase tracking-tight">
                                     Requirements Compliance
-                                </h3>
-                                <p className="text-[10px] font-bold text-gray-400 uppercase tracking-widest">
-                                    Real-time member status distribution
-                                </p>
+                                </h3>								<p className="text-[10px] font-bold text-gray-400 uppercase tracking-widest">
+									Real-time member status distribution
+									{complianceTermLabel && <span className="text-primary-900 dark:text-primary-400 ml-2">• {complianceTermLabel}</span>}
+								</p>
                             </div>
                             <div className="flex items-center gap-2 px-4 py-2 rounded-lg bg-gray-50 dark:bg-gray-800 border border-gray-100 dark:border-gray-700">
                                 <Activity size={14} className="text-green-500" />

@@ -6,6 +6,7 @@ import { api, type AcademicTermRecord, type ReportsSummaryResponse, type Student
 import CustomModal from "../../components/shared/CustomModal";
 import PieChart from "../../components/shared/PieChart";
 import { DASHBOARD_ACTIVITY } from "../../services/dataMocks";
+import { readStoredTermScope, storeTermScope } from "../../utils/termScope";
 
 const formatTermLabel = (t: { academicYear: string; term: string }) =>
 	`${t.academicYear} ${t.term.replace('_SEMESTER', '').replace('FIRST', '1st Sem').replace('SECOND', '2nd Sem').replace('SUMMER', 'Summer')}`;
@@ -19,7 +20,8 @@ const AdminOverview: React.FC = () => {
 	const [orgCount, setOrgCount] = useState<number | null>(null);
 	const [termsList, setTermsList] = useState<AcademicTermRecord[]>([]);
 	// '' = current active term, 'ALL' = every semester, otherwise a term id.
-	const [selectedTermId, setSelectedTermId] = useState<string>('');
+	// Initialised from the last scope the admin picked on any admin page.
+	const [selectedTermId, setSelectedTermId] = useState<string>(() => readStoredTermScope());
 	const [reportLoading, setReportLoading] = useState(true);
 	const [reportError, setReportError] = useState<string | null>(null);
 	const [pendingIdQueue, setPendingIdQueue] = useState<Awaited<ReturnType<typeof api.terms.getPendingIdValidations>> | null>(null);
@@ -123,8 +125,16 @@ const AdminOverview: React.FC = () => {
 
 	useEffect(() => {
 		api.terms.getAll()
-			.then(setTermsList)
+			.then((terms) => {
+				setTermsList(terms);
+				// A remembered semester that no longer exists falls back to the active term.
+				if (selectedTermId && selectedTermId !== 'ALL' && !terms.some((t) => t.id === selectedTermId)) {
+					setSelectedTermId('');
+					storeTermScope('');
+				}
+			})
 			.catch((err) => console.error('Failed to load academic terms:', err));
+		// eslint-disable-next-line react-hooks/exhaustive-deps -- validate the remembered scope once, when terms arrive
 	}, []);
 
 	useEffect(() => {
@@ -286,7 +296,10 @@ const AdminOverview: React.FC = () => {
 						<select
 							id="dashboard-term"
 							value={selectedTermId}
-							onChange={(e) => setSelectedTermId(e.target.value)}
+							onChange={(e) => {
+								setSelectedTermId(e.target.value);
+								storeTermScope(e.target.value);
+							}}
 							className="h-12 rounded-lg border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800 text-xs font-black uppercase tracking-widest text-gray-700 dark:text-gray-200 px-5 focus:ring-2 focus:ring-primary-900/10 cursor-pointer"
 						>
 							<option value="">

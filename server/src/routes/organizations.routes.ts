@@ -1146,12 +1146,6 @@ organizationsRouter.get(
         return;
       }
 
-      const activeTerm = await prisma.academicTerm.findFirst({ where: { isActive: true } });
-      if (!activeTerm) {
-        res.status(400).json({ error: 'No active academic term configured' });
-        return;
-      }
-
       const reqDef = await resolveOrganizationRequirementDef(org);
 
       if (!reqDef) {
@@ -1159,34 +1153,24 @@ organizationsRouter.get(
         return;
       }
 
-      // Get all students in this org
-      const students = await prisma.orgMembership.findMany({
-        where: { orgId: org.id, status: 'ACTIVE' },
-        include: { user: { include: { profile: true } } },
-      });
+      // Reuse the clearance checklist so the Reports center and the org
+      // dashboard can never disagree about a semester's numbers.
+      const requestedTermId = typeof req.query.termId === 'string' && req.query.termId ? req.query.termId : undefined;
+      const payload = await getOrgClearanceChecklist(org, {}, requestedTermId);
+      if (!payload) {
+        res.status(400).json({ error: 'Academic term not found' });
+        return;
+      }
 
-      const studentIds = students.map((m) => m.userId);
-
-      // Get student requirements for the active term
-      const studentRequirements = await prisma.studentRequirement.findMany({
-        where: {
-          studentId: { in: studentIds },
-          termId: activeTerm.id,
-          requirementId: reqDef.id,
-        },
-        include: { student: { include: { profile: true } } },
-      });
-
-      // Calculate compliance stats
-      const totalStudents = studentIds.length;
-      const clearedCount = studentRequirements.filter((r) => r.status === ReqStatus.CLEARED).length;
-      const pendingCount = studentRequirements.filter((r) => r.status === ReqStatus.PENDING).length;
+      const totalStudents = payload.checklist.length;
+      const clearedCount = payload.checklist.filter((row) => row.status === ReqStatus.CLEARED).length;
+      const pendingCount = payload.checklist.filter((row) => row.status === ReqStatus.PENDING).length;
       const complianceRate = totalStudents > 0 ? Math.round((clearedCount / totalStudents) * 100) : 0;
 
       res.json({
         organization: org.orgName,
         orgCode: org.orgCode,
-        activeTerm: activeTerm.academicYear,
+        activeTerm: payload.activeTermLabel,
         totalStudents,
         clearedCount,
         pendingCount,

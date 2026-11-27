@@ -1242,8 +1242,9 @@ class ApiClient {
       return this.downloadBinary(`/organizations/${id}/clearance-checklist/export${query}`, 'osas-checklist.xlsx');
     },
 
-    getOrgReportSummary: async (id: string): Promise<{ organization: string; orgCode: string; activeTerm: string; totalStudents: number; clearedCount: number; pendingCount: number; complianceRate: number }> => {
-      return this.request(`/organizations/${id}/reports/summary`);
+    getOrgReportSummary: async (id: string, params?: Record<string, string>): Promise<{ organization: string; orgCode: string; activeTerm: string; totalStudents: number; clearedCount: number; pendingCount: number; complianceRate: number }> => {
+      const query = params && Object.keys(params).length > 0 ? `?${new URLSearchParams(params).toString()}` : '';
+      return this.request(`/organizations/${id}/reports/summary${query}`);
     },
 
     getOrgReportAnalytics: async (id: string): Promise<{ organization: string; orgCode: string; activeTerm: string; totalViolations: number; majorViolations: number; minorViolations: number; activeViolations: number }> => {

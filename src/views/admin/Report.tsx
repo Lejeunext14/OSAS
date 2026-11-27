@@ -6,8 +6,7 @@ import CustomModal from "../../components/shared/CustomModal";
 import ReportViewerModal from "../../components/admin/ReportViewerModal";
 import GrandTable, { type GrandTableColumn } from "../../components/admin/report/GrandTable";
 import SASDocumentUploadModal from "../../components/admin/SASDocumentUploadModal";
-import {
-	api,
+import { readStoredTermScope, storeTermScope } from "../../utils/termScope";import { api,
 	type AcademicTermRecord,
 	type ArchiveDocumentItem,
 	type ComplianceRosterRow,
@@ -629,7 +628,7 @@ const Report: React.FC = () => {
 	const [ledgersError, setLedgersError] = useState<string | null>(null);
 
 	// "" = the active term (server default), "ALL" = every semester on record.
-	const [termScope, setTermScope] = useState<string>("");
+	const [termScope, setTermScope] = useState<string>(() => readStoredTermScope());
 	const [terms, setTerms] = useState<AcademicTermRecord[]>([]);
 	const ledgersScopeRef = useRef<string | null>(null);
 
@@ -714,8 +713,16 @@ const Report: React.FC = () => {
 
 	useEffect(() => {
 		api.terms.getAll()
-			.then((data) => setTerms(data))
+			.then((data) => {
+				setTerms(data);
+				// A remembered semester that no longer exists falls back to the active term.
+				if (termScope && termScope !== "ALL" && !data.some((t) => t.id === termScope)) {
+					setTermScope("");
+					storeTermScope("");
+				}
+			})
 			.catch(() => { /* non-critical */ });
+		// eslint-disable-next-line react-hooks/exhaustive-deps -- validate the remembered scope once, when terms arrive
 	}, []);
 
 	useEffect(() => {
@@ -997,15 +1004,18 @@ const Report: React.FC = () => {
 							<Select
 								id="report-term-scope"
 								value={termScope}
-								onChange={(e) => setTermScope(e.target.value)}
+								onChange={(e) => {
+									setTermScope(e.target.value);
+									storeTermScope(e.target.value);
+								}}
 								className="[&>div>select]:rounded-lg [&>div>select]:border-gray-100 [&>div>select]:bg-gray-50 dark:[&>div>select]:bg-gray-800 dark:[&>div>select]:border-gray-700 [&>div>select]:p-4 [&>div>select]:text-xs [&>div>select]:font-black [&>div>select]:uppercase [&>div>select]:tracking-widest"
 							>
 								<option value="" className="dark:bg-gray-900">
 									{activeTermOptionLabel(terms)}
 								</option>
-								{terms.map((t) => (
+								{terms.filter((t) => !t.isActive).map((t) => (
 									<option key={t.id} value={t.id} className="dark:bg-gray-900">
-										{t.academicYear} {formatTerm(t.term)}{t.isActive ? " (Active)" : ""}
+										{t.academicYear} {formatTerm(t.term)}
 									</option>
 								))}
 								<option value="ALL" className="dark:bg-gray-900">All semesters (lifetime)</option>

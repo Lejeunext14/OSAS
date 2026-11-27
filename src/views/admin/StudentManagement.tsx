@@ -10,6 +10,7 @@ import VerifyStudentIdModal from "../../components/shared/VerifyStudentIdModal";
 import { Edit } from "lucide-react";
 import { Card, Button } from 'flowbite-react';
 import { useToast } from "../../context/ToastContext";
+import { readStoredTermScope, storeTermScope } from "../../utils/termScope";
 import CustomModal from "../../components/shared/CustomModal";
 import { useAcademicConfig } from "../../hooks/useAcademicConfig";
 
@@ -147,10 +148,16 @@ const StudentManagement: React.FC = () => {
 		api.terms.getAll()
 			.then((terms) => {
 				setTermsList(terms);
+				// Pick up the semester the admin last viewed, if it still exists.
+				const remembered = readStoredTermScope();
+				const rememberedTerm = remembered && remembered !== 'ALL'
+					? terms.find((t) => t.id === remembered)
+					: undefined;
 				const active = terms.find((t) => t.isActive);
-				if (active) {
-					setSelectedTermId(active.id);
-					fetchStudents(active.id);
+				const target = rememberedTerm ?? active;
+				if (target) {
+					setSelectedTermId(target.id);
+					fetchStudents(target.id);
 				} else {
 					fetchStudents();
 				}
@@ -470,6 +477,7 @@ const StudentManagement: React.FC = () => {
 								onChange={(e) => {
 									const newTerm = e.target.value;
 									setSelectedTermId(newTerm);
+									storeTermScope(newTerm);
 									fetchStudents(newTerm);
 								}}
 								className="h-12 rounded-lg border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800 text-xs font-black uppercase tracking-widest text-gray-700 dark:text-gray-200 px-5 focus:ring-2 focus:ring-primary-900/10 cursor-pointer"

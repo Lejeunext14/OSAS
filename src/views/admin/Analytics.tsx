@@ -18,6 +18,7 @@ import {
 	Info,
 } from "lucide-react";
 import { api, type AcademicTermRecord, type ClearanceAnalytics } from "../../services/api";
+import { readStoredTermScope, storeTermScope } from "../../utils/termScope";
 import TablePagination, { usePagination } from "../../components/shared/TablePagination";
 
 const formatTermLabel = (t: { academicYear: string; term: string }) =>
@@ -29,8 +30,9 @@ const Analytics: React.FC = () => {
 	const [error, setError] = useState<string | null>(null);
 	const [tab, setTab] = useState<string>("overview");
 	const [termsList, setTermsList] = useState<AcademicTermRecord[]>([]);
-	// '' = current active term, otherwise a specific term id.
-	const [selectedTermId, setSelectedTermId] = useState<string>("");
+	// '' = current active term, otherwise a specific term id. Seeded from the
+	// last scope picked on any admin page.
+	const [selectedTermId, setSelectedTermId] = useState<string>(() => readStoredTermScope());
 	const [refreshKey, setRefreshKey] = useState(0);
 
 	const activeTerm = termsList.find((t) => t.isActive) ?? null;
@@ -42,8 +44,16 @@ const Analytics: React.FC = () => {
 
 	useEffect(() => {
 		api.terms.getAll()
-			.then(setTermsList)
+			.then((terms) => {
+				setTermsList(terms);
+				// A remembered semester that no longer exists falls back to the active term.
+				if (selectedTermId && selectedTermId !== 'ALL' && !terms.some((t) => t.id === selectedTermId)) {
+					setSelectedTermId("");
+					storeTermScope("");
+				}
+			})
 			.catch((err) => console.error('Failed to load academic terms:', err));
+		// eslint-disable-next-line react-hooks/exhaustive-deps -- validate the remembered scope once, when terms arrive
 	}, []);
 
 	useEffect(() => {
@@ -118,7 +128,10 @@ const Analytics: React.FC = () => {
 						{termsList.length > 0 && (
 							<select
 								value={selectedTermId}
-								onChange={(e) => setSelectedTermId(e.target.value)}
+								onChange={(e) => {
+									setSelectedTermId(e.target.value);
+									storeTermScope(e.target.value);
+								}}
 								aria-label="Analytics semester scope"
 								className="h-12 rounded-lg border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800 text-xs font-black uppercase tracking-widest text-gray-700 dark:text-gray-200 px-5 focus:ring-2 focus:ring-primary-900/10 cursor-pointer"
 							>
