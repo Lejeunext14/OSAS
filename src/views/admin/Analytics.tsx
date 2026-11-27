@@ -219,7 +219,7 @@ const Analytics: React.FC = () => {
 									<div className="space-y-0.5">
 										<p className="text-[10px] font-black uppercase tracking-wider text-primary-200">Department Highlight</p>
 										<p className="text-xs font-semibold text-white/95 leading-snug">
-											{data?.simpleExplanation?.topDepartment}
+											{data?.simpleExplanation?.topDepartment || "No department data available yet."}
 										</p>
 									</div>
 								</div>
@@ -231,7 +231,7 @@ const Analytics: React.FC = () => {
 									<div className="space-y-0.5">
 										<p className="text-[10px] font-black uppercase tracking-wider text-primary-200">Year Level Highlight</p>
 										<p className="text-xs font-semibold text-white/95 leading-snug">
-											{data?.simpleExplanation?.topYearLevel}
+											{data?.simpleExplanation?.topYearLevel || "No year level data available yet."}
 										</p>
 									</div>
 								</div>

@@ -541,6 +541,17 @@ export interface ClearanceAnalytics {
   simpleExplanation: SimpleAnalyticsExplanation;
 }
 
+const TERM_DISPLAY_NAMES: Record<string, string> = {
+  FIRST_SEMESTER: '1st Semester',
+  SECOND_SEMESTER: '2nd Semester',
+  SUMMER: 'Summer',
+};
+
+/** Turns the stored enum value (e.g. SECOND_SEMESTER) into briefing-friendly text. */
+function formatTermName(term: string): string {
+  return TERM_DISPLAY_NAMES[term] ?? term;
+}
+
 function startOfWeekUtc(d: Date): string {
   const date = new Date(d);
   const day = (date.getUTCDay() + 6) % 7; // Monday = 0
@@ -809,42 +820,57 @@ export async function computeClearanceAnalytics(options: ClearanceAnalyticsOptio
   const topYear = sortedYearsByCompletion.length > 0 ? sortedYearsByCompletion[0] : null;
   const lowestYear = sortedYearsByCompletion.length > 1 ? sortedYearsByCompletion[sortedYearsByCompletion.length - 1] : null;
 
+  // Readable counts: "1 student" / "18 students" without hand-written ternaries.
+  const countStudents = (count: number) => `${count} ${count === 1 ? 'student' : 'students'}`;
+
   const headline = totalStudents === 0
-    ? 'No students currently enrolled for this term.'
-    : `${fullyClearedStudents} of ${totalStudents} students (${overallStudentPct}%) have completely finished their clearance for this semester.`;
+    ? 'No students are enrolled for this term yet.'
+    : fullyClearedStudents === 0
+      ? `Clearance is just starting: none of the ${countStudents(totalStudents)} on this roster ${totalStudents === 1 ? 'has' : 'have'} finished yet.`
+      : fullyClearedStudents === totalStudents
+        ? `Clearance is complete: all ${countStudents(totalStudents)} have finished every requirement this semester.`
+        : `${fullyClearedStudents} of ${countStudents(totalStudents)} (${overallStudentPct}%) ${fullyClearedStudents === 1 ? 'has' : 'have'} finished every clearance requirement.`;
 
   const statusDescription = totalStudents === 0
-    ? 'No clearance activity recorded.'
-    : `${inProgressStudents} student${inProgressStudents === 1 ? ' has' : 's have'} submitted partial requirements, while ${notClearedStudents} student${notClearedStudents === 1 ? ' still has' : 's still have'} pending items to submit.`;
+    ? 'Once students are enrolled, this briefing will summarize how far along their clearance is.'
+    : notClearedStudents === 0 && inProgressStudents === 0
+      ? 'Nothing is pending — every student on this roster is fully cleared.'
+      : notClearedStudents === 0
+        ? `${countStudents(inProgressStudents)} ${inProgressStudents === 1 ? 'is' : 'are'} partway through: some requirements are verified and the rest are awaiting review. No one is starting from zero.`
+        : inProgressStudents === 0
+          ? `No one is partway through — the remaining ${countStudents(notClearedStudents)} ${notClearedStudents === 1 ? 'has' : 'have'} not submitted anything yet.`
+          : `${countStudents(inProgressStudents)} ${inProgressStudents === 1 ? 'is' : 'are'} partway through with some requirements verified, and ${countStudents(notClearedStudents)} ${notClearedStudents === 1 ? 'has' : 'have'} not submitted anything yet.`;
 
   const topDeptText = topDept
-    ? `${topDept.department} leads all departments with ${topDept.clearanceRate} of students fully cleared (${topDept.clearedStudents}/${topDept.totalStudents}).`
+    ? `${topDept.department} leads with ${topDept.clearanceRate} of its students fully cleared (${topDept.clearedStudents} of ${topDept.totalStudents}).`
     : 'No department data available.';
 
+  const lowestDeptPending = lowestDept ? lowestDept.notClearedStudents + lowestDept.inProgressStudents : 0;
   const lowestDeptText = lowestDept && lowestDept.percentage < 100
-    ? `${lowestDept.department} has the most remaining clearance items, currently at ${lowestDept.clearanceRate} completion (${lowestDept.notClearedStudents + lowestDept.inProgressStudents} pending).`
+    ? `${lowestDept.department} has the most work left: ${lowestDept.clearanceRate} cleared, with ${countStudents(lowestDeptPending)} still to finish.`
     : 'All departments have completed clearances.';
 
   const topYearText = topYear
-    ? `${topYear.yearLevel} students have the highest completion rate at ${topYear.clearanceRate} (${topYear.clearedStudents}/${topYear.totalStudents} cleared).`
+    ? `${topYear.yearLevel} is furthest along at ${topYear.clearanceRate} cleared (${topYear.clearedStudents} of ${topYear.totalStudents} students).`
     : 'No year level data available.';
 
+  const lowestYearPending = lowestYear ? lowestYear.notClearedStudents + lowestYear.inProgressStudents : 0;
   const needsAttentionYearText = lowestYear && lowestYear.percentage < 100
-    ? `${lowestYear.yearLevel} students need the most follow-up, with ${lowestYear.notClearedStudents + lowestYear.inProgressStudents} student${(lowestYear.notClearedStudents + lowestYear.inProgressStudents) === 1 ? '' : 's'} yet to complete.`
+    ? `${lowestYear.yearLevel} needs the most follow-up — ${countStudents(lowestYearPending)} still ${lowestYearPending === 1 ? 'has' : 'have'} requirements to complete.`
     : 'All year levels are fully cleared.';
 
   const actionRecommendations: string[] = [];
   if (notClearedStudents > 0) {
-    actionRecommendations.push(`Send a reminder to ${notClearedStudents} student${notClearedStudents === 1 ? '' : 's'} who have not submitted any clearance documents.`);
+    actionRecommendations.push(`Send a reminder to the ${countStudents(notClearedStudents)} who ${notClearedStudents === 1 ? 'has' : 'have'} not submitted any clearance document yet.`);
   }
   if (lowestDept && lowestDept.percentage < 80) {
-    actionRecommendations.push(`Coordinate with the leadership of ${lowestDept.department} to accelerate student requirement sign-offs.`);
+    actionRecommendations.push(`Work with ${lowestDept.department} leadership to clear the remaining sign-offs.`);
   }
-  if (lowestYear && (lowestYear.notClearedStudents + lowestYear.inProgressStudents) > 0) {
-    actionRecommendations.push(`Host a clearance assistance session for ${lowestYear.yearLevel} students.`);
+  if (lowestYear && lowestYearPending > 0) {
+    actionRecommendations.push(`Hold a clearance help desk for ${lowestYear.yearLevel} students.`);
   }
   if (actionRecommendations.length === 0) {
-    actionRecommendations.push('All students are on track. Continue standard periodic monitoring.');
+    actionRecommendations.push('Everyone is on track — keep the regular monitoring schedule.');
   }
 
   const simpleExplanation: SimpleAnalyticsExplanation = {
@@ -858,7 +884,7 @@ export async function computeClearanceAnalytics(options: ClearanceAnalyticsOptio
   };
 
   return {
-    activeTerm: term ? `${term.academicYear} ${term.term}` : 'All semesters',
+    activeTerm: term ? `${term.academicYear} ${formatTermName(term.term)}` : 'All semesters',
     totalCleared,
     totalPending,
     clearanceRate: total > 0 ? `${Math.round((totalCleared / total) * 100)}%` : 'N/A',
