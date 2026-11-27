@@ -6,7 +6,6 @@ import {
 	FileCode,
 	Table as TableIcon,
 	CheckCircle2,
-	Info,
 	Database,
 	History,
 	FileText,
@@ -344,9 +343,6 @@ const handleExecuteImport = async () => {
 				<h1 className="text-3xl font-black text-gray-900 dark:text-gray-100 tracking-tight uppercase">
 					Data Integration
 				</h1>
-				<p className="text-sm font-bold text-gray-400 dark:text-gray-500 uppercase tracking-widest mt-1.5">
-					Import and consolidate data from external sources
-				</p>
 			</div>
 
 			<Card className="border-none shadow-sm bg-white dark:bg-gray-900 p-2">
@@ -454,38 +450,8 @@ const handleExecuteImport = async () => {
 				))}
 			</div>
 
-			{/* Standardization Banner */}
-			<Card className="border-none shadow-sm bg-primary-900 text-white overflow-hidden relative">
-				<div className="absolute top-0 right-0 p-8 opacity-10">
-					<Database size={120} />
-				</div>
-				<div className="relative z-10 p-2 text-left">
-					<div className="flex items-center gap-3 mb-6">
-						<Info className="text-primary-400" />
-						<h2 className="text-xl font-black uppercase tracking-tight">
-							Data Standardization Protocol
-						</h2>
-					</div>
-					<div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-6">
-						{[
-							{ label: "Student IDs", desc: "Normalized to numerical / standard format" },
-							{ label: "Names", desc: "Capitalized and trimmed for consistency" },
-							{ label: "Clearances", desc: "Auto-synced with active academic term" },
-							{ label: "Duplicates", desc: "Pre-flight detected & flagged for review" },
-							{ label: "Missing Fields", desc: "Identified and reported per row" },
-						].map((item) => (
-							<div key={item.label}>
-								<p className="text-[10px] font-black uppercase tracking-[0.2em] text-primary-300 mb-1">
-									{item.label}
-								</p>
-								<p className="text-xs font-bold text-white/80 leading-relaxed">
-									{item.desc}
-								</p>
-							</div>
-						))}
-					</div>
-				</div>
-			</Card>
+			{/* Section Separator */}
+			<hr className="border-gray-200 dark:border-gray-800" />
 
 			{/* Import History */}
 			<div className="space-y-6">
