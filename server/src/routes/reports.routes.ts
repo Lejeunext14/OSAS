@@ -320,3 +320,52 @@ reportsRouter.get('/export', authenticateToken, requireRoles(UserRole.ADMIN), as
     res.status(500).json({ error: 'Failed to export reports' });
   }
 });
+
+// GET /api/v1/reports/activity - Recent audit-log activity for the admin dashboard
+reportsRouter.get(
+  '/activity',
+  authenticateToken,
+  requireRoles(UserRole.ADMIN),
+  async (req: Request, res: Response) => {
+    try {
+      const limitRaw = Number(req.query.limit);
+      const limit = Number.isFinite(limitRaw) ? Math.min(Math.max(Math.trunc(limitRaw), 1), 50) : 20;
+      const logs = await prisma.auditLog.findMany({
+        orderBy: { createdAt: 'desc' },
+        take: limit,
+        include: {
+          actor: {
+            select: {
+              loginId: true,
+              role: true,
+              profile: { select: { firstName: true, lastName: true } },
+            },
+          },
+        },
+      });
+
+      const formatted = logs.map((log) => {
+        const actorName = log.actor?.profile?.firstName
+          ? `${log.actor.profile.firstName}${log.actor.profile.lastName ? ' ' + log.actor.profile.lastName : ''}`.trim()
+          : (log.actor?.loginId ?? 'System');
+        return {
+          id: log.id,
+          action: log.action,
+          targetEntity: log.targetEntity,
+          targetId: log.targetId,
+          actorId: log.actorId,
+          actorName,
+          actorRole: log.actor?.role ?? null,
+          createdAt: log.createdAt.toISOString(),
+          payloadDelta: log.payloadDelta ?? null,
+          ipAddress: log.ipAddress,
+        };
+      });
+
+      res.json(formatted);
+    } catch (error) {
+      console.error('Fetch activity log error:', error);
+      res.status(500).json({ error: 'Failed to retrieve activity log' });
+    }
+  }
+);

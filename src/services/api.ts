@@ -642,6 +642,19 @@ export interface ReportLedgerImport {
   documentId: string | null;
 }
 
+export interface RecentActivityItem {
+  id: string;
+  action: string;
+  targetEntity: string;
+  targetId: string | null;
+  actorId: string | null;
+  actorName: string;
+  actorRole: string | null;
+  createdAt: string;
+  payloadDelta: Record<string, unknown> | null;
+  ipAddress: string | null;
+}
+
 export interface ReportLedgersResponse {
   activeTerm: string;
   students: ReportLedgerStudent[];
@@ -1808,6 +1821,11 @@ class ApiClient {
           ? `?${new URLSearchParams({ termId: params.termId }).toString()}`
           : '';
       return this.request<ReportLedgersResponse>(`/reports/ledgers${query}`);
+    },
+
+    getRecentActivity: async (limit?: number): Promise<RecentActivityItem[]> => {
+      const query = limit ? `?limit=${limit}` : '';
+      return this.request<RecentActivityItem[]>(`/reports/activity${query}`);
     },
 
     getImportBatches: async (): Promise<ReportLedgerImport[]> => {

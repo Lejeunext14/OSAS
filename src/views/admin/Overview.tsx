@@ -2,20 +2,140 @@ import React, { useState, useEffect } from "react";
 import { Card, Button } from "flowbite-react";
 import { useNavigate } from "react-router-dom";
 import { AlertTriangle, Building2, CheckCircle2, ChevronRight, Clock3, FileText, Users, Download, CalendarDays, UploadCloud, Trash2, Plus, Loader2, GraduationCap, IdCard } from "lucide-react";
-import { api, type AcademicTermRecord, type ReportsSummaryResponse, type StudentGuidelineItem } from "../../services/api";
+import { api, type AcademicTermRecord, type ReportsSummaryResponse, type RecentActivityItem, type StudentGuidelineItem } from "../../services/api";
 import CustomModal from "../../components/shared/CustomModal";
 import PieChart from "../../components/shared/PieChart";
-import { DASHBOARD_ACTIVITY } from "../../services/dataMocks";
+
 import { readStoredTermScope, storeTermScope } from "../../utils/termScope";
 
 const formatTermLabel = (t: { academicYear: string; term: string }) =>
 	`${t.academicYear} ${t.term.replace('_SEMESTER', '').replace('FIRST', '1st Sem').replace('SECOND', '2nd Sem').replace('SUMMER', 'Summer')}`;
 
+const ACTIVITY_TITLE: Record<string, string> = {
+	DATA_IMPORT_BATCH: 'Data import completed',
+	DATA_IMPORT_HISTORY_DELETE: 'Import history removed',
+	DOCUMENT_UPLOAD: 'Document uploaded',
+	DOCUMENT_VERIFY: 'Document verified',
+	DOCUMENT_SUBMIT: 'Document submitted',
+	DOCUMENT_DELETE: 'Document removed',
+	DOCUMENT_PUBLISH_IMPORT: 'Import published to archive',
+	REQUIREMENT_STATUS_UPDATE: 'Requirement status updated',
+	REQUIREMENTS_BULK_VERIFY: 'Requirements bulk-verified',
+	REQUIREMENT_DELETE: 'Requirement removed',
+	REQUIREMENT_REORDER: 'Requirements reordered',
+	VIOLATION_LOGGED: 'Violation filed',
+	VIOLATION_UPDATED: 'Violation updated',
+	VIOLATION_EXPUNGED: 'Violation expunged',
+	MEMBER_ADD: 'Member added',
+	MEMBER_REMOVE: 'Member removed',
+	MEMBER_UPDATE: 'Member updated',
+	MEMBERSHIP_DELETE: 'Membership removed',
+	ORG_PROFILE_UPDATE: 'Organization updated',
+	ORG_DELETE: 'Organization removed',
+	STUDENT_PROFILE_UPDATE: 'Student profile updated',
+	STUDENT_DELETE: 'Student removed',
+	STUDENT_SELF_REGISTRATION: 'Student self-registered',
+	STUDENT_ACCOUNT_CLAIMED: 'Student account claimed',
+	STUDENT_MANUAL_ENROLLMENT: 'Student manually enrolled',
+	STUDENTS_BULK_STATUS_UPDATE: 'Student statuses updated',
+	STAFF_ACCOUNT_CREATE: 'Staff account created',
+	STAFF_ACCOUNT_UPDATE: 'Staff account updated',
+	STAFF_PASSWORD_RESET: 'Staff password reset',
+	PASSWORD_CHANGE: 'Password changed',
+	PASSWORD_RESET_REQUESTED: 'Password reset requested',
+	PASSWORD_RESET_COMPLETED: 'Password reset completed',
+	EVENT_CREATE: 'Calendar event created',
+	EVENT_UPDATE: 'Calendar event updated',
+	EVENT_DELETE: 'Calendar event removed',
+	ATTENDANCE_IMPORT: 'Attendance imported',
+	GUIDELINE_UPLOAD: 'Guideline uploaded',
+	GUIDELINE_DELETE: 'Guideline removed',
+	TERMS: 'Term updated',
+	SEMESTER_CARRY_OVER: 'Semester carry-over applied',
+	SEMESTER_ID_VALIDATED: 'Semester ID validated',
+	SEMESTER_ID_BULK_VALIDATED: 'Semester IDs bulk-validated',
+	PHYSICAL_ID_VERIFIED: 'Physical ID verified',
+	CLEARANCE_DELETE: 'Clearance removed',
+	BULK_CLEARANCE_SIGN_OFF: 'Bulk clearance sign-off',
+	FLAG_FOR_SAS_REVIEW: 'Flagged for SAS review',
+	REQUIREMENT_AUTO_CLEARED_ATTENDANCE: 'Requirement auto-cleared (attendance)',
+};
+
+const ACTIVITY_TARGET: Record<string, string> = {
+	DATA_IMPORT_BATCH: '/admin/data-integration',
+	DATA_IMPORT_HISTORY_DELETE: '/admin/data-integration',
+	DOCUMENT_UPLOAD: '/admin/report',
+	DOCUMENT_VERIFY: '/admin/report',
+	DOCUMENT_SUBMIT: '/admin/report',
+	ORG_PROFILE_UPDATE: '/admin/organizations',
+	ORG_DELETE: '/admin/organizations',
+	STUDENT_PROFILE_UPDATE: '/admin/students',
+	STUDENT_DELETE: '/admin/students',
+	STUDENTS_BULK_STATUS_UPDATE: '/admin/students',
+	STAFF_ACCOUNT_CREATE: '/admin/settings',
+	STAFF_ACCOUNT_UPDATE: '/admin/settings',
+	EVENT_CREATE: '/admin/calendar',
+	EVENT_UPDATE: '/admin/calendar',
+	EVENT_DELETE: '/admin/calendar',
+	ATTENDANCE_IMPORT: '/admin/attendance',
+	GUIDELINE_UPLOAD: '/admin/settings',
+};
+
+function humanizeAction(action: string): string {
+	return action
+		.toLowerCase()
+		.split('_')
+		.map((w) => w.charAt(0).toUpperCase() + w.slice(1))
+		.join(' ');
+}
+
+function describeActivity(item: RecentActivityItem): { title: string; detail: string; time: string; target: string } {
+	const title = ACTIVITY_TITLE[item.action] ?? humanizeAction(item.action);
+	const delta = (item.payloadDelta ?? {}) as Record<string, unknown>;
+	const pick = (...keys: string[]) => {
+		for (const k of keys) {
+			const v = delta[k];
+			if (v !== undefined && v !== null && String(v).trim() !== '') return String(v);
+		}
+		return '';
+	};
+	const fileName = pick('fileName', 'file');
+	const studentName = pick('studentName', 'student', 'name');
+	const orgName = pick('orgName', 'organization');
+	const count = pick('importedCount', 'updatedCount', 'count', 'total');
+	const term = pick('term', 'termLabel');
+	const parts: string[] = [];
+	if (fileName) parts.push(fileName);
+	if (studentName && studentName !== fileName) parts.push(studentName);
+	if (orgName && orgName !== studentName) parts.push(orgName);
+	if (term) parts.push(term);
+	if (count) parts.push(`${count} records`);
+	let detail = parts.join(' • ');
+	if (!detail) {
+		detail = item.targetEntity
+			? `${item.targetEntity}${item.targetId ? ' ' + item.targetId.slice(0, 8) : ''}`
+			: 'System event recorded.';
+	}
+	if (item.actorName && item.actorName !== 'System') {
+		detail = `${item.actorName} — ${detail}`;
+	}
+	const time = new Date(item.createdAt).toLocaleString('en-PH', {
+		month: 'short',
+		day: 'numeric',
+		hour: 'numeric',
+		minute: '2-digit',
+	});
+	const target = ACTIVITY_TARGET[item.action] ?? '/admin/report';
+	return { title, detail, time, target };
+}
+
 const AdminOverview: React.FC = () => {
 	const navigate = useNavigate();
 	const [showExportModal, setShowExportModal] = useState(false);
 	const [showRulebookModal, setShowRulebookModal] = useState(false);
-	const [selectedActivity, setSelectedActivity] = useState<typeof DASHBOARD_ACTIVITY[0] | null>(null);
+	const [activityFeed, setActivityFeed] = useState<RecentActivityItem[]>([]);
+	const [activityLoading, setActivityLoading] = useState(true);
+	const [selectedActivity, setSelectedActivity] = useState<RecentActivityItem | null>(null);
 	const [liveReport, setLiveReport] = useState<ReportsSummaryResponse | null>(null);
 	const [orgCount, setOrgCount] = useState<number | null>(null);
 	const [termsList, setTermsList] = useState<AcademicTermRecord[]>([]);
@@ -135,6 +255,15 @@ const AdminOverview: React.FC = () => {
 			})
 			.catch((err) => console.error('Failed to load academic terms:', err));
 		// eslint-disable-next-line react-hooks/exhaustive-deps -- validate the remembered scope once, when terms arrive
+	}, []);
+
+	useEffect(() => {
+		let cancelled = false;
+		api.reports.getRecentActivity(12)
+			.then((items) => { if (!cancelled) setActivityFeed(items); })
+			.catch(() => { if (!cancelled) setActivityFeed([]); })
+			.finally(() => { if (!cancelled) setActivityLoading(false); });
+		return () => { cancelled = true; };
 	}, []);
 
 	useEffect(() => {
@@ -531,13 +660,19 @@ const AdminOverview: React.FC = () => {
 							</button>
 						</div>
 						<div className="space-y-10 text-left">
-							{DASHBOARD_ACTIVITY.map((item, idx) => (
+							{activityLoading ? (
+								<p className="text-xs font-bold text-gray-400 uppercase tracking-widest">Loading activity…</p>
+							) : activityFeed.length === 0 ? (
+								<p className="text-xs font-bold text-gray-400 uppercase tracking-widest">No recent activity recorded.</p>
+							) : activityFeed.map((raw, idx) => {
+								const item = describeActivity(raw);
+								return (
 								<div 
-									key={item.id} 
+									key={raw.id} 
 									className="relative group cursor-pointer"
-									onClick={() => setSelectedActivity(item)}
+									onClick={() => setSelectedActivity(raw)}
 								>
-									{idx !== DASHBOARD_ACTIVITY.length - 1 && (
+									{idx !== activityFeed.length - 1 && (
 										<div className="absolute top-12 left-3 -ml-px h-full w-0.5 bg-gray-100 dark:bg-gray-800 group-hover:bg-primary-100 dark:group-hover:bg-primary-900/30 transition-colors" />
 									)}
 									<div className="flex gap-8">
@@ -554,7 +689,8 @@ const AdminOverview: React.FC = () => {
 										</div>
 									</div>
 								</div>
-							))}
+							);
+						})}
 						</div>
 					</Card>
 						</div>
@@ -613,16 +749,16 @@ const AdminOverview: React.FC = () => {
 				>
 					<div className="space-y-6 text-left">
 						<div className="p-6 rounded-lg bg-gray-50 dark:bg-gray-800 border border-gray-100 dark:border-gray-700">
-							<p className="text-sm font-black text-gray-900 dark:text-gray-100 uppercase tracking-tight">{selectedActivity.title}</p>
-							<p className="text-sm text-gray-500 dark:text-gray-400 mt-2 leading-relaxed">{selectedActivity.detail}</p>
+							<p className="text-sm font-black text-gray-900 dark:text-gray-100 uppercase tracking-tight">{describeActivity(selectedActivity).title}</p>
+							<p className="text-sm text-gray-500 dark:text-gray-400 mt-2 leading-relaxed">{describeActivity(selectedActivity).detail}</p>
 						</div>
 						<div className="flex justify-between items-center px-2">
-							<p className="text-[10px] font-bold text-gray-400 uppercase tracking-widest">{selectedActivity.time}</p>
+							<p className="text-[10px] font-bold text-gray-400 uppercase tracking-widest">{describeActivity(selectedActivity).time}</p>
 						</div>
 						<Button 
 							color="dark" 
 							className="w-full bg-primary-900 hover:bg-black rounded-lg" 
-							onClick={() => { navigate(selectedActivity.target); setSelectedActivity(null); }}
+							onClick={() => { navigate(describeActivity(selectedActivity).target); setSelectedActivity(null); }}
 						>
 							Go to Source &rarr;
 						</Button>
