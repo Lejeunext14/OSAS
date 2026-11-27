@@ -151,30 +151,7 @@ const Reports: React.FC = () => {
                         </div>
                     </Card>
 
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                        {[
-                            { id: "missing", label: "Deficiency Ledger", desc: "List students with incomplete documentation", icon: Activity },
-                            { id: "compliance", label: "Clearance Requirements", desc: "Summary of organization clearance requirements", icon: ShieldCheck },
-                        ].map((report) => (
-                            <button
-                                key={report.id}
-                                onClick={() => {}}
-                                className="group flex items-start gap-6 p-8 rounded-xl bg-white dark:bg-gray-900 border border-transparent hover:border-primary-900/20 hover:shadow-2xl hover:shadow-primary-900/5 transition-all text-left shadow-sm"
-                            >
-                                <div className="p-4 rounded-lg bg-gray-50 dark:bg-gray-800 text-primary-900 dark:text-primary-400 group-hover:bg-primary-900 dark:group-hover:bg-primary-400 group-hover:text-white dark:group-hover:text-black transition-all">
-                                    <report.icon size={20} />
-                                </div>
-                                <div className="space-y-2">
-                                    <p className="text-lg font-black text-gray-900 dark:text-gray-100 uppercase tracking-tight">
-                                        {report.label}
-                                    </p>
-                                    <p className="text-[10px] font-bold text-gray-400 dark:text-gray-500 uppercase tracking-widest leading-relaxed">
-                                        {report.desc}
-                                    </p>
-                                </div>
-                            </button>
-                        ))}
-                    </div>
+
                 </div>
 
                 <div className="space-y-10">
