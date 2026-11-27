@@ -39,6 +39,9 @@ afterAll(async () => {
 
 describe('Settings sections + academic years drive the import flow', () => {
   it('serves the section list publicly for the registration form', async () => {
+    // Start from an empty table so this asserts the route's default A–D seeding
+    // rather than whatever an earlier test file happened to leave behind.
+    await prisma.section.deleteMany();
     const res = await request(app).get('/api/v1/settings/sections');
     expect(res.status).toBe(200);
     const names = (res.body as Array<{ name: string }>).map((s) => s.name);
