@@ -1,9 +1,9 @@
-import React, { useEffect, useState } from "react";
+import React, { useState } from "react";
 import { Label, TextInput, Select } from "flowbite-react";
 import { UserPlus, ShieldAlert, CheckCircle2, IdCard, Calendar, GraduationCap, MapPin, KeyRound, AlertCircle, Mail, UserCheck } from "lucide-react";
-import { COURSE_OPTIONS } from "../../constants/courses";
 import CustomModal from "./CustomModal";
 import { api } from "../../services/api";
+import { useAcademicConfig } from "../../hooks/useAcademicConfig";
 
 interface StudentSelfRegistrationModalProps {
 	show: boolean;
@@ -59,6 +59,7 @@ export const StudentSelfRegistrationModal: React.FC<StudentSelfRegistrationModal
 	onClose,
 	onSuccess,
 }) => {
+	const { activePrograms, activeSections, activeYearLevels } = useAcademicConfig();
 	const [isSubmitting, setIsSubmitting] = useState(false);
 	const [error, setError] = useState<string | null>(null);
 	const [successData, setSuccessData] = useState<{ schoolId: string; name: string; claimed: boolean } | null>(null);
@@ -68,10 +69,6 @@ export const StudentSelfRegistrationModal: React.FC<StudentSelfRegistrationModal
 		payload: Parameters<typeof api.auth.registerStudent>[0];
 	} | null>(null);
 	const [confirmInput, setConfirmInput] = useState("");
-
-	// Sections are configurable in Settings; fall back to the legacy A–D list if
-	// the public config endpoint is unavailable.
-	const [sectionOptions, setSectionOptions] = useState<string[]>(["A", "B", "C", "D"]);
 
 	const [formData, setFormData] = useState({
 		schoolId: "",
@@ -87,25 +84,17 @@ export const StudentSelfRegistrationModal: React.FC<StudentSelfRegistrationModal
 		confirmPassword: "",
 	});
 
-	useEffect(() => {
-		if (!show) return;
-		let active = true;
-		api.settings
-			.getSections()
-			.then((list) => {
-				if (!active) return;
-				const names = list.filter((section) => section.isActive).map((section) => section.name);
-				if (names.length === 0) return;
-				setSectionOptions(names);
-				setFormData((prev) => (names.includes(prev.section) ? prev : { ...prev, section: names[0] }));
-			})
-			.catch(() => {
-				/* keep the fallback list */
-			});
-		return () => {
-			active = false;
-		};
-	}, [show]);
+	// The configured lists arrive asynchronously, so the effective placement is
+	// derived during render rather than synced back into form state.
+	const course = activePrograms.some((program) => program.code === formData.course)
+		? formData.course
+		: (activePrograms[0]?.code ?? formData.course);
+	const yearLevel = activeYearLevels.includes(formData.yearLevel)
+		? formData.yearLevel
+		: (activeYearLevels[0] ?? formData.yearLevel);
+	const section = activeSections.includes(formData.section)
+		? formData.section
+		: (activeSections[0] ?? formData.section);
 
 	const handleChange = (field: string, value: string) => {
 		setFormData((prev) => ({ ...prev, [field]: value }));
@@ -122,9 +111,9 @@ export const StudentSelfRegistrationModal: React.FC<StudentSelfRegistrationModal
 			lastName: "",
 			email: "",
 			birthdate: "",
-			course: "BSIT",
-			yearLevel: "1st Year",
-			section: sectionOptions[0] || "A",
+			course: activePrograms[0]?.code ?? "BSIT",
+			yearLevel: activeYearLevels[0] ?? "1st Year",
+			section: activeSections[0] || "A",
 			campus: "Mamburao",
 			password: "",
 			confirmPassword: "",
@@ -197,9 +186,9 @@ export const StudentSelfRegistrationModal: React.FC<StudentSelfRegistrationModal
 			lastName,
 			email,
 			birthdate,
-			course: formData.course,
-			yearLevel: formData.yearLevel,
-			section: formData.section,
+			course,
+			yearLevel,
+			section,
 			campus: formData.campus,
 			password: formData.password,
 		};
@@ -515,12 +504,12 @@ export const StudentSelfRegistrationModal: React.FC<StudentSelfRegistrationModal
 									Program / Course <span className="text-red-500">*</span>
 								</Label>
 								<Select
-									value={formData.course}
+									value={course}
 									onChange={(e) => handleChange("course", e.target.value)}
 								>
-									{COURSE_OPTIONS.map((c) => (
-										<option key={c.code} value={c.code}>
-											{c.code} - {c.name}
+									{activePrograms.map((program) => (
+										<option key={program.code} value={program.code}>
+											{program.code} - {program.name}
 										</option>
 									))}
 								</Select>
@@ -531,13 +520,14 @@ export const StudentSelfRegistrationModal: React.FC<StudentSelfRegistrationModal
 									Year Level
 								</Label>
 								<Select
-									value={formData.yearLevel}
+									value={yearLevel}
 									onChange={(e) => handleChange("yearLevel", e.target.value)}
 								>
-									<option value="1st Year">1st Year</option>
-									<option value="2nd Year">2nd Year</option>
-									<option value="3rd Year">3rd Year</option>
-									<option value="4th Year">4th Year</option>
+									{activeYearLevels.map((yearLevel) => (
+										<option key={yearLevel} value={yearLevel}>
+											{yearLevel}
+										</option>
+									))}
 								</Select>
 							</div>
 
@@ -546,10 +536,10 @@ export const StudentSelfRegistrationModal: React.FC<StudentSelfRegistrationModal
 									Section
 								</Label>
 								<Select
-									value={formData.section}
+									value={section}
 									onChange={(e) => handleChange("section", e.target.value)}
 								>
-									{sectionOptions.map((section) => (
+									{activeSections.map((section) => (
 										<option key={section} value={section}>
 											Section {section}
 										</option>

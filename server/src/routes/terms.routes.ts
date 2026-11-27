@@ -4,6 +4,7 @@ import { authenticateToken, requireRoles } from '../middleware/auth.middleware.j
 import { UserRole, SemesterTerm, NotificationType, EnrollmentApprovalStatus } from '@prisma/client';
 import { computeTermDates, generateFullYear } from '../services/termScheduler.service.js';
 import { RuleEngineService } from '../services/ruleEngine.service.js';
+import { isKnownProgramCode } from '../services/academicConfig.service.js';
 import { createNotification, createNotifications } from '../services/notification.service.js';
 
 export const termsRouter = Router();
@@ -304,7 +305,7 @@ termsRouter.patch(
       }
 
       const course = student.profile?.course || '';
-      if (!course || !RuleEngineService.isKnownCourse(course)) {
+      if (!course || !(await isKnownProgramCode(course))) {
         res.status(400).json({
           error: 'Set a valid academic program on the student profile before changing enrollment.',
         });

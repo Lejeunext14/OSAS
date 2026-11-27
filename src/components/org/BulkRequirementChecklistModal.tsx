@@ -4,6 +4,7 @@ import { Search, CheckCircle2, Users, AlertTriangle, ChevronDown, ChevronRight, 
 import CustomModal from "../shared/CustomModal";
 import TablePagination, { usePagination } from "../shared/TablePagination";
 import { api, type ClearanceChecklistResponse, type RequirementDefinitionItem, type StudentListItem } from "../../services/api";
+import { useAcademicConfig } from "../../hooks/useAcademicConfig";
 
 interface BulkRequirementChecklistModalProps {
 	show: boolean;
@@ -32,6 +33,7 @@ const REQ_STATUS_CONFIG: Record<string, { label: string; color: string }> = {
  * derived automatically once every applicable requirement is CLEARED.
  */
 const BulkRequirementChecklistModal: React.FC<BulkRequirementChecklistModalProps> = ({ show, onClose, orgName, orgCode, members }) => {
+	const { activeSections, activeYearLevels } = useAcademicConfig();
 	const [searchTerm, setSearchTerm] = useState("");
 	const [filters, setFilters] = useState({ year: "All Years", section: "All Sections" });
 	const [reqFilter, setReqFilter] = useState<ReqFilter>("all");
@@ -188,20 +190,18 @@ const BulkRequirementChecklistModal: React.FC<BulkRequirementChecklistModalProps
 							<Label className={labelClass}>Year Level</Label>
 							<select name="year" value={filters.year} onChange={handleFilterChange} className="w-full py-3 rounded-lg border-none bg-white dark:bg-gray-800 text-sm font-bold shadow-sm cursor-pointer">
 								<option>All Years</option>
-								<option>1st Year</option>
-								<option>2nd Year</option>
-								<option>3rd Year</option>
-								<option>4th Year</option>
+								{activeYearLevels.map((yr) => (
+									<option key={yr}>{yr}</option>
+								))}
 							</select>
 						</div>
 						<div className="space-y-2 text-left">
 							<Label className={labelClass}>Section</Label>
 							<select name="section" value={filters.section} onChange={handleFilterChange} className="w-full py-3 rounded-lg border-none bg-white dark:bg-gray-800 text-sm font-bold shadow-sm cursor-pointer">
 								<option>All Sections</option>
-								<option>A</option>
-								<option>B</option>
-								<option>C</option>
-								<option>D</option>
+								{activeSections.map((sec) => (
+									<option key={sec}>{sec}</option>
+								))}
 							</select>
 						</div>
 					</div>

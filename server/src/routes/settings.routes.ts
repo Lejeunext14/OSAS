@@ -2,6 +2,11 @@ import { Router, Request, Response } from 'express';
 import { prisma } from '../lib/prisma.js';
 import { authenticateToken, requireRoles } from '../middleware/auth.middleware.js';
 import { UserRole, ReqCategory, StudentStatus, RequirementScope } from '@prisma/client';
+import {
+  ensureProgramDefaults,
+  ensureSectionDefaults,
+  ensureYearLevelDefaults,
+} from '../services/academicConfig.service.js';
 
 export const settingsRouter = Router();
 
@@ -548,37 +553,20 @@ settingsRouter.post(
   }
 );
 
-const DEFAULT_PROGRAMS = [
-  { code: 'BSIT', name: 'Bachelor of Science in Information Technology' },
-  { code: 'BEED', name: 'Bachelor of Elementary Education' },
-  { code: 'BSBA-OM', name: 'Bachelor of Science in Business Administration major in Operations Management' },
-  { code: 'BSBA-FM', name: 'Bachelor of Science in Business Administration major in Financial Management' },
-  { code: 'BSOA', name: 'Bachelor of Science in Office Administration' },
-];
-
 // GET /api/v1/settings/programs - List configured academic programs (auto-seeds defaults if empty)
-settingsRouter.get(
-  '/programs',
-  authenticateToken,
-  async (_req: Request, res: Response) => {
-    try {
-      const count = await prisma.program.count();
-      if (count === 0) {
-        await prisma.program.createMany({
-          data: DEFAULT_PROGRAMS,
-          skipDuplicates: true,
-        });
-      }
-      const programs = await prisma.program.findMany({
-        orderBy: { code: 'asc' },
-      });
-      res.json(programs);
-    } catch (error) {
-      console.error('Fetch programs error:', error);
-      res.status(500).json({ error: 'Failed to retrieve programs' });
-    }
+// Public: the unauthenticated student self-registration form needs this list.
+settingsRouter.get('/programs', async (_req: Request, res: Response) => {
+  try {
+    await ensureProgramDefaults();
+    const programs = await prisma.program.findMany({
+      orderBy: { code: 'asc' },
+    });
+    res.json(programs);
+  } catch (error) {
+    console.error('Fetch programs error:', error);
+    res.status(500).json({ error: 'Failed to retrieve programs' });
   }
-);
+});
 
 // POST /api/v1/settings/programs - Create a new academic program
 settingsRouter.post(
@@ -693,8 +681,6 @@ settingsRouter.delete(
   }
 );
 
-const DEFAULT_SECTIONS = ['A', 'B', 'C', 'D'];
-
 function defaultAcademicYears(): string[] {
   const now = new Date();
   // A Philippine academic year starts around June; before then we are still in
@@ -709,12 +695,7 @@ const ACADEMIC_YEAR_PATTERN = /^\d{4}-\d{4}$/;
 // Public: the unauthenticated student self-registration form needs this list.
 settingsRouter.get('/sections', async (_req: Request, res: Response) => {
   try {
-    if ((await prisma.section.count()) === 0) {
-      await prisma.section.createMany({
-        data: DEFAULT_SECTIONS.map((name) => ({ name })),
-        skipDuplicates: true,
-      });
-    }
+    await ensureSectionDefaults();
     const sections = await prisma.section.findMany({ orderBy: { name: 'asc' } });
     res.json(sections);
   } catch (error) {
@@ -816,6 +797,130 @@ settingsRouter.delete(
     } catch (error) {
       console.error('Delete section error:', error);
       res.status(500).json({ error: 'Failed to delete section' });
+    }
+  }
+);
+
+// GET /api/v1/settings/year-levels - List configured year levels
+// Public: the unauthenticated student self-registration form needs this list.
+settingsRouter.get('/year-levels', async (_req: Request, res: Response) => {
+  try {
+    await ensureYearLevelDefaults();
+    const levels = await prisma.yearLevel.findMany({
+      orderBy: [{ order: 'asc' }, { name: 'asc' }],
+    });
+    res.json(levels);
+  } catch (error) {
+    console.error('Fetch year levels error:', error);
+    res.status(500).json({ error: 'Failed to retrieve year levels' });
+  }
+});
+
+// POST /api/v1/settings/year-levels - Add a year level
+settingsRouter.post(
+  '/year-levels',
+  authenticateToken,
+  requireRoles(UserRole.ADMIN),
+  async (req: Request, res: Response) => {
+    try {
+      const name = typeof req.body?.name === 'string' ? req.body.name.trim() : '';
+      if (!name || name.length > 32) {
+        res.status(400).json({ error: 'Year level name is required (max 32 characters)' });
+        return;
+      }
+
+      const existing = await prisma.yearLevel.findFirst({
+        where: { name: { equals: name, mode: 'insensitive' } },
+      });
+      if (existing) {
+        res.status(409).json({ error: `Year level "${name}" already exists` });
+        return;
+      }
+
+      let order: number | undefined =
+        typeof req.body?.order === 'number' && Number.isFinite(req.body.order)
+          ? Math.trunc(req.body.order)
+          : undefined;
+      if (order === undefined) {
+        const aggregate = await prisma.yearLevel.aggregate({ _max: { order: true } });
+        order = (aggregate._max.order ?? 0) + 1;
+      }
+
+      const created = await prisma.yearLevel.create({ data: { name, order } });
+      res.status(201).json(created);
+    } catch (error) {
+      console.error('Create year level error:', error);
+      res.status(500).json({ error: 'Failed to create year level' });
+    }
+  }
+);
+
+// PATCH /api/v1/settings/year-levels/:id - Rename, reorder, or toggle a year level
+settingsRouter.patch(
+  '/year-levels/:id',
+  authenticateToken,
+  requireRoles(UserRole.ADMIN),
+  async (req: Request, res: Response) => {
+    try {
+      const id = String(req.params.id);
+      const existing = await prisma.yearLevel.findUnique({ where: { id } });
+      if (!existing) {
+        res.status(404).json({ error: 'Year level not found' });
+        return;
+      }
+
+      const data: { name?: string; order?: number; isActive?: boolean } = {};
+      if (typeof req.body?.name === 'string') {
+        const nextName = req.body.name.trim();
+        if (!nextName || nextName.length > 32) {
+          res.status(400).json({ error: 'Year level name must be 1–32 characters' });
+          return;
+        }
+        if (nextName.toLowerCase() !== existing.name.toLowerCase()) {
+          const dup = await prisma.yearLevel.findFirst({
+            where: { name: { equals: nextName, mode: 'insensitive' }, NOT: { id } },
+          });
+          if (dup) {
+            res.status(409).json({ error: `Year level "${nextName}" already exists` });
+            return;
+          }
+        }
+        data.name = nextName;
+      }
+      if (typeof req.body?.order === 'number' && Number.isFinite(req.body.order)) {
+        data.order = Math.trunc(req.body.order);
+      }
+      if (typeof req.body?.isActive === 'boolean') {
+        data.isActive = req.body.isActive;
+      }
+
+      const updated = await prisma.yearLevel.update({ where: { id }, data });
+      res.json(updated);
+    } catch (error) {
+      console.error('Update year level error:', error);
+      res.status(500).json({ error: 'Failed to update year level' });
+    }
+  }
+);
+
+// DELETE /api/v1/settings/year-levels/:id - Delete a year level
+settingsRouter.delete(
+  '/year-levels/:id',
+  authenticateToken,
+  requireRoles(UserRole.ADMIN),
+  async (req: Request, res: Response) => {
+    try {
+      const id = String(req.params.id);
+      const existing = await prisma.yearLevel.findUnique({ where: { id } });
+      if (!existing) {
+        res.status(404).json({ error: 'Year level not found' });
+        return;
+      }
+      await prisma.yearLevel.delete({ where: { id } });
+      res.json({ message: 'Year level deleted', id });
+    } catch (error) {
+      console.error('Delete year level error:', error);
+      res.status(500).json({ error: 'Failed to delete year level' });
     }
   }
 );

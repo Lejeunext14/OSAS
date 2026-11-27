@@ -1,10 +1,9 @@
 import { prisma } from '../lib/prisma.js';
 import { UserRole, StudentStatus, Prisma, EnrollmentApprovalStatus } from '@prisma/client';
 import { RuleEngineService } from './ruleEngine.service.js';
+import { getActiveProgramCodes, programCodeInList } from './academicConfig.service.js';
 import { publishImportBatchToArchive } from './importArchive.service.js';
 import ExcelJS from 'exceljs';
-
-const KNOWN_COURSES = new Set(['BSIT', 'BEEd', 'BSBA-OM', 'BSBA-FM', 'BSOA']);
 
 export interface ParsedDataResult {
   headers: string[];
@@ -260,11 +259,12 @@ export class DataIntegrationService {
   }
 
   /**
-   * Returns true when the raw course value maps to a recognized program code.
+   * Returns true when the raw course value maps to a configured program code.
+   * `knownCodes` comes from Settings so newly added programs import correctly.
    */
-  static isKnownCourse(courseRaw: string): boolean {
+  static isKnownCourse(courseRaw: string, knownCodes: string[]): boolean {
     const normalized = this.normalizeCourse(courseRaw);
-    return KNOWN_COURSES.has(normalized);
+    return programCodeInList(normalized, knownCodes);
   }
 
 /**
@@ -362,6 +362,7 @@ export class DataIntegrationService {
 
     const seenIdsInFile = new Set<string>();
     const allSchoolIds: string[] = [];
+    const knownProgramCodes = await getActiveProgramCodes();
 
     const mappedItems = rawRows.map((row, index) => {
       const schoolId = (row[targetToHeader['schoolId']] || '').trim();
@@ -474,7 +475,7 @@ export class DataIntegrationService {
       if (!item.firstName) errors.push('Missing First Name');
       if (!item.lastName) errors.push('Missing Last Name');
       if (!item.course) errors.push('Missing Academic Program');
-      else if (!this.isKnownCourse(item.course)) errors.push(`Unrecognized academic program: ${item.course}`);
+      else if (!this.isKnownCourse(item.course, knownProgramCodes)) errors.push(`Unrecognized academic program: ${item.course}`);
 
       const isValid = errors.length === 0;
       if (isValid) validCount++;

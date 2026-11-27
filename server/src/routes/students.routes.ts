@@ -3,7 +3,8 @@ import multer from 'multer';
 import { prisma } from '../lib/prisma.js';
 import { authenticateToken, requireRoles } from '../middleware/auth.middleware.js';
 import { UserRole, ReqStatus, StudentStatus, NotificationType, Prisma, EnrollmentApprovalStatus } from '@prisma/client';
-import { RuleEngineService, KNOWN_COURSES } from '../services/ruleEngine.service.js';
+import { RuleEngineService } from '../services/ruleEngine.service.js';
+import { getActiveProgramCodes, isActiveProgramCode } from '../services/academicConfig.service.js';
 import { backfillOrgRequirementAssignments, resolveOrganizationRequirementDef } from '../services/orgClearance.service.js';
 import { requirementAppliesToStudent } from '../services/requirementApplicability.service.js';
 import { resolveTermRoster } from '../services/termRoster.service.js';
@@ -843,8 +844,9 @@ studentsRouter.post(
         return;
       }
 
-      if (!RuleEngineService.isKnownCourse(course)) {
-        res.status(400).json({ error: `Invalid course '${course}'. Known courses: ${KNOWN_COURSES.join(', ')}` });
+      if (!(await isActiveProgramCode(course))) {
+        const knownPrograms = await getActiveProgramCodes();
+        res.status(400).json({ error: `Invalid course '${course}'. Known courses: ${knownPrograms.join(', ')}` });
         return;
       }
 
@@ -1036,8 +1038,9 @@ studentsRouter.put(
         return;
       }
 
-      if (course !== undefined && course !== current.profile.course && !RuleEngineService.isKnownCourse(course)) {
-        res.status(400).json({ error: `Invalid course '${course}'. Known courses: ${KNOWN_COURSES.join(', ')}` });
+      if (course !== undefined && course !== current.profile.course && !(await isActiveProgramCode(course))) {
+        const knownPrograms = await getActiveProgramCodes();
+        res.status(400).json({ error: `Invalid course '${course}'. Known courses: ${knownPrograms.join(', ')}` });
         return;
       }
 

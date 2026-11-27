@@ -4,7 +4,8 @@ import jwt from 'jsonwebtoken';
 import { Prisma, UserRole, StudentStatus } from '@prisma/client';
 import { prisma } from '../lib/prisma.js';
 import { authenticateToken } from '../middleware/auth.middleware.js';
-import { RuleEngineService, KNOWN_COURSES } from '../services/ruleEngine.service.js';
+import { RuleEngineService } from '../services/ruleEngine.service.js';
+import { getActiveProgramCodes, isActiveProgramCode } from '../services/academicConfig.service.js';
 import { isEmailDeliveryConfigured, sendPasswordResetEmail } from '../services/email.service.js';
 
 export const authRouter = Router();
@@ -696,9 +697,10 @@ authRouter.post('/register-student', async (req: Request, res: Response) => {
       return;
     }
 
-    if (!RuleEngineService.isKnownCourse(trimmedCourse)) {
+    if (!(await isActiveProgramCode(trimmedCourse))) {
+      const knownPrograms = await getActiveProgramCodes();
       res.status(400).json({
-        error: `Invalid course '${trimmedCourse.slice(0, 32)}'. Known courses: ${KNOWN_COURSES.join(', ')}`,
+        error: `Invalid course '${trimmedCourse.slice(0, 32)}'. Known courses: ${knownPrograms.join(', ')}`,
       });
       return;
     }

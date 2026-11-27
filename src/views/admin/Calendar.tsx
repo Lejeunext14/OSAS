@@ -17,7 +17,7 @@ import AttendanceImportModal from "../../components/shared/AttendanceImportModal
 import { api, type CalendarEventItem, type RequirementDefinitionItem } from "../../services/api";
 import { useAuth } from "../../context/AuthContext";
 import { useToast } from "../../context/ToastContext";
-import { COURSE_OPTIONS } from "../../constants/courses";
+import { useAcademicConfig } from "../../hooks/useAcademicConfig";
 
 const EVENT_TYPES = ["MANDATORY", "ADMINISTRATIVE", "ORGANIZATION"] as const;
 
@@ -75,6 +75,7 @@ const Calendar: React.FC = () => {
     const toast = useToast();
     const canManage = user?.role === "Admin" || user?.role === "Organization";
     const isOrg = user?.role === "Organization";
+    const { activePrograms } = useAcademicConfig();
 
     const today = new Date();
     const [month, setMonth] = useState({ year: today.getFullYear(), monthIndex: today.getMonth() });
@@ -482,7 +483,7 @@ const Calendar: React.FC = () => {
                                     onChange={(e) => setForm({ ...form, targetCourse: e.target.value })}
                                 >
                                     <option value="">All Courses (Campus-wide / Universal)</option>
-                                    {COURSE_OPTIONS.map((c) => (
+                                    {activePrograms.map((c) => (
                                         <option key={c.code} value={c.code}>
                                             {c.code} — {c.name}
                                         </option>

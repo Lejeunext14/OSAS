@@ -1,9 +1,9 @@
 import React, { useState, useEffect } from "react";
 import { Label, TextInput, Button, Select } from "flowbite-react";
 import { Edit, Save, ShieldCheck, GraduationCap, Hash, BadgeCheck, Mail, MapPin, Building2, AlertTriangle } from "lucide-react";
-import { COURSE_OPTIONS } from "../../constants/courses";
 import type { User } from "../../types/auth";
 import CustomModal from "../shared/CustomModal";
+import { useAcademicConfig } from "../../hooks/useAcademicConfig";
 
 interface StudentProfileEditorProps {
 	student: User | null;
@@ -13,6 +13,7 @@ interface StudentProfileEditorProps {
 }
 
 const StudentProfileEditor: React.FC<StudentProfileEditorProps> = ({ student, show, onClose, onSave }) => {
+	const { activePrograms } = useAcademicConfig();
 	const [bio, setBio] = useState<string>("");
 	const [selectedOrgs, setSelectedOrgs] = useState<string[]>([]);
 	const [saving, setSaving] = useState(false);
@@ -156,9 +157,9 @@ const StudentProfileEditor: React.FC<StudentProfileEditorProps> = ({ student, sh
 								defaultValue={student.profile.course}
 								className={selectClass}
 							>
-								{COURSE_OPTIONS.map((c) => (
-									<option key={c.code} value={c.code} className="dark:bg-gray-900">
-										{c.name} ({c.code})
+								{activePrograms.map((program) => (
+									<option key={program.code} value={program.code} className="dark:bg-gray-900">
+										{program.name} ({program.code})
 									</option>
 								))}
 							</Select>

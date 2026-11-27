@@ -36,6 +36,12 @@ const COURSE_REQUIREMENT_CODES: Record<string, string[]> = {
 
 export const KNOWN_COURSES = Object.keys(COURSE_REQUIREMENT_CODES);
 
+// Program codes are matched case-insensitively because Settings stores them
+// uppercased while some legacy constants (e.g. BEEd) use mixed case.
+const COURSE_REQUIREMENT_CODES_NORMALIZED: Record<string, string[]> = Object.fromEntries(
+  Object.entries(COURSE_REQUIREMENT_CODES).map(([code, reqs]) => [code.toUpperCase(), reqs]),
+);
+
 export class RuleEngineService {
   /**
    * Deterministically returns the required requirement codes for a given academic course.
@@ -54,7 +60,8 @@ export class RuleEngineService {
       'req_ssg',
     ];
 
-    return [...adminCodes, ...(COURSE_REQUIREMENT_CODES[course] || [])];
+    const normalized = (course || '').trim().toUpperCase();
+    return [...adminCodes, ...(COURSE_REQUIREMENT_CODES_NORMALIZED[normalized] || [])];
   }
 
   /**

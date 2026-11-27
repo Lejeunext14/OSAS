@@ -24,7 +24,8 @@ import {
 } from "lucide-react";
 import { api, type ViolationRecord, type StudentAttendanceRecord, type StudentDetailResponse } from "../../services/api";
 import { Card, Badge, TextInput, Select } from "flowbite-react";
-import { COURSE_OPTIONS, COURSE_NAMES } from "../../constants/courses";
+import { COURSE_NAMES } from "../../constants/courses";
+import { useAcademicConfig } from "../../hooks/useAcademicConfig";
 import { useToast } from "../../context/ToastContext";
 import CustomModal from "../../components/shared/CustomModal";
 import VerifyStudentIdModal from "../../components/shared/VerifyStudentIdModal";
@@ -100,7 +101,8 @@ const StudentDetail: React.FC = () => {
     const { id } = useParams();
     const navigate = useNavigate();
     const toast = useToast();
-    
+    const { activePrograms, activeSections, activeYearLevels } = useAcademicConfig();
+
     const [isEditing, setIsEditing] = useState(false);
     const [newPassword, setNewPassword] = useState("");
     const [confirmPassword, setConfirmPassword] = useState("");
@@ -129,7 +131,6 @@ const StudentDetail: React.FC = () => {
     const [enrollmentReason, setEnrollmentReason] = useState("");
     const [savingEnrollment, setSavingEnrollment] = useState(false);
     const [validatingSemesterId, setValidatingSemesterId] = useState(false);
-    const [sectionOptions, setSectionOptions] = useState<string[]>(["A", "B", "C", "D"]);
     // Canonical clearance values from the API; used for every displayed metric.
     const [clearance, setClearance] = useState<{
         progress: number;
@@ -137,15 +138,6 @@ const StudentDetail: React.FC = () => {
         total: number;
         cleared: number;
     } | null>(null);
-
-    useEffect(() => {
-        api.settings.getSections()
-            .then((list) => {
-                const names = list.filter((s) => s.isActive).map((s) => s.name);
-                if (names.length > 0) setSectionOptions(names);
-            })
-            .catch(() => { /* keep the fallback list */ });
-    }, []);
 
     useEffect(() => {
         api.terms.getAll()
@@ -801,12 +793,12 @@ const StudentDetail: React.FC = () => {
 
                     <div className="grid grid-cols-1 md:grid-cols-3 gap-10">
                         {[
-                            { label: "Academic Program", value: formData.course, icon: BookOpen, name: "course", type: "select", options: COURSE_OPTIONS.map(c => c.code) },
+                            { label: "Academic Program", value: formData.course, icon: BookOpen, name: "course", type: "select", options: activePrograms.map((program) => program.code) },
                             { label: "Campus", value: formData.campus ? `${formData.campus}` : "—", icon: Activity, name: "campus", type: "select", options: ["San Jose", "Sablayan", "Mamburao", "Lubang", "Murtha"] },
                             { label: "Semester", value: activeSemester || "—", icon: CalendarIcon, name: "semester", readOnly: true },
                             { label: "College", value: formData.department || "—", icon: BookOpen, name: "department" },
-                            { label: "Year Level", value: formData.yearLevel || "—", icon: User, name: "yearLevel", type: "select", options: ["1st Year", "2nd Year", "3rd Year", "4th Year"] },
-                            { label: "Section", value: formData.section || "—", icon: User, name: "section", type: "select", options: sectionOptions },
+                            { label: "Year Level", value: formData.yearLevel || "—", icon: User, name: "yearLevel", type: "select", options: activeYearLevels },
+                            { label: "Section", value: formData.section || "—", icon: User, name: "section", type: "select", options: activeSections },
                             { label: "Student Number", value: formData.schoolId || "—", icon: IdCard, name: "schoolId", readOnly: true },
                             { label: "Account Email", value: formData.email || "—", icon: Mail, name: "email", type: "email" },
                             { label: "Account Created", value: student?.profile?.createdAt ? new Date(student.profile.createdAt).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' }) : "—", icon: CalendarIcon, name: "registrationDate", readOnly: true },
@@ -822,7 +814,9 @@ const StudentDetail: React.FC = () => {
                                         <Select name={field.name} value={field.value} onChange={handleInputChange}>
                                             {field.options?.map(opt => (
                                                 <option key={opt} value={opt}>
-                                                    {field.name === "course" && COURSE_NAMES[opt] ? `${COURSE_NAMES[opt]} (${opt})` : field.name === "status" ? statusLabel(opt) : opt}
+                                                    {field.name === "course"
+                                                        ? `${activePrograms.find((program) => program.code === opt)?.name ?? COURSE_NAMES[opt] ?? opt} (${opt})`
+                                                        : field.name === "status" ? statusLabel(opt) : opt}
                                                 </option>
                                             ))}
                                         </Select>

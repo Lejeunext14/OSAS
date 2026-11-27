@@ -1592,6 +1592,31 @@ class ApiClient {
       });
     },
 
+    // Public: also used by the student self-registration form.
+    getYearLevels: async (): Promise<Array<{ id: string; name: string; order: number; isActive: boolean }>> => {
+      return this.request<Array<{ id: string; name: string; order: number; isActive: boolean }>>('/settings/year-levels');
+    },
+
+    createYearLevel: async (data: { name: string; order?: number }): Promise<{ id: string; name: string; order: number; isActive: boolean }> => {
+      return this.request<{ id: string; name: string; order: number; isActive: boolean }>('/settings/year-levels', {
+        method: 'POST',
+        body: JSON.stringify(data),
+      });
+    },
+
+    updateYearLevel: async (id: string, data: { name?: string; order?: number; isActive?: boolean }): Promise<{ id: string; name: string; order: number; isActive: boolean }> => {
+      return this.request<{ id: string; name: string; order: number; isActive: boolean }>(`/settings/year-levels/${id}`, {
+        method: 'PATCH',
+        body: JSON.stringify(data),
+      });
+    },
+
+    deleteYearLevel: async (id: string): Promise<{ message: string; id: string }> => {
+      return this.request<{ message: string; id: string }>(`/settings/year-levels/${id}`, {
+        method: 'DELETE',
+      });
+    },
+
     getAcademicYears: async (): Promise<Array<{ id: string; year: string; isActive: boolean }>> => {
       return this.request<Array<{ id: string; year: string; isActive: boolean }>>('/settings/academic-years');
     },
@@ -1792,6 +1817,17 @@ class ApiClient {
 
     deleteClearance: async (id: string): Promise<{ message: string; id: string }> => {
       return this.request<{ message: string; id: string }>(`/reports/ledgers/clearances/${id}`, { method: 'DELETE' });
+    },
+
+    getAttendanceCompliance: async (studentId: string): Promise<Record<string, unknown>> => {
+      return this.request<Record<string, unknown>>(`/reports/attendance-compliance/${studentId}`);
+    },
+
+    getBatchAttendanceCompliance: async (studentIds: string[]): Promise<Record<string, unknown>> => {
+      return this.request<Record<string, unknown>>('/reports/attendance-compliance/batch', {
+        method: 'POST',
+        body: JSON.stringify({ studentIds }),
+      });
     },
   };
 

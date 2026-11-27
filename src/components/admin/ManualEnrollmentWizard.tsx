@@ -1,10 +1,10 @@
-import React, { useEffect, useState } from "react";
+import React, { useState } from "react";
 import { Button, Label, TextInput, Select } from "flowbite-react";
 import { UserPlus, AlertTriangle } from "lucide-react";
-import { COURSE_OPTIONS } from "../../constants/courses";
 import CustomModal from "../shared/CustomModal";
 import { api } from "../../services/api";
 import { useToast } from "../../context/ToastContext";
+import { useAcademicConfig } from "../../hooks/useAcademicConfig";
 
 interface ManualEnrollmentWizardProps {
 	show: boolean;
@@ -14,10 +14,10 @@ interface ManualEnrollmentWizardProps {
 
 const ManualEnrollmentWizard: React.FC<ManualEnrollmentWizardProps> = ({ show, onClose, onComplete }) => {
 	const toast = useToast();
+	const { activePrograms, activeSections, activeYearLevels } = useAcademicConfig();
 	const [enrollStep, setEnrollStep] = useState(1);
 	const [isSubmitting, setIsSubmitting] = useState(false);
 	const [error, setError] = useState<string | null>(null);
-	const [sectionOptions, setSectionOptions] = useState<string[]>(["A", "B", "C", "D"]);
 	const [formData, setFormData] = useState({
 		firstName: "",
 		lastName: "",
@@ -30,25 +30,17 @@ const ManualEnrollmentWizard: React.FC<ManualEnrollmentWizardProps> = ({ show, o
 		confirmPassword: "",
 	});
 
-	useEffect(() => {
-		if (!show) return;
-		let active = true;
-		api.settings
-			.getSections()
-			.then((list) => {
-				if (!active) return;
-				const names = list.filter((section) => section.isActive).map((section) => section.name);
-				if (names.length === 0) return;
-				setSectionOptions(names);
-				setFormData((prev) => (names.includes(prev.section) ? prev : { ...prev, section: names[0] }));
-			})
-			.catch(() => {
-				/* keep the fallback list */
-			});
-		return () => {
-			active = false;
-		};
-	}, [show]);
+	// The configured lists arrive asynchronously, so the effective placement is
+	// derived during render rather than synced back into form state.
+	const program = activePrograms.some((entry) => entry.code === formData.program)
+		? formData.program
+		: (activePrograms[0]?.code ?? formData.program);
+	const yearLevel = activeYearLevels.includes(formData.yearLevel)
+		? formData.yearLevel
+		: (activeYearLevels[0] ?? formData.yearLevel);
+	const section = activeSections.includes(formData.section)
+		? formData.section
+		: (activeSections[0] ?? formData.section);
 
 	const handleChange = (field: string, value: string) => {
 		setFormData((prev) => ({ ...prev, [field]: value }));
@@ -84,9 +76,9 @@ const ManualEnrollmentWizard: React.FC<ManualEnrollmentWizardProps> = ({ show, o
 				schoolId: formData.studentId,
 				firstName: formData.firstName,
 				lastName: formData.lastName,
-				course: formData.program,
-				yearLevel: formData.yearLevel,
-				section: formData.section,
+				course: program,
+				yearLevel,
+				section,
 				campus: formData.campus,
 				password: formData.password,
 			});
@@ -212,14 +204,14 @@ const ManualEnrollmentWizard: React.FC<ManualEnrollmentWizardProps> = ({ show, o
 							</Label>
 							<Select
 								id="program"
-								value={formData.program}
+								value={program}
 								onChange={(e) => handleChange("program", e.target.value)}
 								required
 								className="[&>div>select]:rounded-lg [&>div>select]:border-gray-100 [&>div>select]:bg-gray-50/50 [&>div>select]:p-4 [&>div>select]:text-sm [&>div>select]:font-bold dark:[&>div>select]:bg-gray-800/50 dark:[&>div>select]:border-gray-700 dark:[&>div>select]:text-gray-100"
 							>
-								{COURSE_OPTIONS.map((c) => (
-									<option key={c.code} value={c.code} className="dark:bg-gray-900">
-										{c.name} ({c.code})
+								{activePrograms.map((program) => (
+									<option key={program.code} value={program.code} className="dark:bg-gray-900">
+										{program.name} ({program.code})
 									</option>
 								))}
 							</Select>
@@ -230,15 +222,16 @@ const ManualEnrollmentWizard: React.FC<ManualEnrollmentWizardProps> = ({ show, o
 							</Label>
 							<Select
 								id="yearLevel"
-								value={formData.yearLevel}
+								value={yearLevel}
 								onChange={(e) => handleChange("yearLevel", e.target.value)}
 								required
 								className="[&>div>select]:rounded-lg [&>div>select]:border-gray-100 [&>div>select]:bg-gray-50/50 [&>div>select]:p-4 [&>div>select]:text-sm [&>div>select]:font-bold dark:[&>div>select]:bg-gray-800/50 dark:[&>div>select]:border-gray-700 dark:[&>div>select]:text-gray-100"
 							>
-								<option className="dark:bg-gray-900">1st Year</option>
-								<option className="dark:bg-gray-900">2nd Year</option>
-								<option className="dark:bg-gray-900">3rd Year</option>
-								<option className="dark:bg-gray-900">4th Year</option>
+								{activeYearLevels.map((yearLevel) => (
+									<option key={yearLevel} value={yearLevel} className="dark:bg-gray-900">
+										{yearLevel}
+									</option>
+								))}
 							</Select>
 						</div>
 						<div className="space-y-3 text-left">
@@ -247,13 +240,13 @@ const ManualEnrollmentWizard: React.FC<ManualEnrollmentWizardProps> = ({ show, o
 							</Label>
 							<Select
 								id="section"
-								value={formData.section}
+								value={section}
 								onChange={(e) => handleChange("section", e.target.value)}
 								required
 								className="[&>div>select]:rounded-lg [&>div>select]:border-gray-100 [&>div>select]:bg-gray-50/50 [&>div>select]:p-4 [&>div>select]:text-sm [&>div>select]:font-bold dark:[&>div>select]:bg-gray-800/50 dark:[&>div>select]:border-gray-700 dark:[&>div>select]:text-gray-100"
 							>
-								{sectionOptions.map((section) => (
-									<option key={section} className="dark:bg-gray-900">{section}</option>
+								{activeSections.map((section) => (
+									<option key={section} value={section} className="dark:bg-gray-900">{section}</option>
 								))}
 							</Select>
 						</div>

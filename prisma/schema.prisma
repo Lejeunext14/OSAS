@@ -571,6 +571,18 @@ model Section {
   @@map("sections")
 }
 
+// Configurable year levels (1st Year, 2nd Year, …) used by student forms/filters.
+model YearLevel {
+  id        String   @id @default(uuid())
+  name      String   @unique
+  order     Int      @default(0)
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("year_levels")
+}
+
 // Configurable academic years (e.g. "2025-2026") offered in term forms.
 model AcademicYear {
   id        String   @id @default(uuid())

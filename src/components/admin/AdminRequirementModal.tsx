@@ -2,7 +2,7 @@ import React, { useState, useEffect } from "react";
 import { Label, TextInput, Select } from "flowbite-react";
 import { PlusCircle, CheckCircle2 } from "lucide-react";
 import CustomModal from "../shared/CustomModal";
-import { COURSE_OPTIONS } from "../../constants/courses";
+import { useAcademicConfig } from "../../hooks/useAcademicConfig";
 import { type CreateRequirementDefinitionPayload, type RequirementDefinitionItem } from "../../services/api";
 
 interface AdminRequirementModalProps {
@@ -20,6 +20,7 @@ export const AdminRequirementModal: React.FC<AdminRequirementModalProps> = ({
 	editingRequirement,
 	saving = false,
 }) => {
+	const { activePrograms } = useAcademicConfig();
 	const [form, setForm] = useState({
 		name: "",
 		category: 'ADMINISTRATIVE' as 'ADMINISTRATIVE' | 'DEPARTMENTAL' | 'ORGANIZATION',
@@ -133,7 +134,7 @@ export const AdminRequirementModal: React.FC<AdminRequirementModalProps> = ({
 							onChange={(e) => setForm((prev) => ({ ...prev, targetCourse: e.target.value }))}
 						>
 							<option value="ALL">Universal (All Programs)</option>
-							{COURSE_OPTIONS.map((c) => (
+							{activePrograms.map((c) => (
 								<option key={c.code} value={c.code}>
 									{c.code} ({c.name})
 								</option>
