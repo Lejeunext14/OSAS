@@ -1790,13 +1790,23 @@ class ApiClient {
       return this.request<DecisionSupportData>('/reports/decision-support');
     },
 
-    exportXlsx: async (): Promise<void> => {
+    exportXlsx: async (params?: { termId?: string; allTerms?: boolean }): Promise<void> => {
       const dateStamp = new Date().toISOString().slice(0, 10).replace(/-/g, '');
-      return this.downloadBinary('/reports/export', `osas-sas-report-${dateStamp}.xlsx`);
+      const query = params?.allTerms
+        ? '?allTerms=true'
+        : params?.termId
+          ? `?${new URLSearchParams({ termId: params.termId }).toString()}`
+          : '';
+      return this.downloadBinary(`/reports/export${query}`, `osas-sas-report-${dateStamp}.xlsx`);
     },
 
-    getLedgers: async (): Promise<ReportLedgersResponse> => {
-      return this.request<ReportLedgersResponse>('/reports/ledgers');
+    getLedgers: async (params?: { termId?: string; allTerms?: boolean }): Promise<ReportLedgersResponse> => {
+      const query = params?.allTerms
+        ? '?allTerms=true'
+        : params?.termId
+          ? `?${new URLSearchParams({ termId: params.termId }).toString()}`
+          : '';
+      return this.request<ReportLedgersResponse>(`/reports/ledgers${query}`);
     },
 
     getImportBatches: async (): Promise<ReportLedgerImport[]> => {

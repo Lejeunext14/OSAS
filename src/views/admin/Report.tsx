@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import TablePagination, { usePagination } from "../../components/shared/TablePagination";
 import { Card, Select, Badge } from "flowbite-react";
 import { Download, FileBarChart, FileText, Search, Filter, ExternalLink, FileInput, Database, ChevronLeft, Loader2, Archive, Upload, Trash2, AlertTriangle, IdCard } from "lucide-react";
@@ -8,6 +8,7 @@ import GrandTable, { type GrandTableColumn } from "../../components/admin/report
 import SASDocumentUploadModal from "../../components/admin/SASDocumentUploadModal";
 import {
 	api,
+	type AcademicTermRecord,
 	type ArchiveDocumentItem,
 	type ComplianceRosterRow,
 	type ReportLedgerClearance,
@@ -627,6 +628,16 @@ const Report: React.FC = () => {
 	const [ledgersLoading, setLedgersLoading] = useState(false);
 	const [ledgersError, setLedgersError] = useState<string | null>(null);
 
+	// "" = the active term (server default), "ALL" = every semester on record.
+	const [termScope, setTermScope] = useState<string>("");
+	const [terms, setTerms] = useState<AcademicTermRecord[]>([]);
+	const ledgersScopeRef = useRef<string | null>(null);
+
+	const termScopeParams = useMemo(
+		() => (termScope === "ALL" ? { allTerms: true as const } : termScope ? { termId: termScope } : {}),
+		[termScope]
+	);
+
 	const [summary, setSummary] = useState<ReportsSummaryResponse | null>(null);
 	const [summaryLoading, setSummaryLoading] = useState(true);
 	const [summaryError, setSummaryError] = useState<string | null>(null);
@@ -702,11 +713,17 @@ const Report: React.FC = () => {
 	const needsBatches = activeTab === "records" && recordType === "imports";
 
 	useEffect(() => {
+		api.terms.getAll()
+			.then((data) => setTerms(data))
+			.catch(() => { /* non-critical */ });
+	}, []);
+
+	useEffect(() => {
 		const load = async () => {
 			setSummaryLoading(true);
 			setSummaryError(null);
 			try {
-				const data = await api.reports.getSummary();
+				const data = await api.reports.getSummary(termScopeParams);
 				setSummary(data);
 			} catch (e) {
 				setSummaryError(e instanceof Error ? e.message : "Could not load report summary");
@@ -715,16 +732,19 @@ const Report: React.FC = () => {
 			}
 		};
 		load();
-	}, []);
+	}, [termScopeParams]);
 
 	useEffect(() => {
 		if (needsLedgers) {
-			if (ledgers) return;
+			// Only refetch when the semester scope changes, not on every record-type switch.
+			const scopeKey = JSON.stringify(termScopeParams);
+			if (ledgersScopeRef.current === scopeKey) return;
+			ledgersScopeRef.current = scopeKey;
 			const load = async () => {
 				setLedgersLoading(true);
 				setLedgersError(null);
 				try {
-					const data = await api.reports.getLedgers();
+					const data = await api.reports.getLedgers(termScopeParams);
 					setLedgers(data);
 				} catch (e) {
 					setLedgersError(e instanceof Error ? e.message : "Could not load report records");
@@ -750,7 +770,7 @@ const Report: React.FC = () => {
 			};
 			load();
 		}
-	}, [needsLedgers, needsBatches, recordType, ledgers, batches.length]);
+	}, [needsLedgers, needsBatches, recordType, termScopeParams, batches.length]);
 
 	const openBatch = async (batch: ReportLedgerImport) => {
 		setBatchDetailLoading(true);
@@ -788,7 +808,7 @@ const Report: React.FC = () => {
 		setExportError(null);
 		setExporting(true);
 		try {
-			await api.reports.exportXlsx();
+			await api.reports.exportXlsx(termScopeParams);
 		} catch (err) {
 			setExportError(err instanceof Error ? err.message : "Export failed");
 		} finally {
@@ -811,8 +831,8 @@ const Report: React.FC = () => {
 
 	const refreshReportData = async () => {
 		const [ledgerData, summaryData] = await Promise.all([
-			api.reports.getLedgers(),
-			api.reports.getSummary(),
+			api.reports.getLedgers(termScopeParams),
+			api.reports.getSummary(termScopeParams),
 		]);
 		setLedgers(ledgerData);
 		setSummary(summaryData);
@@ -870,7 +890,7 @@ const Report: React.FC = () => {
 					<div className="text-left">
 						<h2 className="text-2xl font-black text-gray-900 dark:text-gray-100 tracking-tight uppercase leading-none">{title}</h2>
 						<p className="text-sm font-bold text-gray-400 dark:text-gray-500 uppercase tracking-widest mt-3">
-							{subtitle} <span className="text-primary-900 dark:text-primary-400 font-black ml-1">• {formatTerm(ledgers?.activeTerm)}</span>
+							{subtitle} <span className="text-primary-900 dark:text-primary-400 font-black ml-1">• {ledgers?.activeTerm === "All Semesters" ? "All Semesters" : formatTerm(ledgers?.activeTerm)}</span>
 						</p>
 					</div>
 				</div>
@@ -887,7 +907,7 @@ const Report: React.FC = () => {
 					renderDeleteAction({ kind: "student", id: r.id, label: r.name || r.schoolId, detail: `Student record • ${r.schoolId}` })
 				);
 			case "roster":
-				return renderGrandTable("Student Clearance List", "Per-student clearance progress", rosterColumns, ledgers.roster, "student-clearance-list.csv", "No clearance list data for the active semester", (r) =>
+				return renderGrandTable("Student Clearance List", "Per-student clearance progress", rosterColumns, ledgers.roster, "student-clearance-list.csv", "No clearance list data for the selected semester", (r) =>
 					renderDeleteAction({ kind: "student", id: r.id, label: r.name || r.schoolId, detail: `Student clearance record • ${r.schoolId}` })
 				);
 			case "memberships":
@@ -903,7 +923,7 @@ const Report: React.FC = () => {
 					renderDeleteAction({ kind: "submission", id: r.id, label: r.filename || r.type, detail: `${r.studentName} • ${r.type}` })
 				);
 			case "clearances":
-				return renderGrandTable("Clearance Status", "Per-requirement clearance state", clearanceColumns, ledgers.clearances, "clearance-status.csv", "No clearance records for the active term", (r) =>
+				return renderGrandTable("Clearance Status", "Per-requirement clearance state", clearanceColumns, ledgers.clearances, "clearance-status.csv", "No clearance records for the selected semester", (r) =>
 					renderDeleteAction({ kind: "clearance", id: r.id, label: r.requirement, detail: `${r.studentName} • ${r.requirement}` })
 				);
 			default:
@@ -914,6 +934,11 @@ const Report: React.FC = () => {
 	const formatTerm = (t: string | undefined): string => {
 		if (!t) return "";
 		return t.replace(/_/g, " ");
+	};
+
+	const activeTermOptionLabel = (list: AcademicTermRecord[]): string => {
+		const active = list.find((t) => t.isActive);
+		return active ? `Current term — ${active.academicYear} ${formatTerm(active.term)}` : "Current term";
 	};
 
 	return (
@@ -963,7 +988,30 @@ const Report: React.FC = () => {
 								Student affairs records across all domains — filter by record type
 							</p>
 						</div>
-						<div className="flex flex-col justify-end gap-3 text-left min-w-[280px]">
+						<div className="flex flex-col sm:flex-row justify-end gap-6 text-left">
+						<div className="flex flex-col justify-end gap-3 text-left min-w-[240px]">
+							<div className="flex items-center gap-2 text-[10px] font-black text-gray-400 dark:text-gray-500 uppercase tracking-[0.2em] ml-1">
+								<Filter size={12} />
+								Semester Scope
+							</div>
+							<Select
+								id="report-term-scope"
+								value={termScope}
+								onChange={(e) => setTermScope(e.target.value)}
+								className="[&>div>select]:rounded-lg [&>div>select]:border-gray-100 [&>div>select]:bg-gray-50 dark:[&>div>select]:bg-gray-800 dark:[&>div>select]:border-gray-700 [&>div>select]:p-4 [&>div>select]:text-xs [&>div>select]:font-black [&>div>select]:uppercase [&>div>select]:tracking-widest"
+							>
+								<option value="" className="dark:bg-gray-900">
+									{activeTermOptionLabel(terms)}
+								</option>
+								{terms.map((t) => (
+									<option key={t.id} value={t.id} className="dark:bg-gray-900">
+										{t.academicYear} {formatTerm(t.term)}{t.isActive ? " (Active)" : ""}
+									</option>
+								))}
+								<option value="ALL" className="dark:bg-gray-900">All semesters (lifetime)</option>
+							</Select>
+						</div>
+						<div className="flex flex-col justify-end gap-3 text-left min-w-[240px]">
 							<div className="flex items-center gap-2 text-[10px] font-black text-gray-400 dark:text-gray-500 uppercase tracking-[0.2em] ml-1">
 								<Filter size={12} />
 								Filter Record Type
@@ -983,6 +1031,7 @@ const Report: React.FC = () => {
 									</option>
 								))}
 							</Select>
+						</div>
 						</div>
 					</div>
 

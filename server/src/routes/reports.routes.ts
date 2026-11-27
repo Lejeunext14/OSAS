@@ -117,9 +117,15 @@ reportsRouter.get(
   requireRoles(UserRole.ADMIN),
   async (req: Request, res: Response) => {
     try {
-      const ledgers = await computeReportLedgers();
+      const termId = typeof req.query.termId === 'string' && req.query.termId ? req.query.termId : undefined;
+      const allTerms = req.query.allTerms === 'true';
+      const ledgers = await computeReportLedgers({ termId, allTerms });
       res.json(ledgers);
     } catch (error) {
+      if (error instanceof Error && error.message === 'TERM_NOT_FOUND') {
+        res.status(400).json({ error: 'Academic term not found' });
+        return;
+      }
       console.error('Reports ledgers error:', error);
       res.status(500).json({ error: 'Failed to load report ledgers' });
     }
@@ -294,7 +300,9 @@ reportsRouter.get(
 // each imported file's row contents (Type A).
 reportsRouter.get('/export', authenticateToken, requireRoles(UserRole.ADMIN), async (req: Request, res: Response) => {
   try {
-    const ledgers = await computeReportLedgers();
+    const termId = typeof req.query.termId === 'string' && req.query.termId ? req.query.termId : undefined;
+    const allTerms = req.query.allTerms === 'true';
+    const ledgers = await computeReportLedgers({ termId, allTerms });
     const batches = await listImportBatches();
     const details: ImportBatchDetail[] = [];
     for (const batch of batches) {

@@ -1040,12 +1040,21 @@ function toIso(value: Date | null | undefined): string {
  * roster from computeComplianceSummary so the Student Clearance List tab always
  * agrees with the dashboard.
  */
-export async function computeReportLedgers(): Promise<ReportLedgers> {
+export async function computeReportLedgers(options: ComplianceSummaryOptions = {}): Promise<ReportLedgers> {
   const activeTerm = await prisma.academicTerm.findFirst({ where: { isActive: true } });
-  const termLabel = activeTerm ? `${activeTerm.academicYear} ${activeTerm.term}` : 'No Active Term';
+
+  // Clearance tables are per-term records; default to the active term so the
+  // label shown by the admin Report page matches the rows underneath it.
+  let term = options.allTerms ? null : activeTerm;
+  if (!options.allTerms && options.termId) {
+    term = await prisma.academicTerm.findUnique({ where: { id: options.termId } });
+    if (!term) throw new Error('TERM_NOT_FOUND');
+  }
+  const termLabel = term ? `${term.academicYear} ${term.term}` : 'All Semesters';
+  const termFilter = term ? { termId: term.id } : {};
 
   const [summary, students, memberships, violations, docSubmissions, clearances, imports] = await Promise.all([
-    computeComplianceSummary(),
+    computeComplianceSummary({ termId: options.termId, allTerms: options.allTerms }),
     prisma.user.findMany({
       where: { role: UserRole.STUDENT },
       include: { profile: true },
@@ -1068,6 +1077,7 @@ export async function computeReportLedgers(): Promise<ReportLedgers> {
     prisma.studentRequirement.findMany({
       where: {
         proofDocumentUrl: { not: null },
+        ...termFilter,
       },
       include: {
         requirement: true,
@@ -1077,6 +1087,7 @@ export async function computeReportLedgers(): Promise<ReportLedgers> {
       take: 500,
     }),
     prisma.studentRequirement.findMany({
+      where: termFilter,
       include: {
         requirement: true,
         student: { include: { profile: true } },
