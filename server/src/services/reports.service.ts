@@ -541,6 +541,103 @@ export interface ClearanceAnalytics {
   simpleExplanation: SimpleAnalyticsExplanation;
 }
 
+export interface SimpleExplanationInput {
+  totalStudents: number;
+  fullyClearedStudents: number;
+  inProgressStudents: number;
+  notClearedStudents: number;
+  overallStudentPct: number;
+  topDept: DepartmentAnalyticsItem | null;
+  lowestDept: DepartmentAnalyticsItem | null;
+  topYear: YearLevelAnalyticsItem | null;
+  lowestYear: YearLevelAnalyticsItem | null;
+}
+
+/**
+ * Writes the executive briefing in plain language. Kept pure so the wording for
+ * the empty / partial / fully-cleared cases can be unit tested without a DB.
+ */
+export function buildSimpleExplanation({
+  totalStudents,
+  fullyClearedStudents,
+  inProgressStudents,
+  notClearedStudents,
+  overallStudentPct,
+  topDept,
+  lowestDept,
+  topYear,
+  lowestYear,
+}: SimpleExplanationInput): SimpleAnalyticsExplanation {
+  // Readable counts: "1 student" / "18 students" without hand-written ternaries.
+  const countStudents = (count: number) => `${count} ${count === 1 ? 'student' : 'students'}`;
+
+  const headline = totalStudents === 0
+    ? 'No students are enrolled for this term yet.'
+    : fullyClearedStudents === 0
+      ? `Clearance is just starting: ${countStudents(totalStudents)} ${totalStudents === 1 ? 'has' : 'have'} not finished any requirement yet.`
+      : fullyClearedStudents === totalStudents
+        ? `Clearance is complete: all ${countStudents(totalStudents)} have finished every requirement this semester.`
+        : `${fullyClearedStudents} of ${countStudents(totalStudents)} (${overallStudentPct}%) ${fullyClearedStudents === 1 ? 'has' : 'have'} finished every clearance requirement.`;
+
+  const statusDescription = totalStudents === 0
+    ? 'Once students are enrolled, this briefing will summarize how far along their clearance is.'
+    : notClearedStudents === 0 && inProgressStudents === 0
+      ? 'Nothing is pending — every student on this roster is fully cleared.'
+      : notClearedStudents === 0
+        ? `${countStudents(inProgressStudents)} ${inProgressStudents === 1 ? 'is' : 'are'} partway through: some requirements are verified and the rest are awaiting review. No one is starting from zero.`
+        : inProgressStudents === 0
+          ? fullyClearedStudents === 0
+            ? `Nothing has been submitted yet — all ${countStudents(notClearedStudents)} still ${notClearedStudents === 1 ? 'has' : 'have'} every requirement to complete.`
+            : `No one is partway through — the remaining ${countStudents(notClearedStudents)} ${notClearedStudents === 1 ? 'has' : 'have'} not submitted anything yet.`
+          : `${countStudents(inProgressStudents)} ${inProgressStudents === 1 ? 'is' : 'are'} partway through with some requirements verified, and ${countStudents(notClearedStudents)} ${notClearedStudents === 1 ? 'has' : 'have'} not submitted anything yet.`;
+
+  const topDeptText = !topDept
+    ? 'No department data available.'
+    : topDept.percentage === 0
+      ? `No department has cleared a student yet; ${topDept.department} has the largest group to work through (${countStudents(topDept.totalStudents)}).`
+      : `${topDept.department} leads with ${topDept.clearanceRate} of its students fully cleared (${topDept.clearedStudents} of ${topDept.totalStudents}).`;
+
+  const lowestDeptPending = lowestDept ? lowestDept.notClearedStudents + lowestDept.inProgressStudents : 0;
+  const lowestDeptText = lowestDept && lowestDept.percentage < 100
+    ? `${lowestDept.department} has the most work left: ${lowestDept.clearanceRate} cleared, with ${countStudents(lowestDeptPending)} still to finish.`
+    : 'All departments have completed clearances.';
+
+  const topYearText = !topYear
+    ? 'No year level data available.'
+    : topYear.percentage === 0
+      ? `No year level has a cleared student yet; ${topYear.yearLevel} has the largest group to work through (${countStudents(topYear.totalStudents)}).`
+      : `${topYear.yearLevel} is furthest along at ${topYear.clearanceRate} cleared (${topYear.clearedStudents} of ${topYear.totalStudents} students).`;
+
+  const lowestYearPending = lowestYear ? lowestYear.notClearedStudents + lowestYear.inProgressStudents : 0;
+  const needsAttentionYearText = lowestYear && lowestYear.percentage < 100
+    ? `${lowestYear.yearLevel} needs the most follow-up — ${countStudents(lowestYearPending)} still ${lowestYearPending === 1 ? 'has' : 'have'} requirements to complete.`
+    : 'All year levels are fully cleared.';
+
+  const actionRecommendations: string[] = [];
+  if (notClearedStudents > 0) {
+    actionRecommendations.push(`Send a reminder to the ${countStudents(notClearedStudents)} who ${notClearedStudents === 1 ? 'has' : 'have'} not submitted any clearance document yet.`);
+  }
+  if (lowestDept && lowestDept.percentage < 80) {
+    actionRecommendations.push(`Work with ${lowestDept.department} leadership to clear the remaining sign-offs.`);
+  }
+  if (lowestYear && lowestYearPending > 0) {
+    actionRecommendations.push(`Hold a clearance help desk for ${lowestYear.yearLevel} students.`);
+  }
+  if (actionRecommendations.length === 0) {
+    actionRecommendations.push('Everyone is on track — keep the regular monitoring schedule.');
+  }
+
+  return {
+    headline,
+    statusDescription,
+    topDepartment: topDeptText,
+    lowestDepartment: lowestDeptText,
+    topYearLevel: topYearText,
+    needsAttentionYearLevel: needsAttentionYearText,
+    actionRecommendations,
+  };
+}
+
 const TERM_DISPLAY_NAMES: Record<string, string> = {
   FIRST_SEMESTER: '1st Semester',
   SECOND_SEMESTER: '2nd Semester',
@@ -820,68 +917,17 @@ export async function computeClearanceAnalytics(options: ClearanceAnalyticsOptio
   const topYear = sortedYearsByCompletion.length > 0 ? sortedYearsByCompletion[0] : null;
   const lowestYear = sortedYearsByCompletion.length > 1 ? sortedYearsByCompletion[sortedYearsByCompletion.length - 1] : null;
 
-  // Readable counts: "1 student" / "18 students" without hand-written ternaries.
-  const countStudents = (count: number) => `${count} ${count === 1 ? 'student' : 'students'}`;
-
-  const headline = totalStudents === 0
-    ? 'No students are enrolled for this term yet.'
-    : fullyClearedStudents === 0
-      ? `Clearance is just starting: none of the ${countStudents(totalStudents)} on this roster ${totalStudents === 1 ? 'has' : 'have'} finished yet.`
-      : fullyClearedStudents === totalStudents
-        ? `Clearance is complete: all ${countStudents(totalStudents)} have finished every requirement this semester.`
-        : `${fullyClearedStudents} of ${countStudents(totalStudents)} (${overallStudentPct}%) ${fullyClearedStudents === 1 ? 'has' : 'have'} finished every clearance requirement.`;
-
-  const statusDescription = totalStudents === 0
-    ? 'Once students are enrolled, this briefing will summarize how far along their clearance is.'
-    : notClearedStudents === 0 && inProgressStudents === 0
-      ? 'Nothing is pending — every student on this roster is fully cleared.'
-      : notClearedStudents === 0
-        ? `${countStudents(inProgressStudents)} ${inProgressStudents === 1 ? 'is' : 'are'} partway through: some requirements are verified and the rest are awaiting review. No one is starting from zero.`
-        : inProgressStudents === 0
-          ? `No one is partway through — the remaining ${countStudents(notClearedStudents)} ${notClearedStudents === 1 ? 'has' : 'have'} not submitted anything yet.`
-          : `${countStudents(inProgressStudents)} ${inProgressStudents === 1 ? 'is' : 'are'} partway through with some requirements verified, and ${countStudents(notClearedStudents)} ${notClearedStudents === 1 ? 'has' : 'have'} not submitted anything yet.`;
-
-  const topDeptText = topDept
-    ? `${topDept.department} leads with ${topDept.clearanceRate} of its students fully cleared (${topDept.clearedStudents} of ${topDept.totalStudents}).`
-    : 'No department data available.';
-
-  const lowestDeptPending = lowestDept ? lowestDept.notClearedStudents + lowestDept.inProgressStudents : 0;
-  const lowestDeptText = lowestDept && lowestDept.percentage < 100
-    ? `${lowestDept.department} has the most work left: ${lowestDept.clearanceRate} cleared, with ${countStudents(lowestDeptPending)} still to finish.`
-    : 'All departments have completed clearances.';
-
-  const topYearText = topYear
-    ? `${topYear.yearLevel} is furthest along at ${topYear.clearanceRate} cleared (${topYear.clearedStudents} of ${topYear.totalStudents} students).`
-    : 'No year level data available.';
-
-  const lowestYearPending = lowestYear ? lowestYear.notClearedStudents + lowestYear.inProgressStudents : 0;
-  const needsAttentionYearText = lowestYear && lowestYear.percentage < 100
-    ? `${lowestYear.yearLevel} needs the most follow-up — ${countStudents(lowestYearPending)} still ${lowestYearPending === 1 ? 'has' : 'have'} requirements to complete.`
-    : 'All year levels are fully cleared.';
-
-  const actionRecommendations: string[] = [];
-  if (notClearedStudents > 0) {
-    actionRecommendations.push(`Send a reminder to the ${countStudents(notClearedStudents)} who ${notClearedStudents === 1 ? 'has' : 'have'} not submitted any clearance document yet.`);
-  }
-  if (lowestDept && lowestDept.percentage < 80) {
-    actionRecommendations.push(`Work with ${lowestDept.department} leadership to clear the remaining sign-offs.`);
-  }
-  if (lowestYear && lowestYearPending > 0) {
-    actionRecommendations.push(`Hold a clearance help desk for ${lowestYear.yearLevel} students.`);
-  }
-  if (actionRecommendations.length === 0) {
-    actionRecommendations.push('Everyone is on track — keep the regular monitoring schedule.');
-  }
-
-  const simpleExplanation: SimpleAnalyticsExplanation = {
-    headline,
-    statusDescription,
-    topDepartment: topDeptText,
-    lowestDepartment: lowestDeptText,
-    topYearLevel: topYearText,
-    needsAttentionYearLevel: needsAttentionYearText,
-    actionRecommendations,
-  };
+  const simpleExplanation = buildSimpleExplanation({
+    totalStudents,
+    fullyClearedStudents,
+    inProgressStudents,
+    notClearedStudents,
+    overallStudentPct,
+    topDept,
+    lowestDept,
+    topYear,
+    lowestYear,
+  });
 
   return {
     activeTerm: term ? `${term.academicYear} ${formatTermName(term.term)}` : 'All semesters',
