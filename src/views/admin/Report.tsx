@@ -266,8 +266,6 @@ const OrganizationArchiveSection: React.FC<{
 					<div className="space-y-8 flex-1">
 						<div className="text-left">
 							<h2 className="text-2xl font-black text-gray-900 dark:text-gray-100 tracking-tight uppercase leading-none">Organization Archive</h2>
-							<p className="text-sm font-bold text-gray-400 dark:text-gray-500 uppercase tracking-widest mt-3">Centralized repository for group submissions</p>
-							<p className="text-xs font-medium text-gray-400 dark:text-gray-600 mt-1">Uploaded organization documents and successfully imported student data appear here once verified.</p>
 						</div>
 
 						<div className="relative max-w-2xl">
@@ -497,7 +495,7 @@ const OrganizationArchiveSection: React.FC<{
 const studentColumns: GrandTableColumn<ReportLedgerStudent>[] = [
 	{ key: "schoolId", label: "ID" },
 	{ key: "name", label: "Name" },
-	{ key: "course", label: "Course" },
+	{ key: "course", label: "Program" },
 	{ key: "yearLevel", label: "Year" },
 	{ key: "section", label: "Section" },
 	{ key: "department", label: "Department" },
@@ -514,7 +512,7 @@ const studentColumns: GrandTableColumn<ReportLedgerStudent>[] = [
 const rosterColumns: GrandTableColumn<ComplianceRosterRow>[] = [
 	{ key: "schoolId", label: "ID" },
 	{ key: "name", label: "Name" },
-	{ key: "course", label: "Course" },
+	{ key: "course", label: "Program" },
 	{ key: "department", label: "Department" },
 	{ key: "year", label: "Year" },
 	{ key: "section", label: "Section" },
@@ -604,7 +602,7 @@ const importRowColumns: GrandTableColumn<ImportBatchRow>[] = [
 	{ key: "schoolId", label: "Student ID" },
 	{ key: "firstName", label: "First Name" },
 	{ key: "lastName", label: "Last Name" },
-	{ key: "course", label: "Course" },
+	{ key: "course", label: "Program" },
 	{ key: "yearLevel", label: "Year" },
 	{ key: "section", label: "Section" },
 	{ key: "department", label: "Department" },

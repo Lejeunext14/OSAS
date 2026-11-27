@@ -592,15 +592,15 @@ export function buildSimpleExplanation({
           : `${countStudents(inProgressStudents)} ${inProgressStudents === 1 ? 'is' : 'are'} partway through with some requirements verified, and ${countStudents(notClearedStudents)} ${notClearedStudents === 1 ? 'has' : 'have'} not submitted anything yet.`;
 
   const topDeptText = !topDept
-    ? 'No department data available.'
+    ? 'No program data available.'
     : topDept.percentage === 0
-      ? `No department has cleared a student yet; ${topDept.department} has the largest group to work through (${countStudents(topDept.totalStudents)}).`
+      ? `No program has cleared a student yet; ${topDept.department} has the largest group to work through (${countStudents(topDept.totalStudents)}).`
       : `${topDept.department} leads with ${topDept.clearanceRate} of its students fully cleared (${topDept.clearedStudents} of ${topDept.totalStudents}).`;
 
   const lowestDeptPending = lowestDept ? lowestDept.notClearedStudents + lowestDept.inProgressStudents : 0;
   const lowestDeptText = lowestDept && lowestDept.percentage < 100
     ? `${lowestDept.department} has the most work left: ${lowestDept.clearanceRate} cleared, with ${countStudents(lowestDeptPending)} still to finish.`
-    : 'All departments have completed clearances.';
+    : 'All programs have completed clearances.';
 
   const topYearText = !topYear
     ? 'No year level data available.'
@@ -747,7 +747,7 @@ export async function computeClearanceAnalytics(options: ClearanceAnalyticsOptio
   const studentStatus = new Map<string, { cleared: boolean; inProgress: boolean }>();
 
   for (const st of students) {
-    const dept = st.profile?.department || 'Unassigned';
+    const dept = (st.profile?.course || '').trim() || 'Unassigned';
     const year = st.profile?.yearLevel || 'Unspecified';
     const totalReqs = st.requirements.length;
     const clearedReqs = st.requirements.filter((r) => r.status === ReqStatus.CLEARED).length;

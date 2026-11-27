@@ -76,7 +76,7 @@ const Analytics: React.FC = () => {
 
 	const tabs = [
 		{ id: "overview", label: "Overview & Summary", icon: BarChart3 },
-		{ id: "by-dept", label: "By Department", icon: Building2 },
+		{ id: "by-dept", label: "By Program", icon: Building2 },
 		{ id: "by-year", label: "By Year Level", icon: GraduationCap },
 		{ id: "by-org", label: "By Organization", icon: Users },
 	];
@@ -217,9 +217,9 @@ const Analytics: React.FC = () => {
 										<Building2 size={16} />
 									</div>
 									<div className="space-y-0.5">
-										<p className="text-[10px] font-black uppercase tracking-wider text-primary-200">Department Highlight</p>
+										<p className="text-[10px] font-black uppercase tracking-wider text-primary-200">Program Highlight</p>
 										<p className="text-xs font-semibold text-white/95 leading-snug">
-											{data?.simpleExplanation?.topDepartment || "No department data available yet."}
+											{data?.simpleExplanation?.topDepartment || "No program data available yet."}
 										</p>
 									</div>
 								</div>
@@ -250,10 +250,10 @@ const Analytics: React.FC = () => {
 									</div>
 									<div>
 										<h3 className="text-base font-black text-gray-900 dark:text-gray-100 uppercase tracking-tight">
-											Clearance by Department
+											Clearance by Program
 										</h3>
 										<p className="text-[10px] font-bold text-gray-400 dark:text-gray-500 uppercase tracking-widest">
-											Standing by Academic College
+											Standing by Degree Program
 										</p>
 									</div>
 								</div>
@@ -269,7 +269,7 @@ const Analytics: React.FC = () => {
 
 							{(data?.byDepartment ?? []).length === 0 ? (
 								<p className="text-xs font-bold text-gray-400 uppercase tracking-widest py-8 text-center">
-									No department records available.
+									No program records available.
 								</p>
 							) : (
 								<div className="space-y-4">
@@ -476,11 +476,11 @@ const DepartmentAnalyticsTab: React.FC<{
 							<Building2 size={20} />
 						</div>
 						<h3 className="text-xl font-black text-gray-900 dark:text-gray-100 uppercase tracking-tight">
-							Clearance by Academic Department
+							Clearance by Academic Program
 						</h3>
 					</div>
 					<p className="text-xs font-bold text-gray-400 dark:text-gray-500 uppercase tracking-widest ml-11">
-						In simple terms: How many students are cleared in each college / department
+						In simple terms: How many students are cleared in each degree program
 					</p>
 				</div>
 				<button
@@ -500,25 +500,25 @@ const DepartmentAnalyticsTab: React.FC<{
 			) : loading ? (
 				<div className="py-20 flex flex-col items-center justify-center gap-3 text-gray-400">
 					<RefreshCw size={28} className="animate-spin text-primary-900" />
-					<p className="text-xs font-bold uppercase tracking-widest">Loading department metrics…</p>
+					<p className="text-xs font-bold uppercase tracking-widest">Loading program metrics…</p>
 				</div>
 			) : departments.length === 0 ? (
 				<div className="py-16 text-center rounded-xl bg-gray-50/50 dark:bg-gray-800/30 border border-gray-100 dark:border-gray-800">
 					<Building2 size={40} className="mx-auto text-gray-300 dark:text-gray-600 mb-3" />
 					<p className="text-xs font-bold text-gray-400 uppercase tracking-widest">
-						No department enrollment records found for the active term.
+						No program enrollment records found for the active term.
 					</p>
 				</div>
 			) : (
 				<div className="space-y-8">
-					{/* Department Quick Summary / Ranking Leaderboard */}
+					{/* Program Quick Summary / Ranking Leaderboard */}
 					<div className="p-6 rounded-xl bg-gray-50/60 dark:bg-gray-800/40 border border-gray-100 dark:border-gray-800 space-y-4">
 						<div className="flex items-center justify-between">
 							<h4 className="text-xs font-black uppercase tracking-widest text-gray-500 dark:text-gray-400">
-								Department Clearance Leaderboard (Highest to Lowest)
+								Program Clearance Leaderboard (Highest to Lowest)
 							</h4>
 							<span className="text-[10px] font-black uppercase tracking-widest text-gray-400">
-								{departments.length} Colleges
+								{departments.length} Programs
 							</span>
 						</div>
 						<div className="space-y-4">
