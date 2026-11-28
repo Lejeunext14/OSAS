@@ -1,3 +1,0 @@
-{"ts":"2026-05-23T06:35:38.877225112Z","args":["import",".swarm/plan.json","--dry-run"],"error":"failed to parse JSON: json: cannot unmarshal object into Go value of type []cmd.exportedItem","session":"ses_09ad08"}
-{"ts":"2026-05-23T06:41:01.699010469Z","args":["add","Finalize Student Management View with Search/Filter","--p2"],"error":"unknown flag: --p2","session":"ses_b56d47"}
-{"ts":"2026-05-23T06:50:44.559871526Z","args":["log","Student Management View with Search/Filter finalized."],"error":"no issue specified","session":"ses_b56d47"}

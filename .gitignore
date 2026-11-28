@@ -1,70 +1,26 @@
-# Logs
-logs
-*.log
-npm-debug.log*
-yarn-debug.log*
-yarn-error.log*
-pnpm-debug.log*
-lerna-debug.log*
-
-node_modules
-dist
-dist-ssr
-*.local
-.env
-.env.*
-!.env.example
-!.env.example.test
-!.env.e2e.example
-
-# Local proof-document storage fallback (dev) and backups
-.uploads
-server/.uploads
-backups
-
-# Editor directories and files
-.vscode/*
-!.vscode/extensions.json
-.idea
-.DS_Store
-*.suo
-*.ntvs*
-*.njsproj
-*.sln
-*.sw?
-
-# open-mem: Auto-generated folder context files.
-# Uncomment to exclude from version control (recommended for large projects):
-# **/AGENTS.md
-
-
-.nogic
-.omg/
+# Agent & tooling artifacts (remove from git tracking; not part of the runnable project)
+.agents/
 .open-mem
 .opencode
 .opencode-autopilot
 .pi
 .pi-lens
-.rpiv
-.swarm
-.todos
-
-.backups
-server/.backups
-conductor
-thoughts
-graphify-out
-graphify-out/*
-.neon
-.vercel
 .playwright-mcp
-.playwright-cli
+.rpiv
+.todos
+.swarm
 .gemini
-.gemini*
+.backups
+.server/
+server/.uploads
+server/.backups
+conductor/
+graphify-out/
+thoughts/
+thoughts/ledgers/
 
-# Coverage and build caches
-coverage
-*.lcov
-.nyc_output
-*.tsbuildinfo
-.eslintcache
+# Generated proof-document storage fallback and backups (local dev)
+.uploads
+server/.uploads
+backups
+server/.backups
