@@ -412,10 +412,18 @@ termsRouter.post(
         return;
       }
 
-      // Use the most recent earlier term that actually has approved students,
-      // not merely the nearest calendar term, which may be empty.
+      // Carry over last semester = the immediately preceding semester in the
+      // same academic year. If that term has no approved students, fall through to
+      // the nearest earlier calendar term (across years) so a fresh academic year
+      // still rolls over the previous year's roster.
       const previousTerm = await prisma.academicTerm.findFirst({
         where: {
+          // Preferred: same academic year, immediately preceding term.
+          // Exclude the target term itself and any term with an equal start date.
+          OR: [
+            { academicYear: term.academicYear, id: { not: term.id } },
+            { academicYear: { lt: term.academicYear } },
+          ],
           startDate: { lt: term.startDate },
           enrollments: {
             some: {
@@ -425,7 +433,7 @@ termsRouter.post(
             },
           },
         },
-        orderBy: { startDate: 'desc' },
+        orderBy: [{ academicYear: 'desc' }, { startDate: 'desc' }],
       });
       if (!previousTerm) {
         res.status(400).json({ error: 'No earlier academic term with approved students was found.' });
