@@ -6,7 +6,7 @@ import { api, type AcademicTermRecord, type ReportsSummaryResponse, type RecentA
 import CustomModal from "../../components/shared/CustomModal";
 import PieChart from "../../components/shared/PieChart";
 
-import { readStoredTermScope, storeTermScope } from "../../utils/termScope";
+import { storeTermScope } from "../../utils/termScope";
 
 const formatTermLabel = (t: { academicYear: string; term: string }) =>
 	`${t.academicYear} ${t.term.replace('_SEMESTER', '').replace('FIRST', '1st Sem').replace('SECOND', '2nd Sem').replace('SUMMER', 'Summer')}`;
@@ -140,8 +140,11 @@ const AdminOverview: React.FC = () => {
 	const [orgCount, setOrgCount] = useState<number | null>(null);
 	const [termsList, setTermsList] = useState<AcademicTermRecord[]>([]);
 	// '' = current active term, 'ALL' = every semester, otherwise a term id.
-	// Initialised from the last scope the admin picked on any admin page.
-	const [selectedTermId, setSelectedTermId] = useState<string>(() => readStoredTermScope());
+	// Default to the currently active term so a stale semester picked in a
+	// previous session never renders the wrong scope on load. A remembered
+	// term that no longer exists is cleared when the terms list arrives.
+	const [selectedTermId, setSelectedTermId] = useState<string>('');
+
 	const [reportLoading, setReportLoading] = useState(true);
 	const [reportError, setReportError] = useState<string | null>(null);
 	const [pendingIdQueue, setPendingIdQueue] = useState<Awaited<ReturnType<typeof api.terms.getPendingIdValidations>> | null>(null);
@@ -247,7 +250,8 @@ const AdminOverview: React.FC = () => {
 		api.terms.getAll()
 			.then((terms) => {
 				setTermsList(terms);
-				// A remembered semester that no longer exists falls back to the active term.
+				// A remembered semester that no longer exists falls back to the
+				// current active term, and the stored scope is cleared for next load.
 				if (selectedTermId && selectedTermId !== 'ALL' && !terms.some((t) => t.id === selectedTermId)) {
 					setSelectedTermId('');
 					storeTermScope('');
@@ -367,7 +371,7 @@ const AdminOverview: React.FC = () => {
 			trend: liveReport
 				? selectedTermId === 'ALL'
 					? `All student records · ${scopeLabel}`
-					: `Currently enrolled and validated · ${scopeLabel}`
+					: `Currently enrolled this semester (validated or not) · ${scopeLabel}`
 				: statTrend,
 			target: "/admin/students"
 		},
