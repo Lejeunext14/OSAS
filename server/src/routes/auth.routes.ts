@@ -1,7 +1,7 @@
 import { Router, Request, Response } from 'express';
 import { createHash, randomInt, randomUUID } from 'node:crypto';
 import jwt from 'jsonwebtoken';
-import { Prisma, UserRole, StudentStatus } from '@prisma/client';
+import { Prisma, UserRole, StudentStatus, EnrollmentApprovalStatus } from '@prisma/client';
 import { prisma } from '../lib/prisma.js';
 import { authenticateToken } from '../middleware/auth.middleware.js';
 import { RuleEngineService } from '../services/ruleEngine.service.js';
@@ -184,6 +184,27 @@ authRouter.post('/login', async (req: Request, res: Response) => {
       }
       res.status(401).json({ error: 'Account is deactivated' });
       return;
+    }
+
+    if (user.role === UserRole.STUDENT) {
+      const activeTerm = await prisma.academicTerm.findFirst({ where: { isActive: true } });
+      if (!activeTerm) {
+        res.status(403).json({
+          error: 'No active academic semester is set on the system. Please contact the Student Affairs and Services (SAS) office for the current enrollment term.',
+          requiresActiveTerm: true,
+        });
+        return;
+      }
+      const validated = await prisma.enrollmentRecord.findUnique({
+        where: { studentId_termId: { studentId: user.id, termId: activeTerm.id } },
+      });
+      if (!validated || validated.approvalStatus !== EnrollmentApprovalStatus.APPROVED || !validated.idValidatedAt) {
+        res.status(403).json({
+          error: 'Your student ID is not validated for the current active semester.',
+          requiresActiveTermValidation: true,
+        });
+        return;
+      }
     }
 
     // Single active account enforcement:

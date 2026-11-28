@@ -168,6 +168,94 @@ describe('Authentication', () => {
     expect(res.body.isPendingVerification).toBe(true);
   });
 
+  // --- Semester-aware login gate (student login validation) ---
+  it('blocks a student whose active-term enrollment is not APPROVED + validated', async () => {
+    // Create a student with an ACTIVE account but whose only active-term
+    // enrollment is PENDING (not yet validated): login must fail with the
+    // active-semester message.
+    const testUser = await prisma.user.create({
+      data: { loginId: 'TEST-GATE-001', passwordHash: 'password123', role: 'STUDENT', isActive: true },
+    });
+    const activeTerm = await prisma.academicTerm.findFirst({ where: { isActive: true } });
+    await prisma.enrollmentRecord.create({
+      data: {
+        studentId: testUser.id,
+        termId: activeTerm!.id,
+        course: 'BSIT',
+        yearLevel: '1st Year',
+        section: 'A',
+        isEnrolled: false,
+        approvalStatus: 'PENDING_ID_VALIDATION',
+        source: 'TEST',
+        decidedById: 'ADM555SUPV',
+        decidedAt: new Date(),
+      },
+    });
+    try {
+      const res = await request(app)
+        .post('/api/v1/auth/login')
+        .send({ loginId: 'TEST-GATE-001', password: 'password123' });
+      expect(res.status).toBe(403);
+      expect(res.body.error).toContain('not validated for the current active semester');
+      expect(res.body.requiresActiveTermValidation).toBe(true);
+    } finally {
+      await prisma.enrollmentRecord.deleteMany({ where: { studentId: testUser.id } });
+      await prisma.user.deleteMany({ where: { id: testUser.id } });
+    }
+  });
+
+  it('allows login for a student with an APPROVED + validated active-term enrollment', async () => {
+    const testUser = await prisma.user.create({
+      data: { loginId: 'TEST-GATE-002', passwordHash: 'password123', role: 'STUDENT', isActive: true },
+    });
+    const adminUser = await prisma.user.findUnique({ where: { loginId: ADMIN_ID } });
+    const activeTerm = await prisma.academicTerm.findFirst({ where: { isActive: true } });
+    const activeEnrollment = await prisma.enrollmentRecord.create({
+      data: {
+        studentId: testUser.id,
+        termId: activeTerm!.id,
+        course: 'BSIT',
+        yearLevel: '1st Year',
+        section: 'A',
+        isEnrolled: true,
+        approvalStatus: 'APPROVED',
+        idValidatedAt: new Date(),
+        idValidatedById: adminUser?.id,
+        source: 'TEST',
+        decidedById: adminUser?.id,
+        decidedAt: new Date(),
+      },
+    });
+    try {
+      const res = await request(app)
+        .post('/api/v1/auth/login')
+        .send({ loginId: 'TEST-GATE-002', password: 'password123' });
+      expect(res.status).toBe(200);
+      expect(res.body.user.loginId).toBe('TEST-GATE-002');
+    } finally {
+      await prisma.enrollmentRecord.deleteMany({ where: { id: activeEnrollment.id } });
+      await prisma.user.deleteMany({ where: { id: testUser.id } });
+    }
+  });
+
+  it('blocks a student when no active academic term is set', async () => {
+    const originalActive = await prisma.academicTerm.findFirst({ where: { isActive: true } });
+    await prisma.academicTerm.updateMany({ data: { isActive: false } });
+    try {
+      const res = await request(app)
+        .post('/api/v1/auth/login')
+        .send({ loginId: SEED_STUDENT_1, password: 'password123' });
+      expect(res.status).toBe(403);
+      expect(res.body.error).toContain('No active academic semester');
+      expect(res.body.requiresActiveTerm).toBe(true);
+    } finally {
+      if (originalActive) {
+        await prisma.academicTerm.updateMany({ data: { isActive: false } });
+        await prisma.academicTerm.update({ where: { id: originalActive.id }, data: { isActive: true } });
+      }
+    }
+  });
+
   // Each login rotates activeSessionId, so /auth/me (which enforces the single-session
   // rule) must be called with a token minted right before the request, not the
   // beforeAll token that the login tests above have already superseded.
