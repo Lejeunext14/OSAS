@@ -24,3 +24,56 @@ thoughts/ledgers/
 server/.uploads
 backups
 server/.backups
+
+# Dependencies
+node_modules/
+server/node_modules/
+api/node_modules/
+
+# Build output
+dist/
+dist-ssr/
+build/
+
+# Test / coverage artifacts
+coverage/
+test-results/
+playwright-report/
+blob-report/
+.playwright-cli/
+
+# Local agent/tool state
+.omg/
+
+# Environment & secrets (examples are tracked)
+.env
+.env.*
+!.env.example
+!.env.example.test
+!.env.e2e.example
+
+# Local credentials
+cred.txt
+
+# Deployment / infrastructure CLI state
+.vercel/
+.neon
+
+# Logs
+*.log
+npm-debug.log*
+
+# OS / editor noise
+.DS_Store
+Thumbs.db
+*.swp
+*.swo
+
+# Planning / scratch docs (agent briefs, specs, roadmaps, proposals)
+AGENTS.md
+spec/
+TODO.md
+TODO_r1.md
+**/*ROADMAP*.md
+docs/roadmaps/
+OMSCSync_Proposal.md
