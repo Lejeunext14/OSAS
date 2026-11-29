@@ -41,6 +41,7 @@ const OrgUploads: React.FC = () => {
 	const [templates, setTemplates] = useState<StudentGuidelineItem[]>([]);
 	const [templatesLoading, setTemplatesLoading] = useState(true);
 	const [downloadingId, setDownloadingId] = useState<string | null>(null);
+	const [downloadingStudentTemplate, setDownloadingStudentTemplate] = useState(false);
 	const [showTemplatesSection, setShowTemplatesSection] = useState(true);
 
 	const [showUploadModal, setShowAddModal] = useState(false);
@@ -110,6 +111,18 @@ const OrgUploads: React.FC = () => {
 		}
 	};
 
+	const handleDownloadStudentTemplate = async () => {
+		setDownloadingStudentTemplate(true);
+		setError(null);
+		try {
+			await api.dataIntegration.downloadTemplate();
+		} catch (e) {
+			setError(e instanceof Error ? e.message : "Student template download failed");
+		} finally {
+			setDownloadingStudentTemplate(false);
+		}
+	};
+
 	const handleUpload = async (submission: { file: File; destination: string }) => {
 		setUploading(true);
 		setError(null);
@@ -175,6 +188,43 @@ const OrgUploads: React.FC = () => {
 							</button>
 						</div>
 					</div>
+				</div>
+			</Card>
+
+			{/* Student roster template shared with the SAS import workflow */}
+			<Card className="border-none shadow-sm p-8 bg-white dark:bg-gray-900 text-left">
+				<div className="flex flex-col gap-6 sm:flex-row sm:items-center sm:justify-between">
+					<div className="flex items-center gap-4">
+						<div className="p-3.5 rounded-lg bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-400">
+							<FileSpreadsheet size={24} />
+						</div>
+						<div>
+							<h3 className="text-lg font-black text-gray-900 dark:text-gray-100 uppercase tracking-tight">
+								Student Data Template
+							</h3>
+							<p className="text-xs font-bold text-gray-400 dark:text-gray-500 uppercase tracking-widest mt-0.5">
+								Download the official roster spreadsheet to prepare student records for SAS
+							</p>
+						</div>
+					</div>
+					<button
+						type="button"
+						disabled={downloadingStudentTemplate}
+						onClick={handleDownloadStudentTemplate}
+						className="inline-flex shrink-0 items-center justify-center gap-2 rounded-lg bg-primary-900 px-6 py-3 text-[10px] font-black uppercase tracking-widest text-white transition-colors hover:bg-black disabled:cursor-not-allowed disabled:opacity-50"
+					>
+						{downloadingStudentTemplate ? (
+							<>
+								<Loader2 size={14} className="animate-spin" />
+								Downloading...
+							</>
+						) : (
+							<>
+								<Download size={14} />
+								Download Template
+							</>
+						)}
+					</button>
 				</div>
 			</Card>
 

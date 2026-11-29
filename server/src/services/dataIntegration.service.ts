@@ -1,7 +1,7 @@
 import { prisma } from '../lib/prisma.js';
 import { UserRole, StudentStatus, Prisma, EnrollmentApprovalStatus } from '@prisma/client';
 import { RuleEngineService } from './ruleEngine.service.js';
-import { getActiveProgramCodes, programCodeInList } from './academicConfig.service.js';
+import { DEFAULT_SECTIONS, DEFAULT_YEAR_LEVELS, getActiveProgramCodes, programCodeInList } from './academicConfig.service.js';
 import { publishImportBatchToArchive } from './importArchive.service.js';
 import ExcelJS from 'exceljs';
 
@@ -84,7 +84,170 @@ const IDENTITY_MAPPING: Record<string, string> = {
   campus: 'campus',
 };
 
+/** Headers used by the downloadable import template. */
+export const STUDENT_IMPORT_COLUMNS = [
+  { header: 'Student ID', field: 'schoolId', width: 18 },
+  { header: 'First Name', field: 'firstName', width: 20 },
+  { header: 'Last Name', field: 'lastName', width: 20 },
+  { header: 'Course', field: 'course', width: 16 },
+  { header: 'Year Level', field: 'yearLevel', width: 16 },
+  { header: 'Section', field: 'section', width: 12 },
+  { header: 'Department', field: 'department', width: 26 },
+  { header: 'Campus', field: 'campus', width: 18 },
+] as const;
+
+/** Template worksheet order is intentional: the importer reads only sheet 1. */
+const TEMPLATE_HEADER_FILL = 'FF14532D';
+
+interface TemplateConfig {
+  programs: string[];
+  yearLevels: string[];
+  sections: string[];
+}
+
+interface WorksheetWithValidations extends ExcelJS.Worksheet {
+  dataValidations: {
+    add(address: string, validation: ExcelJS.DataValidation): unknown;
+  };
+}
+
 export class DataIntegrationService {
+  /**
+   * Loads the admin-managed lists used by the template dropdowns. Missing
+   * configuration falls back to the built-in defaults so a fresh database
+   * still produces a usable template.
+   */
+  private static async getTemplateConfig(): Promise<TemplateConfig> {
+    let programs: string[] = [];
+    let yearLevels: string[] = [];
+    let sections: string[] = [];
+
+    try {
+      programs = await getActiveProgramCodes();
+    } catch (error) {
+      console.error('Could not load active programs for import template:', error);
+    }
+
+    try {
+      const [levelRows, sectionRows] = await Promise.all([
+        prisma.yearLevel.findMany({
+          where: { isActive: true },
+          select: { name: true },
+          orderBy: { order: 'asc' },
+        }),
+        prisma.section.findMany({
+          where: { isActive: true },
+          select: { name: true },
+          orderBy: { name: 'asc' },
+        }),
+      ]);
+      yearLevels = levelRows.map((row) => row.name);
+      sections = sectionRows.map((row) => row.name);
+    } catch (error) {
+      console.error('Could not load sections/year levels for import template:', error);
+    }
+
+    return {
+      programs,
+      yearLevels: yearLevels.length > 0 ? yearLevels : DEFAULT_YEAR_LEVELS.map((level) => level.name),
+      sections: sections.length > 0 ? sections : DEFAULT_SECTIONS,
+    };
+  }
+
+  /**
+   * Builds the generic student-import workbook. The target semester is chosen
+   * during upload, so the file deliberately carries no term-specific state.
+   */
+  static async buildStudentImportTemplate(): Promise<Buffer> {
+    const config = await this.getTemplateConfig();
+    const workbook = new ExcelJS.Workbook();
+    workbook.creator = 'SAS Clearance System';
+    workbook.created = new Date();
+
+    const students = workbook.addWorksheet('Students', {
+      views: [{ state: 'frozen', ySplit: 1 }],
+    });
+    students.columns = STUDENT_IMPORT_COLUMNS.map((column) => ({
+      header: column.header,
+      key: column.field,
+      width: column.width,
+    }));
+
+    const headerRow = students.getRow(1);
+    headerRow.height = 24;
+    headerRow.eachCell((cell) => {
+      cell.font = { bold: true, color: { argb: 'FFFFFFFF' }, size: 11 };
+      cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: TEMPLATE_HEADER_FILL } };
+      cell.alignment = { vertical: 'middle' };
+      cell.border = {
+        bottom: { style: 'thin', color: { argb: 'FFD1D5DB' } },
+      };
+    });
+    students.autoFilter = { from: 'A1', to: 'H1' };
+
+    const instructions = workbook.addWorksheet('Instructions');
+    instructions.columns = [{ width: 110 }];
+    const instructionRows: Array<[string, boolean]> = [
+      ['Student Data Import Template', true],
+      ['', false],
+      ['Your administrator selects the target semester when uploading this file.', false],
+      ['One file targets one semester. To import another semester, use a separate file.', false],
+      ['', false],
+      ['Students sheet columns', true],
+      ['Student ID — required, unique per row.', false],
+      ['First Name — required.', false],
+      ['Last Name — required.', false],
+      ['Course — required; use a configured program code from the dropdown.', false],
+      ['Year Level — optional; a blank value imports as "1st Year".', false],
+      ['Section — optional; a blank value imports as "A". Unknown names are added to Settings.', false],
+      ['Department — optional; a blank value imports as "General Academic".', false],
+      ['Campus — optional; a blank value imports as "San Jose".', false],
+      ['', false],
+      ['After import', true],
+      ['New students start as PENDING_ID_VALIDATION until SAS validates their physical ID.', false],
+      ['Re-importing updates profiles and the selected term\'s enrollment row without approving or un-enrolling students.', false],
+    ];
+
+    if (config.programs.length === 0 || config.yearLevels.length === 0 || config.sections.length === 0) {
+      instructionRows.push(
+        ['', false],
+        ['Some dropdown values could not be generated. Program codes, year levels, and sections are admin-managed in Settings.', false]
+      );
+    }
+
+    instructionRows.forEach(([text, bold]) => {
+      const row = instructions.addRow([text]);
+      row.getCell(1).font = { bold, size: bold ? 12 : 11 };
+      row.getCell(1).alignment = { wrapText: true, vertical: 'top' };
+    });
+
+    const lists = workbook.addWorksheet('Lists', { state: 'hidden' });
+    lists.columns = [{ width: 20 }, { width: 20 }, { width: 20 }];
+    lists.addRow(['CourseCodes', 'YearLevels', 'Sections']);
+    const listLength = Math.max(config.programs.length, config.yearLevels.length, config.sections.length);
+    for (let index = 0; index < listLength; index++) {
+      lists.addRow([config.programs[index] ?? '', config.yearLevels[index] ?? '', config.sections[index] ?? '']);
+    }
+
+    const studentsWithValidations = students as WorksheetWithValidations;
+    const addListValidation = (targetColumn: string, listColumn: string, values: string[]) => {
+      if (values.length === 0) return;
+      studentsWithValidations.dataValidations.add(`${targetColumn}2:${targetColumn}1000`, {
+        type: 'list',
+        allowBlank: true,
+        formulae: [`'Lists'!$${listColumn}$2:$${listColumn}$${values.length + 1}`],
+        showErrorMessage: true,
+        errorTitle: 'Invalid value',
+        error: 'Choose a value from the dropdown list.',
+      });
+    };
+    addListValidation('D', 'A', config.programs);
+    addListValidation('E', 'B', config.yearLevels);
+    addListValidation('F', 'C', config.sections);
+
+    return Buffer.from(await workbook.xlsx.writeBuffer());
+  }
+
   /**
    * Fast, zero-dependency RFC-compliant CSV parser
    */

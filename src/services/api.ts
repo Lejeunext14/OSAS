@@ -1420,6 +1420,10 @@ class ApiClient {
         method: 'DELETE',
       });
     },
+
+    downloadTemplate: async (): Promise<void> => {
+      return this.downloadBinary('/data-integration/template', 'student-import-template.xlsx');
+    },
   };
 
   // Academic Terms & Settings

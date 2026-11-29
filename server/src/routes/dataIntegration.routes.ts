@@ -219,6 +219,27 @@ dataIntegrationRouter.post(
   }
 );
 
+// GET /api/v1/data-integration/template - Download the generic student-import template
+dataIntegrationRouter.get(
+  '/template',
+  authenticateToken,
+  requireRoles(UserRole.ADMIN, UserRole.ORGANIZATION),
+  async (_req: Request, res: Response) => {
+    try {
+      const buffer = await DataIntegrationService.buildStudentImportTemplate();
+      res.setHeader(
+        'Content-Type',
+        'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+      );
+      res.setHeader('Content-Disposition', 'attachment; filename="student-import-template.xlsx"');
+      res.send(buffer);
+    } catch (error) {
+      console.error('Import template generation error:', error);
+      res.status(500).json({ error: 'Failed to generate the student import template' });
+    }
+  }
+);
+
 // GET /api/v1/data-integration/history - Import audit history
 dataIntegrationRouter.get(
   '/history',

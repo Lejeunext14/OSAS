@@ -1,5 +1,6 @@
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import request from 'supertest';
+import type { Response as SuperagentResponse } from 'superagent';
 import ExcelJS from 'exceljs';
 import { app } from '../app.js';
 import { prisma } from '../lib/prisma.js';
@@ -8,6 +9,8 @@ const ADMIN_ID = 'ADM555SUPV';
 const ADMIN_PASS = 'password789';
 const SEED_STUDENT_ID = '903111222'; // seeded by prisma/seed.ts
 const SEED_STUDENT_PASS = 'password123';
+const ORG_ID = 'ORG-SSG';
+const ORG_PASS = 'ssg123';
 
 const IMPORTED_IDS = ['912345001', '912345002'];
 const IMPORT_LOG_FILE = 'integration_test_import.csv';
@@ -28,6 +31,7 @@ const edgeCsv = [
 
 let adminToken = '';
 let studentToken = '';
+let organizationToken = '';
 let activeTermId = '';
 
 async function loginAs(loginId: string, password: string): Promise<string> {
@@ -36,6 +40,16 @@ async function loginAs(loginId: string, password: string): Promise<string> {
     .send({ loginId, password });
   expect(res.status).toBe(200);
   return res.body.token as string;
+}
+
+function parseBinary(
+  res: SuperagentResponse,
+  callback: (err: Error | null, body: Buffer) => void
+): void {
+  const chunks: Buffer[] = [];
+  res.on('data', (chunk: Buffer) => chunks.push(chunk));
+  res.on('end', () => callback(null, Buffer.concat(chunks)));
+  res.on('error', (error: Error) => callback(error, Buffer.alloc(0)));
 }
 
 afterAll(async () => {
@@ -54,6 +68,7 @@ describe('Data Integration API', () => {
   beforeAll(async () => {
     adminToken = await loginAs(ADMIN_ID, ADMIN_PASS);
     studentToken = await loginAs(SEED_STUDENT_ID, SEED_STUDENT_PASS);
+    organizationToken = await loginAs(ORG_ID, ORG_PASS);
     const activeTerm = await prisma.academicTerm.findFirst({ where: { isActive: true } });
     activeTermId = activeTerm!.id;
   });
@@ -72,6 +87,110 @@ describe('Data Integration API', () => {
         .set('Authorization', `Bearer ${studentToken}`)
         .attach('file', Buffer.from(validCsv), { filename: 'a.csv', contentType: 'text/csv' });
       expect(res.status).toBe(403);
+    });
+  });
+
+  describe('GET /template', () => {
+    const downloadTemplate = async (token?: string) => {
+      const req = request(app).get('/api/v1/data-integration/template');
+      if (token) req.set('Authorization', `Bearer ${token}`);
+      return req.buffer(true).parse(parseBinary);
+    };
+
+    it('downloads the generic workbook for an admin', async () => {
+      const res = await downloadTemplate(adminToken);
+      expect(res.status).toBe(200);
+      expect(res.headers['content-type']).toContain(
+        'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+      );
+      expect(res.headers['content-disposition']).toContain('student-import-template.xlsx');
+
+      const workbook = new ExcelJS.Workbook();
+      await workbook.xlsx.load(
+        res.body as unknown as Parameters<typeof workbook.xlsx.load>[0]
+      );
+      expect(workbook.worksheets[0].name).toBe('Students');
+      expect(workbook.getWorksheet('Instructions')).toBeDefined();
+      expect(workbook.getWorksheet('Lists')?.state).toBe('hidden');
+
+      const students = workbook.getWorksheet('Students')!;
+      expect(students.getRow(1).values).toEqual([
+        undefined,
+        'Student ID',
+        'First Name',
+        'Last Name',
+        'Course',
+        'Year Level',
+        'Section',
+        'Department',
+        'Campus',
+      ]);
+
+      const validations = (
+        students as unknown as {
+          dataValidations: { model: Record<string, { formulae: unknown[] }> };
+        }
+      ).dataValidations.model;
+      // ExcelJS expands a range validation into one entry per cell on write.
+      expect(validations.D2.formulae[0]).toContain("'Lists'!$A$2");
+      expect(validations.E2.formulae[0]).toContain("'Lists'!$B$2");
+      expect(validations.F2.formulae[0]).toContain("'Lists'!$C$2");
+      expect(validations.D1000).toBeDefined();
+      expect(validations.E1000).toBeDefined();
+      expect(validations.F1000).toBeDefined();
+    });
+
+    it('allows organization downloads', async () => {
+      const res = await downloadTemplate(organizationToken);
+      expect(res.status).toBe(200);
+    });
+
+    it('rejects students and unauthenticated requests', async () => {
+      const studentRes = await downloadTemplate(studentToken);
+      expect(studentRes.status).toBe(403);
+
+      const anonymousRes = await downloadTemplate();
+      expect(anonymousRes.status).toBe(401);
+    });
+
+    it('produces a workbook the importer accepts', async () => {
+      const res = await downloadTemplate(adminToken);
+      expect(res.status).toBe(200);
+
+      const [program, level, section] = await Promise.all([
+        prisma.program.findFirst({ where: { isActive: true }, orderBy: { code: 'asc' } }),
+        prisma.yearLevel.findFirst({ where: { isActive: true }, orderBy: { order: 'asc' } }),
+        prisma.section.findFirst({ where: { isActive: true }, orderBy: { name: 'asc' } }),
+      ]);
+      expect(program).not.toBeNull();
+
+      const workbook = new ExcelJS.Workbook();
+      await workbook.xlsx.load(
+        res.body as unknown as Parameters<typeof workbook.xlsx.load>[0]
+      );
+      workbook.getWorksheet('Students')!.addRow([
+        '912399993',
+        'Template',
+        'Roundtrip',
+        program!.code,
+        level?.name ?? '1st Year',
+        section?.name ?? 'A',
+        'General Academic',
+        'San Jose',
+      ]);
+      const buffer = await workbook.xlsx.writeBuffer();
+
+      const validation = await request(app)
+        .post('/api/v1/data-integration/validate')
+        .set('Authorization', `Bearer ${adminToken}`)
+        .attach('file', buffer as unknown as Buffer, {
+          filename: 'template-roundtrip.xlsx',
+          contentType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+        });
+
+      expect(validation.status).toBe(200);
+      expect(validation.body.validCount).toBe(1);
+      expect(validation.body.errorCount).toBe(0);
     });
   });
 

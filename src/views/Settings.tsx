@@ -1,5 +1,5 @@
-import React, { useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
+import React, { useEffect, useRef, useState } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
 import { Card, Button, Label, TextInput } from 'flowbite-react';
 import { 
   Lock, 
@@ -25,7 +25,10 @@ import {
   GraduationCap,
   Layers,
   ArrowUp,
-  ArrowDown
+  ArrowDown,
+  Upload,
+  FileSpreadsheet,
+  Plus
 } from 'lucide-react';
 import { useTheme, type Theme } from '../context/ThemeContext';
 import { useAuth } from '../context/AuthContext';
@@ -46,9 +49,11 @@ const Settings: React.FC = () => {
   const { theme, setTheme } = useTheme();
   const { user } = useAuth();
   const toast = useToast();
+  const navigate = useNavigate();
   
   const isAdmin = user?.role === 'Admin' || user?.role === 'SuperAdmin';
   const isOrg = user?.role === 'Organization';
+  const isImportAdmin = user?.role === 'Admin';
   
   // Tab State
   const [activeTab, setActiveTab] = useState<string>(() =>
@@ -184,6 +189,97 @@ const Settings: React.FC = () => {
   });
 
   const activeTerm = terms.find((t) => t.isActive) ?? null;
+
+  // Student import template state. This is separate from `selectedTermId` so
+  // preparing an upload never changes the globally active term.
+  const [importTermId, setImportTermId] = useState<string | null>(null);
+  const [templateDownloading, setTemplateDownloading] = useState(false);
+  const [showAddSemester, setShowAddSemester] = useState(false);
+  const [semesterForm, setSemesterForm] = useState({
+    academicYear: '',
+    term: 'FIRST_SEMESTER',
+  });
+  const [creatingSemester, setCreatingSemester] = useState(false);
+  const templateInputRef = useRef<HTMLInputElement>(null);
+
+  // Derive the selection instead of syncing it in an effect: an explicit pick
+  // wins, otherwise fall back to the active term (or the first available one).
+  const effectiveImportTermId =
+    importTermId && terms.some((term) => term.id === importTermId)
+      ? importTermId
+      : activeTerm?.id ?? terms[0]?.id ?? null;
+
+  const handleDownloadImportTemplate = async () => {
+    setTemplateDownloading(true);
+    try {
+      await api.dataIntegration.downloadTemplate();
+      toast.success('Template Downloaded', 'student-import-template.xlsx');
+    } catch (err) {
+      toast.error('Download Failed', err instanceof Error ? err.message : 'Could not download the template');
+    } finally {
+      setTemplateDownloading(false);
+    }
+  };
+
+  const handleCreateImportSemester = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const academicYear = semesterForm.academicYear.trim();
+    if (!/^\d{4}-\d{4}$/.test(academicYear)) {
+      toast.error('Invalid Academic Year', 'Use the format YYYY-YYYY, e.g. 2026-2027.');
+      return;
+    }
+
+    setCreatingSemester(true);
+    try {
+      const created = await api.terms.create({ academicYear, term: semesterForm.term });
+      const list = await api.terms.getAll();
+      setTerms(list);
+      setImportTermId(created.id);
+      setShowAddSemester(false);
+      setSemesterForm({ academicYear: '', term: 'FIRST_SEMESTER' });
+      toast.success('Semester Created', `${created.academicYear} — ${termLabel(created.term)}`);
+    } catch (err) {
+      const message = err instanceof Error ? err.message : 'Could not create the semester';
+      if (/already exists/i.test(message)) {
+        try {
+          const list = await api.terms.getAll();
+          setTerms(list);
+          const existing = list.find(
+            (term) => term.academicYear === academicYear && term.term === semesterForm.term
+          );
+          if (existing) {
+            setImportTermId(existing.id);
+            setShowAddSemester(false);
+            setSemesterForm({ academicYear: '', term: 'FIRST_SEMESTER' });
+            toast.info('Semester Already Exists', 'Selected the existing semester for this import.');
+            return;
+          }
+        } catch {
+          // Fall through to the original error toast.
+        }
+      }
+      toast.error('Create Failed', message);
+    } finally {
+      setCreatingSemester(false);
+    }
+  };
+
+  const handleImportFileSelected = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    event.target.value = '';
+    if (!file) return;
+    if (!/\.(xlsx|csv)$/i.test(file.name)) {
+      toast.error('Unsupported File', 'Upload the generated .xlsx template or a .csv file.');
+      return;
+    }
+    if (!effectiveImportTermId) {
+      toast.error('Select a Semester', 'Choose a target semester before uploading students.');
+      return;
+    }
+    navigate('/admin/data-integration', {
+      state: { file, termId: effectiveImportTermId, autoValidate: true },
+    });
+  };
 
   // Academic Programs State (Admin / System Management)
   const [programs, setPrograms] = useState<Array<{ id: string; code: string; name: string; isActive: boolean }>>([]);
@@ -795,6 +891,148 @@ const Settings: React.FC = () => {
                 <option key={entry.id} value={entry.year} />
               ))}
             </datalist>
+
+            {isImportAdmin && (
+              <Card className="border-none shadow-sm p-8 bg-white dark:bg-gray-900">
+                <div className="flex items-center gap-3 mb-8">
+                  <div className="p-3 rounded-lg bg-primary-50 dark:bg-primary-900/20 text-primary-900 dark:text-primary-400">
+                    <FileSpreadsheet size={24} />
+                  </div>
+                  <div>
+                    <h2 className="text-lg font-black text-gray-900 dark:text-gray-100 tracking-tight uppercase">Student Data Template &amp; Import</h2>
+                    <p className="text-[10px] font-bold uppercase tracking-widest text-gray-400 dark:text-gray-500">
+                      Download the roster template, then upload it into the semester you choose.
+                    </p>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+                  <div className="space-y-3">
+                    <Label className={labelClass}>Target Semester</Label>
+                    <select
+                      value={effectiveImportTermId ?? ''}
+                      disabled={termsLoading || terms.length === 0}
+                      onChange={(e) => setImportTermId(e.target.value)}
+                      className="w-full rounded-lg border-none bg-gray-50/50 p-4 text-sm font-bold dark:bg-gray-800/50 dark:text-gray-100 focus:ring-2 focus:ring-primary-900/10 transition-all cursor-pointer disabled:cursor-not-allowed disabled:opacity-50"
+                    >
+                      {terms.length === 0 ? (
+                        <option value="">
+                          {termsLoading ? 'Loading semesters...' : 'No semesters available'}
+                        </option>
+                      ) : (
+                        terms.map((term) => (
+                          <option key={term.id} value={term.id}>
+                            {formatTermLabel(term)}{term.isActive ? '  (Active)' : ''}
+                          </option>
+                        ))
+                      )}
+                    </select>
+
+                    <button
+                      type="button"
+                      onClick={() => setShowAddSemester((open) => !open)}
+                      className="inline-flex items-center gap-1.5 text-[10px] font-black uppercase tracking-widest text-primary-900 dark:text-primary-400 hover:underline"
+                    >
+                      <Plus size={14} />
+                      {showAddSemester ? 'Hide semester form' : 'Add semester'}
+                    </button>
+
+                    {termsError && (
+                      <p className="text-xs font-bold text-red-600 dark:text-red-400">{termsError}</p>
+                    )}
+                    {!termsLoading && terms.length === 0 && !termsError && (
+                      <p className="text-xs font-bold text-amber-600 dark:text-amber-400">
+                        Create a semester before importing students.
+                      </p>
+                    )}
+
+                    {showAddSemester && (
+                      <form
+                        onSubmit={handleCreateImportSemester}
+                        className="space-y-4 rounded-xl border border-gray-100 dark:border-gray-800 p-4"
+                      >
+                        <div className="space-y-2">
+                          <Label className={labelClass}>Academic Year</Label>
+                          <input
+                            type="text"
+                            list="academic-year-options"
+                            placeholder="e.g. 2026-2027"
+                            value={semesterForm.academicYear}
+                            onChange={(e) => setSemesterForm({ ...semesterForm, academicYear: e.target.value })}
+                            className="w-full rounded-lg border-gray-100 bg-gray-50/50 p-3 text-sm font-bold dark:border-gray-700 dark:bg-gray-800/50 dark:text-gray-100 focus:ring-2 focus:ring-primary-900/10"
+                          />
+                        </div>
+                        <div className="space-y-2">
+                          <Label className={labelClass}>Semester</Label>
+                          <select
+                            value={semesterForm.term}
+                            onChange={(e) => setSemesterForm({ ...semesterForm, term: e.target.value })}
+                            className="w-full rounded-lg border-none bg-gray-50/50 p-3 text-sm font-bold dark:bg-gray-800/50 dark:text-gray-100 focus:ring-2 focus:ring-primary-900/10"
+                          >
+                            <option value="FIRST_SEMESTER">First Semester</option>
+                            <option value="SECOND_SEMESTER">Second Semester</option>
+                            <option value="SUMMER">Summer</option>
+                          </select>
+                        </div>
+                        <div className="flex gap-2">
+                          <Button
+                            type="submit"
+                            size="sm"
+                            disabled={creatingSemester}
+                            className="bg-primary-900 hover:bg-black rounded-lg uppercase text-[10px] font-black tracking-widest"
+                          >
+                            {creatingSemester ? 'Creating...' : 'Create Semester'}
+                          </Button>
+                          <Button
+                            type="button"
+                            size="sm"
+                            color="light"
+                            onClick={() => setShowAddSemester(false)}
+                            className="rounded-lg uppercase text-[10px] font-black tracking-widest"
+                          >
+                            Cancel
+                          </Button>
+                        </div>
+                      </form>
+                    )}
+                  </div>
+
+                  <div className="space-y-3">
+                    <Label className={labelClass}>Template &amp; Upload</Label>
+                    <Button
+                      type="button"
+                      color="light"
+                      onClick={handleDownloadImportTemplate}
+                      disabled={templateDownloading}
+                      className="w-full rounded-lg uppercase text-[10px] font-black tracking-widest"
+                    >
+                      <Download size={16} className="mr-2" />
+                      {templateDownloading ? 'Preparing...' : 'Download Excel Template'}
+                    </Button>
+
+                    <Button
+                      type="button"
+                      onClick={() => templateInputRef.current?.click()}
+                      disabled={termsLoading || !effectiveImportTermId}
+                      className="w-full bg-primary-900 hover:bg-black rounded-lg uppercase text-[10px] font-black tracking-widest"
+                    >
+                      <Upload size={16} className="mr-2" />
+                      Upload Filled Template
+                    </Button>
+                    <input
+                      ref={templateInputRef}
+                      type="file"
+                      accept=".xlsx,.csv"
+                      className="hidden"
+                      onChange={handleImportFileSelected}
+                    />
+                    <p className="text-[10px] font-bold uppercase tracking-wider text-gray-400 dark:text-gray-500 leading-relaxed">
+                      Upload opens Data Integration with this semester preselected. Review the rows and confirm the target semester before importing.
+                    </p>
+                  </div>
+                </div>
+              </Card>
+            )}
 
             <Card className="border-none shadow-sm p-8 bg-white dark:bg-gray-900">
               <div className="flex items-center gap-3 mb-10">

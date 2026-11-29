@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from "react";
+import { useLocation, useNavigate } from "react-router-dom";
 import TablePagination, { usePagination } from "../../components/shared/TablePagination";
 import { Card, Badge, Button, Alert } from "flowbite-react";
 import {
@@ -16,6 +17,7 @@ import {
 	AlertCircle,
 	Upload,
 	Trash2,
+	Download,
 } from "lucide-react";
 import { api, DataImportError, type AcademicTermRecord, type DataIntegrationValidationResponse, type DataIntegrationHistoryItem, type NameResolutionAction } from "../../services/api";
 import { useToast } from "../../context/ToastContext";
@@ -24,7 +26,22 @@ import GoogleSheetsModal from "../../components/admin/GoogleSheetsModal";
 
 const DataIntegration: React.FC = () => {
   const toast = useToast();
+  const navigate = useNavigate();
+  const location = useLocation();
+  const routeState = location.state as {
+    file?: File;
+    termId?: string;
+    autoValidate?: boolean;
+  } | null;
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const handoffRef = useRef<{ file: File; termId: string } | null>(
+    routeState?.file && routeState.termId
+      ? { file: routeState.file, termId: routeState.termId }
+      : null
+  );
+  const handoffConsumedRef = useRef(false);
+  const [showImportConfirm, setShowImportConfirm] = useState(false);
+  const [templateDownloading, setTemplateDownloading] = useState(false);
   const [selectedFileName, setSelectedFileName] = useState<string>("");
   const [terms, setTerms] = useState<AcademicTermRecord[]>([]);
   const [targetTermId, setTargetTermId] = useState<string>("");
@@ -76,19 +93,66 @@ const DataIntegration: React.FC = () => {
 	}, []);
 
 	useEffect(() => {
+		const handoffTermId = handoffRef.current?.termId;
 		api.terms.getAll()
 			.then((list) => {
 				setTerms(list);
 				const active = list.find((term) => term.isActive);
-				setTargetTermId(active?.id ?? list[0]?.id ?? "");
+				const preferred =
+					handoffTermId && list.some((term) => term.id === handoffTermId)
+						? handoffTermId
+						: active?.id ?? list[0]?.id ?? "";
+				setTargetTermId(preferred);
 			})
 			.catch((err) => {
 				setErrorMessage(err instanceof Error ? err.message : "Could not load academic terms");
 			});
 	}, []);
 
+	// A file handed over from Settings is validated once, after terms load. The
+	// route state is cleared immediately so a refresh starts from a clean page.
+	useEffect(() => {
+		const handoff = handoffRef.current;
+		if (!handoff || handoffConsumedRef.current || terms.length === 0) return;
+		handoffConsumedRef.current = true;
+		navigate(location.pathname, { replace: true, state: null });
+
+		if (!terms.some((term) => term.id === handoff.termId)) {
+			setErrorMessage("The semester selected for this upload is no longer available. Choose a semester and upload the file again.");
+			return;
+		}
+
+		setTargetTermId(handoff.termId);
+		setSelectedFileName(handoff.file.name);
+		setErrorMessage(null);
+		setImportIssues(null);
+		setSuccessMessage(null);
+		api.dataIntegration
+			.validateFile(handoff.file)
+			.then((valRes) => {
+				setValidationResult(valRes);
+				setShowValidationModal(true);
+			})
+			.catch((err) => {
+				setShowValidationModal(false);
+				setErrorMessage(err instanceof Error ? err.message : "Failed to validate spreadsheet file.");
+			});
+	}, [terms, navigate, location.pathname]);
+
 	const formatTerm = (term: AcademicTermRecord) =>
 		`${term.academicYear} ${term.term.replace('_SEMESTER', '').replace('FIRST', '1st Sem').replace('SECOND', '2nd Sem').replace('SUMMER', 'Summer')}`;
+
+	const handleDownloadTemplate = async () => {
+		setTemplateDownloading(true);
+		try {
+			await api.dataIntegration.downloadTemplate();
+			toast.success("Template Downloaded", "student-import-template.xlsx");
+		} catch (err) {
+			toast.error("Download Failed", err instanceof Error ? err.message : "Could not download the template");
+		} finally {
+			setTemplateDownloading(false);
+		}
+	};
 
 	const openDeleteModal = (item: DataIntegrationHistoryItem) => {
 		setHistoryToDelete(item);
@@ -163,7 +227,13 @@ const DataIntegration: React.FC = () => {
 		}
 	};
 
-const handleExecuteImport = async () => {
+const handleExecuteImport = () => {
+  if (!validationResult) return;
+  if (!requireTargetTerm()) return;
+  setShowImportConfirm(true);
+};
+
+const executeImport = async () => {
   if (!validationResult) return;
   if (!requireTargetTerm()) return;
   setIsImporting(true);
@@ -336,13 +406,35 @@ const handleExecuteImport = async () => {
 		},
 	];
 
+	const importableCount = validationResult
+		? validationResult.records.filter(
+				(r) => r.isValid || (r.hasNameDiscrepancy && (nameResolutions[r.schoolId] ?? "FLAG_FOR_SAS_REVIEW") !== "FLAG_FOR_SAS_REVIEW")
+			).length
+		: 0;
+	const targetTerm = terms.find((term) => term.id === targetTermId);
+
 	return (
 		<div className="space-y-12 animate-in fade-in duration-500">
 			{/* Header */}
-			<div className="text-left">
-				<h1 className="text-3xl font-black text-gray-900 dark:text-gray-100 tracking-tight uppercase">
-					Data Integration
-				</h1>
+			<div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between text-left">
+				<div>
+					<h1 className="text-3xl font-black text-gray-900 dark:text-gray-100 tracking-tight uppercase">
+						Data Integration
+					</h1>
+					<p className="text-xs font-bold uppercase tracking-widest text-gray-400 dark:text-gray-500">
+						Validate a student roster, choose its semester, and import.
+					</p>
+				</div>
+				<Button
+					type="button"
+					color="light"
+					onClick={handleDownloadTemplate}
+					disabled={templateDownloading}
+					className="rounded-lg uppercase text-[10px] font-black tracking-widest"
+				>
+					<Download size={16} className="mr-2" />
+					{templateDownloading ? "Preparing..." : "Download Template"}
+				</Button>
 			</div>
 
 			<Card className="border-none shadow-sm bg-white dark:bg-gray-900 p-2">
@@ -891,6 +983,46 @@ const handleExecuteImport = async () => {
 						</div>
 					</div>
 				)}
+			</CustomModal>
+
+			{/* Pre-import target semester confirmation */}
+			<CustomModal
+				show={showImportConfirm}
+				onClose={() => setShowImportConfirm(false)}
+				title="Confirm Target Semester"
+				subtitle="Students will be enrolled in this term"
+				icon={Database}
+				iconColor="text-primary-900 dark:text-primary-400"
+				maxWidth="max-w-md"
+			>
+				<div className="space-y-6 text-left">
+					<div className="p-4 rounded-lg bg-primary-50 dark:bg-primary-900/20 border border-primary-100 dark:border-primary-900/40">
+						<p className="text-sm font-semibold text-primary-900 dark:text-primary-200">
+							Import {importableCount} student record{importableCount === 1 ? "" : "s"} into:
+						</p>
+						<p className="mt-2 text-lg font-black uppercase tracking-tight text-primary-900 dark:text-primary-100">
+							{targetTerm ? formatTerm(targetTerm) : "No semester selected"}
+						</p>
+					</div>
+					<p className="text-xs text-gray-500 dark:text-gray-400 leading-relaxed">
+						This is the semester students will be enrolled in. To change it, cancel and select a different semester before importing.
+					</p>
+					<div className="flex justify-end gap-3 pt-4 border-t border-gray-100 dark:border-gray-800">
+						<Button color="gray" onClick={() => setShowImportConfirm(false)}>
+							Cancel
+						</Button>
+						<Button
+							className="bg-primary-900 hover:bg-black"
+							disabled={!targetTerm || importableCount === 0}
+							onClick={() => {
+								setShowImportConfirm(false);
+								void executeImport();
+							}}
+						>
+							Confirm &amp; Import
+						</Button>
+					</div>
+				</div>
 			</CustomModal>
 
 			<GoogleSheetsModal
