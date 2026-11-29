@@ -237,6 +237,10 @@ model Organization {
   // Violations stay hidden from org accounts unless SAS opts the org in because
   // its clearance process actually depends on them (instructor directive).
   showViolations Boolean      @default(false)
+  // Archive window for org deletion: an archived org stays recoverable for
+  // ARCHIVE_RETENTION_DAYS (30) before an admin may purge it permanently.
+  deletedAt    DateTime?
+  purgeAfter   DateTime?
   
   memberships        OrgMembership[]
   events             CalendarEvent[]
@@ -246,6 +250,8 @@ model Organization {
   createdAt    DateTime        @default(now())
   updatedAt    DateTime        @updatedAt
 
+  @@index([deletedAt])
+  @@index([purgeAfter])
   @@map("organizations")
 }
 

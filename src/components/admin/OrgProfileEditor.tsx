@@ -1,19 +1,23 @@
 import React, { useState, useEffect } from "react";
 import { Label, TextInput, Button, Select } from "flowbite-react";
-import { Save, Building2, Globe, AlertTriangle, Trash2 } from "lucide-react";
+import { Save, Building2, Globe, AlertTriangle, Trash2, Users } from "lucide-react";
 import type { User } from "../../types/auth";
 import CustomModal from "../shared/CustomModal";
+import OrgMembersPanel from "../org/OrgMembersPanel";
 
 interface OrgProfileEditorProps {
 	org: User | null;
 	onClose: () => void;
 	onSave?: (updatedOrg: User) => void;
 	onDelete?: (org: User) => void;
+	onOpenMember?: (userId: string) => void;
+	initialTab?: "profile" | "members";
 }
 
 const STATUS_OPTIONS = ["ACTIVE", "INACTIVE"] as const;
 
-const OrgProfileEditor: React.FC<OrgProfileEditorProps> = ({ org, onClose, onSave, onDelete }) => {
+const OrgProfileEditor: React.FC<OrgProfileEditorProps> = ({ org, onClose, onSave, onDelete, onOpenMember, initialTab = "profile" }) => {
+	const [tab, setTab] = useState<"profile" | "members">(initialTab);
 	const [orgName, setOrgName] = useState<string>("");
 	const [category, setCategory] = useState<string>("Academic Organization");
 	const [status, setStatus] = useState<string>("ACTIVE");
@@ -27,8 +31,9 @@ const OrgProfileEditor: React.FC<OrgProfileEditorProps> = ({ org, onClose, onSav
 			setCategory(org.profile.category || "Academic Organization");
 			setStatus(org.profile.status || "ACTIVE");
 			setError(null);
+			setTab(initialTab);
 		}
-	}, [org]);
+	}, [org, initialTab]);
 
 	if (!org) return null;
 
@@ -69,10 +74,37 @@ const OrgProfileEditor: React.FC<OrgProfileEditorProps> = ({ org, onClose, onSav
 		<CustomModal 
 			show={!!org} 
 			onClose={onClose} 
-			title="Organization Profile"
+			title={tab === "members" ? "Organization Members" : "Organization Profile"}
 			subtitle={`Organization ID: ${org.orgId}`}
-			icon={Building2}
+			icon={tab === "members" ? Users : Building2}
+			maxWidth="max-w-3xl"
 		>
+			<div className="flex gap-2 mb-8 p-1.5 rounded-lg bg-gray-50 dark:bg-gray-800/60 shrink-0">
+				{(["profile", "members"] as const).map((value) => (
+					<button
+						key={value}
+						type="button"
+						onClick={() => setTab(value)}
+						className={`flex-1 inline-flex items-center justify-center gap-2 rounded-lg px-4 py-2.5 text-[10px] font-black uppercase tracking-widest transition-colors ${
+							tab === value
+								? "bg-white dark:bg-gray-900 text-primary-900 dark:text-primary-400 shadow-sm"
+								: "text-gray-500 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-100"
+						}`}
+					>
+						{value === "profile" ? <Building2 size={14} /> : <Users size={14} />}
+						{value === "profile" ? "Profile" : "Members"}
+					</button>
+				))}
+			</div>
+
+			{tab === "members" ? (
+				<OrgMembersPanel
+					orgId={org.id}
+					orgCode={org.orgId || ""}
+					onOpenMember={(userId) => onOpenMember?.(userId)}
+					canManage
+				/>
+			) : (
 			<div className="space-y-10 text-left animate-in fade-in slide-in-from-bottom-4 duration-300">
 				{/* Identity Section */}
 				<div className="space-y-6">
@@ -171,6 +203,7 @@ const OrgProfileEditor: React.FC<OrgProfileEditorProps> = ({ org, onClose, onSav
 					</Button>
 				</div>
 			</div>
+			)}
 		</CustomModal>
 	);
 };

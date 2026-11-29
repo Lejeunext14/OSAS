@@ -227,6 +227,35 @@ export interface OrganizationListItem {
   showViolations?: boolean;
   memberCount: number;
   createdAt: string;
+  isArchived?: boolean;
+  deletedAt?: string | null;
+  purgeAfter?: string | null;
+  purgeDaysRemaining?: number | null;
+}
+
+export interface OrganizationDetail {
+  id: string;
+  orgCode: string;
+  orgName: string;
+  category: string;
+  targetCourse?: string | null;
+  status: string;
+  showViolations?: boolean;
+  isArchived?: boolean;
+  deletedAt?: string | null;
+  purgeAfter?: string | null;
+  members: OrgMemberListItem[];
+}
+
+export type OrgMemberRole = 'MEMBER' | 'OFFICER' | 'PRESIDENT';
+export type OrgMemberStatus = 'ACTIVE' | 'INACTIVE';
+
+export interface OrgMemberListResponse {
+  items: OrgMemberListItem[];
+  total: number;
+  page: number;
+  pageSize: number;
+  counts: { total: number; active: number; inactive: number };
 }
 
 export interface ClearanceChecklistResponse {
@@ -1157,12 +1186,27 @@ class ApiClient {
 
   // Organizations Endpoints
   organizations = {
-    getAll: async (): Promise<OrganizationListItem[]> => {
-      return this.request<OrganizationListItem[]>('/organizations');
+    getAll: async (includeArchived = false): Promise<OrganizationListItem[]> => {
+      const query = includeArchived ? '?includeArchived=true' : '';
+      return this.request<OrganizationListItem[]>(`/organizations${query}`);
     },
 
-    getById: async (id: string): Promise<Record<string, unknown>> => {
-      return this.request<Record<string, unknown>>(`/organizations/${id}`);
+    getById: async (id: string): Promise<OrganizationDetail> => {
+      return this.request<OrganizationDetail>(`/organizations/${id}`);
+    },
+
+    getMembers: async (
+      id: string,
+      params: { search?: string; role?: OrgMemberRole | ''; status?: OrgMemberStatus | ''; page?: number; pageSize?: number } = {}
+    ): Promise<OrgMemberListResponse> => {
+      const query = new URLSearchParams();
+      if (params.search) query.set('search', params.search);
+      if (params.role) query.set('role', params.role);
+      if (params.status) query.set('status', params.status);
+      if (params.page) query.set('page', String(params.page));
+      if (params.pageSize) query.set('pageSize', String(params.pageSize));
+      const suffix = query.toString() ? `?${query.toString()}` : '';
+      return this.request<OrgMemberListResponse>(`/organizations/${id}/members${suffix}`);
     },
 
     create: async (data: { orgCode: string; orgName: string; category: string; targetCourse?: string; password?: string }): Promise<OrganizationListItem> => {
@@ -1179,11 +1223,25 @@ class ApiClient {
       });
     },
 
-    delete: async (id: string, force = false): Promise<{ message: string; id: string; orgCode: string }> => {
-      const query = force ? '?force=true' : '';
-      return this.request<{ message: string; id: string; orgCode: string }>(`/organizations/${id}${query}`, {
-        method: 'DELETE',
-      });
+    // Archives the org for 30 days; it can be restored or, once the retention
+    // window has elapsed, purged permanently.
+    delete: async (id: string): Promise<{
+      message: string;
+      id: string;
+      orgCode: string;
+      archivedAt: string;
+      purgeAfter: string;
+      retentionDays: number;
+    }> => {
+      return this.request(`/organizations/${id}`, { method: 'DELETE' });
+    },
+
+    restore: async (id: string): Promise<{ message: string; id: string; orgCode: string }> => {
+      return this.request(`/organizations/${id}/restore`, { method: 'POST' });
+    },
+
+    purge: async (id: string): Promise<{ message: string; id: string; orgCode: string }> => {
+      return this.request(`/organizations/${id}/purge`, { method: 'POST' });
     },
 
     getClearanceChecklist: async (id: string, params?: Record<string, string>): Promise<ClearanceChecklistResponse> => {
@@ -1211,7 +1269,7 @@ class ApiClient {
       });
     },
 
-    updateMember: async (id: string, userId: string, data: { role?: string; status?: string }): Promise<OrgMemberListItem> => {
+    updateMember: async (id: string, userId: string, data: { role?: OrgMemberRole; status?: OrgMemberStatus }): Promise<OrgMemberListItem> => {
       return this.request<OrgMemberListItem>(`/organizations/${id}/members/${userId}`, {
         method: 'PATCH',
         body: JSON.stringify(data),

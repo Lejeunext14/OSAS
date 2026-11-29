@@ -1,7 +1,7 @@
 import { Router, Request, Response } from 'express';
 import { prisma } from '../lib/prisma.js';
 import { authenticateToken, requireRoles } from '../middleware/auth.middleware.js';
-import { UserRole, ReqStatus, OrgStatus, ReqCategory, RequirementScope, NotificationType } from '@prisma/client';
+import { UserRole, ReqStatus, OrgStatus, ReqCategory, RequirementScope, NotificationType, Prisma } from '@prisma/client';
 import {
   resolveOrganizationRequirementDef,
   getOrgClearanceChecklist,
@@ -11,22 +11,76 @@ import {
 import { resolveRequirementScope } from '../services/requirementApplicability.service.js';
 import { buildOrgChecklistWorkbook } from '../services/reports.service.js';
 import { RuleEngineService } from '../services/ruleEngine.service.js';
-import { createNotifications } from '../services/notification.service.js';
+import { createNotification, createNotifications } from '../services/notification.service.js';
 
 export const organizationsRouter = Router();
+
+// Organization deletion is a 30-day archive, not an immediate destroy. The
+// org (and its login) are disabled and hidden from every org listing while an
+// admin can restore it; only after the retention window may it be purged.
+const ORG_ARCHIVE_RETENTION_DAYS = 30;
+const ORG_ARCHIVE_RETENTION_MS = ORG_ARCHIVE_RETENTION_DAYS * 24 * 60 * 60 * 1000;
+
+// OrgMembership.role/status are free strings in the schema, so every write is
+// validated here to keep typos from becoming real roles.
+const ORG_MEMBER_ROLES = ['MEMBER', 'OFFICER', 'PRESIDENT'] as const;
+const ORG_MEMBER_STATUSES = ['ACTIVE', 'INACTIVE'] as const;
+
+type OrgMemberRole = (typeof ORG_MEMBER_ROLES)[number];
+
+type OrgMemberWhereInput = Prisma.OrgMembershipWhereInput;
+
+function isOrgMemberRole(value: unknown): value is OrgMemberRole {
+  return typeof value === 'string' && (ORG_MEMBER_ROLES as readonly string[]).includes(value);
+}
+
+function isOrgMemberStatus(value: unknown): value is 'ACTIVE' | 'INACTIVE' {
+  return typeof value === 'string' && (ORG_MEMBER_STATUSES as readonly string[]).includes(value);
+}
+
+function formatMembership(m: {
+  id: string;
+  userId: string;
+  role: string;
+  status: string;
+  joinedAt: Date;
+  user: { loginId: string; profile: { schoolId: string | null; firstName: string | null; lastName: string | null; course: string | null; yearLevel: string | null; section: string | null } | null };
+}) {
+  return {
+    id: m.id,
+    userId: m.userId,
+    studentId: m.user.profile?.schoolId || m.user.loginId,
+    name: `${m.user.profile?.firstName || ''} ${m.user.profile?.lastName || ''}`.trim(),
+    course: m.user.profile?.course,
+    year: m.user.profile?.yearLevel,
+    section: m.user.profile?.section,
+    role: m.role,
+    status: m.status,
+    joinedAt: m.joinedAt,
+  };
+}
 
 // GET /api/v1/organizations - List all organizations
 organizationsRouter.get('/', authenticateToken, async (req: Request, res: Response) => {
   try {
+    const includeArchived = req.query.includeArchived === 'true';
+    if (includeArchived && req.user?.role !== UserRole.ADMIN) {
+      res.status(403).json({ error: 'Only administrators can view archived organizations' });
+      return;
+    }
+
     const orgs = await prisma.organization.findMany({
+      where: includeArchived ? {} : { deletedAt: null },
       include: {
         _count: {
-          select: { memberships: true },
+          // Only active members count toward the directory total.
+          select: { memberships: { where: { status: 'ACTIVE' } } },
         },
       },
       orderBy: { orgCode: 'asc' },
     });
 
+    const now = Date.now();
     const formatted = orgs.map((o) => ({
       id: o.id,
       orgCode: o.orgCode,
@@ -37,6 +91,10 @@ organizationsRouter.get('/', authenticateToken, async (req: Request, res: Respon
       showViolations: o.showViolations,
       memberCount: o._count.memberships,
       createdAt: o.createdAt,
+      isArchived: Boolean(o.deletedAt),
+      deletedAt: o.deletedAt,
+      purgeAfter: o.purgeAfter,
+      purgeDaysRemaining: o.purgeAfter ? Math.max(0, Math.ceil((o.purgeAfter.getTime() - now) / 86400000)) : null,
     }));
 
     res.json(formatted);
@@ -71,6 +129,12 @@ organizationsRouter.get('/:id', authenticateToken, async (req: Request, res: Res
       return;
     }
 
+    // Archived orgs are invisible to everyone but admin until restored.
+    if (org.deletedAt && req.user?.role !== UserRole.ADMIN) {
+      res.status(404).json({ error: 'Organization not found' });
+      return;
+    }
+
     res.json({
       id: org.id,
       orgCode: org.orgCode,
@@ -78,22 +142,100 @@ organizationsRouter.get('/:id', authenticateToken, async (req: Request, res: Res
       category: org.category,
       targetCourse: org.targetCourse,
       status: org.status,
-      members: org.memberships.map((m) => ({
-        id: m.id,
-        userId: m.userId,
-        studentId: m.user.profile?.schoolId || m.user.loginId,
-        name: `${m.user.profile?.firstName || ''} ${m.user.profile?.lastName || ''}`.trim(),
-        course: m.user.profile?.course,
-        year: m.user.profile?.yearLevel,
-        section: m.user.profile?.section,
-        role: m.role,
-        status: m.status,
-        joinedAt: m.joinedAt,
-      })),
+      showViolations: org.showViolations,
+      isArchived: Boolean(org.deletedAt),
+      deletedAt: org.deletedAt,
+      purgeAfter: org.purgeAfter,
+      members: org.memberships.map(formatMembership),
     });
   } catch (error) {
     console.error('Fetch organization detail error:', error);
     res.status(500).json({ error: 'Failed to retrieve organization' });
+  }
+});
+
+// GET /api/v1/organizations/:id/members - Paged member roster (Admin, or the org itself)
+organizationsRouter.get('/:id/members', authenticateToken, async (req: Request, res: Response) => {
+  try {
+    const id = String(req.params.id);
+
+    if (req.user?.role !== UserRole.ADMIN && req.user?.role !== UserRole.ORGANIZATION) {
+      res.status(403).json({ error: 'Only administrators and organizations can view member rosters' });
+      return;
+    }
+
+    const org = await prisma.organization.findFirst({
+      where: { OR: [{ id }, { orgCode: id }] },
+      select: { id: true, userId: true, deletedAt: true },
+    });
+
+    if (!org || (org.deletedAt && req.user?.role !== UserRole.ADMIN)) {
+      res.status(404).json({ error: 'Organization not found' });
+      return;
+    }
+
+    if (req.user.role === UserRole.ORGANIZATION && org.userId !== req.user.userId) {
+      res.status(403).json({ error: 'Organizations can only view their own members' });
+      return;
+    }
+
+    const role = req.query.role ? String(req.query.role) : undefined;
+    const status = req.query.status ? String(req.query.status) : undefined;
+    const search = req.query.search ? String(req.query.search).trim() : '';
+
+    if (role !== undefined && !isOrgMemberRole(role)) {
+      res.status(400).json({ error: `role must be one of ${ORG_MEMBER_ROLES.join(', ')}` });
+      return;
+    }
+    if (status !== undefined && !isOrgMemberStatus(status)) {
+      res.status(400).json({ error: `status must be one of ${ORG_MEMBER_STATUSES.join(', ')}` });
+      return;
+    }
+
+    const page = Math.max(1, Number.parseInt(String(req.query.page ?? '1'), 10) || 1);
+    const pageSize = Math.min(100, Math.max(1, Number.parseInt(String(req.query.pageSize ?? '25'), 10) || 25));
+
+    const where: OrgMemberWhereInput = {
+      orgId: org.id,
+      ...(role !== undefined && { role }),
+      ...(status !== undefined && { status }),
+      ...(search
+        ? {
+            user: {
+              OR: [
+                { loginId: { contains: search, mode: 'insensitive' } },
+                { profile: { firstName: { contains: search, mode: 'insensitive' } } },
+                { profile: { lastName: { contains: search, mode: 'insensitive' } } },
+                { profile: { schoolId: { contains: search, mode: 'insensitive' } } },
+              ],
+            },
+          }
+        : {}),
+    };
+
+    const [memberships, total, active, inactive] = await Promise.all([
+      prisma.orgMembership.findMany({
+        where,
+        include: { user: { include: { profile: true } } },
+        orderBy: [{ status: 'asc' }, { joinedAt: 'desc' }],
+        skip: (page - 1) * pageSize,
+        take: pageSize,
+      }),
+      prisma.orgMembership.count({ where }),
+      prisma.orgMembership.count({ where: { orgId: org.id, status: 'ACTIVE' } }),
+      prisma.orgMembership.count({ where: { orgId: org.id, status: 'INACTIVE' } }),
+    ]);
+
+    res.json({
+      items: memberships.map(formatMembership),
+      total,
+      page,
+      pageSize,
+      counts: { total: active + inactive, active, inactive },
+    });
+  } catch (error) {
+    console.error('Fetch organization members error:', error);
+    res.status(500).json({ error: 'Failed to retrieve organization members' });
   }
 });
 
@@ -199,7 +341,10 @@ organizationsRouter.patch(
   }
 );
 
-// DELETE /api/v1/organizations/:id - Delete an organization (Admin only)
+// DELETE /api/v1/organizations/:id - Archive an organization (Admin only)
+// Deletion is intentionally recoverable: the org and its login are disabled and
+// hidden, and it stays restorable for ORG_ARCHIVE_RETENTION_DAYS before an admin
+// may purge it permanently via POST /:id/purge.
 organizationsRouter.delete(
   '/:id',
   authenticateToken,
@@ -207,12 +352,137 @@ organizationsRouter.delete(
   async (req: Request, res: Response) => {
     try {
       const id = String(req.params.id);
-      const force = req.query.force === 'true';
+
+      const org = await prisma.organization.findFirst({
+        where: { OR: [{ id }, { orgCode: id }] },
+        include: { user: true },
+      });
+
+      if (!org) {
+        res.status(404).json({ error: 'Organization not found' });
+        return;
+      }
+
+      if (org.deletedAt) {
+        res.status(409).json({
+          error: 'Organization is already archived and awaiting its retention window.',
+          purgeAfter: org.purgeAfter,
+        });
+        return;
+      }
+
+      const archivedAt = new Date();
+      const purgeAfter = new Date(archivedAt.getTime() + ORG_ARCHIVE_RETENTION_MS);
+
+      await prisma.$transaction(async (tx) => {
+        await tx.organization.update({
+          where: { id: org.id },
+          data: { status: OrgStatus.INACTIVE, deletedAt: archivedAt, purgeAfter },
+        });
+        if (org.userId) {
+          await tx.user.update({
+            where: { id: org.userId },
+            data: { isActive: false },
+          });
+        }
+        await tx.auditLog.create({
+          data: {
+            actorId: req.user?.userId,
+            action: 'ORG_ARCHIVE',
+            targetEntity: 'Organization',
+            targetId: org.id,
+            payloadDelta: {
+              orgCode: org.orgCode,
+              orgName: org.orgName,
+              archivedAt: archivedAt.toISOString(),
+              purgeAfter: purgeAfter.toISOString(),
+              retentionDays: ORG_ARCHIVE_RETENTION_DAYS,
+            },
+          },
+        });
+      });
+
+      res.json({
+        message: `Organization archived. It can be restored until ${purgeAfter.toISOString()}, after which it can be deleted permanently.`,
+        id: org.id,
+        orgCode: org.orgCode,
+        archivedAt,
+        purgeAfter,
+        retentionDays: ORG_ARCHIVE_RETENTION_DAYS,
+      });
+    } catch (error) {
+      console.error('Archive organization error:', error);
+      res.status(500).json({ error: 'Failed to archive organization' });
+    }
+  }
+);
+
+// POST /api/v1/organizations/:id/restore - Restore an archived organization (Admin only)
+organizationsRouter.post(
+  '/:id/restore',
+  authenticateToken,
+  requireRoles(UserRole.ADMIN),
+  async (req: Request, res: Response) => {
+    try {
+      const id = String(req.params.id);
+      const org = await prisma.organization.findFirst({
+        where: { OR: [{ id }, { orgCode: id }] },
+        select: { id: true, orgCode: true, orgName: true, userId: true, deletedAt: true },
+      });
+
+      if (!org) {
+        res.status(404).json({ error: 'Organization not found' });
+        return;
+      }
+
+      if (!org.deletedAt) {
+        res.status(400).json({ error: 'Organization is not archived' });
+        return;
+      }
+
+      await prisma.$transaction(async (tx) => {
+        await tx.organization.update({
+          where: { id: org.id },
+          data: { status: OrgStatus.ACTIVE, deletedAt: null, purgeAfter: null },
+        });
+        if (org.userId) {
+          await tx.user.update({
+            where: { id: org.userId },
+            data: { isActive: true },
+          });
+        }
+        await tx.auditLog.create({
+          data: {
+            actorId: req.user?.userId,
+            action: 'ORG_RESTORE',
+            targetEntity: 'Organization',
+            targetId: org.id,
+            payloadDelta: { orgCode: org.orgCode, orgName: org.orgName },
+          },
+        });
+      });
+
+      res.json({ message: 'Organization restored successfully', id: org.id, orgCode: org.orgCode });
+    } catch (error) {
+      console.error('Restore organization error:', error);
+      res.status(500).json({ error: 'Failed to restore organization' });
+    }
+  }
+);
+
+// POST /api/v1/organizations/:id/purge - Permanently delete an archived organization (Admin only)
+// Refused until the 30-day retention window has elapsed.
+organizationsRouter.post(
+  '/:id/purge',
+  authenticateToken,
+  requireRoles(UserRole.ADMIN),
+  async (req: Request, res: Response) => {
+    try {
+      const id = String(req.params.id);
 
       const org = await prisma.organization.findFirst({
         where: { OR: [{ id }, { orgCode: id }] },
         include: {
-          user: true,
           _count: {
             select: {
               memberships: true,
@@ -230,23 +500,16 @@ organizationsRouter.delete(
         return;
       }
 
-      const totalDependencies =
-        org._count.memberships +
-        org._count.events +
-        org._count.violations +
-        org._count.archiveDocuments +
-        org._count.customRequirements;
+      if (!org.deletedAt || !org.purgeAfter) {
+        res.status(400).json({ error: 'Only archived organizations can be permanently deleted' });
+        return;
+      }
 
-      if (totalDependencies > 0 && !force) {
+      if (Date.now() < org.purgeAfter.getTime()) {
         res.status(400).json({
-          error: `Organization has ${totalDependencies} active records (${org._count.memberships} members, ${org._count.customRequirements} requirements, ${org._count.events} events, ${org._count.violations} violations, ${org._count.archiveDocuments} documents). Deactivate the organization instead, or pass ?force=true to delete permanently.`,
-          dependencies: {
-            memberships: org._count.memberships,
-            requirements: org._count.customRequirements,
-            events: org._count.events,
-            violations: org._count.violations,
-            documents: org._count.archiveDocuments,
-          },
+          error: `This organization is still in its retention window. It can be purged after ${org.purgeAfter.toISOString()}.`,
+          purgeAfter: org.purgeAfter,
+          purgeDaysRemaining: Math.max(0, Math.ceil((org.purgeAfter.getTime() - Date.now()) / 86400000)),
         });
         return;
       }
@@ -283,22 +546,24 @@ organizationsRouter.delete(
         await tx.auditLog.create({
           data: {
             actorId: req.user?.userId,
-            action: 'ORG_DELETE',
+            action: 'ORG_PURGE',
             targetEntity: 'Organization',
             targetId: org.id,
             payloadDelta: {
               orgCode: org.orgCode,
               orgName: org.orgName,
-              force,
+              archivedAt: org.deletedAt?.toISOString() ?? null,
+              purgeAfter: org.purgeAfter?.toISOString() ?? null,
+              dependencies: org._count,
             },
           },
         });
       });
 
-      res.json({ message: 'Organization successfully deleted', id: org.id, orgCode: org.orgCode });
+      res.json({ message: 'Organization permanently deleted', id: org.id, orgCode: org.orgCode });
     } catch (error) {
-      console.error('Delete organization error:', error);
-      res.status(500).json({ error: 'Failed to delete organization' });
+      console.error('Purge organization error:', error);
+      res.status(500).json({ error: 'Failed to permanently delete organization' });
     }
   }
 );
@@ -910,6 +1175,13 @@ organizationsRouter.post(
         await RuleEngineService.syncOrgCustomRequirements(target.id, org.id, activeTerm.id);
       }
 
+      await createNotification({
+        userId: target.id,
+        type: NotificationType.SYSTEM,
+        title: 'Organization Membership Added',
+        message: `You are now a member of ${org.orgName} (${org.orgCode}).`,
+      });
+
       res.status(201).json({
         id: membership.id,
         userId: target.id,
@@ -969,6 +1241,23 @@ organizationsRouter.delete(
         where: { id: membership.id },
       });
 
+      // Remove outstanding requirement rows this org assigned to the former
+      // member so their profile no longer shows an obligation they cannot
+      // satisfy. CLEARED rows are kept as historical clearance evidence.
+      const orgDefs = await prisma.requirementDefinition.findMany({
+        where: { orgId: org.id },
+        select: { id: true },
+      });
+      if (orgDefs.length > 0) {
+        await prisma.studentRequirement.deleteMany({
+          where: {
+            studentId: userId,
+            requirementId: { in: orgDefs.map((d) => d.id) },
+            status: { not: ReqStatus.CLEARED },
+          },
+        });
+      }
+
       // Create audit log
       await prisma.auditLog.create({
         data: {
@@ -976,8 +1265,20 @@ organizationsRouter.delete(
           action: 'MEMBER_REMOVE',
           targetEntity: 'OrgMembership',
           targetId: org.id,
-          payloadDelta: { orgCode: org.orgCode, userId },
+          payloadDelta: {
+            orgCode: org.orgCode,
+            userId,
+            role: membership.role,
+            status: membership.status,
+          },
         },
+      });
+
+      await createNotification({
+        userId,
+        type: NotificationType.SYSTEM,
+        title: 'Organization Membership Removed',
+        message: `You are no longer a member of ${org.orgName} (${org.orgCode}).`,
       });
 
       res.json({ message: 'Member removed successfully', userId });
@@ -998,6 +1299,19 @@ organizationsRouter.patch(
       const id = String(req.params.id);
       const userId = String(req.params.userId);
       const { role, status } = req.body;
+
+      if (role !== undefined && !isOrgMemberRole(role)) {
+        res.status(400).json({ error: `role must be one of ${ORG_MEMBER_ROLES.join(', ')}` });
+        return;
+      }
+      if (status !== undefined && !isOrgMemberStatus(status)) {
+        res.status(400).json({ error: `status must be one of ${ORG_MEMBER_STATUSES.join(', ')}` });
+        return;
+      }
+      if (role === undefined && status === undefined) {
+        res.status(400).json({ error: 'role or status is required' });
+        return;
+      }
 
       const org = await prisma.organization.findFirst({
         where: {
@@ -1039,15 +1353,29 @@ organizationsRouter.patch(
         },
       });
 
-      // Create audit log
+      // Create audit log (with the previous values so role/status changes are traceable).
       await prisma.auditLog.create({
         data: {
           actorId: req.user?.userId,
           action: 'MEMBER_UPDATE',
           targetEntity: 'OrgMembership',
           targetId: org.id,
-          payloadDelta: { orgCode: org.orgCode, userId, role: updated.role, status: updated.status },
+          payloadDelta: {
+            orgCode: org.orgCode,
+            userId,
+            previousRole: membership.role,
+            previousStatus: membership.status,
+            role: updated.role,
+            status: updated.status,
+          },
         },
+      });
+
+      await createNotification({
+        userId,
+        type: NotificationType.SYSTEM,
+        title: 'Organization Membership Updated',
+        message: `${org.orgName} (${org.orgCode}) updated your membership: role ${updated.role}, status ${updated.status}.`,
       });
 
       res.json({
