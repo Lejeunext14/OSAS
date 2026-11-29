@@ -186,9 +186,10 @@ const StudentDashboard: React.FC = () => {
 
 
     // Clearance is requirements-only and server-derived — no mock payments gate it.
+    const isHistoricalMode = !!user?.isHistoricalMode;
     const overallClearance = clearance?.isFullyCleared ? 'CLEARED' : 'PENDING';
-    const isIdValidationPending = !!selectedTermId && enrollment?.approvalStatus === 'PENDING_ID_VALIDATION';
-    const isNotEnrolled = !!selectedTermId && enrollment?.isEnrolled === false && !isIdValidationPending;
+    const isIdValidationPending = !!selectedTermId && enrollment?.approvalStatus === 'PENDING_ID_VALIDATION' && !isHistoricalMode;
+    const isNotEnrolled = !!selectedTermId && enrollment?.isEnrolled === false && !isIdValidationPending && !isHistoricalMode;
     const clearedReqsCount = clearance?.cleared ?? 0;
     const totalReqsCount = clearance?.total ?? 0;
     const progressPct = clearance?.progress ?? 0;
@@ -197,12 +198,12 @@ const StudentDashboard: React.FC = () => {
     const formatTermLabel = (t: AcademicTermRecord) =>
         `${t.academicYear} ${t.term.replace('_SEMESTER', '').replace('FIRST', '1st Sem').replace('SECOND', '2nd Sem').replace('SUMMER', 'Summer')}`;
 
-    const isActiveTerm = activeTerm?.id === selectedTermId;
+    const isActiveTerm = activeTerm?.id === selectedTermId && !isHistoricalMode;
     const selectedTerm = termsList.find((t) => t.id === selectedTermId) ?? null;
 
     const activeTermLabel = selectedTerm
-        ? `${formatTermLabel(selectedTerm)}${selectedTerm.isActive ? ' (Active)' : ''}`
-        : activeTerm
+        ? `${formatTermLabel(selectedTerm)}${selectedTerm.isActive && !isHistoricalMode ? ' (Active)' : ''}`
+        : activeTerm && !isHistoricalMode
             ? formatTermLabel(activeTerm)
             : '—';
 
@@ -216,8 +217,27 @@ const StudentDashboard: React.FC = () => {
     return (
         <div className="space-y-10 animate-in fade-in duration-500 max-w-7xl mx-auto pb-32">
 
+            {/* Historical Mode Warning Banner */}
+            {isHistoricalMode && (
+                <Alert
+                    color="warning"
+                    rounded={false}
+                    className="rounded-xl border-none shadow-2xl shadow-amber-500/20 bg-amber-50 dark:bg-amber-900/20 py-8 px-10 animate-in slide-in-from-top-4 duration-700"
+                    icon={History}
+                >
+                    <div className="text-left">
+                        <h3 className="text-2xl font-black text-amber-800 dark:text-amber-300 uppercase tracking-tighter leading-none mb-2">
+                            Viewing Historical Records Only
+                        </h3>
+                        <p className="text-sm font-bold text-amber-700/70 dark:text-amber-400/70 uppercase tracking-widest leading-relaxed">
+                            You are not validated or active for the current academic semester. You have been granted limited access to view your past semester records and clearance history.
+                        </p>
+                    </div>
+                </Alert>
+            )}
+
             {/* Clearance Notification Banner */}
-            {overallClearance === 'CLEARED' && (
+            {overallClearance === 'CLEARED' && !isHistoricalMode && (
                 <Alert
                     color="success"
                     rounded={false}
@@ -299,12 +319,14 @@ const StudentDashboard: React.FC = () => {
                                 {profile?.firstName} <br/> {profile?.lastName}
                             </h2>
                             <div className="flex flex-wrap items-center justify-center md:justify-start gap-3 pt-4">
-                                <Badge color={isNotEnrolled || isIdValidationPending ? 'warning' : overallClearance === 'CLEARED' ? 'success' : 'warning'} className="rounded-full px-5 py-2 text-[11px] font-black uppercase tracking-widest border border-current">
-                                    {isIdValidationPending
-                                        ? 'Pending ID Validation'
-                                        : isNotEnrolled
-                                            ? 'Not Enrolled'
-                                            : `Overall: ${overallClearance === 'CLEARED' ? 'For Signing of Clearance' : 'Pending Obligations'}`}
+                                <Badge color={isHistoricalMode ? 'indigo' : isNotEnrolled || isIdValidationPending ? 'warning' : overallClearance === 'CLEARED' ? 'success' : 'warning'} className="rounded-full px-5 py-2 text-[11px] font-black uppercase tracking-widest border border-current">
+                                    {isHistoricalMode 
+                                        ? 'Historical Access'
+                                        : isIdValidationPending
+                                            ? 'Pending ID Validation'
+                                            : isNotEnrolled
+                                                ? 'Not Enrolled'
+                                                : `Overall: ${overallClearance === 'CLEARED' ? 'For Signing of Clearance' : 'Pending Obligations'}`}
                                 </Badge>
                                 <span className="h-1 w-1 rounded-full bg-gray-300 dark:bg-gray-600" />
                                 <span className="text-sm font-bold text-gray-400 dark:text-gray-500 uppercase tracking-widest">

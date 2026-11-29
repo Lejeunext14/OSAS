@@ -10,6 +10,7 @@ export interface AuthPayload {
   role: UserRole;
   sessionId?: string;
   deviceId?: string;
+  isHistoricalMode?: boolean;
 }
 
 declare global {

@@ -30,6 +30,7 @@ export interface User {
 	adminId?: string;
 	password?: string;
 	role: UserRole;
+	isHistoricalMode?: boolean;
 	profile: UserProfile;
 }
 
