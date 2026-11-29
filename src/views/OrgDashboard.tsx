@@ -208,40 +208,8 @@ const OrgDashboard: React.FC = () => {
 					</div>
 				</Card>
 
-				<Card className="border-none shadow-sm p-10 bg-primary-900 text-white flex flex-col justify-center text-left relative overflow-hidden">
-					<div className="absolute top-0 right-0 p-8 opacity-10 rotate-12">
-						<ShieldCheck size={200} />
-					</div>
-					<div className="relative z-10 space-y-6">
-						<h3 className="text-3xl font-black uppercase tracking-tighter leading-none">Security & <br/>Compliance</h3>
-						<p className="text-sm font-bold text-primary-100 uppercase tracking-widest leading-relaxed max-w-sm">
-                            Review each member's listed requirements before recording their clearance status.
-						</p>
-						<div className="pt-4">
-							<div className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-white/10 backdrop-blur-md border border-white/10">
-								<div className="h-2 w-2 rounded-full bg-green-400" />
-								<span className="text-[10px] font-black uppercase tracking-widest">Encryption Active</span>
-							</div>
-						</div>
-					</div>
-				</Card>
 			</div>
 
-			{/* Operation Status */}
-			<Card className="border-none shadow-sm p-10 bg-gray-50/30 dark:bg-gray-800/30 text-left">
-				<div className="flex flex-col md:flex-row md:items-center justify-between gap-8">
-					<div className="space-y-2">
-						<h3 className="text-xl font-black text-gray-900 dark:text-gray-100 uppercase tracking-tight">Requirements System</h3>
-						<p className="text-sm font-bold text-gray-400 dark:text-gray-500 uppercase tracking-widest leading-relaxed max-w-2xl">
-							The automated review system is currently processing member status updates. Data is synchronized with the central academic repository every 24 hours.
-						</p>
-					</div>
-					<div className="flex items-center gap-4 bg-white dark:bg-gray-900 p-6 rounded-xl border border-gray-100 dark:border-gray-800 shadow-sm">
-						<div className="h-3 w-3 rounded-full bg-green-500 animate-pulse shadow-[0_0_12px_rgba(34,197,94,0.8)]" />
-						<span className="text-xs font-black text-gray-900 dark:text-gray-100 uppercase tracking-[0.2em]">System Ready</span>
-					</div>
-				</div>
-			</Card>
 		</div>
 	);
 };

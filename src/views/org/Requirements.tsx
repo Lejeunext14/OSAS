@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useState } from "react";
 import { Card } from "flowbite-react";
-import { ClipboardList, ShieldAlert, Globe, Building2 } from "lucide-react";
+import { ClipboardList, ShieldAlert } from "lucide-react";
 import { api, type RequirementDefinitionItem } from "../../services/api";
 import { useAuth } from "../../context/AuthContext";
 
@@ -9,19 +9,14 @@ const Requirements: React.FC = () => {
 	const orgCode = user?.profile.orgCode || "";
 
 	const [reqs, setReqs] = useState<RequirementDefinitionItem[] | null>(null);
-	const [globalReqs, setGlobalReqs] = useState<RequirementDefinitionItem[] | null>(null);
 	const [loading, setLoading] = useState(true);
 	const [loadError, setLoadError] = useState<string | null>(null);
 
 	const fetchRequirements = useCallback(async () => {
 		if (!orgCode) return;
 		try {
-			const [custom, globals] = await Promise.all([
-				api.organizations.getCustomRequirements(orgCode),
-				api.settings.getGlobalRequirements(),
-			]);
+			const custom = await api.organizations.getCustomRequirements(orgCode);
 			setReqs(custom);
-			setGlobalReqs(globals);
 			setLoadError(null);
 		} catch (err) {
 			setLoadError(err instanceof Error ? err.message : "Could not load requirements");
@@ -102,35 +97,6 @@ const Requirements: React.FC = () => {
 				</div>
 			</Card>
 
-			{/* Read-only: SAS global requirements */}
-			<Card className="border-none shadow-sm overflow-hidden p-0 bg-white dark:bg-gray-900">
-				<div className="border-b border-gray-50 dark:border-gray-800 px-8 py-6 flex items-center gap-4 text-left">
-					<Building2 size={20} className="text-primary-900 dark:text-primary-400" />
-					<div>
-						<h3 className="text-lg font-black text-gray-900 dark:text-gray-100 uppercase tracking-tight">University-Wide Requirements</h3>
-						<p className="text-[10px] font-bold text-gray-400 uppercase tracking-widest mt-0.5">Fixed SAS requirements all students must fulfill</p>
-					</div>
-				</div>
-				{loading ? (
-					<div className="p-8 text-center">
-						<p className="text-xs font-bold text-gray-400 uppercase tracking-widest">Loading…</p>
-					</div>
-				) : (
-					<div className="divide-y divide-gray-50 dark:divide-gray-800">
-						{(globalReqs ?? []).map((req) => (
-							<div key={req.id} className="px-8 py-5 flex items-center gap-4">
-								<Globe size={15} className="shrink-0 text-gray-400" />
-								<p className="flex-1 text-sm font-black text-gray-900 dark:text-gray-100 uppercase tracking-tight">
-									{req.name}
-								</p>
-								<span className="text-[9px] font-black uppercase tracking-widest text-gray-400 border border-gray-100 dark:border-gray-700 rounded-lg px-2.5 py-1">
-									{req.category}
-								</span>
-							</div>
-						))}
-					</div>
-				)}
-			</Card>
 		</div>
 	);
 };

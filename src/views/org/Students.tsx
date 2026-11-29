@@ -30,7 +30,7 @@ const Students: React.FC = () => {
 	const navigate = useNavigate();
 	const { user: currentUser } = useAuth();
 	const [searchTerm, setSearchTerm] = useState("");
-	const [selectedStages, setSelectedStages] = useState<string[]>([...STAGES]);
+	const [selectedStage, setSelectedStage] = useState<string>("All");
 	const [showAddModal, setShowAddModal] = useState(false);
 	const [showBulkModal, setShowBulkModal] = useState(false);
 	const [breakdownStudent, setBreakdownStudent] = useState<StudentListItem | null>(null);
@@ -119,20 +119,12 @@ const Students: React.FC = () => {
 			const matchesSearch =
 				fullName.includes(normalizedSearch) ||
 				s.studentId.toLowerCase().includes(normalizedSearch);
-			const matchesStage = selectedStages.includes(stageFor(row));
+			const matchesStage = selectedStage === "All" || stageFor(row) === selectedStage;
 			return matchesSearch && matchesStage;
 		});
-	}, [members, searchTerm, selectedStages]);
+	}, [members, searchTerm, selectedStage]);
 
 	const { page, setPage, totalPages, totalItems, pageSize, paginatedItems: paginatedStudents } = usePagination(students);
-
-	const toggleStage = (stage: string) => {
-		// The stages are mutually exclusive. Start with all visible; clicking one
-		// isolates it, and clicking the isolated stage again restores all.
-		setSelectedStages((current) =>
-			current.length === 1 && current[0] === stage ? [...STAGES] : [stage]
-		);
-	};
 
 	const handleAddMember = () => {
 		setRefreshKey((k) => k + 1);
@@ -239,22 +231,16 @@ const Students: React.FC = () => {
 							Requirements Status
 						</div>
 
-						<div className="flex gap-2">
+						<select
+							value={selectedStage}
+							onChange={(e) => setSelectedStage(e.target.value)}
+							className="h-12 rounded-lg border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800 text-xs font-black uppercase tracking-widest text-gray-700 dark:text-gray-200 px-5 focus:ring-2 focus:ring-primary-900/10 cursor-pointer"
+						>
+							<option value="All">All Statuses</option>
 							{STAGES.map((stage) => (
-								<button
-									key={stage}
-									onClick={() => toggleStage(stage)}
-									aria-pressed={selectedStages.includes(stage)}
-									className={`px-4 py-2 rounded-lg text-[10px] font-black uppercase tracking-widest transition-all duration-200 border ${
-										selectedStages.includes(stage)
-											? "bg-primary-900 dark:bg-primary-400 text-white dark:text-black border-primary-900 dark:border-primary-400 shadow-md shadow-primary-900/10"
-											: "bg-white dark:bg-gray-800 text-gray-400 dark:text-gray-500 border-gray-100 dark:border-gray-700 hover:border-gray-200 dark:hover:border-gray-600"
-									}`}
-								>
-									{stage}
-								</button>
+								<option key={stage} value={stage}>{stage}</option>
 							))}
-						</div>
+						</select>
 					</div>
 				</div>
 			</Card>

@@ -36,6 +36,11 @@ interface NavItem {
 	isChild?: boolean;
 }
 
+interface NavSection {
+	title?: string;
+	items: NavItem[];
+}
+
 const AppSidebar: React.FC<AppSidebarProps> = ({
 	isCollapsed,
 	setIsCollapsed,
@@ -64,85 +69,104 @@ const AppSidebar: React.FC<AppSidebarProps> = ({
 			.substring(0, 2);
 	};
 
-	const navItems: NavItem[] = [
-		...(isAdmin
-			? [
-					{ to: "/admin", icon: LayoutDashboard, label: "Dashboard" },
-					{ to: "/admin/students", icon: Users, label: "Students" },
-					{
-						to: "/admin/organizations",
-						icon: Building2,
-						label: "Organizations",
-					},
-					{ to: "/admin/report", icon: FileText, label: "Report" },
-					{
-						to: "/admin/data-integration",
-						icon: Upload,
-						label: "Data Integration",
-					},
-					{
-						to: "/admin/database-backup",
-						icon: Database,
-						label: "Database Backup",
-					},
-					{
-						to: "/admin/calendar",
-						icon: CalendarDays,
-						label: "Calendar",
-					},
-					{
-						to: "/admin/analytics",
-						icon: BarChart3,
-						label: "Analytics",
-					},
-					{
-						to: "/admin/requirements",
-						icon: ClipboardList,
-						label: "Requirements",
-					},
-					{
-						to: "/settings",
-						icon: Settings,
-						label: "Settings",
-					},
-				]
-			: []),
-		...(isStudent
-			? [
-					{ to: "/student", icon: LayoutDashboard, label: "Dashboard" },
-					{
-						to: "/student/calendar",
-						icon: CalendarDays,
-						label: "Calendar",
-					},
-				]
-			: []),
-		...(isOrg
-			? [
-					{
-						to: "/org",
-						icon: LayoutDashboard,
-						label: "Organization Dashboard",
-					},
-					{ to: "/org/students", icon: Users, label: "Students" },
-					{
-						to: "/org/requirements",
-						icon: ClipboardList,
-						label: "Requirements",
-					},
-					{
-						to: "/org/uploads",
-						icon: Upload,
-						label: "Uploads",
-					},
-					{ to: "/org/report", icon: FileText, label: "Reports" },
-					{ to: "/org/calendar", icon: CalendarDays, label: "Calendar" },
-				]
-			: []),
-		...(isAdmin
-			? []
-			: [{ to: "/settings", icon: Settings, label: "Settings" }]),
-	];
+	const navSections: NavSection[] = isAdmin
+		? [
+				{
+					title: "Office",
+					items: [
+						{ to: "/admin", icon: LayoutDashboard, label: "Dashboard" },
+						{ to: "/admin/students", icon: Users, label: "Students" },
+						{
+							to: "/admin/organizations",
+							icon: Building2,
+							label: "Organizations",
+						},
+						{
+							to: "/admin/requirements",
+							icon: ClipboardList,
+							label: "Requirements",
+						},
+						{
+							to: "/admin/calendar",
+							icon: CalendarDays,
+							label: "Calendar",
+						},
+						{ to: "/admin/report", icon: FileText, label: "Report" },
+						{
+							to: "/admin/analytics",
+							icon: BarChart3,
+							label: "Analytics",
+						},
+					],
+				},
+				{
+					title: "Tools",
+					items: [
+						{
+							to: "/admin/data-integration",
+							icon: Upload,
+							label: "Data Integration",
+						},
+						{
+							to: "/admin/database-backup",
+							icon: Database,
+							label: "Database Backup",
+						},
+						{
+							to: "/settings",
+							icon: Settings,
+							label: "Settings",
+						},
+					],
+				},
+			]
+		: [
+				{
+					items: [
+						...(isStudent
+							? [
+									{
+										to: "/student",
+										icon: LayoutDashboard,
+										label: "Dashboard",
+									},
+									{
+										to: "/student/calendar",
+										icon: CalendarDays,
+										label: "Calendar",
+									},
+								]
+							: []),
+						...(isOrg
+							? [
+									{
+										to: "/org",
+										icon: LayoutDashboard,
+										label: "Organization Dashboard",
+									},
+									{ to: "/org/students", icon: Users, label: "Students" },
+									{
+										to: "/org/requirements",
+										icon: ClipboardList,
+										label: "Requirements",
+									},
+									{
+										to: "/org/uploads",
+										icon: Upload,
+										label: "Uploads",
+									},
+									{ to: "/org/report", icon: FileText, label: "Reports" },
+									{
+										to: "/org/calendar",
+										icon: CalendarDays,
+										label: "Calendar",
+									},
+								]
+							: []),
+						{ to: "/settings", icon: Settings, label: "Settings" },
+					],
+				},
+			];
 	return (
 		<aside
 			className={`${
@@ -196,11 +220,23 @@ const AppSidebar: React.FC<AppSidebarProps> = ({
 			</div>
 
 			<div className="flex-1 px-3 overflow-y-auto overflow-x-hidden space-y-6 pt-4">
-				<nav className="space-y-1">
-					{navItems.map((item) => {
-						return (
-							<React.Fragment key={item.to}>
+				<nav className="space-y-5">
+					{navSections.map((section, sectionIndex) => (
+						<div key={section.title ?? `section-${sectionIndex}`} className="space-y-1">
+							{section.title && !isCollapsed && (
+								<p className="px-3 pb-1 text-[10px] font-bold uppercase tracking-widest text-gray-400 dark:text-gray-500">
+									{section.title}
+								</p>
+							)}
+							{section.title && isCollapsed && sectionIndex > 0 && (
+								<div
+									className="mx-2 my-2 border-t border-gray-100 dark:border-gray-800"
+									aria-hidden
+								/>
+							)}
+							{section.items.map((item) => (
 								<NavLink
+									key={item.to}
 									to={item.to}
 									end
 									aria-label={item.label}
@@ -233,16 +269,15 @@ const AppSidebar: React.FC<AppSidebarProps> = ({
 											{item.label}
 										</span>
 									)}
-									{/* Tooltip for collapsed state */}
 									{isCollapsed && (
 										<div className="absolute left-full ml-4 scale-0 group-hover:scale-100 transition-all duration-200 origin-left bg-gray-900 dark:bg-black text-white text-[10px] font-bold uppercase tracking-wider rounded-lg px-3 py-2 z-50 pointer-events-none whitespace-nowrap shadow-xl">
 											{item.label}
 										</div>
 									)}
 								</NavLink>
-							</React.Fragment>
-						);
-					})}
+							))}
+						</div>
+					))}
 				</nav>
 			</div>
 
