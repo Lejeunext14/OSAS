@@ -169,10 +169,10 @@ describe('Authentication', () => {
   });
 
   // --- Semester-aware login gate (student login validation) ---
-  it('blocks a student whose active-term enrollment is not APPROVED + validated', async () => {
+  it('puts a student with a pending active-term enrollment into historical mode', async () => {
     // Create a student with an ACTIVE account but whose only active-term
-    // enrollment is PENDING (not yet validated): login must fail with the
-    // active-semester message.
+    // enrollment is PENDING (not yet validated): login succeeds for historical
+    // records, but the session must be flagged as historical mode.
     const testUser = await prisma.user.create({
       data: { loginId: 'TEST-GATE-001', passwordHash: 'password123', role: 'STUDENT', isActive: true },
     });
@@ -195,9 +195,8 @@ describe('Authentication', () => {
       const res = await request(app)
         .post('/api/v1/auth/login')
         .send({ loginId: 'TEST-GATE-001', password: 'password123' });
-      expect(res.status).toBe(403);
-      expect(res.body.error).toContain('not validated for the current active semester');
-      expect(res.body.requiresActiveTermValidation).toBe(true);
+      expect(res.status).toBe(200);
+      expect(res.body.user.isHistoricalMode).toBe(true);
     } finally {
       await prisma.enrollmentRecord.deleteMany({ where: { studentId: testUser.id } });
       await prisma.user.deleteMany({ where: { id: testUser.id } });
@@ -238,16 +237,15 @@ describe('Authentication', () => {
     }
   });
 
-  it('blocks a student when no active academic term is set', async () => {
+  it('allows historical-mode login when no active academic term is set', async () => {
     const originalActive = await prisma.academicTerm.findFirst({ where: { isActive: true } });
     await prisma.academicTerm.updateMany({ data: { isActive: false } });
     try {
       const res = await request(app)
         .post('/api/v1/auth/login')
         .send({ loginId: SEED_STUDENT_1, password: 'password123' });
-      expect(res.status).toBe(403);
-      expect(res.body.error).toContain('No active academic semester');
-      expect(res.body.requiresActiveTerm).toBe(true);
+      expect(res.status).toBe(200);
+      expect(res.body.user.isHistoricalMode).toBe(true);
     } finally {
       if (originalActive) {
         await prisma.academicTerm.updateMany({ data: { isActive: false } });
@@ -1059,18 +1057,41 @@ describe('Organizations API', () => {
     expect(asStudent.status).toBe(403);
   });
 
-  it('safely deletes an unused organization (200)', async () => {
+  it('archives an unused organization and disables its login (200)', async () => {
+    // Keep this test runnable on its own as well as in the full ordered suite.
+    adminToken = adminToken || (await loginAs(ADMIN_ID, ADMIN_PASS));
+    const existing = await prisma.organization.findUnique({ where: { orgCode: 'TESTORG' } });
+    if (!existing) {
+      const created = await request(app)
+        .post('/api/v1/organizations')
+        .set('Authorization', `Bearer ${adminToken}`)
+        .send({ orgCode: 'TESTORG', orgName: 'Test Org', category: 'Academic', targetCourse: 'BSIT' });
+      expect(created.status).toBe(201);
+    }
+
     const res = await request(app)
       .delete('/api/v1/organizations/TESTORG')
       .set('Authorization', `Bearer ${adminToken}`);
     expect(res.status).toBe(200);
     expect(res.body.orgCode).toBe('TESTORG');
+    expect(res.body.archivedAt).toBeTruthy();
+    expect(res.body.purgeAfter).toBeTruthy();
 
     const org = await prisma.organization.findUnique({ where: { orgCode: 'TESTORG' } });
-    expect(org).toBeNull();
+    expect(org).not.toBeNull();
+    expect(org?.status).toBe('INACTIVE');
+    expect(org?.deletedAt).toBeTruthy();
+    expect(org?.purgeAfter).toBeTruthy();
 
     const user = await prisma.user.findUnique({ where: { loginId: 'ORG-TESTORG' } });
-    expect(user).toBeNull();
+    expect(user).not.toBeNull();
+    expect(user?.isActive).toBe(false);
+
+    const login = await request(app)
+      .post('/api/v1/auth/login')
+      .send({ loginId: 'ORG-TESTORG', password: 'testorg123' });
+    expect(login.status).toBe(401);
+    expect(login.body.error).toContain('deactivated');
   });
 
   it('returns the PADC clearance checklist filtered to BSIT students', async () => {

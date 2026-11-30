@@ -944,7 +944,7 @@ studentsRouter.post(
         });
 
         return created;
-      });
+      }, { timeout: 30_000 });
 
       if (activeTerm) {
         await createNotification({

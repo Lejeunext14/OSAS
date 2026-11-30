@@ -91,6 +91,7 @@ Tests are located in [`server/src/__tests__/`](./server/src/__tests__/) and use 
 |---|---|---|
 | Unit + Integration | `unit-and-integration.test.ts` | Pure logic (Part 1) + API workflows (Part 2) — 14 tests |
 | ISO/IEC 25010 Quality | `iso25010.test.ts` | Functional suitability, performance, security, compatibility, maintainability, portability — 14 tests |
+| Critical Journey | `journey.test.ts` | Admin creates a semester, imports a filled template, validates the student ID, and verifies role boundaries |
 | Concurrent Load (Vitest) | `load.test.ts` | 50 concurrent requests, response time, error rate — 3 tests |
 | k6 Load Test | `k6-load.js` | Auth, student listing, clearance endpoints under load (VUs + ramp) |
 
@@ -100,6 +101,7 @@ Tests are located in [`server/src/__tests__/`](./server/src/__tests__/) and use 
 # Individual suites
 npm run test:unit-integration   # Unit + Integration (14 tests)
 npm run test:iso25010           # ISO/IEC 25010 quality suite (14 tests)
+npm run test:journey            # Critical template-import-to-enrollment journey
 npm run test:load               # Vitest concurrent load test
 
 # k6 load test (requires local API server: npm run server)

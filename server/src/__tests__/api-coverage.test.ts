@@ -270,8 +270,9 @@ describe('Organizations Member Management, Reorder & Reports API', () => {
     const patchRes = await request(app)
       .patch(`/api/v1/organizations/${orgId}/members/${studentUserId}`)
       .set('Authorization', `Bearer ${adminToken}`)
-      .send({ role: 'Officer', status: 'ACTIVE' });
+      .send({ role: 'OFFICER', status: 'ACTIVE' });
     expect(patchRes.status).toBe(200);
+    expect(patchRes.body.role).toBe('OFFICER');
 
     const delRes = await request(app)
       .delete(`/api/v1/organizations/${orgId}/members/${studentUserId}`)

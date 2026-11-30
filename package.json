@@ -17,6 +17,7 @@
     "test:functionality": "dotenv -e .env.test -- vitest run server/src/__tests__/functionality.test.ts",
     "test:unit-integration": "dotenv -e .env.test -- vitest run server/src/__tests__/unit-and-integration.test.ts",
     "test:load": "dotenv -e .env.test -- vitest run server/src/__tests__/load.test.ts",
+    "test:journey": "dotenv -e .env.test -- vitest run server/src/__tests__/journey.test.ts",
     "test:k6": "k6 run server/src/__tests__/k6-load.js",
     "test:k6:prod": "BASE_URL=https://omsc-osas.vercel.app/api/v1 k6 run server/src/__tests__/k6-load.js",
     "test:watch": "dotenv -e .env.test -- vitest",
