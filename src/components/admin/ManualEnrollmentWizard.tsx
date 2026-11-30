@@ -262,10 +262,6 @@ const ManualEnrollmentWizard: React.FC<ManualEnrollmentWizardProps> = ({ show, o
 								className="[&>div>select]:rounded-lg [&>div>select]:border-gray-100 [&>div>select]:bg-gray-50/50 [&>div>select]:p-4 [&>div>select]:text-sm [&>div>select]:font-bold dark:[&>div>select]:bg-gray-800/50 dark:[&>div>select]:border-gray-700 dark:[&>div>select]:text-gray-100"
 							>
 								<option className="dark:bg-gray-900">Mamburao</option>
-								<option className="dark:bg-gray-900">San Jose</option>
-								<option className="dark:bg-gray-900">Sablayan</option>
-								<option className="dark:bg-gray-900">Lubang</option>
-								<option className="dark:bg-gray-900">Murtha</option>
 							</Select>
 						</div>
 					</div>

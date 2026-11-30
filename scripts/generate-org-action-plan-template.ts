@@ -101,7 +101,7 @@ function fieldRow(row: number, label: string): void {
 // ── University letterhead ────────────────────────────────────────────────
 mergedLine(1, 'Republic of the Philippines', { size: 10 });
 mergedLine(2, 'OCCIDENTAL MINDORO STATE UNIVERSITY', { bold: true, size: 13, color: NAVY, height: 22 });
-mergedLine(3, 'Labangan, San Jose, Occidental Mindoro', { size: 9 });
+mergedLine(3, 'Mamburao, Occidental Mindoro', { size: 9 });
 mergedLine(4, 'Website: www.omsc.edu.ph    Email address: sas@omsc.edu.ph', { size: 9 });
 mergedLine(5, 'Tele/Fax: (043) 457-0231', { size: 9 });
 mergedLine(6, 'Office of the Student Affairs and Services', { bold: true, size: 10, height: 20 });

@@ -201,7 +201,7 @@ export class DataIntegrationService {
       ['Year Level — optional; a blank value imports as "1st Year".', false],
       ['Section — optional; a blank value imports as "A". Unknown names are added to Settings.', false],
       ['Department — optional; a blank value imports as "General Academic".', false],
-      ['Campus — optional; a blank value imports as "San Jose".', false],
+      ['Campus — single-campus deployment; every student is imported as "Mamburao".', false],
       ['', false],
       ['After import', true],
       ['New students start as PENDING_ID_VALIDATION until SAS validates their physical ID.', false],
@@ -537,7 +537,9 @@ export class DataIntegrationService {
       // imported students match the configured section list.
       const section = (row[targetToHeader['section']] || 'A').trim().toUpperCase();
       const department = (row[targetToHeader['department']] || 'General Academic').trim();
-      const campus = (row[targetToHeader['campus']] || 'San Jose').trim();
+      // The university operates a single campus in this deployment. Ignore any
+      // campus column in the uploaded file so all students stay on Mamburao.
+      const campus = 'Mamburao';
 
       if (schoolId) allSchoolIds.push(schoolId);
 

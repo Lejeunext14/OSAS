@@ -182,7 +182,7 @@ const StudentDetail: React.FC = () => {
                         department: liveData.department || "General Academic",
                         year: liveData.year || "1st Year",
                         section: liveData.section || "A",
-                        campus: liveData.campus || "San Jose",
+                        campus: liveData.campus || "Mamburao",
                         status: liveData.status || "Active",
                         bio: liveData.bio,
                     },
@@ -794,7 +794,7 @@ const StudentDetail: React.FC = () => {
                     <div className="grid grid-cols-1 md:grid-cols-3 gap-10">
                         {[
                             { label: "Academic Program", value: formData.course, icon: BookOpen, name: "course", type: "select", options: activePrograms.map((program) => program.code) },
-                            { label: "Campus", value: formData.campus ? `${formData.campus}` : "—", icon: Activity, name: "campus", type: "select", options: ["San Jose", "Sablayan", "Mamburao", "Lubang", "Murtha"] },
+                            { label: "Campus", value: formData.campus ? `${formData.campus}` : "—", icon: Activity, name: "campus", type: "select", options: ["Mamburao"] },
                             { label: "Semester", value: activeSemester || "—", icon: CalendarIcon, name: "semester", readOnly: true },
                             { label: "College", value: formData.department || "—", icon: BookOpen, name: "department" },
                             { label: "Year Level", value: formData.yearLevel || "—", icon: User, name: "yearLevel", type: "select", options: activeYearLevels },

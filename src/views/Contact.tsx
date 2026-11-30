@@ -63,7 +63,7 @@ const Contact: React.FC = () => {
                                 </div>
                                 <div>
                                     <p className="text-sm font-black text-gray-900 dark:text-gray-100 uppercase tracking-tight">Main Campus</p>
-                                    <p className="text-xs font-bold text-gray-400 dark:text-gray-500 uppercase tracking-widest mt-1">San Jose, Occ. Mindoro</p>
+                                    <p className="text-xs font-bold text-gray-400 dark:text-gray-500 uppercase tracking-widest mt-1">Mamburao, Occ. Mindoro</p>
                                 </div>
                             </div>
                             <div className="flex gap-5">

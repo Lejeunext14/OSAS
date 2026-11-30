@@ -210,7 +210,7 @@ model Profile {
   department      String?       // College of Computer Studies, etc.
   yearLevel       String?       // 1st Year, 2nd Year, 3rd Year, 4th Year
   section         String?       // A, B, C
-  campus          String?       // San Jose, Sablayan, Mamburao
+  campus          String?       // Single-campus deployment: Mamburao
   bio             String?       @db.Text
   status          StudentStatus   @default(ACTIVE)
   goodMoralStatus GoodMoralStatus @default(ELIGIBLE)

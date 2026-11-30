@@ -102,7 +102,7 @@ const StudentProfileEditor: React.FC<StudentProfileEditorProps> = ({ student, sh
 								<Mail size={12} /> {student.profile.firstName?.toLowerCase()}@omsu.edu.ph
 							</div>
 							<div className="flex items-center gap-2 text-[10px] font-bold text-gray-400 uppercase tracking-widest">
-								<MapPin size={12} /> San Jose
+								<MapPin size={12} /> {student.profile.campus || "Mamburao"}
 							</div>
 						</div>
 					</div>
@@ -167,14 +167,10 @@ const StudentProfileEditor: React.FC<StudentProfileEditorProps> = ({ student, sh
 						<div className="space-y-3">
 							<Label className={labelClass} >Campus</Label>
 							<Select 
-								defaultValue={student.profile.campus || "San Jose"}
+								defaultValue={student.profile.campus || "Mamburao"}
 								className={selectClass}
 							>
-								<option className="dark:bg-gray-900">San Jose</option>
-								<option className="dark:bg-gray-900">Sablayan</option>
 								<option className="dark:bg-gray-900">Mamburao</option>
-								<option className="dark:bg-gray-900">Lubang</option>
-								<option className="dark:bg-gray-900">Murtha</option>
 							</Select>
 						</div>
 					</div>

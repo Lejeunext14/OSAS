@@ -635,7 +635,8 @@ authRouter.post('/register-student', async (req: Request, res: Response) => {
     const trimmedDepartment = asTrimmedString(body.department) || 'General Academic';
     const trimmedYearLevel = asTrimmedString(body.yearLevel) || '1st Year';
     const trimmedSection = asTrimmedString(body.section) || 'A';
-    const trimmedCampus = asTrimmedString(body.campus) || 'Mamburao';
+    // Single-campus deployment: always register under Mamburao.
+    const trimmedCampus = 'Mamburao';
     const trimmedPassword = typeof body.password === 'string' ? body.password : '';
     const birthdateValue = parseBirthdate(body.birthdate);
 

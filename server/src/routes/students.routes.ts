@@ -834,7 +834,6 @@ studentsRouter.post(
         department,
         yearLevel,
         section,
-        campus,
         bio,
         password,
       } = req.body;
@@ -889,7 +888,7 @@ studentsRouter.post(
                 department: resolvedDepartment,
                 yearLevel: resolvedYearLevel,
                 section: resolvedSection,
-                campus: campus || 'San Jose',
+                campus: 'Mamburao',
                 bio,
                 status: StudentStatus.ACTIVE,
                 academicHistory: [
@@ -1022,7 +1021,6 @@ studentsRouter.put(
         department,
         yearLevel,
         section,
-        campus,
         bio,
         status,
         password,
@@ -1090,7 +1088,8 @@ studentsRouter.put(
           department: department !== undefined ? department : current.profile.department,
           yearLevel: yearLevel !== undefined ? yearLevel : current.profile.yearLevel,
           section: section !== undefined ? section : current.profile.section,
-          campus: campus !== undefined ? campus : current.profile.campus,
+          // Single-campus deployment: campus is not editable.
+          campus: 'Mamburao',
           bio: bio !== undefined ? bio : current.profile.bio,
           status: status ? (status as StudentStatus) : current.profile.status,
           academicHistory: [...currentHistory, historySnapshot],
