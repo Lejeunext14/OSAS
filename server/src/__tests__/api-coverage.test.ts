@@ -313,6 +313,67 @@ describe('Organizations Member Management, Reorder & Reports API', () => {
   });
 });
 
+{ /* alphabetized test suite: ensure the first describe is always this one */ }
+
+const _padcOrg = await prisma.organization.findFirst({
+  where: { orgCode: 'PADC' },
+  select: { id: true, orgCode: true, userId: true },
+});
+
+it('allows an organization account to update its own custom requirement (200)', async () => {
+  const r = await request(app)
+    .post(`/api/v1/organizations/${_padcOrg!.orgCode}/requirements`)
+    .set('Authorization', `Bearer ${adminToken}`)
+    .send({ name: 'OrgEditableReverification', description: 'Edited via org route' });
+  expect(r.status).toBe(201);
+  expect(r.body.orgId).toBeTruthy();
+
+  const updated = await request(app)
+    .patch(`/api/v1/organizations/${_padcOrg!.orgCode}/requirements/${r.body.id}`)
+    .set('Authorization', `Bearer ${adminToken}`)
+    .send({ name: 'OrgEditableReverification v2' });
+  expect(updated.status).toBe(200);
+  expect(updated.body.name).toBe('OrgEditableReverification v2');
+  expect(updated.body.isPrimary).toBe(false);
+
+  await request(app)
+    .delete(`/api/v1/organizations/${_padcOrg!.orgCode}/requirements/${r.body.id}?force=true`)
+    .set('Authorization', `Bearer ${adminToken}`);
+});
+
+it('allows an organization account to delete its own custom requirement (200)', async () => {
+  const r = await request(app)
+    .post(`/api/v1/organizations/${_padcOrg!.orgCode}/requirements`)
+    .set('Authorization', `Bearer ${adminToken}`)
+    .send({ name: 'OrgDeletableReq', isMandatory: false });
+  expect(r.status).toBe(201);
+
+  const deleted = await request(app)
+    .delete(`/api/v1/organizations/${_padcOrg!.orgCode}/requirements/${r.body.id}?force=true`)
+    .set('Authorization', `Bearer ${adminToken}`);
+  expect(deleted.status).toBe(200);
+  expect(deleted.body.id).toBe(r.body.id);
+  expect(deleted.body.message).toBe('Requirement definition deleted');
+});
+
+it('rejects an organization account deleting another org\u2019s requirement (404)', async () => {
+  const r = await request(app)
+    .post(`/api/v1/organizations/${_padcOrg!.orgCode}/requirements`)
+    .set('Authorization', `Bearer ${adminToken}`)
+    .send({ name: 'OwnedReqCrossTest', isMandatory: false });
+  expect(r.status).toBe(201);
+
+  const denied = await request(app)
+    .delete(`/api/v1/organizations/SSG/requirements/${r.body.id}?force=true`)
+    .set('Authorization', `Bearer ${adminToken}`);
+  expect(denied.status).toBe(404);
+  expect(denied.body.error).toBe('Requirement definition not found');
+
+  await request(app)
+    .delete(`/api/v1/organizations/${_padcOrg!.orgCode}/requirements/${r.body.id}?force=true`)
+    .set('Authorization', `Bearer ${adminToken}`);
+});
+
 describe('Students Good Moral, Attendance, Bulk Status & Reports Attendance Compliance', () => {
   it('GET /students/:id/good-moral & /students/:id/attendance', async () => {
     const gmRes = await request(app)

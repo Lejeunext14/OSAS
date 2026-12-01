@@ -136,6 +136,9 @@ export interface OrgChecklistPayload {
   orgCode: string;
   activeTermLabel: string;
   requirementName: string;
+  /** Resolved clearance definition for this org, when one matches. */
+  requirementDefinitionId: string | null;
+  requirementCode: string | null;
   checklist: OrgChecklistRow[];
 }
 
@@ -222,6 +225,8 @@ export async function getOrgClearanceChecklist(
     orgCode: org.orgCode,
     activeTermLabel: `${targetTerm.academicYear} ${targetTerm.term}`,
     requirementName: reqDef?.name || `${org.orgCode} Clearance`,
+    requirementDefinitionId: reqDef?.id ?? null,
+    requirementCode: reqDef?.code ?? null,
     checklist,
   };
 }

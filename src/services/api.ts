@@ -263,6 +263,8 @@ export interface ClearanceChecklistResponse {
   orgCode: string;
   activeTerm: string;
   requirementName: string;
+  requirementDefinitionId: string | null;
+  requirementCode: string | null;
   checklist: Array<{
     studentId: string;
     schoolId: string;
@@ -305,6 +307,8 @@ export interface RequirementDefinitionItem {
   orgCode?: string | null;
   orgName?: string | null;
   createdAt: string;
+  /** True only on the resolved clearance requirement returned by includePrimary. */
+  isPrimary?: boolean;
 }
 
 export interface StaffAccountItem {
@@ -1276,8 +1280,9 @@ class ApiClient {
       });
     },
 
-    getCustomRequirements: async (id: string): Promise<RequirementDefinitionItem[]> => {
-      return this.request<RequirementDefinitionItem[]>(`/organizations/${id}/requirements`);
+    getCustomRequirements: async (id: string, includePrimary?: boolean): Promise<RequirementDefinitionItem[]> => {
+      const query = includePrimary ? '?includePrimary=true' : '';
+      return this.request<RequirementDefinitionItem[]>(`/organizations/${id}/requirements${query}`);
     },
 
     createCustomRequirement: async (id: string, data: CreateRequirementDefinitionPayload): Promise<RequirementDefinitionItem> => {

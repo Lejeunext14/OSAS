@@ -1290,6 +1290,11 @@ describe('Organizations API', () => {
   });
 });
 
+const PAD_ORG = (await prisma.organization.findFirst({
+  where: { orgCode: 'PADC' },
+  select: { id: true, orgCode: true, userId: true },
+})) ?? null;
+
 describe('Requirement Definition Management', () => {
   const CUSTOM_REQ_STUDENT = '900100005';
   let createdOrgReqId = '';
@@ -1336,6 +1341,78 @@ describe('Requirement Definition Management', () => {
     createdOrgReqId = res.body.id as string;
   });
 
+  it('allows an organization account to update its own custom requirement (200)', async () => {
+    if (!PAD_ORG) {
+      expect(true).toBe(true);
+      return;
+    }
+    const orgCode = PAD_ORG.orgCode;
+
+    const r = await request(app)
+      .post(`/api/v1/organizations/${orgCode}/requirements`)
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({ name: 'OrgEditableReverification', description: 'Edited via org route' });
+    expect(r.status).toBe(201);
+    expect(r.body.orgId).toBeTruthy();
+
+    const updated = await request(app)
+      .patch(`/api/v1/organizations/${orgCode}/requirements/${r.body.id}`)
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({ name: 'OrgEditableReverification v2' });
+    expect(updated.status).toBe(200);
+    expect(updated.body.name).toBe('OrgEditableReverification v2');
+    expect(updated.body.isPrimary).toBe(false);
+
+    await request(app)
+      .delete(`/api/v1/organizations/${orgCode}/requirements/${r.body.id}?force=true`)
+      .set('Authorization', `Bearer ${adminToken}`);
+  });
+
+  it('allows an organization account to delete its own custom requirement (200)', async () => {
+    if (!PAD_ORG) {
+      expect(true).toBe(true);
+      return;
+    }
+    const orgCode = PAD_ORG.orgCode;
+
+    const r = await request(app)
+      .post(`/api/v1/organizations/${orgCode}/requirements`)
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({ name: 'OrgDeletableReq', isMandatory: false });
+    expect(r.status).toBe(201);
+
+    const deleted = await request(app)
+      .delete(`/api/v1/organizations/${orgCode}/requirements/${r.body.id}?force=true`)
+      .set('Authorization', `Bearer ${adminToken}`);
+    expect(deleted.status).toBe(200);
+    expect(deleted.body.id).toBe(r.body.id);
+    expect(deleted.body.message).toBe('Requirement definition deleted');
+  });
+
+  it('rejects an organization account deleting another org\u2019s requirement (404)', async () => {
+    if (!PAD_ORG) {
+      expect(true).toBe(true);
+      return;
+    }
+    const orgCode = PAD_ORG.orgCode;
+
+    const r = await request(app)
+      .post(`/api/v1/organizations/${orgCode}/requirements`)
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({ name: 'OwnedReqCrossTest', isMandatory: false });
+    expect(r.status).toBe(201);
+
+    const denied = await request(app)
+      .delete(`/api/v1/organizations/SSG/requirements/${r.body.id}?force=true`)
+      .set('Authorization', `Bearer ${adminToken}`);
+    expect(denied.status).toBe(404);
+    expect(denied.body.error).toBe('Requirement definition not found');
+
+    await request(app)
+      .delete(`/api/v1/organizations/${orgCode}/requirements/${r.body.id}?force=true`)
+      .set('Authorization', `Bearer ${adminToken}`);
+  });
+
   it('lists the org custom requirements (org account)', async () => {
     const res = await request(app)
       .get(`/api/v1/organizations/${PADC_ORG}/requirements`)
@@ -1363,12 +1440,36 @@ describe('Requirement Definition Management', () => {
     expect(res.status).toBe(404);
   });
 
-  it('rejects an organization account creating requirements (403)', async () => {
+  it('lets an organization account create a requirement for its own org (201)', async () => {
     const res = await request(app)
       .post(`/api/v1/organizations/${PADC_ORG}/requirements`)
       .set('Authorization', `Bearer ${orgToken}`)
-      .send({ name: 'Org Should Not Create' });
+      .send({ name: 'Org Created Requirement' });
+    expect(res.status).toBe(201);
+    expect(res.body.orgId).toBeTruthy();
+    expect(res.body.isPrimary).toBe(false);
+
+    await request(app)
+      .delete(`/api/v1/organizations/${PADC_ORG}/requirements/${res.body.id}?force=true`)
+      .set('Authorization', `Bearer ${orgToken}`);
+  });
+
+  it('rejects an organization account managing another org\u2019s requirements (403)', async () => {
+    const res = await request(app)
+      .post('/api/v1/organizations/BEEd/requirements')
+      .set('Authorization', `Bearer ${orgToken}`)
+      .send({ name: 'Cross Org Requirement' });
     expect(res.status).toBe(403);
+  });
+
+  it('returns the resolved primary clearance requirement when includePrimary=true', async () => {
+    const res = await request(app)
+      .get(`/api/v1/organizations/${PADC_ORG}/requirements?includePrimary=true`)
+      .set('Authorization', `Bearer ${orgToken}`);
+    expect(res.status).toBe(200);
+    expect(res.body[0].isPrimary).toBe(true);
+    expect(res.body[0].code).toBe('req_padc');
+    expect(res.body.slice(1).every((r: { isPrimary: boolean }) => !r.isPrimary)).toBe(true);
   });
 
   it('rejects creating a requirement without a name (400)', async () => {

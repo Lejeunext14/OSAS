@@ -850,18 +850,33 @@ organizationsRouter.get(
         }
       }
 
-      res.json(defs.map((d) => ({
+      const serialize = (d: typeof defs[number], isPrimary: boolean) => ({
         id: d.id,
         code: d.code,
         name: d.name,
         description: d.description,
         category: d.category,
         targetCourse: d.targetCourse,
+        targetStatus: d.targetStatus,
+        scope: d.scope,
         isMandatory: d.isMandatory,
         orderIndex: d.orderIndex,
         orgId: d.orgId,
         createdAt: d.createdAt,
-      })));
+        isPrimary,
+      });
+
+      // `includePrimary=true` returns the org's resolved clearance requirement
+      // first (the definition orgs verify students against), followed by the
+      // custom definitions the org owns. Consumers that only need the custom
+      // list (settings counts, student-detail matching) keep the default.
+      const includePrimary = req.query.includePrimary === 'true';
+      const primary = includePrimary ? await resolveOrganizationRequirementDef(org) : null;
+
+      res.json([
+        ...(primary ? [serialize(primary, true)] : []),
+        ...defs.filter((d) => d.id !== primary?.id).map((d) => serialize(d, false)),
+      ]);
     } catch (error) {
       console.error('Fetch org requirements error:', error);
       res.status(500).json({ error: 'Failed to retrieve org requirements' });
@@ -873,7 +888,7 @@ organizationsRouter.get(
 organizationsRouter.post(
   '/:id/requirements',
   authenticateToken,
-  requireRoles(UserRole.ADMIN),
+  requireRoles(UserRole.ADMIN, UserRole.ORGANIZATION),
   async (req: Request, res: Response) => {
     try {
       const id = String(req.params.id);
@@ -944,10 +959,14 @@ organizationsRouter.post(
         name: def.name,
         description: def.description,
         category: def.category,
+        targetCourse: def.targetCourse,
+        targetStatus: def.targetStatus,
+        scope: def.scope,
         isMandatory: def.isMandatory,
         orderIndex: def.orderIndex,
         orgId: def.orgId,
         createdAt: def.createdAt,
+        isPrimary: false,
       });
     } catch (error) {
       console.error('Create org requirement error:', error);
@@ -960,7 +979,7 @@ organizationsRouter.post(
 organizationsRouter.patch(
   '/:id/requirements/:reqId',
   authenticateToken,
-  requireRoles(UserRole.ADMIN),
+  requireRoles(UserRole.ADMIN, UserRole.ORGANIZATION),
   async (req: Request, res: Response) => {
     try {
       const id = String(req.params.id);
@@ -1016,10 +1035,14 @@ organizationsRouter.patch(
         name: updated.name,
         description: updated.description,
         category: updated.category,
+        targetCourse: updated.targetCourse,
+        targetStatus: updated.targetStatus,
+        scope: updated.scope,
         isMandatory: updated.isMandatory,
         orderIndex: updated.orderIndex,
         orgId: updated.orgId,
         createdAt: updated.createdAt,
+        isPrimary: false,
       });
     } catch (error) {
       console.error('Update org requirement error:', error);
@@ -1032,7 +1055,7 @@ organizationsRouter.patch(
 organizationsRouter.delete(
   '/:id/requirements/:reqId',
   authenticateToken,
-  requireRoles(UserRole.ADMIN),
+  requireRoles(UserRole.ADMIN, UserRole.ORGANIZATION),
   async (req: Request, res: Response) => {
     try {
       const id = String(req.params.id);
@@ -1401,7 +1424,7 @@ organizationsRouter.patch(
 organizationsRouter.post(
   '/:id/requirements/reorder',
   authenticateToken,
-  requireRoles(UserRole.ADMIN),
+  requireRoles(UserRole.ADMIN, UserRole.ORGANIZATION),
   async (req: Request, res: Response) => {
     try {
       const id = String(req.params.id);
@@ -1424,15 +1447,26 @@ organizationsRouter.post(
         return;
       }
 
-      // Update orderIndex for each requirement in the provided order
-      const updatePromises = orderIds.map((reqId: string, index: number) =>
-        prisma.requirementDefinition.update({
-          where: { id: reqId },
-          data: { orderIndex: index + 1 },
-        })
-      );
+      // Only definitions this org owns may be reordered; validate before writing
+      // so a stray id cannot rewrite another organization's ordering.
+      const uniqueIds = Array.from(new Set(orderIds.map((reqId) => String(reqId))));
+      const owned = await prisma.requirementDefinition.findMany({
+        where: { id: { in: uniqueIds }, orgId: org.id },
+        select: { id: true },
+      });
+      if (owned.length !== uniqueIds.length) {
+        res.status(400).json({ error: 'orderIds must reference requirements owned by this organization' });
+        return;
+      }
 
-      await Promise.all(updatePromises);
+      await prisma.$transaction(
+        uniqueIds.map((reqId, index) =>
+          prisma.requirementDefinition.update({
+            where: { id: reqId },
+            data: { orderIndex: index + 1 },
+          })
+        )
+      );
 
       // Create audit log
       await prisma.auditLog.create({

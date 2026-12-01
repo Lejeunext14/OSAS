@@ -54,7 +54,7 @@ const BulkRequirementChecklistModal: React.FC<BulkRequirementChecklistModalProps
 				const [res, orgReqs] = await Promise.all([
 					api.organizations.getClearanceChecklist(orgCode),
 					api.organizations
-						.getCustomRequirements(orgCode)
+						.getCustomRequirements(orgCode, true)
 						.catch(() => [] as RequirementDefinitionItem[]),
 				]);
 				setOrgRequirementCodes(orgReqs.map((r) => r.code));
@@ -94,7 +94,7 @@ const BulkRequirementChecklistModal: React.FC<BulkRequirementChecklistModalProps
 
 			// Requirement filter: only show students who have pending/cleared reqs depending on filter
 			if (reqFilter !== "all") {
-				const reqs = memberRequirementsMap[item.studentId] || [];
+				const reqs = rowRequirements(item);
 				const hasPending = reqs.some((r) => r.status !== "CLEARED" && r.status !== "Checked");
 				if (reqFilter === "pending" && !hasPending) return false;
 				if (reqFilter === "cleared" && hasPending) return false;
@@ -120,17 +120,31 @@ const BulkRequirementChecklistModal: React.FC<BulkRequirementChecklistModalProps
 		});
 	};
 
-	const getPendingCount = (studentId: string) => {
-		const reqs = memberRequirementsMap[studentId] || [];
-		return reqs.filter((r) => {
-			const status = reqOverrides[r.id] ?? r.status;
-			return status !== "CLEARED" && status !== "Checked";
-		}).length;
-	};
-
-	const isOrgRequirement = (code: string) => orgRequirementCodes.includes(code);
-
 	const effectiveStatus = (req: { id: string; status: string }) => reqOverrides[req.id] ?? req.status;
+
+	const primaryCode = liveData?.requirementCode ?? null;
+
+	const isOrgRequirement = (code: string) => code === primaryCode || orgRequirementCodes.includes(code);
+
+	// The resolved clearance requirement is what the org is actually evaluated
+	// on, but it may not be part of the member's general requirement list (it can
+	// be owned by SAS rather than the org). Synthesize its row from the checklist
+	// payload so every org gets a Verify action for it.
+	const rowRequirements = (item: ClearanceChecklistResponse["checklist"][number]) => {
+		const reqs = memberRequirementsMap[item.studentId] || [];
+		if (!primaryCode || reqs.some((r) => r.code === primaryCode)) return reqs;
+		return [
+			{
+				id: item.requirementId ?? `primary-${item.studentId}`,
+				code: primaryCode,
+				name: liveData?.requirementName || "Clearance Requirement",
+				category: "ORGANIZATION",
+				status: item.status,
+				remarks: item.remarks,
+			},
+			...reqs,
+		];
+	};
 
 	const handleToggleOrgRequirement = async (
 		studentId: string,
@@ -258,8 +272,14 @@ const BulkRequirementChecklistModal: React.FC<BulkRequirementChecklistModalProps
 							</thead>
 							<tbody className="divide-y divide-gray-50 dark:divide-gray-800">
 								{paginatedRows.map((item) => {
-									const reqs = memberRequirementsMap[item.studentId] || [];
-									const pendingCount = getPendingCount(item.studentId);
+									const reqs = rowRequirements(item);
+									const pendingCount = reqs.filter((r) => {
+										const status = effectiveStatus(r);
+										return status !== "CLEARED" && status !== "Checked";
+									}).length;
+									const rowStatus = item.requirementId
+										? reqOverrides[item.requirementId] ?? item.status
+										: item.status;
 									const isExpanded = expandedStudents.has(item.studentId);
 									return (
 										<React.Fragment key={item.studentId}>
@@ -304,13 +324,12 @@ const BulkRequirementChecklistModal: React.FC<BulkRequirementChecklistModalProps
 														<span className="text-[10px] text-gray-400 font-bold uppercase tracking-wider">—</span>
 													)}
 												</td>
-												<td className="px-4 py-3 text-center" onClick={(e) => e.stopPropagation()}>
-													<span className={`inline-flex rounded-lg px-3 py-1 text-[9px] font-black uppercase tracking-widest border ${
-														item.status === "CLEARED"
+												<td className="px-4 py-3 text-center" onClick={(e) => e.stopPropagation()}>													<span className={`inline-flex rounded-lg px-3 py-1 text-[9px] font-black uppercase tracking-widest border ${
+														rowStatus === "CLEARED"
 															? "bg-green-50 text-green-700 border-green-200 dark:bg-green-900/20 dark:text-green-400 dark:border-green-800"
 															: "bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-900/20 dark:text-amber-400 dark:border-amber-800"
 													}`}>
-														{item.status === "CLEARED" ? "Cleared" : "Pending"}
+														{rowStatus === "CLEARED" ? "Cleared" : "Pending"}
 													</span>
 												</td>
 											</tr>
@@ -352,7 +371,7 @@ const BulkRequirementChecklistModal: React.FC<BulkRequirementChecklistModalProps
 																				</div>
 																			</div>
 																			<div className="flex items-center gap-3 shrink-0">
-																				{isOrgReq && (
+																				{isOrgReq && !req.id.startsWith("primary-") ? (
 																					<label className="flex items-center gap-1.5 cursor-pointer" title="Verify this organization requirement">
 																						<input
 																							type="checkbox"
@@ -363,7 +382,9 @@ const BulkRequirementChecklistModal: React.FC<BulkRequirementChecklistModalProps
 																						/>
 																						<span className="text-[9px] font-black uppercase tracking-widest text-gray-500 dark:text-gray-400">Verify</span>
 																					</label>
-																				)}
+																				) : isOrgReq ? (
+																					<span className="text-[9px] font-bold text-gray-400 italic">No record this term</span>
+																				) : null}
 																				{req.remarks && (
 																					<span className="text-[9px] text-gray-400 italic max-w-[180px] truncate">{req.remarks}</span>
 																				)}

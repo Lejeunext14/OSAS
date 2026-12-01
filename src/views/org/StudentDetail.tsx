@@ -71,36 +71,24 @@ const OrgStudentDetail: React.FC = () => {
         return () => {
             cancelled = true;
         };
-    }, [id, selectedTermId]);
+    }, [id, selectedTermId]);		// Codes of every requirement this organization clears students against:
+		// the resolved primary clearance requirement plus any custom definitions it owns.
+		const [orgRequirementCodes, setOrgRequirementCodes] = useState<string[]>([]);
+		const orgLookupKey = currentUser?.profile.orgId || orgCode;
 
+		useEffect(() => {
+			if (!orgLookupKey) return;
+			api.organizations.getCustomRequirements(orgLookupKey, true)
+				.then((defs) => setOrgRequirementCodes(defs.map((d) => d.code)))
+				.catch(() => { /* non-critical */ });
+		}, [orgLookupKey]);
 
-    // Codes of the requirements this organization added itself (Membership Fee, etc.).
-    const [orgRequirementCodes, setOrgRequirementCodes] = useState<string[]>([]);
-    const orgLookupKey = currentUser?.profile.orgId || orgCode;
-
-    useEffect(() => {
-        if (!orgLookupKey) return;
-        api.organizations.getCustomRequirements(orgLookupKey)
-            .then((defs) => setOrgRequirementCodes(defs.map((d) => d.code)))
-            .catch(() => { /* non-critical */ });
-    }, [orgLookupKey]);
-
-    // Every requirement that belongs to this organization: its clearance requirement
-    // plus any requirement definitions the org created.
-    const orgReqs = useMemo(() => {
-        if (!detail) return [];
-        const patternCode = `req_${orgCode.toLowerCase()}`;
-        const explicit = detail.requirements.filter(
-            (r) =>
-                r.code === patternCode ||
-                r.code === orgCode ||
-                orgRequirementCodes.includes(r.code)
-        );
-        if (explicit.length > 0) return explicit;
-
-        // Fallback for older data: any requirement tagged as an organization requirement.
-        return detail.requirements.filter((r) => r.category === 'ORGANIZATION');
-    }, [detail, orgCode, orgRequirementCodes]);
+		// Every requirement that belongs to this organization: its clearance requirement
+		// plus any requirement definitions the org created.
+		const orgReqs = useMemo(() => {
+			if (!detail) return [];
+			return detail.requirements.filter((r) => orgRequirementCodes.includes(r.code));
+		}, [detail, orgRequirementCodes]);
 
     if (loading) {
         return (

@@ -41,7 +41,7 @@ export default async function globalSetup() {
     DATABASE_URL: seedUrl,
   };
 
-  execSync('npx prisma db push', {
+  execSync('npx prisma db push --accept-data-loss', {
     cwd: root,
     stdio: 'inherit',
     env: seedEnv,
