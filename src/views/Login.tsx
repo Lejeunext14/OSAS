@@ -248,7 +248,6 @@ const Login: React.FC = () => {
 
 				{/* Footer text */}
 				<p className="text-center mt-6 text-[11px] font-medium text-gray-400 dark:text-gray-600">
-                    Your account is protected
 				</p>
 			</div>
 
