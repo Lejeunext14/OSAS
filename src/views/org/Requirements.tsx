@@ -138,7 +138,7 @@ const Requirements: React.FC = () => {
 							</p>
 						</div>
 					</div>
-					<Button onClick={openCreate} className="bg-primary-900 hover:bg-black text-white font-black uppercase tracking-widest text-xs">
+					<Button onClick={openCreate} className="bg-primary-900 hover:bg-black text-white font-black uppercase tracking-widest text-xs whitespace-nowrap">
 						<Plus size={16} className="mr-2" /> Add Requirement
 					</Button>
 				</div>
