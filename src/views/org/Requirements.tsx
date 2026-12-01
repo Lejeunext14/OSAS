@@ -44,7 +44,14 @@ const Requirements: React.FC = () => {
 	}, [orgCode]);
 
 	useEffect(() => {
-		fetchRequirements();
+		let cancelled = false;
+		const load = async () => {
+			if (!cancelled) await fetchRequirements();
+		};
+		load();
+		return () => {
+			cancelled = true;
+		};
 	}, [fetchRequirements]);
 
 	const primary = (reqs ?? []).find((r) => r.isPrimary) ?? null;
@@ -131,7 +138,7 @@ const Requirements: React.FC = () => {
 							</p>
 						</div>
 					</div>
-					<Button color="dark" onClick={openCreate} className="font-black uppercase tracking-widest text-xs">
+					<Button onClick={openCreate} className="bg-primary-900 hover:bg-black text-white font-black uppercase tracking-widest text-xs">
 						<Plus size={16} className="mr-2" /> Add Requirement
 					</Button>
 				</div>
@@ -287,7 +294,7 @@ const Requirements: React.FC = () => {
 						<Button color="light" type="button" onClick={() => setShowForm(false)} className="font-black uppercase tracking-widest text-xs">
 							Cancel
 						</Button>
-						<Button color="dark" type="submit" disabled={saving} className="font-black uppercase tracking-widest text-xs">
+						<Button type="submit" disabled={saving} className="bg-primary-900 hover:bg-black text-white font-black uppercase tracking-widest text-xs">
 							{saving ? "Saving…" : form.id ? "Save Changes" : "Add Requirement"}
 						</Button>
 					</div>
