@@ -761,7 +761,7 @@ const AdminOverview: React.FC = () => {
 						</div>
 						<Button 
 							color="dark" 
-							className="w-full bg-primary-900 hover:bg-black rounded-lg" 
+							className="w-full bg-primary-900 hover:bg-black dark:bg-primary-900 dark:hover:bg-black rounded-lg" 
 							onClick={() => { navigate(describeActivity(selectedActivity).target); setSelectedActivity(null); }}
 						>
 							Go to Source &rarr;
@@ -899,7 +899,7 @@ const AdminOverview: React.FC = () => {
 									size="xs"
 									color="dark"
 									disabled={isUploading}
-									className="rounded-lg uppercase text-[10px] font-black tracking-widest bg-primary-900 hover:bg-black"
+									className="rounded-lg uppercase text-[10px] font-black tracking-widest bg-primary-900 hover:bg-black dark:bg-primary-900 dark:hover:bg-black"
 								>
 									{isUploading ? (
 										<span className="flex items-center gap-1.5">
@@ -996,7 +996,7 @@ const AdminOverview: React.FC = () => {
 
 					<Button 
 						color="dark" 
-						className="w-full bg-primary-900 hover:bg-black rounded-lg uppercase text-[10px] font-black tracking-widest h-12"
+						className="w-full bg-primary-900 hover:bg-black dark:bg-primary-900 dark:hover:bg-black rounded-lg uppercase text-[10px] font-black tracking-widest h-12"
 						onClick={() => {
 							setShowRulebookModal(false);
 							setShowUploadForm(false);

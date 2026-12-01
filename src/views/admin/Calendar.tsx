@@ -218,7 +218,7 @@ const Calendar: React.FC = () => {
                 {canManage ? (
                     <Button 
                         color="dark" 
-                        className="bg-primary-900 hover:bg-black rounded-lg border-none shadow-lg shadow-primary-900/20 font-bold uppercase text-[10px] tracking-widest"
+                        className="bg-primary-900 hover:bg-black dark:bg-primary-900 dark:hover:bg-black rounded-lg border-none shadow-lg shadow-primary-900/20 font-bold uppercase text-[10px] tracking-widest"
                         onClick={openAddModal}
                     >
                         <Plus size={16} className="mr-2" /> Add Event
