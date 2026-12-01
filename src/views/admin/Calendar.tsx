@@ -18,20 +18,9 @@ import { api, type CalendarEventItem, type RequirementDefinitionItem } from "../
 import { useAuth } from "../../context/AuthContext";
 import { useToast } from "../../context/ToastContext";
 import { useAcademicConfig } from "../../hooks/useAcademicConfig";
+import { getEventProximity } from "../../utils/eventProximity";
 
 const EVENT_TYPES = ["MANDATORY", "ADMINISTRATIVE", "ORGANIZATION"] as const;
-
-const COLOR_CHIP: Record<string, string> = {
-    blue: "bg-blue-100 dark:bg-blue-900/30 text-blue-700 dark:text-blue-400 border-blue-200 dark:border-blue-800",
-    purple: "bg-purple-100 dark:bg-purple-900/30 text-purple-700 dark:text-purple-400 border-purple-200 dark:border-purple-800",
-    red: "bg-red-100 dark:bg-red-900/30 text-red-700 dark:text-red-400 border-red-200 dark:border-red-800",
-};
-
-const COLOR_BAR: Record<string, string> = {
-    blue: "bg-blue-500",
-    purple: "bg-purple-500",
-    red: "bg-red-500",
-};
 
 const toDateKey = (value: Date): string => `${value.getFullYear()}-${value.getMonth()}-${value.getDate()}`;
 
@@ -292,18 +281,21 @@ const Calendar: React.FC = () => {
                                                 {day}
                                             </span>
                                         </div>
-                                        {dayEvents.slice(0, 3).map((event) => (
+                                        {dayEvents.slice(0, 3).map((event) => {
+                                            const prox = getEventProximity(event.date);
+                                            return (
                                             <div
                                                 key={event.id}
-                                                className={`px-2 py-1 mb-1 rounded text-[9px] font-bold truncate border ${COLOR_CHIP[event.color] || COLOR_CHIP.blue}`}
-                                                title={`${event.title}${event.targetCourse ? ` [${event.targetCourse}]` : ''} • ${event.time}`}
+                                                className={`px-2 py-1 mb-1 rounded text-[9px] font-bold truncate border ${prox.chip}`}
+                                                title={`${event.title}${event.targetCourse ? ` [${event.targetCourse}]` : ''} • ${event.time} (${prox.label})`}
                                             >
                                                 {event.targetCourse ? (
                                                     <span className="opacity-75 font-black mr-1">[{event.targetCourse}]</span>
                                                 ) : null}
                                                 {event.title}
                                             </div>
-                                        ))}
+                                            );
+                                        })}
                                         {dayEvents.length > 3 ? (
                                             <p className="text-[9px] font-black text-gray-400 uppercase tracking-widest">+{dayEvents.length - 3} more</p>
                                         ) : null}
@@ -327,9 +319,12 @@ const Calendar: React.FC = () => {
                             <p className="text-sm font-bold text-gray-400 dark:text-gray-500 uppercase tracking-widest">No events this month.</p>
                         ) : (
                             <div className="space-y-6">
-                                {sortedMonthEvents.map(event => (
+                                {sortedMonthEvents.map(event => {
+                                    const prox = getEventProximity(event.date);
+                                    const dateLabel = new Date(event.date).toLocaleDateString('en-PH', { month: 'short', day: 'numeric', year: 'numeric' });
+                                    return (
                                     <div key={event.id} className="relative pl-6 group">
-                                        <div className={`absolute left-0 top-0 bottom-0 w-1.5 rounded-full ${COLOR_BAR[event.color] || 'bg-blue-500'} group-hover:scale-y-110 transition-transform`} />
+                                        <div className={`absolute left-0 top-0 bottom-0 w-1.5 rounded-full ${prox.bar} group-hover:scale-y-110 transition-transform`} />
                                         <div className="flex items-start justify-between gap-2">
                                             <p className="text-sm font-black text-gray-900 dark:text-gray-100 uppercase tracking-tight">{event.title}</p>
                                             {canManage ? (
@@ -359,8 +354,8 @@ const Calendar: React.FC = () => {
                                             ) : null}
                                         </div>
                                         <div className="mt-2 space-y-2">
-                                            <div className="flex items-center gap-2 text-[10px] font-bold text-gray-400 uppercase tracking-widest">
-                                                <Clock size={12} /> {event.time}
+                                            <div className={`inline-flex items-center gap-2 px-2.5 py-1 rounded-md border text-[10px] font-black uppercase tracking-widest ${prox.chip}`}>
+                                                <Clock size={12} /> {dateLabel} • {event.time} ({prox.label})
                                             </div>
                                             <div className="flex items-center gap-2 text-[10px] font-bold text-gray-400 uppercase tracking-widest">
                                                 <MapPin size={12} /> {event.location}
@@ -387,7 +382,8 @@ const Calendar: React.FC = () => {
                                             ) : null}
                                         </div>
                                     </div>
-                                ))}
+                                    );
+                                })}
                             </div>
                         )}
                     </Card>

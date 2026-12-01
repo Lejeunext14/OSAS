@@ -1,12 +1,59 @@
 import { Router, Request, Response } from 'express';
 import { prisma } from '../lib/prisma.js';
 import { authenticateToken, requireRoles } from '../middleware/auth.middleware.js';
-import { UserRole, ReqCategory, StudentStatus, RequirementScope } from '@prisma/client';
+import { UserRole, ReqCategory, ReqStatus, StudentStatus, RequirementScope } from '@prisma/client';
 import {
   ensureProgramDefaults,
   ensureSectionDefaults,
   ensureYearLevelDefaults,
 } from '../services/academicConfig.service.js';
+import { requirementAppliesToStudent } from '../services/requirementApplicability.service.js';
+
+async function syncGlobalRequirementToActiveTerm(def: {
+  id: string;
+  orgId: string | null;
+  targetCourse: string | null;
+  targetStatus: StudentStatus | null;
+  scope: RequirementScope | null;
+}): Promise<number> {
+  const activeTerm = await prisma.academicTerm.findFirst({ where: { isActive: true }, select: { id: true } });
+  if (!activeTerm) return 0;
+
+  const enrolled = await prisma.enrollmentRecord.findMany({
+    where: { termId: activeTerm.id, approvalStatus: 'APPROVED' },
+    select: {
+      studentId: true,
+      student: {
+        select: {
+          profile: { select: { course: true, status: true } },
+        },
+      },
+    },
+  });
+
+  const matchingStudentIds = enrolled
+    .filter((row) =>
+      requirementAppliesToStudent(def, {
+        course: row.student.profile?.course,
+        status: row.student.profile?.status,
+      })
+    )
+    .map((row) => row.studentId);
+
+  if (matchingStudentIds.length === 0) return 0;
+
+  const res = await prisma.studentRequirement.createMany({
+    data: matchingStudentIds.map((studentId) => ({
+      studentId,
+      requirementId: def.id,
+      termId: activeTerm.id,
+      status: ReqStatus.PENDING,
+    })),
+    skipDuplicates: true,
+  });
+
+  return res.count;
+}
 
 export const settingsRouter = Router();
 
@@ -152,6 +199,8 @@ settingsRouter.post(
         },
       });
 
+      await syncGlobalRequirementToActiveTerm(def);
+
       res.status(201).json(formatDef(def));
     } catch (error) {
       console.error('Create requirement definition error:', error);
@@ -291,6 +340,7 @@ settingsRouter.get(
               id: true,
               firstName: true,
               lastName: true,
+              email: true,
               department: true,
               bio: true,
             },
@@ -307,6 +357,7 @@ settingsRouter.get(
         createdAt: u.createdAt,
         firstName: u.profile?.firstName ?? null,
         lastName: u.profile?.lastName ?? null,
+        email: u.profile?.email ?? null,
         department: u.profile?.department ?? null,
         bio: u.profile?.bio ?? null,
       }));
@@ -326,7 +377,7 @@ settingsRouter.post(
   requireRoles(UserRole.ADMIN, UserRole.SUPERADMIN),
   async (req: Request, res: Response) => {
     try {
-      const { loginId, password, firstName, lastName, department, role, bio } = req.body;
+      const { loginId, password, firstName, lastName, email, department, role, bio } = req.body;
 
       if (!loginId || !password || !firstName || !lastName) {
         res.status(400).json({ error: 'Login ID, password, first name, and last name are required' });
@@ -363,6 +414,7 @@ settingsRouter.post(
             create: {
               firstName: String(firstName).trim(),
               lastName: String(lastName).trim(),
+              email: typeof email === 'string' && email.trim() ? email.trim().toLowerCase() : null,
               department: department ? String(department).trim() : 'Student Affairs and Services',
               bio: bio ? String(bio).trim() : 'SAS Personnel',
             },
@@ -396,6 +448,7 @@ settingsRouter.post(
         createdAt: newStaff.createdAt,
         firstName: newStaff.profile?.firstName ?? null,
         lastName: newStaff.profile?.lastName ?? null,
+        email: newStaff.profile?.email ?? null,
         department: newStaff.profile?.department ?? null,
         bio: newStaff.profile?.bio ?? null,
       });
@@ -414,7 +467,7 @@ settingsRouter.patch(
   async (req: Request, res: Response) => {
     try {
       const id = String(req.params.id);
-      const { firstName, lastName, department, role, isActive, bio } = req.body;
+      const { firstName, lastName, email, department, role, isActive, bio } = req.body;
 
       const existingStaff = await prisma.user.findUnique({
         where: { id },
@@ -453,19 +506,22 @@ settingsRouter.patch(
           });
         }
 
-        if (firstName !== undefined || lastName !== undefined || department !== undefined || bio !== undefined) {
+        if (firstName !== undefined || lastName !== undefined || email !== undefined || department !== undefined || bio !== undefined) {
+          const normalizedEmail = email !== undefined ? (typeof email === 'string' && email.trim() ? email.trim().toLowerCase() : null) : undefined;
           await tx.profile.upsert({
             where: { userId: id },
             create: {
               userId: id,
               firstName: firstName ? String(firstName).trim() : null,
               lastName: lastName ? String(lastName).trim() : null,
+              email: normalizedEmail ?? null,
               department: department ? String(department).trim() : 'Student Affairs and Services',
               bio: bio ? String(bio).trim() : null,
             },
             update: {
               ...(firstName !== undefined && { firstName: String(firstName).trim() }),
               ...(lastName !== undefined && { lastName: String(lastName).trim() }),
+              ...(normalizedEmail !== undefined && { email: normalizedEmail }),
               ...(department !== undefined && { department: String(department).trim() }),
               ...(bio !== undefined && { bio: String(bio).trim() }),
             },

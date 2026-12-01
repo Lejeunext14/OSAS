@@ -21,6 +21,8 @@ import {
 } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
 import { useTheme, type Theme } from "../context/ThemeContext";
+import { api } from "../services/api";
+import { getEventProximity, type ProximityStyle } from "../utils/eventProximity";
 
 interface AppSidebarProps {
 	isCollapsed: boolean;
@@ -50,6 +52,32 @@ const AppSidebar: React.FC<AppSidebarProps> = ({
 	const { user, logout } = useAuth();
 	const { theme, setTheme } = useTheme();
 	const [themeSpinning, setThemeSpinning] = React.useState(false);
+	const [calendarAlert, setCalendarAlert] = React.useState<{ count: number; style: ProximityStyle } | null>(null);
+
+	React.useEffect(() => {
+		if (!user) return;
+		let cancelled = false;
+		const now = new Date();
+		const nextMonth = new Date(now.getFullYear(), now.getMonth() + 1, 1);
+		Promise.all([
+			api.calendar.getEvents({ year: now.getFullYear(), month: now.getMonth() + 1 }).catch(() => []),
+			api.calendar.getEvents({ year: nextMonth.getFullYear(), month: nextMonth.getMonth() + 1 }).catch(() => []),
+		]).then(([curr, next]) => {
+			if (cancelled) return;
+			const upcoming = [...curr, ...next]
+				.map((ev) => ({ ev, prox: getEventProximity(ev.date, now) }))
+				.filter((item) => item.prox.diffDays >= 0)
+				.sort((a, b) => a.prox.diffDays - b.prox.diffDays);
+			if (upcoming.length > 0) {
+				setCalendarAlert({ count: upcoming.length, style: upcoming[0].prox });
+			} else {
+				setCalendarAlert(null);
+			}
+		});
+		return () => {
+			cancelled = true;
+		};
+	}, [user]);
 
 	if (!user) return null;
 
@@ -264,11 +292,26 @@ const AppSidebar: React.FC<AppSidebarProps> = ({
 									/>
 									{!isCollapsed && (
 										<span
-											className={`whitespace-nowrap overflow-hidden transition-opacity duration-200 text-sm`}
+											className={`whitespace-nowrap overflow-hidden transition-opacity duration-200 text-sm flex-1 text-left`}
 										>
 											{item.label}
 										</span>
 									)}
+									{item.label === "Calendar" && calendarAlert ? (
+										isCollapsed ? (
+											<span
+												className={`absolute top-2 right-2 h-2.5 w-2.5 rounded-full ${calendarAlert.style.dot} ring-2 ring-white dark:ring-gray-900`}
+												title={`${calendarAlert.count} upcoming event(s) — ${calendarAlert.style.label}`}
+											/>
+										) : (
+											<span
+												className={`ml-auto px-2 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider ${calendarAlert.style.badge}`}
+												title={`${calendarAlert.count} upcoming event(s) — nearest is ${calendarAlert.style.label}`}
+											>
+												{calendarAlert.count}
+											</span>
+										)
+									) : null}
 									{isCollapsed && (
 										<div className="absolute left-full ml-4 scale-0 group-hover:scale-100 transition-all duration-200 origin-left bg-gray-900 dark:bg-black text-white text-[10px] font-bold uppercase tracking-wider rounded-lg px-3 py-2 z-50 pointer-events-none whitespace-nowrap shadow-xl">
 											{item.label}

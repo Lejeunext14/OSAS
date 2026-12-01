@@ -78,13 +78,6 @@ violationsRouter.get(
       const { studentId, severity, status, search } = req.query;
       const actorOrg = await resolveActorOrg(req);
 
-      // Hidden by default: only orgs whose clearance process uses violations
-      // (SAS opt-in) may read them, and then only their own filed records.
-      if (actorOrg && !actorOrg.showViolations) {
-        res.json([]);
-        return;
-      }
-
       const where: Prisma.StudentViolationWhereInput = {};
 
       // Orgs can only see their own violations

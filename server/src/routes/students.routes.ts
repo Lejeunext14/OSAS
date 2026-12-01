@@ -77,9 +77,7 @@ studentsRouter.get(
        profileWhere.course = actorOrg.targetCourse;
        whereClause.profile = profileWhere;
      }
-     // Violations are hidden from org accounts by default; SAS opts an org in
-     // only when its clearance process actually depends on them.
-     const canSeeViolations = !actorOrg || actorOrg.showViolations;
+     const canSeeViolations = true;
 
      const { termId: requestedTermId } = req.query;
      let targetTerm = null;
@@ -375,15 +373,12 @@ studentsRouter.get('/:id', authenticateToken, async (req: Request, res: Response
         memberships: {
           include: { organization: true },
         },
-        violations:
-          !actorOrg || actorOrg.showViolations
-            ? {
-                // Orgs that opted in see only their own filed violations; admin sees all.
-                where: actorOrg ? { orgId: actorOrg.id } : undefined,
-                include: { org: true },
-                orderBy: { incidentDate: 'desc' },
-              }
-            : { where: { id: '__hidden__' }, include: { org: true } },
+        violations: {
+          // Orgs see only their own filed violations; admin sees all.
+          where: actorOrg ? { orgId: actorOrg.id } : undefined,
+          include: { org: true },
+          orderBy: { incidentDate: 'desc' },
+        },
       },
     });
 
@@ -509,6 +504,7 @@ studentsRouter.get('/:id', authenticateToken, async (req: Request, res: Response
         id: r.id,
         code: r.requirement.code,
         name: r.requirement.name,
+        description: r.requirement.description ?? null,
         category: r.requirement.category,
         status: r.status,
         remarks: r.remarks,
@@ -538,10 +534,7 @@ studentsRouter.get('/:id', authenticateToken, async (req: Request, res: Response
         orgCode: v.org?.orgCode ?? null,
         orgName: v.org?.orgName ?? null,
       })),
-      goodMoralEvaluation:
-        !actorOrg || actorOrg.showViolations
-          ? await RuleEngineService.evaluateGoodMoralEligibility(student.id)
-          : null,
+      goodMoralEvaluation: await RuleEngineService.evaluateGoodMoralEligibility(student.id),
     });
   } catch (error) {
     console.error('Fetch student detail error:', error);

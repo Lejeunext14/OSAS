@@ -21,10 +21,15 @@ const Reports: React.FC = () => {
     const [complianceData, setComplianceData] = useState<
         Array<{ label: string; value: number; color: string }>
     >([
-        { label: "Fully Compliant", value: 65, color: "#065f46" },
-        { label: "Missing Some", value: 25, color: "#d97706" },
-        { label: "No Records", value: 10, color: "#991b1b" },
+        { label: "Cleared", value: 0, color: "#15803d" },
+        { label: "Pending", value: 0, color: "#2563eb" },
+        { label: "No Record", value: 0, color: "#d97706" },
     ]);
+    const [summaryStats, setSummaryStats] = useState<{
+        totalStudents: number;
+        clearedCount: number;
+        pendingCount: number;
+    } | null>(null);
 
     const [orgAnalytics, setOrgAnalytics] = useState<
         | {
@@ -70,16 +75,21 @@ const Reports: React.FC = () => {
                     api.organizations.getOrgReportAnalytics(orgCode),
                 ]);
                 if (!cancelled) {
+                    setSummaryStats({
+                        totalStudents: summary.totalStudents,
+                        clearedCount: summary.clearedCount,
+                        pendingCount: summary.pendingCount,
+                    });
                     setComplianceData([
-                        { label: "Fully Compliant", value: summary.clearedCount, color: "#065f46" },
-                        { label: "Missing Some", value: summary.pendingCount, color: "#d97706" },
+                        { label: "Cleared", value: summary.clearedCount, color: "#15803d" },
+                        { label: "Pending", value: summary.pendingCount, color: "#2563eb" },
                         {
-                            label: "No Records",
+                            label: "No Record",
                             value: Math.max(
                                 0,
                                 summary.totalStudents - summary.clearedCount - summary.pendingCount
                             ),
-                            color: "#991b1b",
+                            color: "#d97706",
                         },
                     ]);
                     setOrgAnalytics(analytics);
@@ -170,43 +180,56 @@ const Reports: React.FC = () => {
                 </div>
             </Card>
 
-            <div className="grid grid-cols-1 xl:grid-cols-3 gap-10">
-                <div className="xl:col-span-2 space-y-10">
-                    <Card className="border-none shadow-sm p-10 bg-white dark:bg-gray-900 rounded-xl">
-                        <div className="flex items-center justify-between mb-12 text-left">
-                            <div>
-                                <h3 className="text-xl font-black text-gray-900 dark:text-white uppercase tracking-tight">
-                                    Requirements Compliance
-                                </h3>								<p className="text-[10px] font-bold text-gray-400 uppercase tracking-widest">
-									Real-time member status distribution
-									{complianceTermLabel && <span className="text-primary-900 dark:text-primary-400 ml-2">• {complianceTermLabel}</span>}
-								</p>
-                            </div>
-                            <div className="flex items-center gap-2 px-4 py-2 rounded-lg bg-gray-50 dark:bg-gray-800 border border-gray-100 dark:border-gray-700">
-                                <Activity size={14} className="text-green-500" />
-                                <span className="text-[10px] font-black text-gray-900 dark:text-gray-100 uppercase tracking-widest">
-                                    Live Data
-                                </span>
-                            </div>
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
+                <Card className="border-none shadow-sm p-8 bg-white dark:bg-gray-900 flex flex-col items-center justify-center min-h-[400px] rounded-xl">
+                    <div className="w-full flex items-center justify-between mb-8 text-left">
+                        <div>
+                            <h3 className="text-xl font-black text-gray-900 dark:text-white uppercase tracking-tight">
+                                Requirements Distribution
+                            </h3>
+                            <p className="text-xs font-bold text-gray-400 dark:text-gray-500 uppercase tracking-widest mt-1">
+                                Status breakdown of all student obligations
+                                {complianceTermLabel && <span className="text-primary-900 dark:text-primary-400 ml-2">• {complianceTermLabel}</span>}
+                            </p>
                         </div>
-
-                        <div className="py-6">
-                            <PieChart data={complianceData} size={280} />
+                        <div className="flex items-center gap-2 px-4 py-2 rounded-lg bg-gray-50 dark:bg-gray-800 border border-gray-100 dark:border-gray-700 shrink-0">
+                            <Activity size={14} className="text-green-500" />
+                            <span className="text-[10px] font-black text-gray-900 dark:text-gray-100 uppercase tracking-widest">
+                                Live Data
+                            </span>
                         </div>
-                    </Card>
+                    </div>
 
+                    <div className="flex-1 w-full flex items-center justify-center">
+                        <PieChart data={complianceData} size={260} />
+                    </div>
+                </Card>
 
-                </div>
-
-                <div className="space-y-10">
+                <div className="space-y-8">
                     <Card className="border-none shadow-sm p-8 bg-white dark:bg-gray-900 rounded-xl text-left">
                         <h3 className="text-xs font-black text-gray-400 uppercase tracking-[0.2em] mb-8">
                             Performance KPIs
                         </h3>
-                        <div className="space-y-10">
+                        <div className="grid grid-cols-2 gap-8">
                             <div className="relative">
                                 <p className="text-[9px] font-black text-gray-400 uppercase tracking-widest mb-1">
-                                    Total Students
+                                    Total Members
+                                </p>
+                                <p className="text-2xl font-black text-primary-900 dark:text-white tracking-tighter">
+                                    {summaryStats ? summaryStats.totalStudents : "—"}
+                                </p>
+                            </div>
+                            <div className="relative">
+                                <p className="text-[9px] font-black text-gray-400 uppercase tracking-widest mb-1">
+                                    Cleared Members
+                                </p>
+                                <p className="text-2xl font-black text-green-600 dark:text-green-400 tracking-tighter">
+                                    {summaryStats ? summaryStats.clearedCount : "—"}
+                                </p>
+                            </div>
+                            <div className="relative">
+                                <p className="text-[9px] font-black text-gray-400 uppercase tracking-widest mb-1">
+                                    Total Violations
                                 </p>
                                 <p
                                     className={
@@ -216,31 +239,16 @@ const Reports: React.FC = () => {
                                             : "text-2xl font-black text-primary-900 dark:text-white tracking-tighter"
                                     }
                                 >
-                                    {orgAnalytics
-                                        ? orgAnalytics.totalViolations + " violations"
-                                        : "142"}
+                                    {orgAnalytics ? orgAnalytics.totalViolations : 0}
                                 </p>
-                                <div className="absolute top-0 right-0 h-10 w-1 bg-gray-100 dark:bg-gray-800 rounded-full" />
-                            </div>
-                            <div className="relative">
-                                <p className="text-[9px] font-black text-gray-400 uppercase tracking-widest mb-1">
-                                    Major Violations
-                                </p>
-                                <p
-                                    className="text-2xl font-black text-red-600 dark:text-red-400 tracking-tighter">
-                                    {orgAnalytics?.majorViolations || 0}
-                                </p>
-                                <div className="absolute top-0 right-0 h-10 w-1 bg-gray-100 dark:bg-gray-800 rounded-full" />
                             </div>
                             <div className="relative">
                                 <p className="text-[9px] font-black text-gray-400 uppercase tracking-widest mb-1">
                                     Active Violations
                                 </p>
-                                <p
-                                    className="text-2xl font-black text-amber-600 dark:text-amber-400 tracking-tighter">
+                                <p className="text-2xl font-black text-amber-600 dark:text-amber-400 tracking-tighter">
                                     {orgAnalytics?.activeViolations || 0}
                                 </p>
-                                <div className="absolute top-0 right-0 h-10 w-1 bg-gray-100 dark:bg-gray-800 rounded-full" />
                             </div>
                         </div>
                     </Card>

@@ -215,12 +215,18 @@ const StudentManagement: React.FC = () => {
 				filters.enrollmentType === "All" || 
 				(st.enrollmentType === filters.enrollmentType);
 
+			const hasValidationIssue =
+				st.enrollmentStatus === "PENDING_ID_VALIDATION" ||
+				st.enrollmentStatus === "NOT_ENROLLED" ||
+				(st.requirements ?? []).some((r) => r.status === "FLAGGED" || r.status === "DEFICIENT" || r.status === "SUBMITTED");
+
 			const matchesEnrollmentStatus =
 				filters.enrollmentStatus === "All" ||
 				(filters.enrollmentStatus === "Enrolled" && st.enrollmentStatus === "ENROLLED") ||
 				(filters.enrollmentStatus === "Pending ID Validation" && st.enrollmentStatus === "PENDING_ID_VALIDATION") ||
 				(filters.enrollmentStatus === "Not Enrolled" && st.enrollmentStatus === "NOT_ENROLLED") ||
-				(filters.enrollmentStatus === "No Record" && st.enrollmentStatus === "NO_RECORD");
+				(filters.enrollmentStatus === "No Record" && st.enrollmentStatus === "NO_RECORD") ||
+				(filters.enrollmentStatus === "Validation Issues" && hasValidationIssue);
 
 			return matchesSearch && matchesStatus && matchesYear && matchesSection && matchesProgram && 
 			       matchesGoodMoral && matchesDisciplinary && matchesOrgAffiliation && matchesEnrollmentType && matchesEnrollmentStatus;
@@ -657,6 +663,7 @@ const StudentManagement: React.FC = () => {
 								<option value="All">All Statuses</option>
 								<option value="Enrolled">Enrolled</option>
 								<option value="Pending ID Validation">Pending ID Validation</option>
+								<option value="Validation Issues">Validation Issues</option>
 								<option value="Not Enrolled">Not Enrolled</option>
 								<option value="No Record">No Record</option>
 							</select>

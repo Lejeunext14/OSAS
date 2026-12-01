@@ -15,6 +15,7 @@ import {
 } from "lucide-react";
 import { useNotifications, formatNotificationTime } from "../hooks/useNotifications";
 import type { NotificationType } from "../services/api";
+import { extractDateFromNotificationMessage, getEventProximity } from "../utils/eventProximity";
 
 const NOTIFICATION_META: Record<NotificationType, { icon: LucideIcon; color: string; label: string }> = {
   REQUIREMENT: { icon: ClipboardCheck, color: "text-emerald-500 bg-emerald-50 dark:bg-emerald-900/20", label: "Requirement" },
@@ -97,6 +98,9 @@ const Notifications = () => {
           visible.map((n) => {
             const meta = NOTIFICATION_META[n.type] ?? NOTIFICATION_META.SYSTEM;
             const Icon = meta.icon;
+            const eventDate = n.type === "EVENT" ? extractDateFromNotificationMessage(n.message) : null;
+            const eventProx = eventDate ? getEventProximity(eventDate) : null;
+            const iconColor = eventProx ? eventProx.notifIcon : meta.color;
             return (
               <div
                 key={n.id}
@@ -109,7 +113,7 @@ const Notifications = () => {
                   onClick={() => openNotification(n.id, n.link)}
                   className="flex gap-4 flex-1 min-w-0 text-left"
                 >
-                  <div className={`mt-0.5 p-2.5 rounded-lg shrink-0 h-fit ${meta.color}`}>
+                  <div className={`mt-0.5 p-2.5 rounded-lg shrink-0 h-fit ${iconColor}`}>
                     <Icon size={18} />
                   </div>
                   <div className="min-w-0 flex-1 space-y-1">
@@ -118,6 +122,11 @@ const Notifications = () => {
                       <span className="text-[9px] font-black uppercase tracking-widest text-gray-400 bg-gray-50 dark:bg-gray-800 px-2 py-0.5 rounded-full">
                         {meta.label}
                       </span>
+                      {eventProx ? (
+                        <span className={`text-[9px] font-black uppercase tracking-widest px-2 py-0.5 rounded-full ${eventProx.badge}`}>
+                          {eventProx.label}
+                        </span>
+                      ) : null}
                       {!n.isRead && <span className="h-2 w-2 rounded-full bg-primary-900 dark:bg-primary-400" />}
                     </div>
                     <p className="text-sm text-gray-600 dark:text-gray-300 leading-relaxed">{n.message}</p>

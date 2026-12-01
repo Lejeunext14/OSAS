@@ -349,6 +349,60 @@ authRouter.get('/me', authenticateToken, async (req: Request, res: Response) => 
   }
 });
 
+// PATCH /api/v1/auth/me/email - Update bound recovery email for the signed-in user
+authRouter.patch('/me/email', authenticateToken, async (req: Request, res: Response) => {
+  try {
+    if (!req.user) {
+      res.status(401).json({ error: 'Unauthorized' });
+      return;
+    }
+
+    const email = normalizeEmail(req.body?.email);
+    if (!isValidEmail(email)) {
+      res.status(400).json({ error: 'Enter a valid email address.' });
+      return;
+    }
+
+    const conflict = await prisma.profile.findFirst({
+      where: {
+        email: { equals: email, mode: 'insensitive' },
+        userId: { not: req.user.userId },
+      },
+      select: { id: true },
+    });
+
+    if (conflict) {
+      res.status(409).json({ error: 'That email address is already linked to another account.' });
+      return;
+    }
+
+    const updated = await prisma.profile.upsert({
+      where: { userId: req.user.userId },
+      update: { email },
+      create: {
+        userId: req.user.userId,
+        email,
+      },
+      select: { email: true },
+    });
+
+    await prisma.auditLog.create({
+      data: {
+        actorId: req.user.userId,
+        action: 'EMAIL_UPDATED',
+        targetEntity: 'User',
+        targetId: req.user.userId,
+        payloadDelta: { email },
+      },
+    });
+
+    res.json({ email: updated.email });
+  } catch (error) {
+    console.error('Update email error:', error);
+    res.status(500).json({ error: 'Failed to update email address' });
+  }
+});
+
 // POST /api/v1/auth/logout
 authRouter.post('/logout', authenticateToken, async (req: Request, res: Response) => {
   try {
@@ -536,6 +590,10 @@ authRouter.post('/forgot-password', async (req: Request, res: Response) => {
         where: { id: created.id },
         data: { status: 'CANCELLED', codeHash: null, resolvedAt: new Date() },
       });
+      res.status(502).json({
+        error: 'Could not deliver the reset email. Please verify your account email or contact SAS.',
+      });
+      return;
     }
 
     res.json(genericResponse);

@@ -1,5 +1,5 @@
-import React from 'react';
-import { Card } from 'flowbite-react';
+import React, { useState } from 'react';
+import { Card, Button } from 'flowbite-react';
 import { 
   User, 
   Shield, 
@@ -12,14 +12,52 @@ import {
   MapPin, 
   Calendar,
   Layers,
-  FileCheck
+  FileCheck,
+  Mail,
+  Pencil
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
+import { useToast } from '../context/ToastContext';
+import { api } from '../services/api';
+import CustomModal from '../components/shared/CustomModal';
 
 const Profile: React.FC = () => {
-  const { user } = useAuth();
+  const { user, refreshUser } = useAuth();
+  const toast = useToast();
   const profile = user?.profile;
   const role = user?.role;
+
+  const [showEmailModal, setShowEmailModal] = useState(false);
+  const [emailInput, setEmailInput] = useState('');
+  const [savingEmail, setSavingEmail] = useState(false);
+  const [emailError, setEmailError] = useState<string | null>(null);
+
+  const openEmailModal = () => {
+    setEmailInput(profile?.email || '');
+    setEmailError(null);
+    setShowEmailModal(true);
+  };
+
+  const handleSaveEmail = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const trimmed = emailInput.trim();
+    if (!trimmed) {
+      setEmailError('Please enter a valid email address.');
+      return;
+    }
+    setSavingEmail(true);
+    setEmailError(null);
+    try {
+      await api.auth.updateEmail(trimmed);
+      await refreshUser();
+      setShowEmailModal(false);
+      toast.success('Email Updated', 'Your recovery email has been updated.');
+    } catch (err) {
+      setEmailError(err instanceof Error ? err.message : 'Could not update email address.');
+    } finally {
+      setSavingEmail(false);
+    }
+  };
 
   const isStudent = role === 'Student';
   const isOrg = role === 'Organization';
@@ -62,6 +100,7 @@ const Profile: React.FC = () => {
     { icon: User, label: 'First Name', value: profile?.firstName },
     { icon: User, label: 'Last Name', value: profile?.lastName },
     { icon: IdCard, label: 'Student Number', value: profile?.schoolId },
+    { icon: Mail, label: 'Recovery Email', value: profile?.email || 'Not set', isEmail: true },
     { icon: GraduationCap, label: 'Program', value: profile?.course },
     { icon: Building, label: 'College', value: profile?.department },
     { icon: Calendar, label: 'Year Level', value: profile?.year || profile?.yearLevel },
@@ -70,6 +109,7 @@ const Profile: React.FC = () => {
   ] : isOrg ? [
     { icon: Building2, label: 'Organization Name', value: profile?.orgName },
     { icon: IdCard, label: 'Organization Code', value: profile?.orgCode },
+    { icon: Mail, label: 'Organization Email', value: profile?.email || 'Not set', isEmail: true },
     { icon: Tags, label: 'Category', value: profile?.category },
     { icon: GraduationCap, label: 'Target Program / Scope', value: profile?.targetCourse || 'Campus-wide / All Programs' },
     { icon: FileCheck, label: 'Clearance Status', value: profile?.orgStatus || profile?.status || 'ACTIVE' },
@@ -77,6 +117,7 @@ const Profile: React.FC = () => {
   ] : [
     { icon: User, label: 'Officer Name', value: [profile?.firstName, profile?.lastName].filter(Boolean).join(' ') || 'SAS Administrator' },
     { icon: IdCard, label: 'Admin Account ID', value: displayId },
+    { icon: Mail, label: 'Recovery Email', value: profile?.email || 'Not set', isEmail: true },
     { icon: Building, label: 'Office / Department', value: profile?.department || 'Office of Student Affairs and Services (SAS)' },
     { icon: Shield, label: 'Authority Scope', value: 'Institutional Clearance & Requirements Supervision' },
     { icon: BadgeCheck, label: 'System Access', value: user?.role === 'SuperAdmin' ? 'Super Administrator (Full Root Access)' : 'SAS Supervisor (Clearance & Compliance)' },
@@ -124,18 +165,68 @@ const Profile: React.FC = () => {
 
         <div className="p-10 grid grid-cols-1 md:grid-cols-2 gap-8">
           {detailFields.map((info) => (
-            <div key={info.label} className="flex items-center gap-6 p-6 rounded-lg bg-gray-50/50 dark:bg-gray-800/50 border border-gray-100 dark:border-gray-700">
-              <div className="p-4 rounded-lg bg-white dark:bg-gray-900 text-primary-900 dark:text-primary-400 shadow-sm">
-                <info.icon size={20} />
+            <div key={info.label} className="flex items-center justify-between gap-4 p-6 rounded-lg bg-gray-50/50 dark:bg-gray-800/50 border border-gray-100 dark:border-gray-700">
+              <div className="flex items-center gap-6 min-w-0">
+                <div className="p-4 rounded-lg bg-white dark:bg-gray-900 text-primary-900 dark:text-primary-400 shadow-sm shrink-0">
+                  <info.icon size={20} />
+                </div>
+                <div className="min-w-0">
+                  <p className="text-[10px] font-black text-gray-400 dark:text-gray-500 uppercase tracking-widest mb-1">{info.label}</p>
+                  <p className={`text-lg font-bold text-gray-900 dark:text-gray-100 tracking-tight truncate ${'isEmail' in info && info.isEmail ? '' : 'uppercase'}`}>
+                    {info.value || '—'}
+                  </p>
+                </div>
               </div>
-              <div>
-                <p className="text-[10px] font-black text-gray-400 dark:text-gray-500 uppercase tracking-widest mb-1">{info.label}</p>
-                <p className="text-lg font-bold text-gray-900 dark:text-gray-100 tracking-tight uppercase">{info.value || '—'}</p>
-              </div>
+              {'isEmail' in info && info.isEmail ? (
+                <button
+                  type="button"
+                  onClick={openEmailModal}
+                  className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-primary-900/10 text-primary-900 dark:text-primary-400 hover:bg-primary-900 hover:text-white text-[10px] font-black uppercase tracking-widest transition-colors shrink-0"
+                >
+                  <Pencil size={12} />
+                  {profile?.email ? 'Change' : 'Set Email'}
+                </button>
+              ) : null}
             </div>
           ))}
         </div>
       </Card>
+
+      <CustomModal
+        show={showEmailModal}
+        onClose={() => { if (!savingEmail) setShowEmailModal(false); }}
+        title="Update Recovery Email"
+        subtitle="Used for password reset / OTP verification codes"
+        icon={Mail}
+      >
+        <form onSubmit={handleSaveEmail} className="space-y-5 text-left">
+          <div className="space-y-2">
+            <label htmlFor="profile-email-input" className="text-[10px] font-black uppercase tracking-widest text-gray-400">
+              Email Address
+            </label>
+            <input
+              id="profile-email-input"
+              type="email"
+              required
+              value={emailInput}
+              onChange={(e) => setEmailInput(e.target.value)}
+              placeholder="name@omsc.edu.ph"
+              className="w-full h-11 rounded-lg border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800 text-sm font-bold text-gray-900 dark:text-gray-100 px-4"
+            />
+          </div>
+          {emailError ? (
+            <p className="text-xs font-bold text-red-600 dark:text-red-400">{emailError}</p>
+          ) : null}
+          <div className="flex justify-end gap-3">
+            <Button color="gray" onClick={() => setShowEmailModal(false)} disabled={savingEmail} className="rounded-lg uppercase text-[10px] font-black tracking-widest">
+              Cancel
+            </Button>
+            <Button type="submit" disabled={savingEmail} className="bg-primary-900 hover:bg-black rounded-lg uppercase text-[10px] font-black tracking-widest">
+              {savingEmail ? 'Saving...' : 'Save Email'}
+            </Button>
+          </div>
+        </form>
+      </CustomModal>
     </div>
   );
 };

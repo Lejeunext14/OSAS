@@ -72,6 +72,12 @@ organizationsRouter.get('/', authenticateToken, async (req: Request, res: Respon
     const orgs = await prisma.organization.findMany({
       where: includeArchived ? {} : { deletedAt: null },
       include: {
+        user: {
+          select: {
+            loginId: true,
+            profile: { select: { email: true } },
+          },
+        },
         _count: {
           // Only active members count toward the directory total.
           select: { memberships: { where: { status: 'ACTIVE' } } },
@@ -89,6 +95,8 @@ organizationsRouter.get('/', authenticateToken, async (req: Request, res: Respon
       targetCourse: o.targetCourse,
       status: o.status,
       showViolations: o.showViolations,
+      loginId: o.user?.loginId ?? `ORG-${o.orgCode}`,
+      email: o.user?.profile?.email ?? null,
       memberCount: o._count.memberships,
       createdAt: o.createdAt,
       isArchived: Boolean(o.deletedAt),
@@ -246,20 +254,56 @@ organizationsRouter.post(
   requireRoles(UserRole.ADMIN),
   async (req: Request, res: Response) => {
     try {
-      const { orgCode, orgName, category, targetCourse, password } = req.body;
+      const { orgCode, orgName, category, targetCourse, password, email, loginId: customLoginId } = req.body;
 
       if (!orgCode || !orgName || !category) {
         res.status(400).json({ error: 'Org code, name, and category are required' });
         return;
       }
 
+      const normalizedEmail = typeof email === 'string' && email.trim() ? email.trim().toLowerCase() : null;
+      if (normalizedEmail) {
+        const existingEmail = await prisma.profile.findFirst({
+          where: { email: { equals: normalizedEmail, mode: 'insensitive' } },
+          select: { id: true },
+        });
+        if (existingEmail) {
+          res.status(409).json({ error: 'That email address is already linked to another account' });
+          return;
+        }
+      }
+
       // Create organization login user + organization record
-      const loginId = `ORG-${orgCode.toUpperCase()}`;
+      const loginId = typeof customLoginId === 'string' && customLoginId.trim()
+        ? customLoginId.trim().toUpperCase()
+        : `ORG-${orgCode.toUpperCase()}`;
+      const existingLogin = await prisma.user.findUnique({ where: { loginId }, select: { id: true } });
+      if (existingLogin) {
+        res.status(409).json({ error: `Username "${loginId}" is already in use` });
+        return;
+      }
+
+      const initialPassword =
+        typeof password === 'string' && password.trim()
+          ? password.trim()
+          : `${orgCode.toLowerCase()}123`;
+
       const user = await prisma.user.create({
         data: {
           loginId,
-          passwordHash: password || `${orgCode.toLowerCase()}123`,
+          passwordHash: initialPassword,
           role: UserRole.ORGANIZATION,
+          ...(normalizedEmail
+            ? {
+                profile: {
+                  create: {
+                    firstName: orgName,
+                    lastName: '',
+                    email: normalizedEmail,
+                  },
+                },
+              }
+            : {}),
         },
       });
 
@@ -274,7 +318,7 @@ organizationsRouter.post(
         },
       });
 
-      res.status(201).json(org);
+      res.status(201).json({ ...org, loginId, email: normalizedEmail });
     } catch (error) {
       console.error('Create organization error:', error);
       res.status(500).json({ error: 'Failed to create organization' });
@@ -290,7 +334,7 @@ organizationsRouter.patch(
   async (req: Request, res: Response) => {
     try {
       const id = String(req.params.id);
-      const { orgName, category, targetCourse, status, showViolations } = req.body;
+      const { orgName, category, targetCourse, status, showViolations, email } = req.body;
 
       const org = await prisma.organization.findFirst({
         where: { OR: [{ id }, { orgCode: id }] },
@@ -309,6 +353,33 @@ organizationsRouter.patch(
         await prisma.user.update({
           where: { id: org.userId },
           data: { isActive: status === OrgStatus.ACTIVE },
+        });
+      }
+
+      if (email !== undefined && org.userId) {
+        const normalizedEmail = typeof email === 'string' && email.trim() ? email.trim().toLowerCase() : null;
+        if (normalizedEmail) {
+          const conflict = await prisma.profile.findFirst({
+            where: {
+              email: { equals: normalizedEmail, mode: 'insensitive' },
+              userId: { not: org.userId },
+            },
+            select: { id: true },
+          });
+          if (conflict) {
+            res.status(409).json({ error: 'That email address is already linked to another account' });
+            return;
+          }
+        }
+        await prisma.profile.upsert({
+          where: { userId: org.userId },
+          update: { email: normalizedEmail },
+          create: {
+            userId: org.userId,
+            firstName: orgName ?? org.orgName,
+            lastName: '',
+            email: normalizedEmail,
+          },
         });
       }
 

@@ -12,6 +12,7 @@ interface AuthContextType {
     user: User | null;
     login: (studentId: string, password: string) => Promise<User | null>;
     logout: () => void;
+    refreshUser: () => Promise<void>;
     isLoading: boolean;
 }
 
@@ -146,8 +147,18 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
         return localUser;
     };
 
+    const refreshUser = useCallback(async () => {
+        if (!localStorage.getItem('osas_token')) return;
+        try {
+            const liveUser = await api.auth.getMe();
+            setUser(liveUser);
+        } catch {
+            // keep current session state on transient failure
+        }
+    }, []);
+
     return (
-        <AuthContext.Provider value={{ user, login, logout, isLoading }}>
+        <AuthContext.Provider value={{ user, login, logout, refreshUser, isLoading }}>
             {children}
         </AuthContext.Provider>
     );

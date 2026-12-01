@@ -1,9 +1,18 @@
 import React, { useState } from "react";
 import { Button, Label, TextInput, Select } from "flowbite-react";
-import { UserPlus, Building2, Globe, AlertTriangle } from "lucide-react";
+import { UserPlus, Building2, Globe, AlertTriangle, Mail, RefreshCw, Copy, Check } from "lucide-react";
 import { api } from "../../services/api";
 import { useToast } from "../../context/ToastContext";
 import CustomModal from "../shared/CustomModal";
+
+function generateInitialPassword(length = 10): string {
+	const chars = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghjkmnpqrstuvwxyz23456789";
+	let out = "";
+	for (let i = 0; i < length; i += 1) {
+		out += chars[Math.floor(Math.random() * chars.length)];
+	}
+	return out;
+}
 
 interface AddOrganizationWizardProps {
 	show: boolean;
@@ -16,8 +25,11 @@ const AddOrganizationWizard: React.FC<AddOrganizationWizardProps> = ({ show, onC
 	const [step, setStep] = useState(1);
 	const [orgName, setOrgName] = useState("");
 	const [orgCode, setOrgCode] = useState("");
+	const [loginId, setLoginId] = useState("");
+	const [email, setEmail] = useState("");
 	const [category, setCategory] = useState("Academic Organization");
-	const [password, setPassword] = useState("");
+	const [password, setPassword] = useState(() => generateInitialPassword());
+	const [copiedPwd, setCopiedPwd] = useState(false);
 	const [saving, setSaving] = useState(false);
 	const [error, setError] = useState<string | null>(null);
 
@@ -25,8 +37,11 @@ const AddOrganizationWizard: React.FC<AddOrganizationWizardProps> = ({ show, onC
 		setStep(1);
 		setOrgName("");
 		setOrgCode("");
+		setLoginId("");
+		setEmail("");
 		setCategory("Academic Organization");
-		setPassword("");
+		setPassword(generateInitialPassword());
+		setCopiedPwd(false);
 		setError(null);
 		onClose();
 	};
@@ -43,15 +58,20 @@ const AddOrganizationWizard: React.FC<AddOrganizationWizardProps> = ({ show, onC
 	const handleComplete = async () => {
 		setSaving(true);
 		setError(null);
+		const finalCode = orgCode.trim().toUpperCase();
+		const finalLoginId = loginId.trim() ? loginId.trim().toUpperCase() : `ORG-${finalCode}`;
+		const finalPassword = password.trim() || generateInitialPassword();
 		try {
 			await api.organizations.create({
 				orgName: orgName.trim(),
-				orgCode: orgCode.trim().toUpperCase(),
+				orgCode: finalCode,
 				category,
-				...(password.trim() ? { password: password.trim() } : {}),
+				loginId: finalLoginId,
+				...(email.trim() ? { email: email.trim().toLowerCase() } : {}),
+				password: finalPassword,
 			});
 			handleClose();
-			toast.success("Organization Created", `ORG-${orgCode.trim().toUpperCase()} is ready for login`);
+			toast.success("Organization Created", `${finalLoginId} created • Initial password: ${finalPassword}`);
 			if (onComplete) onComplete();
 		} catch (err) {
 			setError(err instanceof Error ? err.message : "Could not create the organization.");
@@ -119,9 +139,33 @@ const AddOrganizationWizard: React.FC<AddOrganizationWizardProps> = ({ show, onC
 							</div>
 							{orgCode.trim() ? (
 								<p className="text-[10px] font-bold text-gray-400 uppercase tracking-widest ml-1">
-									Login ID: ORG-{orgCode.trim().toUpperCase()}
+									Default Login ID: ORG-{orgCode.trim().toUpperCase()}
 								</p>
 							) : null}
+						</div>
+						<div className="space-y-3">
+							<Label className={labelClass}>Username / Login ID (optional)</Label>
+							<TextInput
+								placeholder={`e.g. ORG-${orgCode.trim().toUpperCase() || "ENGLISH"}`}
+								value={loginId}
+								onChange={(e) => setLoginId(e.target.value)}
+								className={inputClass}
+							/>
+						</div>
+						<div className="space-y-3">
+							<Label className={labelClass}>Organization Email</Label>
+							<div className="relative">
+								<div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none z-10 text-gray-400">
+									<Mail size={16} />
+								</div>
+								<TextInput
+									type="email"
+									placeholder="e.g. englishclub@omsc.edu.ph"
+									value={email}
+									onChange={(e) => setEmail(e.target.value)}
+									className={`${inputClass} [&>div>input]:pl-11`}
+								/>
+							</div>
 						</div>
 					</div>
 				) : (
@@ -140,16 +184,41 @@ const AddOrganizationWizard: React.FC<AddOrganizationWizardProps> = ({ show, onC
 							</Select>
 						</div>
 						<div className="space-y-3">
-							<Label className={labelClass}>Initial Password (optional)</Label>
-							<TextInput
-								type="password"
-								placeholder="Leave blank for default (orgcode123)"
-								value={password}
-								onChange={(e) => setPassword(e.target.value)}
-								className={`${inputClass}`}
-							/>
+							<Label className={labelClass}>Auto-Generated Initial Password</Label>
+							<div className="flex items-center gap-2">
+								<div className="flex-1">
+									<TextInput
+										type="text"
+										value={password}
+										onChange={(e) => setPassword(e.target.value)}
+										className={`${inputClass} [&>div>input]:font-mono`}
+									/>
+								</div>
+								<button
+									type="button"
+									onClick={() => {
+										setPassword(generateInitialPassword());
+										setCopiedPwd(false);
+									}}
+									title="Regenerate initial password"
+									className="p-3.5 rounded-lg bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-700 transition-colors"
+								>
+									<RefreshCw size={16} />
+								</button>
+								<button
+									type="button"
+									onClick={() => {
+										void navigator.clipboard?.writeText(password);
+										setCopiedPwd(true);
+									}}
+									title="Copy initial password"
+									className="p-3.5 rounded-lg bg-primary-900/10 text-primary-900 dark:text-primary-400 hover:bg-primary-900/20 transition-colors"
+								>
+									{copiedPwd ? <Check size={16} /> : <Copy size={16} />}
+								</button>
+							</div>
 							<p className="text-[10px] font-bold text-gray-400 uppercase tracking-widest ml-1">
-								Default password: {orgCode.trim().toLowerCase() || "orgcode"}123
+								Share this generated password with the organization officer.
 							</p>
 						</div>
 					</div>

@@ -44,6 +44,7 @@ const StaffManagementPanel: React.FC = () => {
 		password: "",
 		firstName: "",
 		lastName: "",
+		email: "",
 		department: "Student Affairs and Services",
 		role: "Admin",
 		bio: "SAS Personnel",
@@ -52,6 +53,7 @@ const StaffManagementPanel: React.FC = () => {
 	const [editData, setEditData] = useState<UpdateStaffAccountPayload>({
 		firstName: "",
 		lastName: "",
+		email: "",
 		department: "",
 		role: "Admin",
 		bio: "",
@@ -97,6 +99,7 @@ const StaffManagementPanel: React.FC = () => {
 				password: "",
 				firstName: "",
 				lastName: "",
+				email: "",
 				department: "Student Affairs and Services",
 				role: "Admin",
 				bio: "SAS Personnel",
@@ -176,6 +179,7 @@ const StaffManagementPanel: React.FC = () => {
 		setEditData({
 			firstName: staffMember.firstName || "",
 			lastName: staffMember.lastName || "",
+			email: staffMember.email || "",
 			department: staffMember.department || "",
 			role: staffMember.role,
 			bio: staffMember.bio || "",
@@ -433,6 +437,19 @@ const StaffManagementPanel: React.FC = () => {
 
 							<div>
 								<label className="block text-[10px] font-black uppercase tracking-widest text-gray-400 mb-1">
+									Admin Email
+								</label>
+								<input
+									type="email"
+									value={formData.email || ""}
+									onChange={(e) => setFormData({ ...formData, email: e.target.value })}
+									placeholder="e.g. admin@omsc.edu.ph"
+									className="w-full px-3 py-2 text-xs rounded-lg border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800 text-gray-900 dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-primary-900"
+								/>
+							</div>
+
+							<div>
+								<label className="block text-[10px] font-black uppercase tracking-widest text-gray-400 mb-1">
 									Initial Password * (min 6 chars)
 								</label>
 								<input
@@ -575,6 +592,19 @@ const StaffManagementPanel: React.FC = () => {
 										className="w-full px-3 py-2 text-xs rounded-lg border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800 text-gray-900 dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-primary-900"
 									/>
 								</div>
+							</div>
+
+							<div>
+								<label className="block text-[10px] font-black uppercase tracking-widest text-gray-400 mb-1">
+									Admin Email
+								</label>
+								<input
+									type="email"
+									value={editData.email || ""}
+									onChange={(e) => setEditData({ ...editData, email: e.target.value })}
+									placeholder="e.g. admin@omsc.edu.ph"
+									className="w-full px-3 py-2 text-xs rounded-lg border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800 text-gray-900 dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-primary-900"
+								/>
 							</div>
 
 							<div>

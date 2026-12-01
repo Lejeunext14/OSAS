@@ -163,6 +163,7 @@ export interface StudentDetailResponse {
     id: string;
     code: string;
     name: string;
+    description?: string | null;
     category: string;
     status: string;
     remarks?: string | null;
@@ -225,6 +226,8 @@ export interface OrganizationListItem {
   targetCourse?: string | null;
   status: string;
   showViolations?: boolean;
+  loginId?: string;
+  email?: string | null;
   memberCount: number;
   createdAt: string;
   isArchived?: boolean;
@@ -319,6 +322,7 @@ export interface StaffAccountItem {
   createdAt: string;
   firstName: string | null;
   lastName: string | null;
+  email?: string | null;
   department: string | null;
   bio: string | null;
 }
@@ -328,6 +332,7 @@ export interface CreateStaffAccountPayload {
   password: string;
   firstName: string;
   lastName: string;
+  email?: string;
   role?: 'Admin' | 'SuperAdmin';
   department?: string;
   bio?: string;
@@ -336,6 +341,7 @@ export interface CreateStaffAccountPayload {
 export interface UpdateStaffAccountPayload {
   firstName?: string;
   lastName?: string;
+  email?: string;
   department?: string;
   role?: 'Admin' | 'SuperAdmin';
   isActive?: boolean;
@@ -1093,6 +1099,13 @@ class ApiClient {
         body: JSON.stringify(data),
       });
     },
+
+    updateEmail: async (email: string): Promise<{ email: string }> => {
+      return this.request<{ email: string }>('/auth/me/email', {
+        method: 'PATCH',
+        body: JSON.stringify({ email }),
+      });
+    },
   };
 
   // Students Endpoints
@@ -1213,14 +1226,14 @@ class ApiClient {
       return this.request<OrgMemberListResponse>(`/organizations/${id}/members${suffix}`);
     },
 
-    create: async (data: { orgCode: string; orgName: string; category: string; targetCourse?: string; password?: string }): Promise<OrganizationListItem> => {
+    create: async (data: { orgCode: string; orgName: string; category: string; targetCourse?: string; password?: string; email?: string; loginId?: string }): Promise<OrganizationListItem> => {
       return this.request<OrganizationListItem>('/organizations', {
         method: 'POST',
         body: JSON.stringify(data),
       });
     },
 
-    update: async (id: string, data: { orgName?: string; category?: string; targetCourse?: string; status?: string; showViolations?: boolean }): Promise<OrganizationListItem> => {
+    update: async (id: string, data: { orgName?: string; category?: string; targetCourse?: string; status?: string; showViolations?: boolean; email?: string }): Promise<OrganizationListItem> => {
       return this.request<OrganizationListItem>(`/organizations/${id}`, {
         method: 'PATCH',
         body: JSON.stringify(data),

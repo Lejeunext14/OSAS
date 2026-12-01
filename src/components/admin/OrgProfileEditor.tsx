@@ -19,6 +19,7 @@ const STATUS_OPTIONS = ["ACTIVE", "INACTIVE"] as const;
 const OrgProfileEditor: React.FC<OrgProfileEditorProps> = ({ org, onClose, onSave, onDelete, onOpenMember, initialTab = "profile" }) => {
 	const [tab, setTab] = useState<"profile" | "members">(initialTab);
 	const [orgName, setOrgName] = useState<string>("");
+	const [email, setEmail] = useState<string>("");
 	const [category, setCategory] = useState<string>("Academic Organization");
 	const [status, setStatus] = useState<string>("ACTIVE");
 	const [saving, setSaving] = useState(false);
@@ -28,6 +29,7 @@ const OrgProfileEditor: React.FC<OrgProfileEditorProps> = ({ org, onClose, onSav
 		if (org) {
 			// eslint-disable-next-line react-hooks/set-state-in-effect
 			setOrgName(org.profile.orgName || "");
+			setEmail(org.profile.email || "");
 			setCategory(org.profile.category || "Academic Organization");
 			setStatus(org.profile.status || "ACTIVE");
 			setError(null);
@@ -51,6 +53,7 @@ const OrgProfileEditor: React.FC<OrgProfileEditorProps> = ({ org, onClose, onSav
 				profile: {
 					...org.profile,
 					orgName,
+					email: email.trim() || null,
 					category,
 					status,
 				},
@@ -119,6 +122,26 @@ const OrgProfileEditor: React.FC<OrgProfileEditorProps> = ({ org, onClose, onSav
 							onChange={(e) => setOrgName(e.target.value)}
 							className={inputClass} 
 						/>
+					</div>
+					<div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+						<div className="space-y-3">
+							<Label className={labelClass}>Username / Login ID</Label>
+							<TextInput
+								value={(org as User & { loginId?: string }).loginId || `ORG-${org.orgId || ""}`}
+								disabled
+								className={inputClass}
+							/>
+						</div>
+						<div className="space-y-3">
+							<Label className={labelClass}>Organization Email</Label>
+							<TextInput
+								type="email"
+								placeholder="org@omsc.edu.ph"
+								value={email}
+								onChange={(e) => setEmail(e.target.value)}
+								className={inputClass}
+							/>
+						</div>
 					</div>
 				</div>
 

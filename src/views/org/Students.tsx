@@ -3,7 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { Card } from "flowbite-react";
 import { Search, Users, UserPlus, Filter, Edit, CheckCircle2, AlertTriangle, Download, ShieldAlert, Trash2 } from "lucide-react";
 import { Button } from "flowbite-react";
-import { api, type OrgMemberListItem, type OrgMemberRole, type OrgMemberStatus, type StudentListItem } from "../../services/api";
+import { api, type OrgMemberListItem, type OrgMemberRole, type OrgMemberStatus, type StudentListItem, type ViolationRecord } from "../../services/api";
 import { useAuth } from "../../context/AuthContext";
 import { useToast } from "../../context/ToastContext";
 import AddOrgMemberModal from "../../components/org/AddOrgMemberModal";
@@ -55,6 +55,17 @@ const Students: React.FC = () => {
 	const { user: currentUser } = useAuth();
 	const [searchTerm, setSearchTerm] = useState("");
 	const [selectedStage, setSelectedStage] = useState<string>("All");
+	const [selectedValidationFilter, setSelectedValidationFilter] = useState<string>("All");
+	const [activeTab, setActiveTab] = useState<"members" | "violations">("members");
+	const [orgViolations, setOrgViolations] = useState<ViolationRecord[]>([]);
+	const [vioSearch, setVioSearch] = useState("");
+	const [vioSeverity, setVioSeverity] = useState("All");
+	const [vioStatus, setVioStatus] = useState("All");
+	const [editingViolation, setEditingViolation] = useState<ViolationRecord | null>(null);
+	const [vioEditStatus, setVioEditStatus] = useState<ViolationRecord["status"]>("ACTIVE_RECORD");
+	const [vioEditSanction, setVioEditSanction] = useState("");
+	const [vioEditNotes, setVioEditNotes] = useState("");
+	const [savingViolation, setSavingViolation] = useState(false);
 	const [showAddModal, setShowAddModal] = useState(false);
 	const [showBulkModal, setShowBulkModal] = useState(false);
 	const [breakdownStudent, setBreakdownStudent] = useState<StudentListItem | null>(null);
@@ -106,6 +117,7 @@ const Students: React.FC = () => {
 						checklistMap[c.studentId] = c.status;
 					});
 				}
+				setOrgViolations(violations);
 				// Build a set of studentIds that have at least one active violation from this org
 				const ACTIVE_VIOLATION_STATUSES = new Set(["UNDER_INVESTIGATION", "ACTIVE_RECORD"]);
 				const activeViolationStudents = new Set<string>(
@@ -182,9 +194,60 @@ const Students: React.FC = () => {
 				fullName.includes(normalizedSearch) ||
 				s.studentId.toLowerCase().includes(normalizedSearch);
 			const matchesStage = selectedStage === "All" || stageFor(row) === selectedStage;
-			return matchesSearch && matchesStage;
+			const hasValidationIssue =
+				row.hasActiveViolations ||
+				s.enrollmentStatus === "PENDING_ID_VALIDATION" ||
+				s.enrollmentStatus === "NOT_ENROLLED" ||
+				(s.requirements ?? []).some((r) => r.status === "FLAGGED" || r.status === "DEFICIENT" || r.status === "SUBMITTED");
+			const matchesValidation =
+				selectedValidationFilter === "All" ||
+				(selectedValidationFilter === "Active Violations" && row.hasActiveViolations) ||
+				(selectedValidationFilter === "Validation Issues" && hasValidationIssue);
+			return matchesSearch && matchesStage && matchesValidation;
 		});
-	}, [members, searchTerm, selectedStage]);
+	}, [members, searchTerm, selectedStage, selectedValidationFilter]);
+
+	const filteredViolations = useMemo(() => {
+		const q = vioSearch.trim().toLowerCase();
+		return orgViolations.filter((v) => {
+			const matchesQuery =
+				!q ||
+				v.offenseTitle.toLowerCase().includes(q) ||
+				v.caseNumber.toLowerCase().includes(q) ||
+				(v.student?.name ?? "").toLowerCase().includes(q) ||
+				(v.student?.schoolId ?? "").toLowerCase().includes(q);
+			const matchesSeverity = vioSeverity === "All" || v.severity === vioSeverity;
+			const matchesStatus = vioStatus === "All" || v.status === vioStatus;
+			return matchesQuery && matchesSeverity && matchesStatus;
+		});
+	}, [orgViolations, vioSearch, vioSeverity, vioStatus]);
+
+	const openViolationEdit = (v: ViolationRecord) => {
+		setEditingViolation(v);
+		setVioEditStatus(v.status);
+		setVioEditSanction(v.sanctionDetails ?? "");
+		setVioEditNotes(v.resolutionNotes ?? "");
+	};
+
+	const handleUpdateViolation = async (e: React.FormEvent) => {
+		e.preventDefault();
+		if (!editingViolation || savingViolation) return;
+		setSavingViolation(true);
+		try {
+			await api.violations.update(editingViolation.id, {
+				status: vioEditStatus,
+				sanctionDetails: vioEditSanction.trim() || undefined,
+				resolutionNotes: vioEditNotes.trim() || undefined,
+			});
+			toast.success("Violation Updated", `${editingViolation.caseNumber} has been updated.`);
+			setEditingViolation(null);
+			setRefreshKey((k) => k + 1);
+		} catch (err) {
+			toast.error("Update Failed", err instanceof Error ? err.message : "Could not update violation.");
+		} finally {
+			setSavingViolation(false);
+		}
+	};
 
 	const { page, setPage, totalPages, totalItems, pageSize, paginatedItems: paginatedStudents } = usePagination(students);
 
@@ -344,26 +407,174 @@ const Students: React.FC = () => {
 					</div>
 					
 					<div className="flex flex-wrap items-center gap-6">
-						<div className="flex items-center gap-2 text-[10px] font-black text-gray-400 dark:text-gray-500 uppercase tracking-[0.2em]">
-							<Filter className="h-4 w-4" />
-							Requirements Status
+						<div className="flex items-center gap-1.5 p-1 bg-gray-100 dark:bg-gray-800 rounded-lg">
+							<button
+								type="button"
+								onClick={() => setActiveTab("members")}
+								className={`px-4 py-2 rounded-lg text-[10px] font-black uppercase tracking-widest transition-all ${
+									activeTab === "members"
+										? "bg-white dark:bg-gray-900 text-primary-900 dark:text-primary-400 shadow-sm"
+										: "text-gray-500 dark:text-gray-400"
+								}`}
+							>
+								Members ({members.length})
+							</button>
+							<button
+								type="button"
+								onClick={() => setActiveTab("violations")}
+								className={`px-4 py-2 rounded-lg text-[10px] font-black uppercase tracking-widest transition-all flex items-center gap-1.5 ${
+									activeTab === "violations"
+										? "bg-white dark:bg-gray-900 text-red-600 dark:text-red-400 shadow-sm"
+										: "text-gray-500 dark:text-gray-400"
+								}`}
+							>
+								<ShieldAlert size={13} />
+								Violation Log ({orgViolations.length})
+							</button>
 						</div>
 
-						<select
-							value={selectedStage}
-							onChange={(e) => setSelectedStage(e.target.value)}
-							className="h-12 rounded-lg border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800 text-xs font-black uppercase tracking-widest text-gray-700 dark:text-gray-200 px-5 focus:ring-2 focus:ring-primary-900/10 cursor-pointer"
-						>
-							<option value="All">All Statuses</option>
-							{STAGES.map((stage) => (
-								<option key={stage} value={stage}>{stage}</option>
-							))}
-						</select>
+						{activeTab === "members" ? (
+							<>
+								<div className="flex items-center gap-2 text-[10px] font-black text-gray-400 dark:text-gray-500 uppercase tracking-[0.2em]">
+									<Filter className="h-4 w-4" />
+									Filter
+								</div>
+
+								<select
+									value={selectedStage}
+									onChange={(e) => setSelectedStage(e.target.value)}
+									className="h-12 rounded-lg border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800 text-xs font-black uppercase tracking-widest text-gray-700 dark:text-gray-200 px-5 focus:ring-2 focus:ring-primary-900/10 cursor-pointer"
+								>
+									<option value="All">All Statuses</option>
+									{STAGES.map((stage) => (
+										<option key={stage} value={stage}>{stage}</option>
+									))}
+								</select>
+
+								<select
+									aria-label="Validation and violation filter"
+									value={selectedValidationFilter}
+									onChange={(e) => setSelectedValidationFilter(e.target.value)}
+									className="h-12 rounded-lg border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800 text-xs font-black uppercase tracking-widest text-gray-700 dark:text-gray-200 px-5 focus:ring-2 focus:ring-primary-900/10 cursor-pointer"
+								>
+									<option value="All">All Records</option>
+									<option value="Validation Issues">Validation Issues</option>
+									<option value="Active Violations">Active Violations</option>
+								</select>
+							</>
+						) : null}
 					</div>
 				</div>
 			</Card>
 
 			{/* Table Card */}
+			{activeTab === "violations" ? (
+				<Card className="border-none shadow-sm overflow-hidden p-8 bg-white dark:bg-gray-900 space-y-6">
+					<div className="flex flex-col md:flex-row gap-4 md:items-center justify-between">
+						<div className="relative flex-1 max-w-xl">
+							<div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
+								<Search className="h-4 w-4 text-gray-400" />
+							</div>
+							<input
+								type="text"
+								value={vioSearch}
+								onChange={(e) => setVioSearch(e.target.value)}
+								placeholder="Search violations by student, ID, case #, or offense..."
+								className="block w-full pl-11 pr-4 py-3 bg-gray-50 dark:bg-gray-800 border-none rounded-lg text-sm font-medium text-gray-900 dark:text-gray-100 placeholder-gray-400"
+							/>
+						</div>
+						<div className="flex flex-wrap gap-3">
+							<select
+								value={vioSeverity}
+								onChange={(e) => setVioSeverity(e.target.value)}
+								className="h-11 rounded-lg border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800 text-xs font-black uppercase tracking-widest text-gray-700 dark:text-gray-200 px-4"
+							>
+								<option value="All">All Severities</option>
+								<option value="MINOR">Minor</option>
+								<option value="MODERATE">Moderate</option>
+								<option value="MAJOR">Major</option>
+								<option value="GRAVE">Grave</option>
+							</select>
+							<select
+								value={vioStatus}
+								onChange={(e) => setVioStatus(e.target.value)}
+								className="h-11 rounded-lg border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800 text-xs font-black uppercase tracking-widest text-gray-700 dark:text-gray-200 px-4"
+							>
+								<option value="All">All Statuses</option>
+								<option value="UNDER_INVESTIGATION">Under Investigation</option>
+								<option value="ACTIVE_RECORD">Active Record</option>
+								<option value="RESOLVED">Resolved</option>
+								<option value="DISMISSED">Dismissed</option>
+							</select>
+						</div>
+					</div>
+
+					<div className="overflow-x-auto">
+						<table className="min-w-full divide-y divide-gray-50 dark:divide-gray-800 text-left">
+							<thead>
+								<tr className="bg-gray-50/50 dark:bg-gray-800/50">
+									<th className="px-4 py-3 text-[10px] font-black uppercase tracking-[0.2em] text-gray-400">Case / Offense</th>
+									<th className="px-4 py-3 text-[10px] font-black uppercase tracking-[0.2em] text-gray-400">Student</th>
+									<th className="px-4 py-3 text-[10px] font-black uppercase tracking-[0.2em] text-gray-400">Severity</th>
+									<th className="px-4 py-3 text-[10px] font-black uppercase tracking-[0.2em] text-gray-400">Status</th>
+									<th className="px-4 py-3 text-[10px] font-black uppercase tracking-[0.2em] text-gray-400 text-right">Action</th>
+								</tr>
+							</thead>
+							<tbody className="divide-y divide-gray-50 dark:divide-gray-800">
+								{filteredViolations.length === 0 ? (
+									<tr>
+										<td colSpan={5} className="px-6 py-16 text-center text-xs font-bold uppercase tracking-widest text-gray-400">
+											No violation records match your filter.
+										</td>
+									</tr>
+								) : filteredViolations.map((v) => (
+									<tr key={v.id} className="hover:bg-gray-50/50 dark:hover:bg-gray-800/30">
+										<td className="px-4 py-4">
+											<p className="text-sm font-black text-gray-900 dark:text-white uppercase tracking-tight">{v.offenseTitle}</p>
+											<p className="text-[10px] font-bold text-gray-400 uppercase tracking-widest mt-0.5">
+												{v.caseNumber} • {new Date(v.incidentDate).toLocaleDateString("en-PH", { year: "numeric", month: "short", day: "numeric" })}
+											</p>
+										</td>
+										<td className="px-4 py-4">
+											<p className="text-xs font-black text-gray-900 dark:text-gray-100 uppercase">{v.student?.name || "Student"}</p>
+											<p className="text-[10px] font-mono text-gray-400">{v.student?.schoolId || ""}</p>
+										</td>
+										<td className="px-4 py-4">
+											<span className="inline-flex px-2.5 py-1 rounded-lg text-[10px] font-black uppercase tracking-widest bg-amber-50 dark:bg-amber-900/20 text-amber-700 dark:text-amber-400">
+												{v.severity}
+											</span>
+										</td>
+										<td className="px-4 py-4">
+											<span className="inline-flex px-2.5 py-1 rounded-lg text-[10px] font-black uppercase tracking-widest bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-300">
+												{v.status.replace(/_/g, " ")}
+											</span>
+										</td>
+										<td className="px-4 py-4 text-right space-x-2 whitespace-nowrap">
+											<button
+												type="button"
+												onClick={() => openViolationEdit(v)}
+												className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-primary-900 hover:bg-black text-white text-[10px] font-black uppercase tracking-widest"
+											>
+												<Edit size={12} />
+												Update
+											</button>
+											{v.student?.id ? (
+												<button
+													type="button"
+													onClick={() => navigate(`/org/students/${v.student!.id}`)}
+													className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-300 text-[10px] font-black uppercase tracking-widest"
+												>
+													Profile
+												</button>
+											) : null}
+										</td>
+									</tr>
+								))}
+							</tbody>
+						</table>
+					</div>
+				</Card>
+			) : (
 			<Card className="border-none shadow-sm overflow-hidden p-0 bg-white dark:bg-gray-900">
 				<div className="overflow-x-auto">
 					<table className="min-w-full divide-y divide-gray-50 dark:divide-gray-800 text-left">
@@ -549,6 +760,62 @@ const Students: React.FC = () => {
 					onPageChange={setPage}
 				/>
 			</Card>
+			)}
+
+			{/* Update Violation Modal */}
+			<CustomModal
+				show={Boolean(editingViolation)}
+				onClose={() => { if (!savingViolation) setEditingViolation(null); }}
+				title="Update Violation Record"
+				subtitle={editingViolation ? `${editingViolation.caseNumber} • ${editingViolation.student?.name || ""}` : undefined}
+				icon={ShieldAlert}
+			>
+				{editingViolation ? (
+					<form onSubmit={handleUpdateViolation} className="space-y-5 text-left">
+						<div className="space-y-2">
+							<label className="text-[10px] font-black uppercase tracking-widest text-gray-400">Status</label>
+							<select
+								value={vioEditStatus}
+								onChange={(e) => setVioEditStatus(e.target.value as ViolationRecord["status"])}
+								className="w-full h-11 rounded-lg border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800 text-xs font-bold text-gray-900 dark:text-gray-100 px-4"
+							>
+								<option value="UNDER_INVESTIGATION">Under Investigation</option>
+								<option value="ACTIVE_RECORD">Active Record</option>
+								<option value="RESOLVED">Resolved</option>
+								<option value="DISMISSED">Dismissed</option>
+							</select>
+						</div>
+						<div className="space-y-2">
+							<label className="text-[10px] font-black uppercase tracking-widest text-gray-400">Sanction Details</label>
+							<input
+								type="text"
+								value={vioEditSanction}
+								onChange={(e) => setVioEditSanction(e.target.value)}
+								placeholder="e.g. Community service / apology letter"
+								className="w-full h-11 rounded-lg border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800 text-xs font-bold text-gray-900 dark:text-gray-100 px-4"
+							/>
+						</div>
+						<div className="space-y-2">
+							<label className="text-[10px] font-black uppercase tracking-widest text-gray-400">Resolution Notes</label>
+							<textarea
+								rows={3}
+								value={vioEditNotes}
+								onChange={(e) => setVioEditNotes(e.target.value)}
+								placeholder="Enter update or resolution remarks..."
+								className="w-full rounded-lg border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800 text-xs font-bold text-gray-900 dark:text-gray-100 p-3"
+							/>
+						</div>
+						<div className="flex justify-end gap-3 pt-2">
+							<Button color="gray" onClick={() => setEditingViolation(null)} disabled={savingViolation} className="rounded-lg uppercase text-[10px] font-black tracking-widest">
+								Cancel
+							</Button>
+							<Button type="submit" disabled={savingViolation} className="bg-primary-900 hover:bg-black rounded-lg uppercase text-[10px] font-black tracking-widest">
+								{savingViolation ? "Saving..." : "Save Update"}
+							</Button>
+						</div>
+					</form>
+				) : null}
+			</CustomModal>
 
 			{/* Specialized Add Member Modal for Orgs */}
 			<AddOrgMemberModal

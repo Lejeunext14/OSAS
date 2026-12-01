@@ -6,15 +6,15 @@ OSAS is the working platform of the Student Affairs and Services (SAS) office. I
 
 ## Features
 
-- **Student records and enrollment** — one dossier per student (program, campus, year level, section, status) with academic history and a student-number login.
-- **Bulk data import** — CSV/spreadsheet enrollment imports that sync requirement rows, log an audit entry and auto-publish a pending archive document for SAS verification.
-- **Requirement tracking** — per-organization requirement definitions with student-level status, bulk checklist tools and automatic rules (e.g. yearbook for graduating students, good-moral eligibility).
-- **Clearance monitoring** — per-requirement and overall clearance status, with admin override and audit reasons.
-- **Document workflow** — student proof uploads, SAS document archive with verification states, preview/download and S3-backed storage.
-- **Admin dashboard and analytics** — overview metrics, student management, reports and exportable analytics for SAS decision-making.
-- **Organization portals** — SSG, PADC, OM, FM and BEeD dashboards for member lists, requirements and uploads.
-- **Calendar and events** — academic-term calendar with admin-managed events.
-- **Accounts and access** — three roles (Admin, Organization, Student) enforced end to end, JWT sessions, email-code password resets and deactivation of unverified self-registrations.
+- **Student records and enrollment** — one dossier per student (program, campus, year level, section, status) with academic history, student-number login, and self-service recovery email updates.
+- **Bulk data import** — CSV/spreadsheet enrollment imports that sync requirement rows, auto-link students to `SSG` and their program organizations (including `targetCourse`-mapped orgs), log an audit entry, and auto-publish a pending archive document for SAS verification.
+- **Requirement tracking** — global and per-organization requirement definitions that automatically sync to active-term student checklists, with student-level status, detail/submission modals, bulk checklist tools, validation-issue filters, and automatic rules (e.g. yearbook for graduating students, good-moral eligibility).
+- **Clearance monitoring** — separated Campus-Wide and Organization-Level clearance views on the student dashboard, per-requirement and overall clearance status, and admin override with audit reasons.
+- **Document workflow** — student proof uploads/downloads per requirement, SAS document archive with verification states, preview/download and S3-backed storage.
+- **Admin dashboard and analytics** — overview metrics, student management, user activity logs in Masterlist reports, staff/org email & auto-generated password onboarding, and exportable analytics for SAS decision-making.
+- **Organization portals** — SSG, PADC, OM, FM, BEeD, and custom organization dashboards with aligned compliance charts, member lists, requirements, uploads, and searchable/updatable violation logs.
+- **Calendar and events** — academic-term calendar with admin/org-managed events, sidebar upcoming-event indicators, and proximity color coding (today = green, tomorrow = yellow, 2–7 days = orange, >7 days = blue).
+- **Accounts and access** — three roles (Admin, Organization, Student) enforced end to end, JWT sessions, email-code password resets (`PATCH /api/v1/auth/me/email` for recovery email updates), and deactivation of unverified self-registrations.
 
 ---
 

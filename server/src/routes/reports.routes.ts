@@ -329,7 +329,7 @@ reportsRouter.get(
   async (req: Request, res: Response) => {
     try {
       const limitRaw = Number(req.query.limit);
-      const limit = Number.isFinite(limitRaw) ? Math.min(Math.max(Math.trunc(limitRaw), 1), 50) : 20;
+      const limit = Number.isFinite(limitRaw) ? Math.min(Math.max(Math.trunc(limitRaw), 1), 200) : 20;
       const logs = await prisma.auditLog.findMany({
         orderBy: { createdAt: 'desc' },
         take: limit,

@@ -192,17 +192,18 @@ export class RuleEngineService {
     termId: string,
     db: Prisma.TransactionClient | typeof prisma = prisma
   ): Promise<void> {
-    const orgCodes = this.DEFAULT_ORG_MEMBERSHIPS[course];
-    if (!orgCodes || orgCodes.length === 0) return;
-
-    // Compare case-insensitively: seeded org codes mix cases (BEEd vs BEED),
-    // which silently produced zero memberships for BEEd before this fix.
+    const orgCodes = this.DEFAULT_ORG_MEMBERSHIPS[course] ?? [];
     const wantedCodes = new Set(orgCodes.map((code) => code.toUpperCase()));
+    const normalizedCourse = course.trim().toUpperCase();
     const allActiveOrgs = await db.organization.findMany({
-      where: { status: 'ACTIVE' },
-      select: { id: true, orgCode: true },
+      where: { status: 'ACTIVE', deletedAt: null },
+      select: { id: true, orgCode: true, targetCourse: true },
     });
-    const orgs = allActiveOrgs.filter((org) => wantedCodes.has(org.orgCode.toUpperCase()));
+    const orgs = allActiveOrgs.filter(
+      (org) =>
+        wantedCodes.has(org.orgCode.toUpperCase()) ||
+        (normalizedCourse && org.targetCourse?.trim().toUpperCase() === normalizedCourse)
+    );
     if (orgs.length === 0) return;
 
     await db.orgMembership.createMany({
@@ -321,48 +322,38 @@ export class RuleEngineService {
   ): Promise<void> {
     if (students.length === 0) return;
 
-    // Collect all unique orgCodes needed across all courses in this batch
-    const neededCodes = new Set<string>();
-    for (const s of students) {
-      const codes = this.DEFAULT_ORG_MEMBERSHIPS[s.course] ?? [];
-      for (const c of codes) neededCodes.add(c);
-    }
-    if (neededCodes.size === 0) return;
-
-    const wantedCodes = new Set([...neededCodes].map((code) => code.toUpperCase()));
     const allActiveOrgs = await db.organization.findMany({
-      where: { status: 'ACTIVE' },
-      select: { id: true, orgCode: true },
+      where: { status: 'ACTIVE', deletedAt: null },
+      select: { id: true, orgCode: true, targetCourse: true },
     });
-    const orgs = allActiveOrgs.filter((org) => wantedCodes.has(org.orgCode.toUpperCase()));
-    if (orgs.length === 0) return;
 
-    const orgByCode = new Map(orgs.map((o) => [o.orgCode.toUpperCase(), o]));
-
+    const matchedOrgIds = new Set<string>();
     const membershipRows: Array<{ orgId: string; userId: string; role: string; status: string }> = [];
+    const orgStudentMap = new Map<string, string[]>();
+
     for (const s of students) {
-      const codes = this.DEFAULT_ORG_MEMBERSHIPS[s.course] ?? [];
-      for (const code of codes) {
-        const org = orgByCode.get(code.toUpperCase());
-        if (!org) continue;
+      const codes = new Set((this.DEFAULT_ORG_MEMBERSHIPS[s.course] ?? []).map((c) => c.toUpperCase()));
+      const normalizedCourse = s.course.trim().toUpperCase();
+      for (const org of allActiveOrgs) {
+        const matchesDefault = codes.has(org.orgCode.toUpperCase());
+        const matchesTargetCourse = Boolean(normalizedCourse && org.targetCourse?.trim().toUpperCase() === normalizedCourse);
+        if (!matchesDefault && !matchesTargetCourse) continue;
+        matchedOrgIds.add(org.id);
         membershipRows.push({ orgId: org.id, userId: s.studentId, role: 'MEMBER', status: 'ACTIVE' });
+        const list = orgStudentMap.get(org.id) ?? [];
+        list.push(s.studentId);
+        orgStudentMap.set(org.id, list);
       }
     }
 
-    if (membershipRows.length > 0) {
-      await db.orgMembership.createMany({ data: membershipRows, skipDuplicates: true });
-    }
+    if (membershipRows.length === 0) return;
+    await db.orgMembership.createMany({ data: membershipRows, skipDuplicates: true });
 
     // Bind org-custom requirements for each affected org
-    for (const org of orgs) {
-      const orgCodeUpper = org.orgCode.toUpperCase();
-      const orgStudentIds = students
-        .filter((s) =>
-          (this.DEFAULT_ORG_MEMBERSHIPS[s.course] ?? []).some((c) => c.toUpperCase() === orgCodeUpper)
-        )
-        .map((s) => s.studentId);
+    for (const orgId of matchedOrgIds) {
+      const orgStudentIds = orgStudentMap.get(orgId) ?? [];
       for (const studentId of orgStudentIds) {
-        await this.syncOrgCustomRequirements(studentId, org.id, termId, db);
+        await this.syncOrgCustomRequirements(studentId, orgId, termId, db);
       }
     }
   }

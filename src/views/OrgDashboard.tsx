@@ -202,7 +202,7 @@ const OrgDashboard: React.FC = () => {
 					</div>
 					<div className="flex-1 w-full flex items-center justify-center">
 						<PieChart 
-							size={240}
+							size={260}
 							data={requirementStats} 
 						/>
 					</div>

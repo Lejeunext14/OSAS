@@ -19,6 +19,7 @@ import { readStoredTermScope, storeTermScope } from "../../utils/termScope";impo
 	type ReportLedgersResponse,
 	type ImportBatchRow,
 	type ReportsSummaryResponse,
+	type RecentActivityItem,
 } from "../../services/api";
 
 interface OrganizationReport {
@@ -58,6 +59,7 @@ type RecordType =
 	| "violations"
 	| "documents"
 	| "clearances"
+	| "activity"
 	| "imports";
 
 const TABS: { id: ReportTabId; label: string; icon: React.ComponentType<{ className?: string }> }[] = [
@@ -72,6 +74,7 @@ const RECORD_FILTERS: { id: RecordType; label: string }[] = [
 	{ id: "violations", label: "Violation Records" },
 	{ id: "documents", label: "Submitted Documents" },
 	{ id: "clearances", label: "Clearance Status" },
+	{ id: "activity", label: "User Activity Logs" },
 	{ id: "imports", label: "Imported File Content" },
 ];
 
@@ -627,6 +630,10 @@ const Report: React.FC = () => {
 	const [ledgersLoading, setLedgersLoading] = useState(false);
 	const [ledgersError, setLedgersError] = useState<string | null>(null);
 
+	const [activityLogs, setActivityLogs] = useState<RecentActivityItem[]>([]);
+	const [activityLoading, setActivityLoading] = useState(false);
+	const [activityError, setActivityError] = useState<string | null>(null);
+
 	// "" = the active term (server default), "ALL" = every semester on record.
 	const [termScope, setTermScope] = useState<string>(() => readStoredTermScope());
 	const [terms, setTerms] = useState<AcademicTermRecord[]>([]);
@@ -708,8 +715,9 @@ const Report: React.FC = () => {
 		});
 	};
 
-	const needsLedgers = activeTab === "records" && recordType !== "imports";
+	const needsLedgers = activeTab === "records" && recordType !== "imports" && recordType !== "activity";
 	const needsBatches = activeTab === "records" && recordType === "imports";
+	const needsActivity = activeTab === "records" && recordType === "activity";
 
 	useEffect(() => {
 		api.terms.getAll()
@@ -777,7 +785,22 @@ const Report: React.FC = () => {
 			};
 			load();
 		}
-	}, [needsLedgers, needsBatches, recordType, termScopeParams, batches.length]);
+		if (needsActivity) {
+			const load = async () => {
+				setActivityLoading(true);
+				setActivityError(null);
+				try {
+					const data = await api.reports.getRecentActivity(150);
+					setActivityLogs(data);
+				} catch (e) {
+					setActivityError(e instanceof Error ? e.message : "Could not load user activity logs");
+				} finally {
+					setActivityLoading(false);
+				}
+			};
+			load();
+		}
+	}, [needsLedgers, needsBatches, needsActivity, recordType, termScopeParams, batches.length]);
 
 	const openBatch = async (batch: ReportLedgerImport) => {
 		setBatchDetailLoading(true);
@@ -877,6 +900,15 @@ const Report: React.FC = () => {
 			setMasterlistDeleting(false);
 		}
 	};
+
+	const activityColumns: GrandTableColumn<RecentActivityItem>[] = [
+		{ key: "actorName", label: "Actor", render: (r) => <span className="font-bold text-gray-900 dark:text-gray-100">{r.actorName}</span> },
+		{ key: "actorRole", label: "Role", render: (r) => statusPill(r.actorRole ?? "SYSTEM") },
+		{ key: "action", label: "Action", render: (r) => <span className="font-mono text-xs font-bold text-primary-900 dark:text-primary-400">{r.action}</span> },
+		{ key: "targetEntity", label: "Target" },
+		{ key: "targetId", label: "Target ID", render: (r) => <span className="font-mono text-xs">{r.targetId ?? "—"}</span> },
+		{ key: "createdAt", label: "Timestamp", getCsvValue: (r) => new Date(r.createdAt).toLocaleString("en-PH"), render: (r) => new Date(r.createdAt).toLocaleString("en-PH") },
+	];
 
 	const renderDeleteAction = (target: MasterlistDeleteTarget) => (
 		<button
@@ -1045,7 +1077,34 @@ const Report: React.FC = () => {
 						</div>
 					</div>
 
-					{recordType === "imports" ? (
+					{recordType === "activity" ? (
+						activityLoading ? (
+							<div className="py-24 flex flex-col items-center justify-center gap-4">
+								<Loader2 className="h-8 w-8 animate-spin text-primary-900 dark:text-primary-400" />
+								<p className="text-xs font-black text-gray-400 uppercase tracking-widest">Loading user activity logs...</p>
+							</div>
+						) : activityError ? (
+							<Card className="border-none shadow-sm p-10 bg-white dark:bg-gray-900">
+								<p className="text-sm font-bold text-red-600 dark:text-red-400">{activityError}</p>
+							</Card>
+						) : (
+							<div className="space-y-6">
+								<div className="text-left">
+									<h2 className="text-2xl font-black text-gray-900 dark:text-gray-100 tracking-tight uppercase leading-none">User Activity Logs</h2>
+									<p className="text-sm font-bold text-gray-400 dark:text-gray-500 uppercase tracking-widest mt-3">
+										Audit trail of system actions across admin, organization, and student accounts
+									</p>
+								</div>
+								<GrandTable
+									columns={activityColumns}
+									rows={activityLogs}
+									csvFileName="user-activity-logs.csv"
+									emptyMessage="No user activity logs recorded yet"
+									searchKeys={(r) => `${r.actorName} ${r.actorRole ?? ""} ${r.action} ${r.targetEntity} ${r.targetId ?? ""}`}
+								/>
+							</div>
+						)
+					) : recordType === "imports" ? (
 						selectedBatch ? (
 							<div className="space-y-8">
 								<button

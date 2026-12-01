@@ -19,17 +19,29 @@ import {
   Activity,
   FileText,
   Download,
-  Loader2
+  Loader2,
+  Upload,
+  Eye,
+  AlertTriangle
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
+import { useToast } from '../context/ToastContext';
 import { api, type ViolationRecord, type AcademicTermRecord, type StudentGuidelineItem, type StudentDetailResponse } from '../services/api';
 import CustomModal from '../components/shared/CustomModal';
 
 interface Requirement {
     id: string;
+    code: string;
     name: string;
+    description?: string | null;
+    category: string;
+    rawStatus: string;
     status: 'Checked' | 'Pending';
+    remarks?: string | null;
+    verifiedBy?: string | null;
+    verifiedAt?: string | null;
     fileName?: string | null;
+    proofDocumentUrl?: string | null;
 }
 
 interface OrgMembership {
@@ -66,9 +78,15 @@ function violationStatusLabel(status: string): string {
 
 const StudentDashboard: React.FC = () => {
     const { user } = useAuth();
+    const toast = useToast();
     const profile = user?.profile;
 
     const [showRulebookModal, setShowRulebookModal] = useState(false);
+    const [selectedRequirement, setSelectedRequirement] = useState<Requirement | null>(null);
+    const [uploadFile, setUploadFile] = useState<File | null>(null);
+    const [uploadingProof, setUploadingProof] = useState(false);
+    const [downloadingProof, setDownloadingProof] = useState(false);
+    const [proofError, setProofError] = useState<string | null>(null);
 
     const [requirements, setRequirements] = useState<Requirement[]>([]);
     const [violations, setViolations] = useState<ViolationRecord[]>([]);
@@ -145,9 +163,17 @@ const StudentDashboard: React.FC = () => {
             setRequirements(
                 (liveData.requirements ?? []).map((r) => ({
                     id: r.id,
+                    code: r.code,
                     name: r.name,
+                    description: r.description ?? null,
+                    category: r.category,
+                    rawStatus: r.status,
                     status: r.status === 'CLEARED' ? ('Checked' as const) : ('Pending' as const),
+                    remarks: r.remarks ?? null,
+                    verifiedBy: r.verifiedBy ?? null,
+                    verifiedAt: r.verifiedAt ?? null,
                     fileName: r.fileName ?? null,
+                    proofDocumentUrl: r.proofDocumentUrl ?? null,
                 }))
             );
             setOrganizations(
@@ -194,6 +220,50 @@ const StudentDashboard: React.FC = () => {
     const totalReqsCount = clearance?.total ?? 0;
     const progressPct = clearance?.progress ?? 0;
     const isFullyCleared = clearance?.isFullyCleared ?? false;
+
+    const campusRequirements = requirements.filter((r) => r.category !== 'ORGANIZATION');
+    const orgRequirements = requirements.filter((r) => r.category === 'ORGANIZATION');
+    const campusClearedCount = campusRequirements.filter((r) => r.status === 'Checked').length;
+    const orgClearedCount = orgRequirements.filter((r) => r.status === 'Checked').length;
+
+    const openRequirementModal = (req: Requirement) => {
+        setSelectedRequirement(req);
+        setUploadFile(null);
+        setProofError(null);
+    };
+
+    const handleUploadProof = async (e: React.FormEvent) => {
+        e.preventDefault();
+        if (!selectedRequirement || !uploadFile || uploadingProof) return;
+        setUploadingProof(true);
+        setProofError(null);
+        try {
+            const res = await api.students.uploadRequirementDocument(selectedRequirement.id, uploadFile);
+            toast.success('Proof Submitted', `${res.fileName} uploaded for ${selectedRequirement.name}.`);
+            setUploadFile(null);
+            await loadStudentRecord(selectedTermId || undefined);
+            setSelectedRequirement((prev) =>
+                prev ? { ...prev, rawStatus: res.status, fileName: res.fileName, proofDocumentUrl: res.url } : null
+            );
+        } catch (err) {
+            setProofError(err instanceof Error ? err.message : 'Failed to upload proof document.');
+        } finally {
+            setUploadingProof(false);
+        }
+    };
+
+    const handleDownloadProof = async (reqId: string) => {
+        if (downloadingProof) return;
+        setDownloadingProof(true);
+        setProofError(null);
+        try {
+            await api.students.downloadRequirementDocument(reqId);
+        } catch (err) {
+            setProofError(err instanceof Error ? err.message : 'Failed to download proof document.');
+        } finally {
+            setDownloadingProof(false);
+        }
+    };
 
     const formatTermLabel = (t: AcademicTermRecord) =>
         `${t.academicYear} ${t.term.replace('_SEMESTER', '').replace('FIRST', '1st Sem').replace('SECOND', '2nd Sem').replace('SUMMER', 'Summer')}`;
@@ -451,47 +521,119 @@ const StudentDashboard: React.FC = () => {
                             </div>
                         )}
 
-                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div className="space-y-8">
                             {loading ? (
-                                <div className="col-span-full text-center py-10">
+                                <div className="text-center py-10">
                                     <p className="text-sm font-bold text-gray-400 dark:text-gray-500 uppercase tracking-widest">Loading Requirements...</p>
                                 </div>
                             ) : isNotEnrolled ? (
-                                <div className="col-span-full text-center py-10">
+                                <div className="text-center py-10">
                                     <p className="text-sm font-bold text-amber-600 dark:text-amber-400 uppercase tracking-widest">Enrollment is required before clearance requirements can be shown.</p>
                                 </div>
                             ) : requirements.length === 0 ? (
-                                <div className="col-span-full text-center py-10">
+                                <div className="text-center py-10">
                                     <p className="text-sm font-bold text-gray-400 dark:text-gray-500 uppercase tracking-widest">No clearance requirements for this semester.</p>
                                 </div>
-                            ) : requirements.map((req) => (
-                                <div key={req.id} className="flex items-center justify-between gap-4 p-5 rounded-xl bg-gray-50/50 dark:bg-gray-800/50 border border-gray-100 dark:border-gray-800 transition-all hover:border-primary-900/20">
-                                    <div className="flex items-center gap-4 text-left min-w-0">
-                                        <div className={`h-10 w-10 rounded-lg flex items-center justify-center ${
-                                            req.status === 'Checked'
-                                                ? 'text-green-600 bg-green-50 dark:bg-green-500/10'
-                                                : 'text-amber-500 bg-amber-50 dark:bg-amber-500/10'
-                                        }`}>
-                                            {req.status === 'Checked' ? <CheckCircle2 size={20} /> : <Clock size={20} />}
-                                        </div>
-                                        <div className="min-w-0">
-                                            <p className={`text-xs font-black uppercase tracking-widest truncate ${req.status === 'Checked' ? 'text-gray-900 dark:text-white' : 'text-gray-500 dark:text-gray-400'}`}>
-                                                {req.name}
-                                            </p>
-                                            {req.fileName ? (
-                                                <p className="text-[10px] font-bold text-green-600/80 dark:text-green-400/80 uppercase tracking-widest mt-1.5 truncate">
-                                                    Proof: {req.fileName}
-                                                </p>
-                                            ) : null}
-                                        </div>
-                                    </div>
-                                    <div className="flex items-center gap-3 shrink-0">
-                                        <Badge color={req.status === 'Checked' ? 'success' : 'warning'} className="rounded-full px-3 py-1 text-[8px] font-black uppercase tracking-widest">
-                                            {req.status === 'Checked' ? 'Checked' : req.fileName ? 'Submitted' : 'Pending'}
-                                        </Badge>
-                                    </div>
-                                </div>
-                            ))}
+                            ) : (
+                                <>
+                                    {[
+                                        {
+                                            title: 'Campus-Wide Clearance',
+                                            subtitle: 'SAS, Administrative, and Institutional Requirements',
+                                            items: campusRequirements,
+                                            cleared: campusClearedCount,
+                                        },
+                                        {
+                                            title: 'Organization-Level Clearance',
+                                            subtitle: 'Student Government & Program Organization Requirements',
+                                            items: orgRequirements,
+                                            cleared: orgClearedCount,
+                                        },
+                                    ].filter((group) => group.items.length > 0).map((group) => {
+                                        const groupPct = Math.round((group.cleared / group.items.length) * 100);
+                                        return (
+                                            <div key={group.title} className="space-y-4">
+                                                <div className="flex items-center justify-between border-b border-gray-100 dark:border-gray-800 pb-3">
+                                                    <div className="text-left">
+                                                        <h4 className="text-xs font-black uppercase tracking-widest text-gray-900 dark:text-white">
+                                                            {group.title}
+                                                        </h4>
+                                                        <p className="text-[10px] font-bold text-gray-400 dark:text-gray-500 uppercase tracking-widest mt-0.5">
+                                                            {group.subtitle}
+                                                        </p>
+                                                    </div>
+                                                    <span className="text-[10px] font-black uppercase tracking-widest px-3 py-1 rounded-full bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-300">
+                                                        {group.cleared}/{group.items.length} Cleared ({groupPct}%)
+                                                    </span>
+                                                </div>
+
+                                                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                                    {group.items.map((req) => {
+                                                        const isFlagged = req.rawStatus === 'FLAGGED' || req.rawStatus === 'DEFICIENT';
+                                                        const badgeColor = req.status === 'Checked'
+                                                            ? 'success'
+                                                            : isFlagged
+                                                                ? 'failure'
+                                                                : req.rawStatus === 'SUBMITTED' || req.fileName
+                                                                    ? 'info'
+                                                                    : 'warning';
+                                                        const badgeText = req.status === 'Checked'
+                                                            ? 'Checked'
+                                                            : req.rawStatus === 'FLAGGED'
+                                                                ? 'Flagged'
+                                                                : req.rawStatus === 'DEFICIENT'
+                                                                    ? 'Deficient'
+                                                                    : req.rawStatus === 'SUBMITTED' || req.fileName
+                                                                        ? 'Submitted'
+                                                                        : 'Pending';
+
+                                                        return (
+                                                            <button
+                                                                key={req.id}
+                                                                type="button"
+                                                                onClick={() => openRequirementModal(req)}
+                                                                className="w-full flex items-center justify-between gap-4 p-5 rounded-xl bg-gray-50/50 dark:bg-gray-800/50 border border-gray-100 dark:border-gray-800 transition-all hover:border-primary-900/30 hover:bg-white dark:hover:bg-gray-800 text-left cursor-pointer group"
+                                                            >
+                                                                <div className="flex items-center gap-4 text-left min-w-0">
+                                                                    <div className={`h-10 w-10 rounded-lg flex items-center justify-center shrink-0 ${
+                                                                        req.status === 'Checked'
+                                                                            ? 'text-green-600 bg-green-50 dark:bg-green-500/10'
+                                                                            : isFlagged
+                                                                                ? 'text-red-600 bg-red-50 dark:bg-red-500/10'
+                                                                                : 'text-amber-500 bg-amber-50 dark:bg-amber-500/10'
+                                                                    }`}>
+                                                                        {req.status === 'Checked' ? <CheckCircle2 size={20} /> : isFlagged ? <AlertTriangle size={20} /> : <Clock size={20} />}
+                                                                    </div>
+                                                                    <div className="min-w-0">
+                                                                        <p className={`text-xs font-black uppercase tracking-widest truncate ${req.status === 'Checked' ? 'text-gray-900 dark:text-white' : 'text-gray-700 dark:text-gray-300'}`}>
+                                                                            {req.name}
+                                                                        </p>
+                                                                        {req.fileName ? (
+                                                                            <p className="text-[10px] font-bold text-green-600/80 dark:text-green-400/80 uppercase tracking-widest mt-1 truncate">
+                                                                                Proof: {req.fileName}
+                                                                            </p>
+                                                                        ) : (
+                                                                            <p className="text-[10px] font-bold text-gray-400 dark:text-gray-500 uppercase tracking-widest mt-1 truncate group-hover:text-primary-900 dark:group-hover:text-primary-400">
+                                                                                Click to view details{isActiveTerm && req.status !== 'Checked' ? ' or submit proof' : ''}
+                                                                            </p>
+                                                                        )}
+                                                                    </div>
+                                                                </div>
+                                                                <div className="flex items-center gap-2 shrink-0">
+                                                                    <Badge color={badgeColor} className="rounded-full px-3 py-1 text-[8px] font-black uppercase tracking-widest">
+                                                                        {badgeText}
+                                                                    </Badge>
+                                                                    <Eye size={14} className="text-gray-300 group-hover:text-primary-900 dark:group-hover:text-primary-400 transition-colors" />
+                                                                </div>
+                                                            </button>
+                                                        );
+                                                    })}
+                                                </div>
+                                            </div>
+                                        );
+                                    })}
+                                </>
+                            )}
                         </div>
                     </Card>
 
@@ -517,6 +659,7 @@ const StudentDashboard: React.FC = () => {
                                     <thead>
                                         <tr className="border-b border-gray-100 dark:border-gray-800">
                                             <th className="pb-4 text-[10px] font-black text-gray-400 uppercase tracking-[0.2em]">Offense</th>
+                                            <th className="pb-4 text-[10px] font-black text-gray-400 uppercase tracking-[0.2em]">Source</th>
                                             <th className="pb-4 text-[10px] font-black text-gray-400 uppercase tracking-[0.2em]">Date</th>
                                             <th className="pb-4 text-[10px] font-black text-gray-400 uppercase tracking-[0.2em]">Severity</th>
                                             <th className="pb-4 text-[10px] font-black text-gray-400 uppercase tracking-[0.2em] text-right">Status</th>
@@ -530,6 +673,11 @@ const StudentDashboard: React.FC = () => {
                                                     {v.caseNumber ? (
                                                         <p className="text-[10px] font-bold text-gray-400 uppercase tracking-widest mt-1">{v.caseNumber}</p>
                                                     ) : null}
+                                                </td>
+                                                <td className="py-3 pr-4">
+                                                    <span className="inline-flex px-2.5 py-1 rounded-lg text-[10px] font-black uppercase tracking-widest bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-300">
+                                                        {v.orgName ? v.orgName : 'SAS / Student Affairs'}
+                                                    </span>
                                                 </td>
                                                 <td className="py-3 pr-4">
                                                     <p className="text-xs font-bold text-gray-400 uppercase tracking-widest whitespace-nowrap">
@@ -628,6 +776,121 @@ const StudentDashboard: React.FC = () => {
                     </Card>
                 </div>
             </div>
+
+            {/* Requirement Detail & Proof Submission Modal */}
+            <CustomModal
+                show={!!selectedRequirement}
+                onClose={() => { if (!uploadingProof) setSelectedRequirement(null); }}
+                title={selectedRequirement?.name || 'Requirement Details'}
+                subtitle={`${selectedRequirement?.category || 'Clearance'} • ${selectedRequirement?.code || ''}`}
+                icon={CheckCircle2}
+            >
+                {selectedRequirement ? (
+                    <div className="space-y-6 text-left">
+                        <div className="grid grid-cols-2 gap-4 p-4 rounded-xl bg-gray-50 dark:bg-gray-800/60 border border-gray-100 dark:border-gray-800">
+                            <div>
+                                <p className="text-[10px] font-black uppercase tracking-widest text-gray-400">Status</p>
+                                <p className="text-sm font-black uppercase tracking-tight text-gray-900 dark:text-white mt-1">
+                                    {selectedRequirement.rawStatus}
+                                </p>
+                            </div>
+                            <div>
+                                <p className="text-[10px] font-black uppercase tracking-widest text-gray-400">Category</p>
+                                <p className="text-sm font-black uppercase tracking-tight text-gray-900 dark:text-white mt-1">
+                                    {selectedRequirement.category}
+                                </p>
+                            </div>
+                            {selectedRequirement.verifiedBy ? (
+                                <div>
+                                    <p className="text-[10px] font-black uppercase tracking-widest text-gray-400">Verified By</p>
+                                    <p className="text-xs font-bold text-gray-700 dark:text-gray-300 mt-1">{selectedRequirement.verifiedBy}</p>
+                                </div>
+                            ) : null}
+                            {selectedRequirement.verifiedAt ? (
+                                <div>
+                                    <p className="text-[10px] font-black uppercase tracking-widest text-gray-400">Verified At</p>
+                                    <p className="text-xs font-bold text-gray-700 dark:text-gray-300 mt-1">
+                                        {new Date(selectedRequirement.verifiedAt).toLocaleDateString('en-PH', { year: 'numeric', month: 'short', day: 'numeric' })}
+                                    </p>
+                                </div>
+                            ) : null}
+                        </div>
+
+                        {selectedRequirement.description ? (
+                            <div className="space-y-1">
+                                <p className="text-[10px] font-black uppercase tracking-widest text-gray-400">Description</p>
+                                <p className="text-sm font-medium text-gray-700 dark:text-gray-300 leading-relaxed">
+                                    {selectedRequirement.description}
+                                </p>
+                            </div>
+                        ) : null}
+
+                        {selectedRequirement.remarks ? (
+                            <div className="p-4 rounded-xl bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-900/40 space-y-1">
+                                <p className="text-[10px] font-black uppercase tracking-widest text-amber-700 dark:text-amber-400">Reviewer Remarks</p>
+                                <p className="text-xs font-bold text-amber-900 dark:text-amber-200">{selectedRequirement.remarks}</p>
+                            </div>
+                        ) : null}
+
+                        {selectedRequirement.fileName ? (
+                            <div className="flex items-center justify-between gap-4 p-4 rounded-xl bg-green-50/70 dark:bg-green-900/20 border border-green-200 dark:border-green-900/30">
+                                <div className="min-w-0">
+                                    <p className="text-[10px] font-black uppercase tracking-widest text-green-700 dark:text-green-400">Submitted Proof</p>
+                                    <p className="text-xs font-bold text-gray-900 dark:text-white truncate mt-1">{selectedRequirement.fileName}</p>
+                                </div>
+                                <button
+                                    type="button"
+                                    disabled={downloadingProof}
+                                    onClick={() => handleDownloadProof(selectedRequirement.id)}
+                                    className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-white dark:bg-gray-900 border border-green-200 dark:border-green-800 text-[10px] font-black uppercase tracking-widest text-green-700 dark:text-green-400 hover:bg-green-600 hover:text-white transition-colors shrink-0"
+                                >
+                                    {downloadingProof ? <Loader2 size={14} className="animate-spin" /> : <Download size={14} />}
+                                    Download
+                                </button>
+                            </div>
+                        ) : null}
+
+                        {proofError ? (
+                            <div className="p-3 rounded-lg bg-red-50 dark:bg-red-900/20 text-xs font-bold text-red-600 dark:text-red-400">
+                                {proofError}
+                            </div>
+                        ) : null}
+
+                        {isActiveTerm && selectedRequirement.rawStatus !== 'CLEARED' ? (
+                            <form onSubmit={handleUploadProof} className="space-y-4 pt-4 border-t border-gray-100 dark:border-gray-800">
+                                <div className="space-y-2">
+                                    <label className="text-[10px] font-black uppercase tracking-widest text-gray-400">
+                                        {selectedRequirement.fileName ? 'Replace Submitted Proof' : 'Submit Proof Document'}
+                                    </label>
+                                    <input
+                                        type="file"
+                                        accept=".pdf,.png,.jpg,.jpeg,.doc,.docx"
+                                        onChange={(e) => setUploadFile(e.target.files?.[0] ?? null)}
+                                        className="block w-full text-xs text-gray-600 dark:text-gray-300 file:mr-4 file:py-2.5 file:px-4 file:rounded-lg file:border-0 file:text-[10px] file:font-black file:uppercase file:tracking-widest file:bg-primary-900/10 file:text-primary-900 dark:file:bg-primary-400/10 dark:file:text-primary-400 hover:file:bg-primary-900/20 cursor-pointer"
+                                    />
+                                </div>
+                                <div className="flex justify-end gap-3">
+                                    <button
+                                        type="button"
+                                        onClick={() => setSelectedRequirement(null)}
+                                        className="px-5 py-2.5 rounded-lg bg-gray-100 dark:bg-gray-800 text-[10px] font-black uppercase tracking-widest text-gray-600 dark:text-gray-300"
+                                    >
+                                        Close
+                                    </button>
+                                    <button
+                                        type="submit"
+                                        disabled={!uploadFile || uploadingProof}
+                                        className="inline-flex items-center gap-2 px-6 py-2.5 rounded-lg bg-primary-900 hover:bg-black text-white text-[10px] font-black uppercase tracking-widest disabled:opacity-50"
+                                    >
+                                        {uploadingProof ? <Loader2 size={14} className="animate-spin" /> : <Upload size={14} />}
+                                        {uploadingProof ? 'Uploading...' : 'Submit Proof'}
+                                    </button>
+                                </div>
+                            </form>
+                        ) : null}
+                    </div>
+                ) : null}
+            </CustomModal>
 
             {/* Student Handbook Modal */}
             <CustomModal
