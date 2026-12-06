@@ -16,6 +16,7 @@ import {
 	Database,
 	CalendarDays,
 	BarChart3,
+	ShieldAlert,
 	LogOut,
 	X,
 } from "lucide-react";
@@ -84,6 +85,7 @@ const AppSidebar: React.FC<AppSidebarProps> = ({
 	const isAdmin = user.role === "Admin" || user.role === "SuperAdmin";
 	const isStudent = user.role === "Student";
 	const isOrg = user.role === "Organization";
+	const isOffice = user.role === "Office";
 
 	const displayName =
 		user.profile?.firstName || user.profile?.orgName || "User";
@@ -113,6 +115,11 @@ const AppSidebar: React.FC<AppSidebarProps> = ({
 							to: "/admin/requirements",
 							icon: ClipboardList,
 							label: "Requirements",
+						},
+						{
+							to: "/admin/offices",
+							icon: ShieldAlert,
+							label: "Office Holds",
 						},
 						{
 							to: "/admin/calendar",
@@ -191,6 +198,20 @@ const AppSidebar: React.FC<AppSidebarProps> = ({
 									},
 								]
 							: []),
+						...(isOffice
+							? [
+									{
+										to: "/office",
+										icon: LayoutDashboard,
+										label: "Office Dashboard",
+									},
+									{
+										to: "/office/holds",
+										icon: ShieldAlert,
+										label: "Student Holds",
+									},
+								]
+							: []),
 						{ to: "/settings", icon: Settings, label: "Settings" },
 					],
 				},
@@ -230,7 +251,7 @@ const AppSidebar: React.FC<AppSidebarProps> = ({
 								O<span className="text-primary-900 dark:text-primary-400">SAS</span>
 							</span>
 							<span className="text-[10px] font-bold text-gray-400 dark:text-gray-500 uppercase tracking-widest leading-none">
-								{isAdmin ? "Admin Portal" : isOrg ? "Org Portal" : "Student Portal"}
+								{isAdmin ? "Admin Portal" : isOrg ? "Org Portal" : isOffice ? "Office Portal" : "Student Portal"}
 							</span>
 						</div>
 					)}

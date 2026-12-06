@@ -18,6 +18,24 @@ const RESET_REQUEST_COOLDOWN_MS = 60 * 1000; // one email per minute per account
 // no online account yet. Anything still using it cannot sign in.
 const DEFAULT_STUDENT_PASSWORD = 'password123';
 
+/** Display role must match the frontend's PascalCase UserRole union exactly. */
+function formatDisplayRole(role: UserRole): string {
+  switch (role) {
+    case UserRole.STUDENT:
+      return 'Student';
+    case UserRole.ORGANIZATION:
+      return 'Organization';
+    case UserRole.OFFICE:
+      return 'Office';
+    case UserRole.ADMIN:
+      return 'Admin';
+    case UserRole.SUPERADMIN:
+      return 'SuperAdmin';
+    default:
+      return 'Student';
+  }
+}
+
 // Reset codes are stored hashed, bound to the account they were issued for.
 function hashResetCode(userId: string, code: string): string {
   return createHash('sha256').update(`${userId}:${code}`).digest('hex');
@@ -242,11 +260,8 @@ authRouter.post('/login', async (req: Request, res: Response) => {
       { expiresIn: '7d' }
     );
 
-    // Format display role to match frontend expectation (PascalCase: Student, Organization, Admin, SuperAdmin)
-    const formattedRole = 
-      user.role === 'STUDENT' ? 'Student' :
-      user.role === 'ORGANIZATION' ? 'Organization' :
-      user.role === 'ADMIN' ? 'Admin' : 'SuperAdmin';
+    // Format display role to match frontend expectation (PascalCase).
+    const formattedRole = formatDisplayRole(user.role);
 
     res.json({
       token,
@@ -314,10 +329,7 @@ authRouter.get('/me', authenticateToken, async (req: Request, res: Response) => 
       data: { lastActiveAt: new Date() },
     });
 
-    const formattedRole = 
-      user.role === 'STUDENT' ? 'Student' :
-      user.role === 'ORGANIZATION' ? 'Organization' :
-      user.role === 'ADMIN' ? 'Admin' : 'SuperAdmin';
+    const formattedRole = formatDisplayRole(user.role);
 
     res.json({
       id: user.id,

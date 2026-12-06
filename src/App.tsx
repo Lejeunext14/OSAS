@@ -22,6 +22,7 @@ import DatabaseBackup from "./views/admin/DatabaseBackup";
 import Calendar from "./views/admin/Calendar";
 import Analytics from "./views/admin/Analytics";
 import AdminRequirements from "./views/admin/Requirements";
+import OfficeHolds from "./views/admin/OfficeHolds";
 import StudentDashboard from "./views/StudentDashboard";
 import OrgDashboard from "./views/OrgDashboard";
 import OrgStudents from "./views/org/Students";
@@ -29,6 +30,7 @@ import OrgRequirements from "./views/org/Requirements";
 import OrgUploads from "./views/org/Uploads";
 import OrgReports from "./views/org/Reports";
 import OrgStudentDetail from "./views/org/StudentDetail";
+import OfficeDashboard from "./views/office/OfficeDashboard";
 import Profile from "./views/Profile";
 import Settings from "./views/Settings";
 import Contact from "./views/Contact";
@@ -73,6 +75,7 @@ function App() {
 									<Route path="/admin/calendar" element={<Calendar />} />
 									<Route path="/admin/analytics" element={<Analytics />} />
 									<Route path="/admin/requirements" element={<AdminRequirements />} />
+									<Route path="/admin/offices" element={<OfficeHolds />} />
 									<Route path="/admin/settings" element={<Settings />} />
 								</Route>
 
@@ -102,6 +105,12 @@ function App() {
 									/>
 									<Route path="/org/report" element={<OrgReports />} />
 									<Route path="/org/calendar" element={<Calendar />} />
+								</Route>
+
+								{/* Office Focal Routes */}
+								<Route element={<ProtectedRoute allowedRoles={["Office"]} />}>
+									<Route path="/office" element={<OfficeDashboard />} />
+									<Route path="/office/holds" element={<OfficeDashboard />} />
 								</Route>
 
 								{/* Common Protected Routes */}

@@ -52,8 +52,13 @@ export interface ComplianceSummaryOptions {
 
 export type OverallStatus = ComplianceRosterRow['overallStatus'];
 
-function toOverallStatus(totalReqs: number, clearedReqs: number, blockingViolations: number): OverallStatus {
-  if (blockingViolations > 0) return 'Not Cleared';
+function toOverallStatus(
+  totalReqs: number,
+  clearedReqs: number,
+  blockingViolations: number,
+  blockingOfficeHolds: number
+): OverallStatus {
+  if (blockingViolations > 0 || blockingOfficeHolds > 0) return 'Not Cleared';
   if (totalReqs > 0 && clearedReqs === totalReqs) return 'Cleared';
   if (clearedReqs > 0) return 'Partially Cleared';
   return 'Not Cleared';
@@ -87,9 +92,11 @@ export async function computeComplianceSummary(options: ComplianceSummaryOptions
     },
     orderBy: [{ profile: { lastName: 'asc' } }, { loginId: 'asc' }],
   });
-  const activeViolationCounts = await RuleEngineService.countActiveViolations(
-    students.map((st) => st.id)
-  );
+  const studentIds = students.map((st) => st.id);
+  const [activeViolationCounts, activeOfficeHolds] = await Promise.all([
+    RuleEngineService.countActiveViolations(studentIds),
+    RuleEngineService.getActiveOfficeHolds(studentIds, term?.id),
+  ]);
   const totalStudents = students.length;
   const pendingIdValidationCount = term
     ? await prisma.enrollmentRecord.count({
@@ -117,14 +124,22 @@ export async function computeComplianceSummary(options: ComplianceSummaryOptions
     }
     programStats[program].total += 1;
 
+    const holds = activeOfficeHolds.get(st.id) ?? [];
     const clearance = RuleEngineService.summarizeClearance(
       st.requirements,
-      activeViolationCounts.get(st.id) ?? 0
+      activeViolationCounts.get(st.id) ?? 0,
+      holds.length,
+      holds
     );
     const totalReqs = clearance.totalRequirements;
     const clearedReqs = clearance.clearedRequirements;
 
-    const overallStatus = toOverallStatus(totalReqs, clearedReqs, clearance.blockingViolationCount);
+    const overallStatus = toOverallStatus(
+      totalReqs,
+      clearedReqs,
+      clearance.blockingViolationCount,
+      clearance.blockingOfficeHoldCount
+    );
     if (overallStatus === 'Cleared') {
       completedCount += 1;
       programStats[program].cleared += 1;
@@ -728,9 +743,11 @@ export async function computeClearanceAnalytics(options: ClearanceAnalyticsOptio
     },
   });
 
-  const activeViolationCounts = await RuleEngineService.countActiveViolations(
-    students.map((st) => st.id)
-  );
+  const studentIds = students.map((st) => st.id);
+  const [activeViolationCounts, activeOfficeHolds] = await Promise.all([
+    RuleEngineService.countActiveViolations(studentIds),
+    RuleEngineService.getActiveOfficeHolds(studentIds, term?.id),
+  ]);
 
   let fullyClearedStudents = 0;
   let inProgressStudents = 0;
@@ -762,9 +779,12 @@ export async function computeClearanceAnalytics(options: ClearanceAnalyticsOptio
   for (const st of students) {
     const program = (st.profile?.course || '').trim() || 'Unassigned';
     const year = st.profile?.yearLevel || 'Unspecified';
+    const holds = activeOfficeHolds.get(st.id) ?? [];
     const clearance = RuleEngineService.summarizeClearance(
       st.requirements,
-      activeViolationCounts.get(st.id) ?? 0
+      activeViolationCounts.get(st.id) ?? 0,
+      holds.length,
+      holds
     );
     const totalReqs = clearance.totalRequirements;
     const clearedReqs = clearance.clearedRequirements;
@@ -774,7 +794,7 @@ export async function computeClearanceAnalytics(options: ClearanceAnalyticsOptio
     if (clearance.isFullyCleared) {
       fullyClearedStudents++;
       isCleared = true;
-    } else if (clearance.blockingViolationCount === 0 && clearedReqs > 0) {
+    } else if (clearance.blockingViolationCount === 0 && clearance.blockingOfficeHoldCount === 0 && clearedReqs > 0) {
       inProgressStudents++;
       isInProgress = true;
     } else {

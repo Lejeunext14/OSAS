@@ -222,14 +222,20 @@ studentsRouter.get(
      // Count active conduct cases globally for clearance. Violation details stay
      // scoped by actor, but a campus-wide clearance cannot ignore another org's
      // unresolved case.
-     const activeViolationCounts = await RuleEngineService.countActiveViolations(
-       filteredStudents.map((st) => st.id)
-     );
+     const [activeViolationCounts, activeOfficeHoldMap] = await Promise.all([
+       RuleEngineService.countActiveViolations(filteredStudents.map((st) => st.id)),
+       RuleEngineService.getActiveOfficeHolds(
+         filteredStudents.map((st) => st.id),
+         targetTerm?.id
+       ),
+     ]);
 
      // Process students to add computed fields for frontend
      const processedStudents = await Promise.all(
        filteredStudents.map(async (st) => {
          const blockingViolationCount = activeViolationCounts.get(st.id) ?? 0;
+         const officeHolds = activeOfficeHoldMap.get(st.id) ?? [];
+         const visibleOfficeHolds = isAdmin ? officeHolds : [];
          // Single source of truth for clearance math (SAS-approved CLEARED rows only).
          const {
            totalRequirements: totalReqs,
@@ -239,7 +245,12 @@ studentsRouter.get(
            statusNote,
            isFullyCleared,
            recommendedForSigning,
-         } = RuleEngineService.summarizeClearance(st.requirements, blockingViolationCount);
+         } = RuleEngineService.summarizeClearance(
+           st.requirements,
+           blockingViolationCount,
+           officeHolds.length,
+           visibleOfficeHolds
+         );
          
          // Compute good moral status only when the actor may see violations.
          const goodMoralEval = canSeeDerivedViolationStatus
@@ -297,6 +308,8 @@ studentsRouter.get(
            isFullyCleared,
            recommendedForSigning,
            blockingViolationCount,
+           blockingOfficeHoldCount: officeHolds.length,
+           blockingOfficeHolds: visibleOfficeHolds,
            totalRequirements: totalReqs,
            clearedRequirements: clearedReqs,
            updatedAt: st.updatedAt,
@@ -355,6 +368,13 @@ studentsRouter.get('/:id', authenticateToken, async (req: Request, res: Response
     }
     if (!targetTerm) {
       targetTerm = await prisma.academicTerm.findFirst({ where: { isActive: true } });
+    }
+
+    // Office focal accounts manage holds through the dedicated office API; they
+    // do not receive the full student record surface.
+    if (req.user?.role === UserRole.OFFICE) {
+      res.status(403).json({ error: 'Use the Office Portal to manage student holds' });
+      return;
     }
 
     // Resolve acting org so we can scope violations (null for Admin / Student actors)
@@ -452,11 +472,31 @@ studentsRouter.get('/:id', authenticateToken, async (req: Request, res: Response
     // enrolled in. Admins and organizations still see the full record.
     const visibleRequirements =
       req.user?.role === UserRole.STUDENT && !isEnrolledForTerm ? [] : student.requirements;
+    const canSeeOfficeHolds =
+      req.user?.role === UserRole.ADMIN || req.user?.role === UserRole.STUDENT;
 
     // Violations are not term-scoped; an unresolved case blocks clearance for
-    // whichever term is being reviewed.
-    const activeViolationCounts = await RuleEngineService.countActiveViolations([student.id]);
+    // whichever term is being reviewed. Office holds use the same term rule as
+    // requirements: an untagged hold applies to every term.
+    const [activeViolationCounts, activeOfficeHoldMap, officeHoldHistory] = await Promise.all([
+      RuleEngineService.countActiveViolations([student.id]),
+      RuleEngineService.getActiveOfficeHolds([student.id], targetTerm?.id),
+      canSeeOfficeHolds
+        ? prisma.officeHold.findMany({
+            where: { studentId: student.id },
+            include: {
+              office: true,
+              term: true,
+              placedBy: { include: { profile: true } },
+              resolvedBy: { include: { profile: true } },
+            },
+            orderBy: [{ status: 'asc' }, { createdAt: 'desc' }],
+            take: 100,
+          })
+        : Promise.resolve([]),
+    ]);
     const blockingViolationCount = activeViolationCounts.get(student.id) ?? 0;
+    const officeHolds = activeOfficeHoldMap.get(student.id) ?? [];
 
     const {
       totalRequirements,
@@ -466,7 +506,12 @@ studentsRouter.get('/:id', authenticateToken, async (req: Request, res: Response
       statusNote,
       isFullyCleared,
       recommendedForSigning,
-    } = RuleEngineService.summarizeClearance(visibleRequirements, blockingViolationCount);
+    } = RuleEngineService.summarizeClearance(
+      visibleRequirements,
+      blockingViolationCount,
+      officeHolds.length,
+      canSeeOfficeHolds ? officeHolds : []
+    );
 
     const accountClaimed = Boolean(
       await prisma.auditLog.findFirst({
@@ -507,6 +552,27 @@ studentsRouter.get('/:id', authenticateToken, async (req: Request, res: Response
       isFullyCleared,
       recommendedForSigning,
       blockingViolationCount,
+      blockingOfficeHoldCount: officeHolds.length,
+      blockingOfficeHolds: canSeeOfficeHolds ? officeHolds : [],
+      officeHolds: officeHoldHistory.map((hold) => ({
+        id: hold.id,
+        officeId: hold.officeId,
+        officeCode: hold.office.code,
+        officeName: hold.office.name,
+        status: hold.status,
+        reason: hold.reason,
+        notes: hold.notes,
+        termId: hold.termId,
+        termLabel: hold.term ? `${hold.term.academicYear} ${hold.term.term.replace(/_/g, ' ')}` : null,
+        placedBy: hold.placedBy
+          ? `${hold.placedBy.profile?.firstName || ''} ${hold.placedBy.profile?.lastName || ''}`.trim()
+          : null,
+        resolvedBy: hold.resolvedBy
+          ? `${hold.resolvedBy.profile?.firstName || ''} ${hold.resolvedBy.profile?.lastName || ''}`.trim()
+          : null,
+        resolvedAt: hold.resolvedAt?.toISOString() ?? null,
+        createdAt: hold.createdAt.toISOString(),
+      })),
       totalRequirements,
       clearedRequirements,
       enrollment: targetTerm
@@ -685,10 +751,16 @@ studentsRouter.get('/:id/clearance-slip', authenticateToken, async (req: Request
       return;
     }
 
-    const activeViolationCounts = await RuleEngineService.countActiveViolations([student.id]);
+    const [activeViolationCounts, activeOfficeHoldMap] = await Promise.all([
+      RuleEngineService.countActiveViolations([student.id]),
+      RuleEngineService.getActiveOfficeHolds([student.id], targetTerm?.id),
+    ]);
+    const officeHolds = activeOfficeHoldMap.get(student.id) ?? [];
     const slipClearance = RuleEngineService.summarizeClearance(
       student.requirements,
-      activeViolationCounts.get(student.id) ?? 0
+      activeViolationCounts.get(student.id) ?? 0,
+      officeHolds.length,
+      officeHolds
     );
 
     const buffer = await buildClearanceSlipPdf({

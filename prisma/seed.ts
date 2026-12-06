@@ -24,6 +24,9 @@ async function main() {
   await prisma.auditLog.deleteMany();
   await prisma.eventAttendance.deleteMany();
   await prisma.studentViolation.deleteMany();
+  await prisma.officeHold.deleteMany();
+  await prisma.officeStaff.deleteMany();
+  await prisma.officeUnit.deleteMany();
   await prisma.enrollmentRecord.deleteMany();
   await prisma.calendarEvent.deleteMany();
   await prisma.studentRequirement.deleteMany();
@@ -43,7 +46,19 @@ async function main() {
   await ensureSectionDefaults();
   await ensureYearLevelDefaults();
 
-  // 2. Seed Active Academic Term
+  // 2. Seed office units used by cross-office clearance holds.
+  await prisma.officeUnit.createMany({
+    data: [
+      { code: 'CLINIC', name: 'Clinic / Medical & Dental Unit' },
+      { code: 'ADMISSION', name: 'Admission Office' },
+      { code: 'GUIDANCE', name: 'Guidance Office' },
+      { code: 'MARKETING', name: 'Marketing Office' },
+      { code: 'NSRP', name: 'NSRP / Graduation Continuation' },
+    ],
+    skipDuplicates: true,
+  });
+
+  // 3. Seed Active Academic Term
   const activeTerm = await prisma.academicTerm.create({
     data: {
       academicYear: '2025-2026',

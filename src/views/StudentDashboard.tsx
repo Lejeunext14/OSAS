@@ -26,7 +26,7 @@ import {
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
-import { api, type ViolationRecord, type AcademicTermRecord, type StudentGuidelineItem, type StudentDetailResponse } from '../services/api';
+import { api, type ViolationRecord, type AcademicTermRecord, type StudentGuidelineItem, type StudentDetailResponse, type StudentOfficeHoldRecord } from '../services/api';
 import CustomModal from '../components/shared/CustomModal';
 
 interface Requirement {
@@ -90,6 +90,7 @@ const StudentDashboard: React.FC = () => {
 
     const [requirements, setRequirements] = useState<Requirement[]>([]);
     const [violations, setViolations] = useState<ViolationRecord[]>([]);
+    const [officeHolds, setOfficeHolds] = useState<StudentOfficeHoldRecord[]>([]);
     const { page: vioPage, setPage: setVioPage, totalPages: vioTotalPages, totalItems: vioTotalItems, pageSize: vioPageSize, paginatedItems: paginatedViolations } = usePagination(violations);
     const [organizations, setOrganizations] = useState<OrgMembership[]>([]);
     const [termsList, setTermsList] = useState<AcademicTermRecord[]>([]);
@@ -103,6 +104,7 @@ const StudentDashboard: React.FC = () => {
         isFullyCleared: boolean;
         recommendedForSigning: boolean;
         blockingViolationCount: number;
+        blockingOfficeHoldCount: number;
         total: number;
         cleared: number;
     } | null>(null);
@@ -185,6 +187,7 @@ const StudentDashboard: React.FC = () => {
                 }))
             );
             setViolations(liveData.violations ?? []);
+            setOfficeHolds(liveData.officeHolds ?? []);
             setEnrollment(liveData.enrollment ?? null);
             setCreatedAt(liveData.createdAt ?? null);
             setClearance({
@@ -192,6 +195,7 @@ const StudentDashboard: React.FC = () => {
                 isFullyCleared: !!liveData.isFullyCleared,
                 recommendedForSigning: !!liveData.recommendedForSigning,
                 blockingViolationCount: liveData.blockingViolationCount ?? 0,
+                blockingOfficeHoldCount: liveData.blockingOfficeHoldCount ?? 0,
                 total: liveData.totalRequirements ?? (liveData.requirements?.length ?? 0),
                 cleared: liveData.clearedRequirements ?? 0,
             });
@@ -223,6 +227,11 @@ const StudentDashboard: React.FC = () => {
     const progressPct = clearance?.progress ?? 0;
     const isFullyCleared = clearance?.isFullyCleared ?? false;
     const blockingViolationCount = clearance?.blockingViolationCount ?? 0;
+    const blockingOfficeHoldCount = clearance?.blockingOfficeHoldCount ?? 0;
+    const blockerSummary = [
+        blockingViolationCount > 0 ? `${blockingViolationCount} active violation${blockingViolationCount === 1 ? '' : 's'}` : '',
+        blockingOfficeHoldCount > 0 ? `${blockingOfficeHoldCount} active office hold${blockingOfficeHoldCount === 1 ? '' : 's'}` : '',
+    ].filter(Boolean).join(' and ');
 
     const campusRequirements = requirements.filter((r) => r.category !== 'ORGANIZATION');
     const orgRequirements = requirements.filter((r) => r.category === 'ORGANIZATION');
@@ -517,8 +526,8 @@ const StudentDashboard: React.FC = () => {
                                     <p className={`text-xs font-medium ${isFullyCleared ? 'text-green-700 dark:text-green-400' : 'text-amber-700 dark:text-amber-400'}`}>
                                         {isFullyCleared
                                             ? `All ${totalReqsCount} requirements completed (100%). Your clearance status is automatically updated to For Signing of Clearance.`
-                                            : blockingViolationCount > 0
-                                                ? `${clearedReqsCount} of ${totalReqsCount} requirements cleared. ${blockingViolationCount} active violation${blockingViolationCount === 1 ? '' : 's'} must be resolved before clearance can be signed.`
+                                            : blockerSummary
+                                                ? `${clearedReqsCount} of ${totalReqsCount} requirements cleared. ${blockerSummary} must be resolved before clearance can be signed.`
                                                 : `${clearedReqsCount} of ${totalReqsCount} requirements cleared (${totalReqsCount - clearedReqsCount} remaining). Progress formula: (${clearedReqsCount}/${totalReqsCount}) × 100 = ${progressPct}%.`
                                         }
                                     </p>
@@ -642,6 +651,44 @@ const StudentDashboard: React.FC = () => {
                         </div>
                     </Card>
 
+
+                    {/* Office Holds */}
+                    <Card className="border-none shadow-sm bg-white dark:bg-gray-900 p-10 rounded-xl">
+                        <div className="flex items-center gap-4 mb-8 text-left">
+                            <div className="p-3 rounded-lg bg-red-50 dark:bg-red-900/20 text-red-600 dark:text-red-400">
+                                <Building2 size={24} />
+                            </div>
+                            <div>
+                                <h3 className="text-xl font-black text-gray-900 dark:text-white uppercase tracking-tight">Office Holds</h3>
+                                <p className="text-[10px] font-bold text-gray-400 dark:text-gray-500 uppercase tracking-widest mt-1">
+                                    {blockingOfficeHoldCount} active hold{blockingOfficeHoldCount === 1 ? '' : 's'} blocking clearance
+                                </p>
+                            </div>
+                        </div>
+
+                        {officeHolds.length === 0 ? (
+                            <div className="text-center py-10 rounded-lg bg-gray-50 dark:bg-gray-800/50 border border-gray-100 dark:border-gray-800">
+                                <p className="text-sm font-bold text-gray-400 dark:text-gray-500 uppercase tracking-widest">No office holds on record.</p>
+                            </div>
+                        ) : (
+                            <div className="space-y-3">
+                                {officeHolds.map((hold) => (
+                                    <div key={hold.id} className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-5 rounded-xl bg-gray-50/50 dark:bg-gray-800/50 border border-gray-100 dark:border-gray-800 text-left">
+                                        <div className="space-y-1">
+                                            <p className="text-xs font-black uppercase tracking-widest text-gray-900 dark:text-white">{hold.officeName}</p>
+                                            <p className="text-xs font-medium text-gray-600 dark:text-gray-400">{hold.reason}</p>
+                                            <p className="text-[10px] font-bold text-gray-400 uppercase tracking-widest">
+                                                {hold.termLabel || 'All terms'} · Placed {new Date(hold.createdAt).toLocaleDateString()}
+                                            </p>
+                                        </div>
+                                        <Badge color={hold.status === 'ACTIVE' ? 'failure' : 'success'} className="rounded-full px-3 py-1 text-[8px] font-black uppercase tracking-widest self-start sm:self-center">
+                                            {hold.status}
+                                        </Badge>
+                                    </div>
+                                ))}
+                            </div>
+                        )}
+                    </Card>
 
                     {/* Violation Records */}
                     <Card className="border-none shadow-sm bg-white dark:bg-gray-900 p-10 rounded-xl">

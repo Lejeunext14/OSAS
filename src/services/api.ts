@@ -64,6 +64,30 @@ function statusTextFor(status: number): string {
   return fallback[status] || String(status);
 }
 
+export interface ClearanceOfficeHoldBlocker {
+  id: string;
+  officeId: string;
+  officeCode: string;
+  officeName: string;
+  reason: string;
+}
+
+export interface StudentOfficeHoldRecord {
+  id: string;
+  officeId: string;
+  officeCode: string;
+  officeName: string;
+  status: OfficeHoldStatus;
+  reason: string;
+  notes: string | null;
+  termId: string | null;
+  termLabel: string | null;
+  placedBy: string | null;
+  resolvedBy: string | null;
+  resolvedAt: string | null;
+  createdAt: string;
+}
+
 export interface StudentListItem {
    id: string;
    loginId: string;
@@ -89,6 +113,9 @@ export interface StudentListItem {
    recommendedForSigning?: boolean;
    /** Active violations that block clearance even when all requirements are cleared. */
    blockingViolationCount?: number;
+   /** Active office holds that block clearance. */
+   blockingOfficeHoldCount?: number;
+   blockingOfficeHolds?: ClearanceOfficeHoldBlocker[];
    totalRequirements: number;
    clearedRequirements: number;
    updatedAt: string;
@@ -161,6 +188,10 @@ export interface StudentDetailResponse {
   recommendedForSigning?: boolean;
   /** Active violations that block clearance even when all requirements are cleared. */
   blockingViolationCount?: number;
+  /** Active office holds that block clearance. */
+  blockingOfficeHoldCount?: number;
+  blockingOfficeHolds?: ClearanceOfficeHoldBlocker[];
+  officeHolds?: StudentOfficeHoldRecord[];
   totalRequirements?: number;
   clearedRequirements?: number;
   requirements: Array<{
@@ -250,6 +281,83 @@ export interface OrganizationDetail {
   deletedAt?: string | null;
   purgeAfter?: string | null;
   members: OrgMemberListItem[];
+}
+
+export interface OfficeUnitRecord {
+  id: string;
+  code: string;
+  name: string;
+  description: string | null;
+  isActive: boolean;
+  staffCount: number;
+  activeHoldCount: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface OfficeStaffRecord {
+  id: string;
+  userId: string;
+  officeId: string;
+  role: string;
+  loginId: string;
+  isActive: boolean;
+  firstName: string | null;
+  lastName: string | null;
+  email?: string | null;
+  department?: string | null;
+  createdAt?: string;
+}
+
+export type OfficeHoldStatus = 'ACTIVE' | 'RESOLVED' | 'WAIVED';
+
+export interface OfficeHoldRecord {
+  id: string;
+  officeId: string;
+  officeCode: string;
+  officeName: string;
+  studentId: string;
+  student: {
+    id: string;
+    loginId: string;
+    schoolId: string;
+    name: string;
+    course: string | null;
+    yearLevel: string | null;
+    section: string | null;
+  };
+  termId: string | null;
+  termLabel: string | null;
+  status: OfficeHoldStatus;
+  reason: string;
+  notes: string | null;
+  placedBy: { id: string; name: string } | null;
+  resolvedBy: { id: string; name: string } | null;
+  resolvedAt: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface OfficeHoldSummary {
+  offices: Array<{
+    id: string;
+    code: string;
+    name: string;
+    activeHolds: number;
+    studentsAffected: number;
+  }>;
+  totalActiveHolds: number;
+  totalStudentsAffected: number;
+}
+
+export interface OfficeStudentSearchResult {
+  id: string;
+  loginId: string;
+  schoolId: string;
+  name: string;
+  course: string | null;
+  yearLevel: string | null;
+  section: string | null;
 }
 
 export type OrgMemberRole = 'MEMBER' | 'OFFICER' | 'PRESIDENT';
@@ -1340,6 +1448,80 @@ class ApiClient {
 
     getOrgReportAnalytics: async (id: string): Promise<{ organization: string; orgCode: string; activeTerm: string; totalViolations: number; majorViolations: number; minorViolations: number; activeViolations: number }> => {
       return this.request(`/organizations/${id}/reports/analytics`);
+    },
+  };
+
+  // Office units and office focal accounts
+  offices = {
+    list: async (): Promise<OfficeUnitRecord[]> => {
+      return this.request<OfficeUnitRecord[]>('/offices');
+    },
+
+    create: async (data: { code: string; name: string; description?: string }): Promise<OfficeUnitRecord> => {
+      return this.request<OfficeUnitRecord>('/offices', {
+        method: 'POST',
+        body: JSON.stringify(data),
+      });
+    },
+
+    update: async (id: string, data: { name?: string; description?: string | null; isActive?: boolean }): Promise<OfficeUnitRecord> => {
+      return this.request<OfficeUnitRecord>(`/offices/${id}`, {
+        method: 'PATCH',
+        body: JSON.stringify(data),
+      });
+    },
+
+    staff: async (id: string): Promise<OfficeStaffRecord[]> => {
+      return this.request<OfficeStaffRecord[]>(`/offices/${id}/staff`);
+    },
+
+    createStaff: async (
+      id: string,
+      data: { loginId: string; password: string; firstName: string; lastName: string; email?: string; role?: 'FOCAL' | 'HEAD' }
+    ): Promise<OfficeStaffRecord> => {
+      return this.request<OfficeStaffRecord>(`/offices/${id}/staff`, {
+        method: 'POST',
+        body: JSON.stringify(data),
+      });
+    },
+
+    updateStaff: async (id: string, userId: string, data: { role?: 'FOCAL' | 'HEAD'; isActive?: boolean }): Promise<OfficeStaffRecord> => {
+      return this.request<OfficeStaffRecord>(`/offices/${id}/staff/${userId}`, {
+        method: 'PATCH',
+        body: JSON.stringify(data),
+      });
+    },
+  };
+
+  // Cross-office student holds
+  officeHolds = {
+    list: async (params?: { status?: string; officeId?: string; termId?: string; studentId?: string; search?: string }): Promise<OfficeHoldRecord[]> => {
+      const query = params && Object.keys(params).length > 0
+        ? `?${new URLSearchParams(params as Record<string, string>).toString()}`
+        : '';
+      return this.request<OfficeHoldRecord[]>(`/office-holds${query}`);
+    },
+
+    summary: async (): Promise<OfficeHoldSummary> => {
+      return this.request<OfficeHoldSummary>('/office-holds/summary');
+    },
+
+    searchStudents: async (search: string): Promise<OfficeStudentSearchResult[]> => {
+      return this.request<OfficeStudentSearchResult[]>(`/office-holds/students/search?search=${encodeURIComponent(search)}`);
+    },
+
+    create: async (data: { studentId: string; officeId?: string; termId?: string | null; reason: string; notes?: string }): Promise<OfficeHoldRecord> => {
+      return this.request<OfficeHoldRecord>('/office-holds', {
+        method: 'POST',
+        body: JSON.stringify(data),
+      });
+    },
+
+    update: async (id: string, data: { status?: OfficeHoldStatus; reason?: string; notes?: string | null }): Promise<OfficeHoldRecord> => {
+      return this.request<OfficeHoldRecord>(`/office-holds/${id}`, {
+        method: 'PATCH',
+        body: JSON.stringify(data),
+      });
     },
   };
 

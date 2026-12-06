@@ -27,6 +27,7 @@ const Login: React.FC = () => {
 				SuperAdmin: "/admin",
 				Student: "/student",
 				Organization: "/org",
+				Office: "/office",
 			};
 			navigate(targets[user.role] || "/", { replace: true });
 		}

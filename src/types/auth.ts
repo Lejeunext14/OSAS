@@ -1,4 +1,4 @@
-export type UserRole = "Student" | "Organization" | "Admin" | "SuperAdmin";
+export type UserRole = "Student" | "Organization" | "Office" | "Admin" | "SuperAdmin";
 
 export interface UserProfile {
 	firstName?: string;
@@ -10,6 +10,10 @@ export interface UserProfile {
 	category?: string;
 	targetCourse?: string;
 	orgStatus?: string;
+	officeId?: string;
+	officeCode?: string;
+	officeName?: string;
+	officeRole?: string;
 	schoolId?: string;
 	status?: string;
 	department?: string;

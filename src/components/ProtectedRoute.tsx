@@ -29,6 +29,7 @@ const ProtectedRoute: React.FC<ProtectedRouteProps> = ({ allowedRoles }) => {
 			SuperAdmin: "/admin",
 			Student: "/student",
 			Organization: "/org",
+			Office: "/office",
 		};
 		return <Navigate to={targets[user.role] || "/"} replace />;
 	}

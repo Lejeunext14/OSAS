@@ -1,6 +1,14 @@
 import { prisma } from '../lib/prisma.js';
-import { Prisma, ReqStatus, RequirementScope, StudentStatus, ViolationSeverity, ViolationStatus, GoodMoralStatus } from '@prisma/client';
+import { Prisma, ReqStatus, RequirementScope, StudentStatus, ViolationSeverity, ViolationStatus, GoodMoralStatus, OfficeHoldStatus } from '@prisma/client';
 import { requirementAppliesToStudent, resolveRequirementScope } from './requirementApplicability.service.js';
+
+export interface ClearanceOfficeHoldBlocker {
+  id: string;
+  officeId: string;
+  officeCode: string;
+  officeName: string;
+  reason: string;
+}
 
 export interface ClearanceEvaluation {
   totalRequirements: number;
@@ -14,7 +22,11 @@ export interface ClearanceEvaluation {
   isFullyCleared: boolean;
   /** Active violations that must be resolved before clearance can be signed. */
   blockingViolationCount: number;
-  /** True only when every requirement is CLEARED and no active violation blocks clearance. */
+  /** Active office holds that must be resolved before clearance can be signed. */
+  blockingOfficeHoldCount: number;
+  /** Office hold detail; callers may redact this for actors without hold visibility. */
+  blockingOfficeHolds: ClearanceOfficeHoldBlocker[];
+  /** True only when every requirement is CLEARED and no active blocker remains. */
   recommendedForSigning: boolean;
 }
 
@@ -503,15 +515,60 @@ export class RuleEngineService {
   }
 
   /**
+   * Active office holds are campus-wide blockers. A hold with no term applies
+   * to every term; a term-bound hold applies only to that term.
+   */
+  static async getActiveOfficeHolds(
+    studentIds: ReadonlyArray<string>,
+    termId?: string | null,
+    db: Prisma.TransactionClient | typeof prisma = prisma
+  ): Promise<Map<string, ClearanceOfficeHoldBlocker[]>> {
+    const ids = [...new Set(studentIds.filter(Boolean))];
+    if (ids.length === 0) return new Map();
+
+    const holds = await db.officeHold.findMany({
+      where: {
+        studentId: { in: ids },
+        status: OfficeHoldStatus.ACTIVE,
+        ...(termId ? { OR: [{ termId: null }, { termId }] } : {}),
+      },
+      select: {
+        id: true,
+        studentId: true,
+        reason: true,
+        office: { select: { id: true, code: true, name: true } },
+      },
+      orderBy: { createdAt: 'desc' },
+    });
+
+    const byStudent = new Map<string, ClearanceOfficeHoldBlocker[]>();
+    for (const hold of holds) {
+      const list = byStudent.get(hold.studentId) ?? [];
+      list.push({
+        id: hold.id,
+        officeId: hold.office.id,
+        officeCode: hold.office.code,
+        officeName: hold.office.name,
+        reason: hold.reason,
+      });
+      byStudent.set(hold.studentId, list);
+    }
+    return byStudent;
+  }
+
+  /**
    * Canonical clearance computation. Every surface (student view, admin list,
    * detail pages, reports) must use this so the numbers cannot drift.
    *
-   * Requirements and conduct are separate data sources: SAS can clear every
-   * requirement while an unresolved violation still blocks final clearance.
+   * Requirements, conduct, and office accountability are separate data sources:
+   * SAS can clear every requirement while a violation or office hold still
+   * blocks final clearance.
    */
   static summarizeClearance(
     requirements: ReadonlyArray<{ status: ReqStatus | string }>,
-    blockingViolationCount = 0
+    blockingViolationCount = 0,
+    blockingOfficeHoldCount = 0,
+    blockingOfficeHolds: ReadonlyArray<ClearanceOfficeHoldBlocker> = []
   ): ClearanceEvaluation {
     const total = requirements.length;
     const cleared = requirements.filter((r) => r.status === ReqStatus.CLEARED).length;
@@ -521,28 +578,46 @@ export class RuleEngineService {
     const submitted = requirements.filter((r) => r.status === ReqStatus.SUBMITTED).length;
     const pending = total - cleared - flagged - submitted;
     const activeViolations = Math.max(0, Math.trunc(blockingViolationCount));
+    const activeOfficeHolds = Math.max(
+      0,
+      Math.trunc(blockingOfficeHoldCount),
+      blockingOfficeHolds.length
+    );
 
     const progress = total > 0 ? Math.round((cleared / total) * 100) : 0;
     const requirementsComplete = total > 0 && cleared === total;
-    const isFullyCleared = requirementsComplete && activeViolations === 0;
+    const hasBlockers = activeViolations > 0 || activeOfficeHolds > 0;
+    const isFullyCleared = requirementsComplete && !hasBlockers;
 
     let overallStatus: 'CLEARED' | 'IN_PROGRESS' | 'NEEDS_ATTENTION' = 'IN_PROGRESS';
     if (isFullyCleared) {
       overallStatus = 'CLEARED';
-    } else if (activeViolations > 0 || flagged > 0 || progress < 40) {
+    } else if (hasBlockers || flagged > 0 || progress < 40) {
       overallStatus = 'NEEDS_ATTENTION';
     }
 
-    const violationLabel = `${activeViolations} active violation${activeViolations === 1 ? '' : 's'}`;
+    const blockerParts: string[] = [];
+    if (activeViolations > 0) {
+      blockerParts.push(`${activeViolations} active violation${activeViolations === 1 ? '' : 's'}`);
+    }
+    if (activeOfficeHolds > 0) {
+      const officeNames = [...new Set(blockingOfficeHolds.map((hold) => hold.officeName))];
+      const officeSuffix = officeNames.length > 0 ? ` (${officeNames.join(', ')})` : '';
+      blockerParts.push(
+        `${activeOfficeHolds} active office hold${activeOfficeHolds === 1 ? '' : 's'}${officeSuffix}`
+      );
+    }
+    const blockerLabel = blockerParts.join(' and ');
+
     let statusNote: string;
-    if (total === 0 && activeViolations === 0) {
+    if (total === 0 && !hasBlockers) {
       statusNote = 'No clearance requirements assigned yet';
     } else if (total === 0) {
-      statusNote = `No clearance requirements assigned, but ${violationLabel} blocks clearance`;
-    } else if (activeViolations > 0 && requirementsComplete) {
-      statusNote = `All requirements cleared by SAS, but ${violationLabel} blocks clearance`;
-    } else if (activeViolations > 0) {
-      statusNote = `${cleared} of ${total} requirements cleared (${total - cleared} remaining); ${violationLabel} also blocks clearance`;
+      statusNote = `No clearance requirements assigned, but ${blockerLabel} blocks clearance`;
+    } else if (hasBlockers && requirementsComplete) {
+      statusNote = `All requirements cleared by SAS, but ${blockerLabel} blocks clearance`;
+    } else if (hasBlockers) {
+      statusNote = `${cleared} of ${total} requirements cleared (${total - cleared} remaining); ${blockerLabel} also blocks clearance`;
     } else if (isFullyCleared) {
       statusNote = 'All requirements cleared by SAS — ready for clearance slip';
     } else {
@@ -560,6 +635,8 @@ export class RuleEngineService {
       statusNote,
       isFullyCleared,
       blockingViolationCount: activeViolations,
+      blockingOfficeHoldCount: activeOfficeHolds,
+      blockingOfficeHolds: [...blockingOfficeHolds],
       recommendedForSigning: isFullyCleared,
     };
   }
@@ -568,13 +645,20 @@ export class RuleEngineService {
    * Evaluates the student's clearance status across all assigned requirements for the given term.
    */
   static async evaluateClearance(studentId: string, termId: string): Promise<ClearanceEvaluation> {
-    const [requirements, violationCounts] = await Promise.all([
+    const [requirements, violationCounts, officeHolds] = await Promise.all([
       prisma.studentRequirement.findMany({
         where: { studentId, termId },
       }),
       this.countActiveViolations([studentId]),
+      this.getActiveOfficeHolds([studentId], termId),
     ]);
-    return this.summarizeClearance(requirements, violationCounts.get(studentId) ?? 0);
+    const holds = officeHolds.get(studentId) ?? [];
+    return this.summarizeClearance(
+      requirements,
+      violationCounts.get(studentId) ?? 0,
+      holds.length,
+      holds
+    );
   }
 
   /**
