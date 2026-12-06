@@ -77,7 +77,11 @@ studentsRouter.get(
        profileWhere.course = actorOrg.targetCourse;
        whereClause.profile = profileWhere;
      }
-     const canSeeViolations = true;
+     // Organization accounts see only the violation records their own org
+     // filed. Campus-wide derived status (Good Moral, disciplinary standing)
+     // aggregates every org's records, so it stays ADMIN-only.
+     const isAdmin = req.user?.role === UserRole.ADMIN;
+     const canSeeDerivedViolationStatus = isAdmin;
 
      const { termId: requestedTermId } = req.query;
      let targetTerm = null;
@@ -120,9 +124,11 @@ studentsRouter.get(
          memberships: {
            include: { organization: true },
          },
-         violations: canSeeViolations
-           ? { include: { org: true }, orderBy: { incidentDate: 'desc' } }
-           : { where: { id: '__hidden__' } },
+         violations: {
+           where: actorOrg ? { orgId: actorOrg.id } : undefined,
+           include: { org: true },
+           orderBy: { incidentDate: 'desc' },
+         },
          enrollments: {
            where: targetTerm ? { termId: targetTerm.id } : undefined,
          },
@@ -150,7 +156,7 @@ studentsRouter.get(
      let filteredStudents = students;
      
      // Good Moral Status filter (hidden from orgs without violation access)
-     if (goodMoralStatus && goodMoralStatus !== 'All' && canSeeViolations) {
+     if (goodMoralStatus && goodMoralStatus !== 'All' && canSeeDerivedViolationStatus) {
        const evaluations = await Promise.all(
          filteredStudents.map(st => RuleEngineService.evaluateGoodMoralEligibility(st.id))
        );
@@ -163,7 +169,7 @@ studentsRouter.get(
      }
 
      // Disciplinary Standing filter (hidden from orgs without violation access)
-     if (disciplinaryStanding && disciplinaryStanding !== 'All' && canSeeViolations) {
+     if (disciplinaryStanding && disciplinaryStanding !== 'All' && canSeeDerivedViolationStatus) {
        filteredStudents = filteredStudents.filter(st => {
          const activeViolations = st.violations.filter(v => 
            v.status === 'UNDER_INVESTIGATION' || v.status === 'ACTIVE_RECORD'
@@ -213,9 +219,17 @@ studentsRouter.get(
        });
      }
 
+     // Count active conduct cases globally for clearance. Violation details stay
+     // scoped by actor, but a campus-wide clearance cannot ignore another org's
+     // unresolved case.
+     const activeViolationCounts = await RuleEngineService.countActiveViolations(
+       filteredStudents.map((st) => st.id)
+     );
+
      // Process students to add computed fields for frontend
      const processedStudents = await Promise.all(
        filteredStudents.map(async (st) => {
+         const blockingViolationCount = activeViolationCounts.get(st.id) ?? 0;
          // Single source of truth for clearance math (SAS-approved CLEARED rows only).
          const {
            totalRequirements: totalReqs,
@@ -225,10 +239,10 @@ studentsRouter.get(
            statusNote,
            isFullyCleared,
            recommendedForSigning,
-         } = RuleEngineService.summarizeClearance(st.requirements);
+         } = RuleEngineService.summarizeClearance(st.requirements, blockingViolationCount);
          
          // Compute good moral status only when the actor may see violations.
-         const goodMoralEval = canSeeViolations
+         const goodMoralEval = canSeeDerivedViolationStatus
            ? await RuleEngineService.evaluateGoodMoralEligibility(st.id)
            : null;
          
@@ -282,6 +296,7 @@ studentsRouter.get(
            statusNote,
            isFullyCleared,
            recommendedForSigning,
+           blockingViolationCount,
            totalRequirements: totalReqs,
            clearedRequirements: clearedReqs,
            updatedAt: st.updatedAt,
@@ -296,7 +311,7 @@ studentsRouter.get(
            })),
            // Add computed fields for the frontend filters
            goodMoralStatus: goodMoralEval?.status,
-           disciplinaryStanding: canSeeViolations ? disciplinaryStandingValue : undefined,
+           disciplinaryStanding: canSeeDerivedViolationStatus ? disciplinaryStandingValue : undefined,
            orgAffiliation: orgAffiliationValue,
            enrollmentType: enrollmentTypeValue,
            isEnrolled: targetTerm ? enrollmentRecord?.approvalStatus === 'APPROVED' : null,
@@ -438,6 +453,11 @@ studentsRouter.get('/:id', authenticateToken, async (req: Request, res: Response
     const visibleRequirements =
       req.user?.role === UserRole.STUDENT && !isEnrolledForTerm ? [] : student.requirements;
 
+    // Violations are not term-scoped; an unresolved case blocks clearance for
+    // whichever term is being reviewed.
+    const activeViolationCounts = await RuleEngineService.countActiveViolations([student.id]);
+    const blockingViolationCount = activeViolationCounts.get(student.id) ?? 0;
+
     const {
       totalRequirements,
       clearedRequirements,
@@ -446,7 +466,7 @@ studentsRouter.get('/:id', authenticateToken, async (req: Request, res: Response
       statusNote,
       isFullyCleared,
       recommendedForSigning,
-    } = RuleEngineService.summarizeClearance(visibleRequirements);
+    } = RuleEngineService.summarizeClearance(visibleRequirements, blockingViolationCount);
 
     const accountClaimed = Boolean(
       await prisma.auditLog.findFirst({
@@ -486,6 +506,7 @@ studentsRouter.get('/:id', authenticateToken, async (req: Request, res: Response
       statusNote,
       isFullyCleared,
       recommendedForSigning,
+      blockingViolationCount,
       totalRequirements,
       clearedRequirements,
       enrollment: targetTerm
@@ -664,7 +685,11 @@ studentsRouter.get('/:id/clearance-slip', authenticateToken, async (req: Request
       return;
     }
 
-    const slipClearance = RuleEngineService.summarizeClearance(student.requirements);
+    const activeViolationCounts = await RuleEngineService.countActiveViolations([student.id]);
+    const slipClearance = RuleEngineService.summarizeClearance(
+      student.requirements,
+      activeViolationCounts.get(student.id) ?? 0
+    );
 
     const buffer = await buildClearanceSlipPdf({
       schoolId: student.profile?.schoolId || student.loginId,

@@ -87,6 +87,8 @@ export interface StudentListItem {
    statusNote?: string;
    isFullyCleared?: boolean;
    recommendedForSigning?: boolean;
+   /** Active violations that block clearance even when all requirements are cleared. */
+   blockingViolationCount?: number;
    totalRequirements: number;
    clearedRequirements: number;
    updatedAt: string;
@@ -157,6 +159,8 @@ export interface StudentDetailResponse {
   statusNote?: string;
   isFullyCleared?: boolean;
   recommendedForSigning?: boolean;
+  /** Active violations that block clearance even when all requirements are cleared. */
+  blockingViolationCount?: number;
   totalRequirements?: number;
   clearedRequirements?: number;
   requirements: Array<{
@@ -225,7 +229,6 @@ export interface OrganizationListItem {
   category: string;
   targetCourse?: string | null;
   status: string;
-  showViolations?: boolean;
   loginId?: string;
   email?: string | null;
   memberCount: number;
@@ -243,7 +246,6 @@ export interface OrganizationDetail {
   category: string;
   targetCourse?: string | null;
   status: string;
-  showViolations?: boolean;
   isArchived?: boolean;
   deletedAt?: string | null;
   purgeAfter?: string | null;
@@ -1233,7 +1235,7 @@ class ApiClient {
       });
     },
 
-    update: async (id: string, data: { orgName?: string; category?: string; targetCourse?: string; status?: string; showViolations?: boolean; email?: string }): Promise<OrganizationListItem> => {
+    update: async (id: string, data: { orgName?: string; category?: string; targetCourse?: string; status?: string; email?: string }): Promise<OrganizationListItem> => {
       return this.request<OrganizationListItem>(`/organizations/${id}`, {
         method: 'PATCH',
         body: JSON.stringify(data),

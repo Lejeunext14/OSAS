@@ -234,8 +234,8 @@ model Organization {
   category     String          // Student Government, Academic, etc.
   targetCourse String?         // Nullable: specific to course or campus-wide
   status       OrgStatus       @default(ACTIVE)
-  // Violations stay hidden from org accounts unless SAS opts the org in because
-  // its clearance process actually depends on them (instructor directive).
+  // Deprecated: organization accounts now always see the violation records
+  // they filed themselves. Kept for schema compatibility; no longer written.
   showViolations Boolean      @default(false)
   // Archive window for org deletion: an archived org stays recoverable for
   // ARCHIVE_RETENTION_DAYS (30) before an admin may purge it permanently.

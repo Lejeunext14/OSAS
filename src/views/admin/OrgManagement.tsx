@@ -26,7 +26,6 @@ type RemovalChoice = "ARCHIVE" | "DEACTIVATE";
 
 interface OrgRow extends User {
 	loginId?: string;
-	showViolations?: boolean;
 	memberCount: number;
 	isArchived: boolean;
 	purgeAfter: string | null;
@@ -47,7 +46,6 @@ const toRow = (o: OrganizationListItem): OrgRow => ({
 		status: o.status,
 		course: o.targetCourse || undefined,
 	},
-	showViolations: o.showViolations,
 	memberCount: o.memberCount,
 	isArchived: Boolean(o.isArchived),
 	purgeAfter: o.purgeAfter ?? null,

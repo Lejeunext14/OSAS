@@ -55,6 +55,8 @@ type MappedStudent = {
 	studentId: string;
 	role: string;
 	progress: number;
+	isFullyCleared: boolean;
+	blockingViolationCount: number;
 	clearedRequirements: number;
 	totalRequirements: number;
 	requirements: Array<{ id: string; code: string; name: string; category: string; status: string; remarks?: string | null; verifiedAt?: string | null }>;
@@ -235,6 +237,8 @@ const StudentManagement: React.FC = () => {
 			studentId: st.studentId || st.loginId,
 			role: "Student",
 			progress: st.progress || 0,
+			isFullyCleared: !!st.isFullyCleared,
+			blockingViolationCount: st.blockingViolationCount || 0,
 			clearedRequirements: st.clearedRequirements || 0,
 			totalRequirements: st.totalRequirements || 0,
 			requirements: st.requirements || [],
@@ -912,20 +916,26 @@ const StudentManagement: React.FC = () => {
 										>
 											<div className="w-16 bg-gray-100 dark:bg-gray-800 h-1.5 rounded-full overflow-hidden shrink-0">
 												<div
-													className={`h-full rounded-full transition-all duration-700 ${student.progress === 100 ? 'bg-green-500' :
+													className={`h-full rounded-full transition-all duration-700 ${student.blockingViolationCount > 0 ? 'bg-red-500' :
+														student.isFullyCleared ? 'bg-green-500' :
 															student.progress > 50 ? 'bg-amber-500' : 'bg-red-500'
 														}`}
 													style={{ width: `${student.progress}%` }}
 												/>
 											</div>
 											<div className="flex flex-col leading-tight">
-												<span className={`text-[11px] font-black uppercase tracking-wider ${student.progress === 100 ? 'text-green-600 dark:text-green-400' :
+												<span className={`text-[11px] font-black uppercase tracking-wider ${student.blockingViolationCount > 0 ? 'text-red-600 dark:text-red-400' :
+													student.isFullyCleared ? 'text-green-600 dark:text-green-400' :
 														student.progress > 50 ? 'text-amber-600 dark:text-amber-400' : 'text-red-600 dark:text-red-400'
 													}`}>
 													{student.progress}%
 												</span>
 												<span className="text-[8px] font-bold uppercase tracking-wider text-gray-400 group-hover/prog:text-primary-900 dark:group-hover/prog:text-primary-400">
-													{student.progress === 100 ? 'For Signing' : `${student.clearedRequirements || 0}/${student.totalRequirements || 0} Cleared`}
+													{student.blockingViolationCount > 0
+														? 'Blocked by violation'
+														: student.isFullyCleared
+															? 'For Signing'
+															: `${student.clearedRequirements || 0}/${student.totalRequirements || 0} Cleared`}
 												</span>
 											</div>
 										</button>

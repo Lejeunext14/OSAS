@@ -7,6 +7,7 @@ import {
   getOrgClearanceChecklist,
   assignOrgRequirementToStudents,
   backfillOrgRequirementAssignments,
+  reconcileOrgRequirementAssignments,
 } from '../services/orgClearance.service.js';
 import { resolveRequirementScope } from '../services/requirementApplicability.service.js';
 import { buildOrgChecklistWorkbook } from '../services/reports.service.js';
@@ -94,7 +95,6 @@ organizationsRouter.get('/', authenticateToken, async (req: Request, res: Respon
       category: o.category,
       targetCourse: o.targetCourse,
       status: o.status,
-      showViolations: o.showViolations,
       loginId: o.user?.loginId ?? `ORG-${o.orgCode}`,
       email: o.user?.profile?.email ?? null,
       memberCount: o._count.memberships,
@@ -150,7 +150,6 @@ organizationsRouter.get('/:id', authenticateToken, async (req: Request, res: Res
       category: org.category,
       targetCourse: org.targetCourse,
       status: org.status,
-      showViolations: org.showViolations,
       isArchived: Boolean(org.deletedAt),
       deletedAt: org.deletedAt,
       purgeAfter: org.purgeAfter,
@@ -334,7 +333,7 @@ organizationsRouter.patch(
   async (req: Request, res: Response) => {
     try {
       const id = String(req.params.id);
-      const { orgName, category, targetCourse, status, showViolations, email } = req.body;
+      const { orgName, category, targetCourse, status, email } = req.body;
 
       const org = await prisma.organization.findFirst({
         where: { OR: [{ id }, { orgCode: id }] },
@@ -390,7 +389,6 @@ organizationsRouter.patch(
           ...(category !== undefined && { category }),
           ...(targetCourse !== undefined && { targetCourse }),
           ...(status !== undefined && { status: status as OrgStatus }),
-          ...(showViolations !== undefined && { showViolations: Boolean(showViolations) }),
         },
       });
 
@@ -989,6 +987,20 @@ organizationsRouter.post(
         return;
       }
 
+      // Organization accounts cannot widen their own requirement beyond their
+      // members. SSG keeps its campus-wide default; only ADMIN may choose
+      // ALL_STUDENTS or a target course through this route.
+      const isOrgActor = req.user?.role === UserRole.ORGANIZATION;
+      const resolvedScope = isOrgActor
+        ? (org.orgCode.toUpperCase() === 'SSG'
+          ? RequirementScope.ALL_STUDENTS
+          : RequirementScope.ORG_MEMBERS)
+        : (scope ??
+          (org.orgCode.toUpperCase() === 'SSG'
+            ? RequirementScope.ALL_STUDENTS
+            : RequirementScope.ORG_MEMBERS));
+      const resolvedTargetCourse = isOrgActor ? null : (targetCourse?.trim() || null);
+
       // Generate a unique code based on org code and timestamp
       const code = `req_${org.orgCode.toLowerCase()}_custom_${Date.now()}`;
 
@@ -1005,12 +1017,8 @@ organizationsRouter.post(
           description: description?.trim() || null,
           category: ReqCategory.ORGANIZATION,
           isMandatory: isMandatory !== undefined ? Boolean(isMandatory) : true,
-          targetCourse,
-          scope:
-            scope ??
-            (org.orgCode.toUpperCase() === 'SSG'
-              ? RequirementScope.ALL_STUDENTS
-              : RequirementScope.ORG_MEMBERS),
+          targetCourse: resolvedTargetCourse,
+          scope: resolvedScope,
           orderIndex: (maxOrder._max.orderIndex ?? 0) + 1,
           orgId: org.id,
         },
@@ -1089,16 +1097,30 @@ organizationsRouter.patch(
         return;
       }
 
+      // Organizations may edit the label and mandatory flag of their own
+      // requirements, but scope and course targeting stay ADMIN-only.
+      const isOrgActor = req.user?.role === UserRole.ORGANIZATION;
       const updated = await prisma.requirementDefinition.update({
         where: { id: reqId },
         data: {
           ...(name !== undefined && { name: name.trim() }),
           ...(description !== undefined && { description: description?.trim() || null }),
-          ...(targetCourse !== undefined && { targetCourse }),
+          ...(!isOrgActor && targetCourse !== undefined && { targetCourse }),
           ...(isMandatory !== undefined && { isMandatory: Boolean(isMandatory) }),
-          ...(scope !== undefined && { scope }),
+          ...(!isOrgActor && scope !== undefined && { scope }),
         },
       });
+
+      // A scope or target-course change must not leave stale PENDING rows.
+      if (!isOrgActor && (scope !== undefined || targetCourse !== undefined)) {
+        const activeTerm = await prisma.academicTerm.findFirst({
+          where: { isActive: true },
+          select: { id: true },
+        });
+        if (activeTerm) {
+          await reconcileOrgRequirementAssignments(org, updated, activeTerm.id);
+        }
+      }
 
       res.json({
         id: updated.id,

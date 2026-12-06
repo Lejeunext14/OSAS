@@ -57,37 +57,45 @@ export async function resolveOrganizationRequirementDef(
  * Course enrollment alone never grants an org requirement; that union was the
  * source of non-members seeing club fees.
  */
-export async function assignOrgRequirementToStudents(
+async function resolveApplicableStudentIds(
   org: Pick<Organization, 'id' | 'orgCode' | 'targetCourse'>,
   def: Pick<RequirementDefinition, 'id' | 'targetCourse' | 'orgId' | 'scope'>,
-  termId: string,
-  db: Prisma.TransactionClient | typeof prisma = prisma
-): Promise<number> {
+  db: Prisma.TransactionClient | typeof prisma
+): Promise<string[]> {
   const scope = resolveRequirementScope({ ...def, orgCode: org.orgCode });
-  let studentIds: string[];
 
   if (scope === RequirementScope.ALL_STUDENTS) {
     const students = await db.user.findMany({
       where: { role: UserRole.STUDENT },
       select: { id: true },
     });
-    studentIds = students.map((s) => s.id);
-  } else if (scope === RequirementScope.COURSE) {
+    return students.map((s) => s.id);
+  }
+
+  if (scope === RequirementScope.COURSE) {
     const course = def.targetCourse || org.targetCourse || null;
-    if (!course) return 0;
+    if (!course) return [];
     const students = await db.user.findMany({
       where: { role: UserRole.STUDENT, profile: { course } },
       select: { id: true },
     });
-    studentIds = students.map((s) => s.id);
-  } else {
-    const members = await db.orgMembership.findMany({
-      where: { orgId: org.id, status: 'ACTIVE' },
-      select: { userId: true },
-    });
-    studentIds = members.map((m) => m.userId);
+    return students.map((s) => s.id);
   }
 
+  const members = await db.orgMembership.findMany({
+    where: { orgId: org.id, status: 'ACTIVE' },
+    select: { userId: true },
+  });
+  return members.map((m) => m.userId);
+}
+
+export async function assignOrgRequirementToStudents(
+  org: Pick<Organization, 'id' | 'orgCode' | 'targetCourse'>,
+  def: Pick<RequirementDefinition, 'id' | 'targetCourse' | 'orgId' | 'scope'>,
+  termId: string,
+  db: Prisma.TransactionClient | typeof prisma = prisma
+): Promise<number> {
+  const studentIds = await resolveApplicableStudentIds(org, def, db);
   if (studentIds.length === 0) return 0;
 
   const result = await db.studentRequirement.createMany({
@@ -101,6 +109,46 @@ export async function assignOrgRequirementToStudents(
   });
 
   return result.count;
+}
+
+/**
+ * Reconciles an existing requirement definition with its current scope after
+ * the scope or target course changes. Adds PENDING rows for newly eligible
+ * students and removes PENDING rows for students who no longer qualify.
+ * Verified and submitted rows are preserved as history.
+ */
+export async function reconcileOrgRequirementAssignments(
+  org: Pick<Organization, 'id' | 'orgCode' | 'targetCourse'>,
+  def: Pick<RequirementDefinition, 'id' | 'targetCourse' | 'orgId' | 'scope'>,
+  termId: string,
+  db: Prisma.TransactionClient | typeof prisma = prisma
+): Promise<{ added: number; removed: number }> {
+  const studentIds = await resolveApplicableStudentIds(org, def, db);
+  let added = 0;
+
+  if (studentIds.length > 0) {
+    const created = await db.studentRequirement.createMany({
+      data: studentIds.map((studentId) => ({
+        studentId,
+        requirementId: def.id,
+        termId,
+        status: ReqStatus.PENDING,
+      })),
+      skipDuplicates: true,
+    });
+    added = created.count;
+  }
+
+  const removed = await db.studentRequirement.deleteMany({
+    where: {
+      requirementId: def.id,
+      termId,
+      status: ReqStatus.PENDING,
+      ...(studentIds.length > 0 ? { studentId: { notIn: studentIds } } : {}),
+    },
+  });
+
+  return { added, removed: removed.count };
 }
 
 /**

@@ -12,9 +12,17 @@ export interface ClearanceEvaluation {
   overallStatus: 'CLEARED' | 'IN_PROGRESS' | 'NEEDS_ATTENTION';
   statusNote: string;
   isFullyCleared: boolean;
-  /** True when every applicable requirement is CLEARED (SAS-approved). */
+  /** Active violations that must be resolved before clearance can be signed. */
+  blockingViolationCount: number;
+  /** True only when every requirement is CLEARED and no active violation blocks clearance. */
   recommendedForSigning: boolean;
 }
+
+/** Violation states that still block semester clearance. */
+export const ACTIVE_CLEARANCE_VIOLATION_STATUSES = [
+  ViolationStatus.UNDER_INVESTIGATION,
+  ViolationStatus.ACTIVE_RECORD,
+] as const;
 
 export interface GoodMoralEvaluation {
   status: GoodMoralStatus;
@@ -471,11 +479,39 @@ export class RuleEngineService {
   }
 
   /**
+   * Counts unresolved conduct cases per student. Clearance is campus-wide, so
+   * this deliberately counts every active violation, not only the subset an
+   * organization is allowed to view.
+   */
+  static async countActiveViolations(
+    studentIds: ReadonlyArray<string>,
+    db: Prisma.TransactionClient | typeof prisma = prisma
+  ): Promise<Map<string, number>> {
+    const ids = [...new Set(studentIds.filter(Boolean))];
+    if (ids.length === 0) return new Map();
+
+    const rows = await db.studentViolation.groupBy({
+      by: ['studentId'],
+      where: {
+        studentId: { in: ids },
+        status: { in: [...ACTIVE_CLEARANCE_VIOLATION_STATUSES] },
+      },
+      _count: { _all: true },
+    });
+
+    return new Map(rows.map((row) => [row.studentId, row._count._all]));
+  }
+
+  /**
    * Canonical clearance computation. Every surface (student view, admin list,
    * detail pages, reports) must use this so the numbers cannot drift.
+   *
+   * Requirements and conduct are separate data sources: SAS can clear every
+   * requirement while an unresolved violation still blocks final clearance.
    */
   static summarizeClearance(
-    requirements: ReadonlyArray<{ status: ReqStatus | string }>
+    requirements: ReadonlyArray<{ status: ReqStatus | string }>,
+    blockingViolationCount = 0
   ): ClearanceEvaluation {
     const total = requirements.length;
     const cleared = requirements.filter((r) => r.status === ReqStatus.CLEARED).length;
@@ -484,20 +520,34 @@ export class RuleEngineService {
     ).length;
     const submitted = requirements.filter((r) => r.status === ReqStatus.SUBMITTED).length;
     const pending = total - cleared - flagged - submitted;
+    const activeViolations = Math.max(0, Math.trunc(blockingViolationCount));
 
     const progress = total > 0 ? Math.round((cleared / total) * 100) : 0;
-    const isFullyCleared = total > 0 && cleared === total;
+    const requirementsComplete = total > 0 && cleared === total;
+    const isFullyCleared = requirementsComplete && activeViolations === 0;
 
     let overallStatus: 'CLEARED' | 'IN_PROGRESS' | 'NEEDS_ATTENTION' = 'IN_PROGRESS';
     if (isFullyCleared) {
       overallStatus = 'CLEARED';
-    } else if (flagged > 0 || progress < 40) {
+    } else if (activeViolations > 0 || flagged > 0 || progress < 40) {
       overallStatus = 'NEEDS_ATTENTION';
     }
 
-    const statusNote = isFullyCleared
-      ? 'All requirements cleared by SAS — ready for clearance slip'
-      : `${cleared} of ${total} requirements cleared (${total - cleared} remaining)`;
+    const violationLabel = `${activeViolations} active violation${activeViolations === 1 ? '' : 's'}`;
+    let statusNote: string;
+    if (total === 0 && activeViolations === 0) {
+      statusNote = 'No clearance requirements assigned yet';
+    } else if (total === 0) {
+      statusNote = `No clearance requirements assigned, but ${violationLabel} blocks clearance`;
+    } else if (activeViolations > 0 && requirementsComplete) {
+      statusNote = `All requirements cleared by SAS, but ${violationLabel} blocks clearance`;
+    } else if (activeViolations > 0) {
+      statusNote = `${cleared} of ${total} requirements cleared (${total - cleared} remaining); ${violationLabel} also blocks clearance`;
+    } else if (isFullyCleared) {
+      statusNote = 'All requirements cleared by SAS — ready for clearance slip';
+    } else {
+      statusNote = `${cleared} of ${total} requirements cleared (${total - cleared} remaining)`;
+    }
 
     return {
       totalRequirements: total,
@@ -509,6 +559,7 @@ export class RuleEngineService {
       overallStatus,
       statusNote,
       isFullyCleared,
+      blockingViolationCount: activeViolations,
       recommendedForSigning: isFullyCleared,
     };
   }
@@ -517,10 +568,13 @@ export class RuleEngineService {
    * Evaluates the student's clearance status across all assigned requirements for the given term.
    */
   static async evaluateClearance(studentId: string, termId: string): Promise<ClearanceEvaluation> {
-    const requirements = await prisma.studentRequirement.findMany({
-      where: { studentId, termId },
-    });
-    return this.summarizeClearance(requirements);
+    const [requirements, violationCounts] = await Promise.all([
+      prisma.studentRequirement.findMany({
+        where: { studentId, termId },
+      }),
+      this.countActiveViolations([studentId]),
+    ]);
+    return this.summarizeClearance(requirements, violationCounts.get(studentId) ?? 0);
   }
 
   /**

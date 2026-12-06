@@ -8,6 +8,7 @@ import {
   ensureYearLevelDefaults,
 } from '../services/academicConfig.service.js';
 import { requirementAppliesToStudent } from '../services/requirementApplicability.service.js';
+import { reconcileOrgRequirementAssignments } from '../services/orgClearance.service.js';
 
 async function syncGlobalRequirementToActiveTerm(def: {
   id: string;
@@ -40,17 +41,34 @@ async function syncGlobalRequirementToActiveTerm(def: {
     )
     .map((row) => row.studentId);
 
-  if (matchingStudentIds.length === 0) return 0;
+  const res = matchingStudentIds.length > 0
+    ? await prisma.studentRequirement.createMany({
+      data: matchingStudentIds.map((studentId) => ({
+        studentId,
+        requirementId: def.id,
+        termId: activeTerm.id,
+        status: ReqStatus.PENDING,
+      })),
+      skipDuplicates: true,
+    })
+    : { count: 0 };
 
-  const res = await prisma.studentRequirement.createMany({
-    data: matchingStudentIds.map((studentId) => ({
-      studentId,
-      requirementId: def.id,
-      termId: activeTerm.id,
-      status: ReqStatus.PENDING,
-    })),
-    skipDuplicates: true,
-  });
+  // Reconcile existing PENDING rows so a narrowed scope does not leave stale
+  // assignments. Verified and submitted rows stay as history. When the term has
+  // no enrollment rows at all, the population is unknown, so leave assignments
+  // alone rather than wiping them.
+  if (enrolled.length > 0) {
+    await prisma.studentRequirement.deleteMany({
+      where: {
+        requirementId: def.id,
+        termId: activeTerm.id,
+        status: ReqStatus.PENDING,
+        ...(matchingStudentIds.length > 0
+          ? { studentId: { notIn: matchingStudentIds } }
+          : {}),
+      },
+    });
+  }
 
   return res.count;
 }
@@ -169,6 +187,12 @@ settingsRouter.post(
         res.status(400).json({ error: 'Scope must be a valid RequirementScope value' });
         return;
       }
+      if (scope === RequirementScope.ORG_MEMBERS) {
+        res.status(400).json({
+          error: 'Membership-scoped requirements must be owned by an organization.',
+        });
+        return;
+      }
       if (targetStatus && !VALID_STATUSES.has(targetStatus)) {
         res.status(400).json({ error: 'Target status must be a valid StudentStatus value' });
         return;
@@ -248,6 +272,13 @@ settingsRouter.patch(
         res.status(400).json({ error: 'Scope must be a valid RequirementScope value' });
         return;
       }
+      const effectiveScope = scope !== undefined ? scope : existing.scope;
+      if (!existing.orgId && effectiveScope === RequirementScope.ORG_MEMBERS) {
+        res.status(400).json({
+          error: 'Membership-scoped requirements must be owned by an organization.',
+        });
+        return;
+      }
 
       const updated = await prisma.requirementDefinition.update({
         where: { id },
@@ -263,6 +294,24 @@ settingsRouter.patch(
         },
         include: { org: { select: { orgCode: true, orgName: true } } },
       });
+
+      // A scope, course, or status change must reconcile current assignments.
+      if (scope !== undefined || targetCourse !== undefined || targetStatus !== undefined) {
+        const activeTerm = await prisma.academicTerm.findFirst({
+          where: { isActive: true },
+          select: { id: true },
+        });
+        if (activeTerm) {
+          if (updated.orgId) {
+            const owner = await prisma.organization.findUnique({ where: { id: updated.orgId } });
+            if (owner) {
+              await reconcileOrgRequirementAssignments(owner, updated, activeTerm.id);
+            }
+          } else {
+            await syncGlobalRequirementToActiveTerm(updated);
+          }
+        }
+      }
 
       res.json(formatDef(updated));
     } catch (error) {

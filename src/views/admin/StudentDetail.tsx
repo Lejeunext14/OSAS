@@ -135,6 +135,7 @@ const StudentDetail: React.FC = () => {
     const [clearance, setClearance] = useState<{
         progress: number;
         isFullyCleared: boolean;
+        blockingViolationCount: number;
         total: number;
         cleared: number;
     } | null>(null);
@@ -225,6 +226,7 @@ const StudentDetail: React.FC = () => {
                 setClearance({
                     progress: liveData.progress ?? 0,
                     isFullyCleared: !!liveData.isFullyCleared,
+                    blockingViolationCount: liveData.blockingViolationCount ?? 0,
                     total: liveData.totalRequirements ?? (liveData.requirements?.length ?? 0),
                     cleared: liveData.clearedRequirements ?? 0,
                 });
@@ -315,6 +317,7 @@ const StudentDetail: React.FC = () => {
                 setClearance({
                     progress: refreshed.progress ?? 0,
                     isFullyCleared: !!refreshed.isFullyCleared,
+                    blockingViolationCount: refreshed.blockingViolationCount ?? 0,
                     total: refreshed.totalRequirements ?? (refreshed.requirements?.length ?? 0),
                     cleared: refreshed.clearedRequirements ?? 0,
                 });
@@ -332,6 +335,7 @@ const StudentDetail: React.FC = () => {
     const isSemesterIdPending = semesterApprovalStatus === 'PENDING_ID_VALIDATION';
     const hasSemesterRecord = semesterApprovalStatus !== null;
     const isFullyCleared = clearance?.isFullyCleared ?? false;
+    const blockingViolationCount = clearance?.blockingViolationCount ?? 0;
     const clearedCount = clearance?.cleared ?? 0;
     const totalCount = clearance?.total ?? 0;
     const clearanceProgress = clearance?.progress ?? 0;
@@ -931,7 +935,9 @@ const StudentDetail: React.FC = () => {
                             <p className={`text-[11px] font-medium ${isFullyCleared ? 'text-green-700 dark:text-green-400' : 'text-amber-700 dark:text-amber-400'}`}>
                                 {isFullyCleared
                                     ? `All ${totalCount} requirements completed — student clearance is ready for final signatory review.`
-                                    : `${clearedCount} of ${totalCount} cleared (${totalCount - clearedCount} remaining). Formula: (${clearedCount}/${totalCount}) × 100 = ${clearanceProgress}%`
+                                    : blockingViolationCount > 0
+                                        ? `${clearedCount} of ${totalCount} cleared. ${blockingViolationCount} active violation${blockingViolationCount === 1 ? '' : 's'} must be resolved before clearance can be signed.`
+                                        : `${clearedCount} of ${totalCount} cleared (${totalCount - clearedCount} remaining). Formula: (${clearedCount}/${totalCount}) × 100 = ${clearanceProgress}%`
                                 }
                             </p>
                         </div>

@@ -102,6 +102,7 @@ const StudentDashboard: React.FC = () => {
         progress: number;
         isFullyCleared: boolean;
         recommendedForSigning: boolean;
+        blockingViolationCount: number;
         total: number;
         cleared: number;
     } | null>(null);
@@ -190,6 +191,7 @@ const StudentDashboard: React.FC = () => {
                 progress: liveData.progress ?? 0,
                 isFullyCleared: !!liveData.isFullyCleared,
                 recommendedForSigning: !!liveData.recommendedForSigning,
+                blockingViolationCount: liveData.blockingViolationCount ?? 0,
                 total: liveData.totalRequirements ?? (liveData.requirements?.length ?? 0),
                 cleared: liveData.clearedRequirements ?? 0,
             });
@@ -220,6 +222,7 @@ const StudentDashboard: React.FC = () => {
     const totalReqsCount = clearance?.total ?? 0;
     const progressPct = clearance?.progress ?? 0;
     const isFullyCleared = clearance?.isFullyCleared ?? false;
+    const blockingViolationCount = clearance?.blockingViolationCount ?? 0;
 
     const campusRequirements = requirements.filter((r) => r.category !== 'ORGANIZATION');
     const orgRequirements = requirements.filter((r) => r.category === 'ORGANIZATION');
@@ -509,12 +512,14 @@ const StudentDashboard: React.FC = () => {
                                 </div>
                                 <div className="space-y-1">
                                     <p className={`text-xs font-black uppercase tracking-widest ${isFullyCleared ? 'text-green-800 dark:text-green-300' : 'text-amber-800 dark:text-amber-300'}`}>
-                                        {isFullyCleared ? 'Status: For Review / For Signing of Clearance' : 'Status: Pending Requirements'}
+                                        {isFullyCleared ? 'Status: For Review / For Signing of Clearance' : 'Status: Pending Obligations'}
                                     </p>
                                     <p className={`text-xs font-medium ${isFullyCleared ? 'text-green-700 dark:text-green-400' : 'text-amber-700 dark:text-amber-400'}`}>
                                         {isFullyCleared
                                             ? `All ${totalReqsCount} requirements completed (100%). Your clearance status is automatically updated to For Signing of Clearance.`
-                                            : `${clearedReqsCount} of ${totalReqsCount} requirements cleared (${totalReqsCount - clearedReqsCount} remaining). Progress formula: (${clearedReqsCount}/${totalReqsCount}) × 100 = ${progressPct}%.`
+                                            : blockingViolationCount > 0
+                                                ? `${clearedReqsCount} of ${totalReqsCount} requirements cleared. ${blockingViolationCount} active violation${blockingViolationCount === 1 ? '' : 's'} must be resolved before clearance can be signed.`
+                                                : `${clearedReqsCount} of ${totalReqsCount} requirements cleared (${totalReqsCount - clearedReqsCount} remaining). Progress formula: (${clearedReqsCount}/${totalReqsCount}) × 100 = ${progressPct}%.`
                                         }
                                     </p>
                                 </div>
