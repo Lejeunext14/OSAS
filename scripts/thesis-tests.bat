@@ -23,12 +23,16 @@ cd /d "%~dp0.."
 
 if not exist ".env.test" (
   echo.
-  echo  [!] .env.test was not found in %CD%
-  echo      Copy .env.example.test to .env.test and point it to a TEST database.
-  echo      See docs\THESIS_TESTS.md
+  echo  [!] .env.test was not found - the one-time setup has not been run yet.
   echo.
+  choice /c YN /m "  Run the setup now (scripts\setup-thesis-tests.bat)"
+  if errorlevel 2 exit /b 1
+  call "%~dp0setup-thesis-tests.bat"
+  if not exist ".env.test" exit /b 1
+  echo.
+  echo  Setup finished. Open a NEW Command Prompt and run scripts\thesis-tests.bat again.
   pause
-  exit /b 1
+  exit /b 0
 )
 
 set "START=%~1"
