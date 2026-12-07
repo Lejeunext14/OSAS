@@ -6,6 +6,11 @@ pauses so you can take a clean screenshot (Win+Shift+S). Press any key for the n
 
 ## 1. One-time setup
 
+**Quick way:** from the OSAS folder run `scripts\setup-thesis-tests.bat`. It installs PostgreSQL 16 (password `postgres`)
+if needed, creates `omsc_test`, writes `.env.test`, installs k6, and runs `npm install`. Approve the Windows prompts.
+The manual steps below do the same thing.
+
+
 1. **Test database.** The tests wipe and reseed their database, so **never point them at production**.
    Choose one:
    - **Local PostgreSQL** (install from postgresql.org, user `postgres`, password `postgres`), then create
