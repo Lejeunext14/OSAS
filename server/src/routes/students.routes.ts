@@ -1,6 +1,7 @@
 import { Router, Request, Response } from 'express';
 import multer from 'multer';
 import { prisma } from '../lib/prisma.js';
+import { hashPassword } from '../lib/password.js';
 import { authenticateToken, requireRoles } from '../middleware/auth.middleware.js';
 import { UserRole, ReqStatus, StudentStatus, NotificationType, Prisma, EnrollmentApprovalStatus } from '@prisma/client';
 import { RuleEngineService } from '../services/ruleEngine.service.js';
@@ -299,7 +300,7 @@ studentsRouter.get(
            // A record still using the shared default password has no real
            // online account yet: the student must claim it via self-registration.
            accountNeedsClaim: Boolean(
-             st.profile && !st.profile.email && st.passwordHash === 'password123'
+             st.profile && !st.profile.email && st.mustChangePassword
            ),
            accountClaimed: claimedAccountIds.has(st.id),
            progress,
@@ -541,7 +542,7 @@ studentsRouter.get('/:id', authenticateToken, async (req: Request, res: Response
       isActive: student.isActive,
       hasBoundEmail: Boolean(student.profile?.email),
       accountNeedsClaim: Boolean(
-        student.profile && !student.profile.email && student.passwordHash === 'password123'
+        student.profile && !student.profile.email && student.mustChangePassword
       ),
       accountClaimed,
       bio: student.profile?.bio,
@@ -967,7 +968,8 @@ studentsRouter.post(
         const created = await tx.user.create({
           data: {
             loginId: schoolId,
-            passwordHash: password || 'password123',
+            passwordHash: hashPassword(password || 'password123'),
+            mustChangePassword: !password,
             role: UserRole.STUDENT,
             profile: {
               create: {
@@ -1205,7 +1207,7 @@ studentsRouter.put(
       if (password !== undefined && password !== null) {
         await prisma.user.update({
           where: { id: current.id },
-          data: { passwordHash: String(password) },
+          data: { passwordHash: hashPassword(String(password)), mustChangePassword: false },
         });
       }
 

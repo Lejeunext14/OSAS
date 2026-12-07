@@ -1,5 +1,6 @@
 import { Router, Request, Response } from 'express';
 import { prisma } from '../lib/prisma.js';
+import { hashPassword } from '../lib/password.js';
 import { authenticateToken, requireRoles } from '../middleware/auth.middleware.js';
 import { UserRole, ReqCategory, ReqStatus, StudentStatus, RequirementScope } from '@prisma/client';
 import {
@@ -456,7 +457,7 @@ settingsRouter.post(
       const newStaff = await prisma.user.create({
         data: {
           loginId: normalizedLoginId,
-          passwordHash: String(password),
+          passwordHash: hashPassword(String(password)),
           role: assignedRole,
           isActive: true,
           profile: {
@@ -637,7 +638,7 @@ settingsRouter.post(
 
       await prisma.user.update({
         where: { id },
-        data: { passwordHash: String(newPassword) },
+        data: { passwordHash: hashPassword(String(newPassword)), mustChangePassword: false },
       });
 
       await prisma.auditLog.create({

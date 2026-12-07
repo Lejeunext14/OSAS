@@ -3,6 +3,7 @@ import { createHash, randomInt, randomUUID } from 'node:crypto';
 import jwt from 'jsonwebtoken';
 import { Prisma, UserRole, StudentStatus, EnrollmentApprovalStatus } from '@prisma/client';
 import { prisma } from '../lib/prisma.js';
+import { hashPassword, isHashedPassword, verifyPassword } from '../lib/password.js';
 import { authenticateToken } from '../middleware/auth.middleware.js';
 import { RuleEngineService } from '../services/ruleEngine.service.js';
 import { getActiveProgramCodes, isActiveProgramCode } from '../services/academicConfig.service.js';
@@ -166,11 +167,18 @@ authRouter.post('/login', async (req: Request, res: Response) => {
       return;
     }
 
-    // In prototype/seed: direct password verification (supports bcrypt/argon2 in production)
-    const isPasswordValid = user.passwordHash === password;
+    const isPasswordValid = verifyPassword(password, user.passwordHash);
     if (!isPasswordValid) {
       res.status(401).json({ error: 'Invalid credentials' });
       return;
+    }
+
+    // Transparently upgrade legacy plaintext rows after a successful sign-in.
+    if (!isHashedPassword(user.passwordHash)) {
+      await prisma.user.update({
+        where: { id: user.id },
+        data: { passwordHash: hashPassword(password) },
+      });
     }
 
     // University-encoded records (imports, SAS encoding) exist before the
@@ -182,7 +190,7 @@ authRouter.post('/login', async (req: Request, res: Response) => {
       user.role === UserRole.STUDENT &&
       user.profile &&
       !user.profile.email &&
-      user.passwordHash === DEFAULT_STUDENT_PASSWORD
+      (user.mustChangePassword || user.passwordHash === DEFAULT_STUDENT_PASSWORD)
     ) {
       res.status(403).json({
         error:
@@ -499,14 +507,14 @@ authRouter.put('/password', authenticateToken, async (req: Request, res: Respons
       return;
     }
 
-    if (user.passwordHash !== currentPassword) {
+    if (!verifyPassword(currentPassword, user.passwordHash)) {
       res.status(400).json({ error: 'Current password is incorrect' });
       return;
     }
 
     await prisma.user.update({
       where: { id: user.id },
-      data: { passwordHash: String(newPassword) },
+      data: { passwordHash: hashPassword(String(newPassword)), mustChangePassword: false },
     });
 
     await prisma.auditLog.create({
@@ -664,7 +672,8 @@ authRouter.post('/reset-password', async (req: Request, res: Response) => {
     await prisma.user.update({
       where: { id: user.id },
       data: {
-        passwordHash: newPassword,
+        passwordHash: hashPassword(String(newPassword)),
+        mustChangePassword: false,
         activeDeviceId: null,
         activeSessionId: null,
         lastActiveAt: null,
@@ -863,7 +872,7 @@ authRouter.post('/register-student', async (req: Request, res: Response) => {
       await prisma.$transaction(async (tx) => {
         await tx.user.update({
           where: { id: existingUser.id },
-          data: { passwordHash: trimmedPassword, isActive: false },
+          data: { passwordHash: hashPassword(trimmedPassword), mustChangePassword: false, isActive: false },
         });
 
         const existingBio = recordProfile.bio ?? '';
@@ -915,7 +924,7 @@ authRouter.post('/register-student', async (req: Request, res: Response) => {
     const user = await prisma.user.create({
       data: {
         loginId: trimmedSchoolId,
-        passwordHash: trimmedPassword,
+        passwordHash: hashPassword(trimmedPassword),
         role: UserRole.STUDENT,
         isActive: false, // Remains false until physical ID presented to SAS
         profile: {

@@ -2,6 +2,7 @@ import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import request from 'supertest';
 import { app } from '../app.js';
 import { prisma } from '../lib/prisma.js';
+import { isHashedPassword, verifyPassword } from '../lib/password.js';
 
 let adminToken = '';
 let studentToken = '';
@@ -280,7 +281,8 @@ describe('Student self-registration against an existing unclaimed record', () =>
     });
     expect(record).not.toBeNull();
     expect(record!.isActive).toBe(false);
-    expect(record!.passwordHash).toBe('newpassword1');
+    expect(isHashedPassword(record!.passwordHash)).toBe(true);
+    expect(verifyPassword('newpassword1', record!.passwordHash)).toBe(true);
     expect(record!.profile?.email).toBe(claimEmail);
     expect(record!.profile?.bio).toContain('Birthdate: 2000-06-19');
     expect(await prisma.user.count({ where: { loginId: claimId } })).toBe(1);

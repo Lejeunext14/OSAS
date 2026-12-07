@@ -1,6 +1,7 @@
 import { Router, Request, Response } from 'express';
 import { OfficeHoldStatus, UserRole } from '@prisma/client';
 import { prisma } from '../lib/prisma.js';
+import { hashPassword } from '../lib/password.js';
 import { authenticateToken, requireRoles } from '../middleware/auth.middleware.js';
 
 export const officesRouter = Router();
@@ -245,7 +246,7 @@ officesRouter.post(
         const user = await tx.user.create({
           data: {
             loginId: normalizedLoginId,
-            passwordHash: String(password),
+            passwordHash: hashPassword(String(password)),
             role: UserRole.OFFICE,
             isActive: true,
             profile: {

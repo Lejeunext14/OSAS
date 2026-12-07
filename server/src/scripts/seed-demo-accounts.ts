@@ -9,6 +9,7 @@
  *   npx dotenv -e .env -- npx tsx server/src/scripts/seed-demo-accounts.ts
  */
 import { prisma } from '../lib/prisma.js';
+import { hashPassword } from '../lib/password.js';
 import { RuleEngineService } from '../services/ruleEngine.service.js';
 import {
   DEMO_ADMINS,
@@ -18,6 +19,8 @@ import {
 } from '../../../prisma/demoAccounts.js';
 
 async function main() {
+  const demoAdminPasswordHash = hashPassword(DEMO_ADMIN_PASSWORD);
+  const demoStudentPasswordHash = hashPassword(DEMO_STUDENT_PASSWORD);
   const activeTerm = await prisma.academicTerm.findFirst({ where: { isActive: true } });
 
   let createdAdmins = 0;
@@ -39,7 +42,7 @@ async function main() {
     await prisma.user.create({
       data: {
         loginId: admin.loginId,
-        passwordHash: DEMO_ADMIN_PASSWORD,
+        passwordHash: demoAdminPasswordHash,
         role: 'ADMIN',
         profile: {
           create: {
@@ -75,7 +78,7 @@ async function main() {
     const user = await prisma.user.create({
       data: {
         loginId: student.loginId,
-        passwordHash: DEMO_STUDENT_PASSWORD,
+        passwordHash: demoStudentPasswordHash,
         role: 'STUDENT',
         profile: {
           create: {

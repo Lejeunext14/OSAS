@@ -7,6 +7,7 @@ import { promises as fs } from 'node:fs';
 import * as fspath from 'node:path';
 import { app, resolveCorsOptions } from '../app.js';
 import { prisma } from '../lib/prisma.js';
+import { isHashedPassword, verifyPassword } from '../lib/password.js';
 import {
   __setStorageForTests,
   type BackupStorage,
@@ -531,7 +532,8 @@ describe('Students API', () => {
 
     const user = await prisma.user.findUnique({ where: { loginId: ENROLLED_ID } });
     expect(user?.role).toBe('STUDENT');
-    expect(user?.passwordHash).toBe('Enrollee#2026');
+    expect(isHashedPassword(user!.passwordHash)).toBe(true);
+    expect(verifyPassword('Enrollee#2026', user!.passwordHash)).toBe(true);
     // Manual enrollment creates a pending semester record. Requirements and
     // default organizations wait for the physical ID validation step.
     const enrollment = await prisma.enrollmentRecord.findFirst({
@@ -646,7 +648,9 @@ describe('Students API', () => {
     expect(res.status).toBe(200);
 
     const user = await prisma.user.findUnique({ where: { loginId: ENROLLED_ID } });
-    expect(user?.passwordHash).toBe('NewPass#123');
+    expect(isHashedPassword(user!.passwordHash)).toBe(true);
+    expect(verifyPassword('NewPass#123', user!.passwordHash)).toBe(true);
+    expect(verifyPassword('Enrollee#2026', user!.passwordHash)).toBe(false);
 
     const login = await request(app).post('/api/v1/auth/login').send({ loginId: ENROLLED_ID, password: 'NewPass#123' });
     expect(login.status).toBe(200);
@@ -1613,7 +1617,8 @@ describe('Staff Management API', () => {
     });
     expect(user).toBeTruthy();
     expect(user?.role).toBe('ADMIN');
-    expect(user?.passwordHash).toBe('StaffPassword#123');
+    expect(isHashedPassword(user!.passwordHash)).toBe(true);
+    expect(verifyPassword('StaffPassword#123', user!.passwordHash)).toBe(true);
 
     // Can log in with the new staff credentials
     const login = await request(app)

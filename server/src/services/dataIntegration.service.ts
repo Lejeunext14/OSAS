@@ -1,4 +1,5 @@
 import { prisma } from '../lib/prisma.js';
+import { hashPassword } from '../lib/password.js';
 import { UserRole, StudentStatus, Prisma, EnrollmentApprovalStatus } from '@prisma/client';
 import { RuleEngineService } from './ruleEngine.service.js';
 import { DEFAULT_SECTIONS, DEFAULT_YEAR_LEVELS, getActiveProgramCodes, programCodeInList } from './academicConfig.service.js';
@@ -837,10 +838,12 @@ export class DataIntegrationService {
 
         if (newRecords.length > 0) {
           // 1) Bulk insert users (one statement)
+          const defaultStudentPasswordHash = hashPassword('password123');
           await tx.user.createMany({
             data: newRecords.map((r) => ({
               loginId: r.schoolId,
-              passwordHash: 'password123',
+              passwordHash: defaultStudentPasswordHash,
+              mustChangePassword: true,
               role: UserRole.STUDENT,
             })),
           });

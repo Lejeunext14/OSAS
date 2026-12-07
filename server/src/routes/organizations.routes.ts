@@ -1,5 +1,6 @@
 import { Router, Request, Response } from 'express';
 import { prisma } from '../lib/prisma.js';
+import { hashPassword } from '../lib/password.js';
 import { authenticateToken, requireRoles } from '../middleware/auth.middleware.js';
 import { UserRole, ReqStatus, OrgStatus, ReqCategory, RequirementScope, NotificationType, Prisma } from '@prisma/client';
 import {
@@ -290,7 +291,7 @@ organizationsRouter.post(
       const user = await prisma.user.create({
         data: {
           loginId,
-          passwordHash: initialPassword,
+          passwordHash: hashPassword(initialPassword),
           role: UserRole.ORGANIZATION,
           ...(normalizedEmail
             ? {

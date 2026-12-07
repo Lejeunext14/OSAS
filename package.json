@@ -21,6 +21,7 @@
     "test:k6": "k6 run server/src/__tests__/k6-load.js",
     "test:k6:prod": "BASE_URL=https://omsc-osas.vercel.app/api/v1 k6 run server/src/__tests__/k6-load.js",
     "test:watch": "dotenv -e .env.test -- vitest",
+    "test:e2e": "playwright test",
     "test:branch": "neon checkout test --project-id rough-pond-06438831 && echo 'Test branch checked out for .env.test'",
     "templates:org-action-plan": "tsx scripts/generate-org-action-plan-template.ts",
     "db:push": "prisma db push",
@@ -28,6 +29,7 @@
     "db:seed:e2e": "dotenv -e .env.e2e -- tsx prisma/seed.ts",
     "server:e2e": "dotenv -e .env.e2e -- tsx scripts/free-port.ts && dotenv -e .env.e2e -- tsx server/src/index.ts",
     "db:seed": "tsx prisma/seed.ts",
+    "db:migrate-passwords": "dotenv -e .env -- tsx server/src/scripts/migrate-passwords.ts",
     "db:seed:year": "dotenv -e .env -- tsx server/src/scripts/seed-school-year.ts",
     "db:studio": "prisma studio"
   },
@@ -52,6 +54,7 @@
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
+    "@playwright/test": "^1.65.2",
     "@types/cors": "^2.8.19",
     "@types/express": "^5.0.6",
     "@types/jsonwebtoken": "^9.0.10",

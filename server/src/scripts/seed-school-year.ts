@@ -33,6 +33,7 @@ import {
   UserRole,
 } from '@prisma/client';
 import { prisma } from '../lib/prisma.js';
+import { hashPassword } from '../lib/password.js';
 
 const ACADEMIC_YEAR = '2026-2027';
 const CAMPUS = 'Mamburao';
@@ -420,11 +421,13 @@ async function main() {
   const newSpecs = specs.filter((spec) => !existingLoginIds.has(spec.loginId));
 
   if (newSpecs.length > 0) {
+    const defaultStudentPasswordHash = hashPassword(PASSWORD);
     await insertBatched('new users', newSpecs, (batch) =>
       prisma.user.createMany({
         data: batch.map((spec) => ({
           loginId: spec.loginId,
-          passwordHash: PASSWORD,
+          passwordHash: defaultStudentPasswordHash,
+          mustChangePassword: true,
           role: UserRole.STUDENT,
           isActive: spec.cohort !== 'FIRST_PENDING' && spec.cohort !== 'SECOND_PENDING',
         })),

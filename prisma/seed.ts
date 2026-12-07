@@ -9,6 +9,7 @@ import {
 } from '@prisma/client';
 import { DEMO_ADMINS, DEMO_STUDENTS, DEMO_ADMIN_PASSWORD, DEMO_STUDENT_PASSWORD } from './demoAccounts.js';
 import { RuleEngineService } from '../server/src/services/ruleEngine.service.js';
+import { hashPassword } from '../server/src/lib/password.js';
 import {
   ensureProgramDefaults,
   ensureSectionDefaults,
@@ -106,11 +107,13 @@ async function main() {
 
   // 4. Seed Admin Users
   let adminUser: Awaited<ReturnType<typeof prisma.user.create>> | null = null;
+  const demoAdminPasswordHash = hashPassword(DEMO_ADMIN_PASSWORD);
+  const demoStudentPasswordHash = hashPassword(DEMO_STUDENT_PASSWORD);
   for (const admin of DEMO_ADMINS) {
     const created = await prisma.user.create({
       data: {
         loginId: admin.loginId,
-        passwordHash: DEMO_ADMIN_PASSWORD, // In production: argon2 hash
+        passwordHash: demoAdminPasswordHash,
         role: UserRole.ADMIN,
         profile: {
           create: {
@@ -143,7 +146,7 @@ async function main() {
     const user = await prisma.user.create({
       data: {
         loginId: org.loginId,
-        passwordHash: org.orgCode.toLowerCase() + '123',
+        passwordHash: hashPassword(org.orgCode.toLowerCase() + '123'),
         role: UserRole.ORGANIZATION,
       },
     });
@@ -166,7 +169,7 @@ async function main() {
     const user = await prisma.user.create({
       data: {
         loginId: st.loginId,
-        passwordHash: DEMO_STUDENT_PASSWORD,
+        passwordHash: demoStudentPasswordHash,
         role: UserRole.STUDENT,
         profile: {
           create: {
