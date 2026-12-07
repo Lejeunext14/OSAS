@@ -9,8 +9,16 @@
  *   npx dotenv -e .env -- npx tsx server/src/scripts/migrate-passwords.ts --dry-run
  *   npx dotenv -e .env -- npx tsx server/src/scripts/migrate-passwords.ts
  */
-import { prisma } from '../lib/prisma.js';
+import { PrismaClient } from '@prisma/client';
 import { hashPassword, isHashedPassword } from '../lib/password.js';
+
+// Use the direct (unpooled) connection: hashing hundreds of rows can outlive
+// the pooled connection's idle window on serverless Postgres.
+const prisma = new PrismaClient({
+  datasources: {
+    db: { url: process.env.DATABASE_URL_UNPOOLED || process.env.DATABASE_URL },
+  },
+});
 
 const DRY_RUN = process.argv.includes('--dry-run');
 const DEFAULT_STUDENT_PASSWORD = 'password123';
