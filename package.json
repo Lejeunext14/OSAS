@@ -22,6 +22,7 @@
     "test:k6:prod": "BASE_URL=https://omsc-osas.vercel.app/api/v1 k6 run server/src/__tests__/k6-load.js",
     "test:watch": "dotenv -e .env.test -- vitest",
     "test:e2e": "playwright test",
+    "screens": "playwright test --config playwright.screens.config.ts",
     "test:branch": "neon checkout test --project-id rough-pond-06438831 && echo 'Test branch checked out for .env.test'",
     "templates:org-action-plan": "tsx scripts/generate-org-action-plan-template.ts",
     "db:push": "prisma db push",
