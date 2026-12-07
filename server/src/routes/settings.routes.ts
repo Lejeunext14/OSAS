@@ -1,6 +1,7 @@
 import { Router, Request, Response } from 'express';
 import { prisma } from '../lib/prisma.js';
 import { hashPassword } from '../lib/password.js';
+import { isValidEmailAddress, sanitizeEmail } from '../lib/email.js';
 import { authenticateToken, requireRoles } from '../middleware/auth.middleware.js';
 import { UserRole, ReqCategory, ReqStatus, StudentStatus, RequirementScope } from '@prisma/client';
 import {
@@ -439,6 +440,12 @@ settingsRouter.post(
         return;
       }
 
+      const normalizedEmail = sanitizeEmail(email);
+      if (normalizedEmail && !isValidEmailAddress(normalizedEmail)) {
+        res.status(400).json({ error: 'Enter a valid email address.' });
+        return;
+      }
+
       const normalizedLoginId = String(loginId).trim();
       const existingUser = await prisma.user.findUnique({
         where: { loginId: normalizedLoginId },
@@ -464,7 +471,7 @@ settingsRouter.post(
             create: {
               firstName: String(firstName).trim(),
               lastName: String(lastName).trim(),
-              email: typeof email === 'string' && email.trim() ? email.trim().toLowerCase() : null,
+              email: normalizedEmail || null,
               department: department ? String(department).trim() : 'Student Affairs and Services',
               bio: bio ? String(bio).trim() : 'SAS Personnel',
             },
@@ -537,6 +544,12 @@ settingsRouter.patch(
         }
       }
 
+      const sanitizedEmail = email !== undefined ? sanitizeEmail(email) : undefined;
+      if (sanitizedEmail && !isValidEmailAddress(sanitizedEmail)) {
+        res.status(400).json({ error: 'Enter a valid email address.' });
+        return;
+      }
+
       const updateUserData: { role?: UserRole; isActive?: boolean } = {};
       if (role !== undefined) {
         updateUserData.role =
@@ -557,7 +570,7 @@ settingsRouter.patch(
         }
 
         if (firstName !== undefined || lastName !== undefined || email !== undefined || department !== undefined || bio !== undefined) {
-          const normalizedEmail = email !== undefined ? (typeof email === 'string' && email.trim() ? email.trim().toLowerCase() : null) : undefined;
+          const normalizedEmail = sanitizedEmail;
           await tx.profile.upsert({
             where: { userId: id },
             create: {

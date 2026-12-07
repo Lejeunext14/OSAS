@@ -2,6 +2,7 @@ import { Router, Request, Response } from 'express';
 import { OfficeHoldStatus, UserRole } from '@prisma/client';
 import { prisma } from '../lib/prisma.js';
 import { hashPassword } from '../lib/password.js';
+import { isValidEmailAddress, sanitizeEmail } from '../lib/email.js';
 import { authenticateToken, requireRoles } from '../middleware/auth.middleware.js';
 
 export const officesRouter = Router();
@@ -235,6 +236,12 @@ officesRouter.post(
         return;
       }
 
+      const normalizedEmail = sanitizeEmail(email) || null;
+      if (normalizedEmail && !isValidEmailAddress(normalizedEmail)) {
+        res.status(400).json({ error: 'Enter a valid email address.' });
+        return;
+      }
+
       const normalizedLoginId = String(loginId).trim().toUpperCase();
       const existing = await prisma.user.findUnique({ where: { loginId: normalizedLoginId } });
       if (existing) {
@@ -253,7 +260,7 @@ officesRouter.post(
               create: {
                 firstName: String(firstName).trim(),
                 lastName: String(lastName).trim(),
-                email: typeof email === 'string' && email.trim() ? email.trim().toLowerCase() : null,
+                email: normalizedEmail,
                 department: office.name,
                 bio: `${office.name} focal person`,
               },

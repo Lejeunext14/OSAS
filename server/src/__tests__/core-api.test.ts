@@ -438,6 +438,46 @@ describe('Forgot Password Reset Flow (email code)', () => {
       .send({ email: RESET_EMAIL, code: latestEmailedCode(), newPassword: 'another789' });
     expect(res.status).toBe(400);
   });
+
+  it('delivers to the clean address when the stored row has a pasted leading dash', async () => {
+    const legacyId = '900100778';
+    const dashedEmail = '\u2014legacy.dash@omsc.edu.ph';
+    const cleanEmail = 'legacy.dash@omsc.edu.ph';
+
+    await prisma.user.deleteMany({ where: { loginId: legacyId } });
+    const legacy = await prisma.user.create({
+      data: {
+        loginId: legacyId,
+        passwordHash: 'password123',
+        role: 'STUDENT',
+        profile: {
+          create: {
+            schoolId: legacyId,
+            email: dashedEmail,
+            firstName: 'Legacy',
+            lastName: 'Dash',
+            course: 'BSIT',
+            status: 'ACTIVE',
+          },
+        },
+      },
+    });
+
+    try {
+      const res = await request(app)
+        .post('/api/v1/auth/forgot-password')
+        .send({ email: cleanEmail });
+      expect(res.status).toBe(200);
+
+      const sent = __getEmailOutbox().filter((mail) => mail.to === cleanEmail);
+      expect(sent).toHaveLength(1);
+      expect(sent[0].text).toMatch(/\b\d{6}\b/);
+    } finally {
+      await prisma.auditLog.deleteMany({ where: { actorId: legacy.id } });
+      await prisma.passwordResetRequest.deleteMany({ where: { userId: legacy.id } });
+      await prisma.user.delete({ where: { id: legacy.id } });
+    }
+  });
 });
 
 describe('Students API', () => {

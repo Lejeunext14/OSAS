@@ -2,6 +2,7 @@ import { Router, Request, Response } from 'express';
 import multer from 'multer';
 import { prisma } from '../lib/prisma.js';
 import { hashPassword } from '../lib/password.js';
+import { isValidEmailAddress, sanitizeEmail } from '../lib/email.js';
 import { authenticateToken, requireRoles } from '../middleware/auth.middleware.js';
 import { UserRole, ReqStatus, StudentStatus, NotificationType, Prisma, EnrollmentApprovalStatus } from '@prisma/client';
 import { RuleEngineService } from '../services/ruleEngine.service.js';
@@ -1142,11 +1143,11 @@ studentsRouter.put(
       // Email is the password-reset channel, so it must be a valid, unique address.
       let nextEmail: string | null | undefined;
       if (email !== undefined) {
-        const normalizedEmail = String(email ?? '').trim().toLowerCase();
+        const normalizedEmail = sanitizeEmail(email);
         if (!normalizedEmail) {
           nextEmail = null;
         } else {
-          if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedEmail)) {
+          if (!isValidEmailAddress(normalizedEmail)) {
             res.status(400).json({ error: 'Enter a valid email address' });
             return;
           }

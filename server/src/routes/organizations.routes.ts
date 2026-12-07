@@ -1,6 +1,7 @@
 import { Router, Request, Response } from 'express';
 import { prisma } from '../lib/prisma.js';
 import { hashPassword } from '../lib/password.js';
+import { isValidEmailAddress, sanitizeEmail } from '../lib/email.js';
 import { authenticateToken, requireRoles } from '../middleware/auth.middleware.js';
 import { UserRole, ReqStatus, OrgStatus, ReqCategory, RequirementScope, NotificationType, Prisma } from '@prisma/client';
 import {
@@ -261,7 +262,11 @@ organizationsRouter.post(
         return;
       }
 
-      const normalizedEmail = typeof email === 'string' && email.trim() ? email.trim().toLowerCase() : null;
+      const normalizedEmail = sanitizeEmail(email) || null;
+      if (normalizedEmail && !isValidEmailAddress(normalizedEmail)) {
+        res.status(400).json({ error: 'Enter a valid email address.' });
+        return;
+      }
       if (normalizedEmail) {
         const existingEmail = await prisma.profile.findFirst({
           where: { email: { equals: normalizedEmail, mode: 'insensitive' } },
@@ -357,7 +362,11 @@ organizationsRouter.patch(
       }
 
       if (email !== undefined && org.userId) {
-        const normalizedEmail = typeof email === 'string' && email.trim() ? email.trim().toLowerCase() : null;
+        const normalizedEmail = sanitizeEmail(email) || null;
+        if (normalizedEmail && !isValidEmailAddress(normalizedEmail)) {
+          res.status(400).json({ error: 'Enter a valid email address.' });
+          return;
+        }
         if (normalizedEmail) {
           const conflict = await prisma.profile.findFirst({
             where: {

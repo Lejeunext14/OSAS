@@ -8,6 +8,7 @@ import { authenticateToken } from '../middleware/auth.middleware.js';
 import { RuleEngineService } from '../services/ruleEngine.service.js';
 import { getActiveProgramCodes, isActiveProgramCode } from '../services/academicConfig.service.js';
 import { isEmailDeliveryConfigured, sendPasswordResetEmail } from '../services/email.service.js';
+import { emailLookupCandidates, isValidEmailAddress, sanitizeEmail } from '../lib/email.js';
 
 export const authRouter = Router();
 const JWT_SECRET = process.env.JWT_SECRET || 'osas-jwt-secret-key-2026';
@@ -42,9 +43,6 @@ function hashResetCode(userId: string, code: string): string {
   return createHash('sha256').update(`${userId}:${code}`).digest('hex');
 }
 
-function normalizeEmail(raw: unknown): string {
-  return String(raw ?? '').trim().toLowerCase();
-}
 
 // Registration inputs are length-capped before any parsing so a malicious
 // client cannot force expensive regex/processing on a huge string. These caps
@@ -62,33 +60,11 @@ const REGISTRATION_LIMITS = {
   campus: 64,
 } as const;
 
-const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 const NAME_PATTERN = /^[\p{L}\p{M}][\p{L}\p{M} .'-]*$/u;
 const SCHOOL_ID_PATTERN = /^[A-Za-z0-9][A-Za-z0-9._-]*$/;
 
 function asTrimmedString(raw: unknown): string {
   return typeof raw === 'string' ? raw.trim() : '';
-}
-
-function isValidEmail(email: string): boolean {
-  if (email.length === 0 || email.length > REGISTRATION_LIMITS.email) return false;
-  if (!EMAIL_PATTERN.test(email)) return false;
-
-  // Avoid regex backtracking on the domain; validate labels explicitly.
-  const [localPart, domain] = email.split('@');
-  if (!localPart || localPart.length > 64 || localPart.startsWith('.') || localPart.endsWith('.')) {
-    return false;
-  }
-  if (localPart.includes('..') || domain.length > 253) return false;
-
-  const labels = domain.split('.');
-  return labels.length >= 2 && labels.every((label) =>
-    label.length > 0 &&
-    label.length <= 63 &&
-    !label.startsWith('-') &&
-    !label.endsWith('-') &&
-    /^[A-Za-z0-9-]+$/.test(label)
-  );
 }
 
 // Names are compared ignoring case, accents, punctuation, and word order so a
@@ -377,8 +353,8 @@ authRouter.patch('/me/email', authenticateToken, async (req: Request, res: Respo
       return;
     }
 
-    const email = normalizeEmail(req.body?.email);
-    if (!isValidEmail(email)) {
+    const email = sanitizeEmail(req.body?.email);
+    if (!isValidEmailAddress(email)) {
       res.status(400).json({ error: 'Enter a valid email address.' });
       return;
     }
@@ -543,7 +519,7 @@ authRouter.post('/forgot-password', async (req: Request, res: Response) => {
       return;
     }
 
-    const email = normalizeEmail(req.body?.email);
+    const email = sanitizeEmail(req.body?.email);
     if (!email) {
       res.status(400).json({ error: 'Your account email is required' });
       return;
@@ -555,10 +531,15 @@ authRouter.post('/forgot-password', async (req: Request, res: Response) => {
         'If that email is registered to an OSAS account, we sent a 6-digit reset code. It expires in 15 minutes.',
     };
 
-    const profile = await prisma.profile.findFirst({
-      where: { email: { equals: email, mode: 'insensitive' } },
+    const matches = await prisma.profile.findMany({
+      // Rows saved before input hardening may still carry a pasted leading
+      // dash; try the clean address and its dashed variants. Prefer the exact
+      // clean match when several rows normalize to the same address.
+      where: { email: { in: emailLookupCandidates(email), mode: 'insensitive' } },
       include: { user: true },
+      take: 5,
     });
+    const profile = matches.find((row) => (row.email ?? '').trim().toLowerCase() === email) ?? matches[0];
     if (!profile || !profile.user.isActive) {
       res.json(genericResponse);
       return;
@@ -598,7 +579,7 @@ authRouter.post('/forgot-password', async (req: Request, res: Response) => {
 
     try {
       await sendPasswordResetEmail({
-        to: profile.email!,
+        to: sanitizeEmail(profile.email),
         name: [profile.firstName, profile.lastName].filter(Boolean).join(' '),
         code,
         expiresMinutes: RESET_CODE_TTL_MINUTES,
@@ -626,7 +607,7 @@ authRouter.post('/forgot-password', async (req: Request, res: Response) => {
 // POST /api/v1/auth/reset-password (Public: complete reset with an emailed code)
 authRouter.post('/reset-password', async (req: Request, res: Response) => {
   try {
-    const email = normalizeEmail(req.body?.email);
+    const email = sanitizeEmail(req.body?.email);
     const code = String(req.body?.code || '').trim();
     const newPassword = String(req.body?.newPassword || '');
 
@@ -645,10 +626,15 @@ authRouter.post('/reset-password', async (req: Request, res: Response) => {
       return;
     }
 
-    const profile = await prisma.profile.findFirst({
-      where: { email: { equals: email, mode: 'insensitive' } },
+    const matches = await prisma.profile.findMany({
+      // Rows saved before input hardening may still carry a pasted leading
+      // dash; try the clean address and its dashed variants. Prefer the exact
+      // clean match when several rows normalize to the same address.
+      where: { email: { in: emailLookupCandidates(email), mode: 'insensitive' } },
       include: { user: true },
+      take: 5,
     });
+    const profile = matches.find((row) => (row.email ?? '').trim().toLowerCase() === email) ?? matches[0];
     if (!profile) {
       res.status(400).json({ error: invalidCode });
       return;
@@ -709,7 +695,7 @@ authRouter.post('/register-student', async (req: Request, res: Response) => {
     const trimmedSchoolId = asTrimmedString(body.schoolId);
     const trimmedFirstName = asTrimmedString(body.firstName);
     const trimmedLastName = asTrimmedString(body.lastName);
-    const trimmedEmail = normalizeEmail(body.email);
+    const trimmedEmail = sanitizeEmail(body.email);
     const trimmedCourse = asTrimmedString(body.course);
     const trimmedDepartment = asTrimmedString(body.department) || 'General Academic';
     const trimmedYearLevel = asTrimmedString(body.yearLevel) || '1st Year';
@@ -771,7 +757,7 @@ authRouter.post('/register-student', async (req: Request, res: Response) => {
       });
       return;
     }
-    if (!isValidEmail(trimmedEmail)) {
+    if (!isValidEmailAddress(trimmedEmail)) {
       res.status(400).json({ error: 'Enter a valid email address.' });
       return;
     }
