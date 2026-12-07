@@ -83,8 +83,8 @@ if errorlevel 1 (
 )
 
 REM ---------- 5. npm install ----------
-echo  [5/5] Installing project packages - this can take a few minutes...
-call npm install
+echo  [5/5] Installing project packages - close VS Code and any running dev server first...
+call npm install --replace-registry-host=always --registry=https://registry.npmjs.org/
 
 echo.
 echo  --------------------------------------------------
